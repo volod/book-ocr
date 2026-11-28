@@ -93,6 +93,17 @@ Capability groups follow the registry. Within a group:
 The summary prefers required work across capabilities, then uses registry and document order.
 If capability priorities change, edit the registry order and move the same groups in both lanes.
 
+## Closing implementation audit
+
+A capability whose tasks each prove their own stage can still be wrong as a whole: a property two
+tasks each assumed the other owned, or a seam whose fixture agreed with itself. When a capability's
+open work is nearly done, end its agent-lane group with one `(optional)`
+`<capability-id>-implementation-audit` task that `Requires` every open required task of the
+capability. Its scope is a property-to-test map of the spec section and the registry evaluation,
+a logic review of the seams, an integration test for each unpinned seam (shown once to fail with
+the seam broken on purpose), and every finding fixed, routed to a task, or sent through the
+[capability lifecycle](../design/spec.md#extending-this-specification). It adds no new capability.
+
 ## Record file naming
 
 Name each task record `NNNN-<group>-<task-id>.md`. Use the next unused four-digit sequence

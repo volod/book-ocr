@@ -1,0 +1,176 @@
+"""The baseline PDF text lane, read in this process through Docling.
+
+This reproduces a born-digital PDF lane's Docling path -- layout, table structure, and full-page
+OCR when the file has no text layer -- and returns the cleaned Markdown of each page. A pilot
+comparison scores the recovery pipeline beside it on the same pages. Docling is optional; when it
+is absent here, `compare.baseline` runs the same extraction in the isolated `book-docling`
+environment instead.
+"""
+
+from pathlib import Path
+from typing import Any
+
+from book_ocr.support.pdf import clean_pdf_text, inspect_pdf, is_image_only_pdf
+
+_EASY_LANG = {"eng": "en", "ukr": "uk", "en": "en", "uk": "uk"}
+_DEFAULT_TESSERACT = ["ukr", "eng"]
+_DEFAULT_EASY = ["uk", "en"]
+
+
+def ocr_language_pairs(
+    ocr_languages: tuple[str, ...] | None,
+) -> tuple[list[str], list[str]]:
+    """Tesseract tags and EasyOCR tags.
+
+    ``None`` keeps the lane default, Ukrainian plus English. A book comparison passes the book's
+    recorded language instead.
+    """
+    if ocr_languages is None:
+        return list(_DEFAULT_TESSERACT), list(_DEFAULT_EASY)
+    if not ocr_languages:
+        raise ValueError("ocr language list is empty")
+    tesseract = list(ocr_languages)
+    easy = [_EASY_LANG.get(code, code) for code in ocr_languages]
+    return tesseract, easy
+
+
+def extract_pages(
+    pdf_path: Path,
+    *,
+    ocr_languages: tuple[str, ...] | None = None,
+    force_ocr: bool | None = None,
+) -> dict[int, str]:
+    """Docling's cleaned Markdown per 1-based page of ``pdf_path``.
+
+    ``force_ocr`` skips the PyMuPDF inspection when the caller already knows the PDF has no text
+    layer. ``None`` inspects the file.
+    """
+    try:
+        from docling.datamodel.base_models import InputFormat
+        from docling.datamodel.pipeline_options import PdfPipelineOptions, TableStructureOptions
+        from docling.document_converter import DocumentConverter, PdfFormatOption
+    except ImportError as exc:
+        raise RuntimeError("missing docling dependency") from exc
+    if force_ocr is None:
+        force_ocr = is_image_only_pdf(inspect_pdf(pdf_path))
+    last_error: Exception | None = None
+    for ocr_options in _ocr_option_candidates(force_ocr, ocr_languages):
+        try:
+            pipeline_options = PdfPipelineOptions()
+            pipeline_options.do_ocr = force_ocr
+            pipeline_options.do_table_structure = True
+            pipeline_options.table_structure_options = TableStructureOptions(do_cell_matching=True)
+            _configure_accelerator(pipeline_options)
+            if force_ocr and ocr_options is not None:
+                pipeline_options.ocr_options = ocr_options
+            converter = DocumentConverter(
+                format_options={
+                    InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options),
+                }
+            )
+            return _pages(converter.convert(str(pdf_path)).document)
+        except Exception as exc:
+            last_error = exc
+            continue
+    if last_error is not None:
+        raise RuntimeError(f"docling failed for {pdf_path.name}: {last_error}") from last_error
+    raise RuntimeError(f"docling failed for {pdf_path.name}: no OCR options available")
+
+
+def _configure_accelerator(pipeline_options: Any) -> None:
+    try:
+        from docling.datamodel.accelerator_options import AcceleratorDevice, AcceleratorOptions
+    except ImportError:
+        return
+    try:
+        device = AcceleratorDevice.CUDA if _torch_cuda_available() else AcceleratorDevice.AUTO
+        pipeline_options.accelerator_options = AcceleratorOptions(device=device)
+    except Exception:
+        return
+
+
+def _torch_cuda_available() -> bool:
+    try:
+        import torch
+    except ImportError:
+        return False
+    try:
+        return bool(torch.cuda.is_available())
+    except Exception:
+        return False
+
+
+def _ocr_option_candidates(
+    force_full_page_ocr: bool, ocr_languages: tuple[str, ...] | None = None
+) -> list[Any | None]:
+    if not force_full_page_ocr:
+        return [None]
+    try:
+        from docling.datamodel import pipeline_options as options
+    except ImportError:
+        return [None]
+    tesseract, easy = ocr_language_pairs(ocr_languages)
+    candidates = (
+        (
+            "TesseractCliOcrOptions",
+            {"force_full_page_ocr": force_full_page_ocr, "lang": tesseract},
+        ),
+        ("RapidOcrOptions", {"force_full_page_ocr": force_full_page_ocr, "backend": "torch"}),
+        (
+            "EasyOcrOptions",
+            {"force_full_page_ocr": force_full_page_ocr, "lang": easy, "use_gpu": True},
+        ),
+        ("OcrAutoOptions", {"force_full_page_ocr": force_full_page_ocr, "lang": easy}),
+    )
+    options_list: list[Any | None] = []
+    for name, kwargs in candidates:
+        cls = getattr(options, name, None)
+        if cls is None:
+            continue
+        instance = _first_constructible(cls, kwargs, force_full_page_ocr)
+        if instance is not None:
+            options_list.append(instance)
+    options_list.append(None)
+    return options_list
+
+
+def _first_constructible(cls: Any, kwargs: dict[str, Any], force_full_page_ocr: bool) -> Any:
+    """Instantiate `cls` with progressively fewer kwargs (Docling versions differ)."""
+    variants: tuple[dict[str, Any], ...] = (
+        kwargs,
+        {key: value for key, value in kwargs.items() if key != "backend"},
+        {key: value for key, value in kwargs.items() if key not in {"backend", "lang"}},
+        {"force_full_page_ocr": force_full_page_ocr},
+        {},
+    )
+    for variant in variants:
+        try:
+            return cls(**variant)
+        except Exception:
+            continue
+    return None
+
+
+def _pages(document: Any) -> dict[int, str]:
+    try:
+        page_count = int(document.num_pages())
+    except Exception:
+        page_count = 0
+    pages: dict[int, str] = {}
+    for page_number in range(1, page_count + 1):
+        text = clean_pdf_text(_export_markdown(document, page_number))
+        if text:
+            pages[page_number] = text
+    return pages
+
+
+def _export_markdown(document: Any, page_number: int) -> str:
+    kwargs: dict[str, Any] = {
+        "compact_tables": True,
+        "page_break_placeholder": None,
+        "page_no": page_number,
+    }
+    try:
+        return str(document.export_to_markdown(**kwargs))
+    except TypeError:
+        return str(document.export_to_markdown(page_no=page_number))

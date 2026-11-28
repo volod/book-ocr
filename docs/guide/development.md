@@ -1,8 +1,8 @@
 # Development Guide
 
-This guide describes the tooling, starter command, documentation checks, and agent adapters that
-every project copied from the template starts with. The project's own product behavior is indexed
-under [current implementation](../impl/current.md).
+This guide describes the tooling, quality gates, documentation checks, and agent adapters of this
+repository. Product behavior is indexed under [current implementation](../impl/current.md), and
+operating the recovery commands is the [usage guide](usage.md).
 
 ## Setup
 
@@ -13,6 +13,9 @@ make bootstrap
 make doctor
 make run
 ```
+
+Heavy runs -- the recovery-tool survey, a pilot or full-book run on a GPU -- and the evidence they
+produce follow [heavy runs and evidence](heavy-runs-and-evidence.md).
 
 The lockfile is committed. After changing dependencies in `pyproject.toml`, run `make lock` and
 include the resulting `uv.lock` change.
@@ -33,7 +36,7 @@ Make targets are the stable workflow. For one-off dependency debugging:
 
 ```bash
 source scripts/shared/common.sh
-apy_load_env
+bocr_load_env
 uv <command>
 ```
 
@@ -51,16 +54,18 @@ Ruff, mypy, pytest, and complexipy caches stay below the same root. `.gitignore`
 artifacts, local environments, secrets, caches, and root build outputs without hiding same-named
 source subpackages.
 
-## Starter identity
+## Project identity
 
-The `agent_py` package provides a typed `ProjectInfo` value through `project_info()`. It reports
-the distribution name, import package, and installed version, with a source-checkout fallback when
-distribution metadata is unavailable. `src/agent_py/cli.py` owns argument parsing, and
-`agent-py info`, run by `make run`, logs the same identity as a packaging and executable-path smoke
-test. `tests/test_metadata.py` and `tests/test_cli.py` cover the API and command boundary.
+The distribution, import package, commands, and version are documented in
+[product core](../impl/current/product-core.md).
 
-The first plan task, `personalize-template-project`, replaces this starter identity with the new
-project's own.
+## Record contracts
+
+`make check-contracts` (inside `make ci`) regenerates the JSON Schema of every record family in
+`src/book_ocr/contracts/catalog.py` and fails on any byte of drift in `schemas/`. After a
+deliberate contract change, `make generate-contracts` rewrites the files; commit them with the
+model change. The contracts themselves are the
+[library interface](../impl/current/book-recovery/library-interface.md#record-contracts).
 
 ## Documentation checks
 
@@ -69,7 +74,7 @@ placement, lane statuses, required metadata, registry order, and forward-only la
 `plan_dependencies.py` checks open task references across both lanes for unknown IDs, cycles, and
 required work that depends on optional work.
 
-`make plan-status` and `agent-py-plan` use `plan_summary.py`. They count work and surface lane
+`make plan-status` and `book-ocr-plan` use `plan_summary.py`. They count work and surface lane
 priority after filtering tasks whose explicit prerequisites are still open. Contributors verify
 manual prerequisites before taking a task.
 

@@ -1,15 +1,26 @@
-import logging
+from typer.testing import CliRunner
 
-from agent_py.cli import build_parser, main
+from book_ocr.cli import app, main
 
-
-def test_parser_selects_the_info_command() -> None:
-    assert build_parser().parse_args(["info"]).command == "info"
+RUNNER = CliRunner()
 
 
-def test_info_command_logs_the_project_identity(caplog) -> None:  # type: ignore[no-untyped-def]
-    caplog.set_level(logging.INFO)
+def test_info_command_reports_the_project_identity() -> None:
+    result = RUNNER.invoke(app, ["info"])
 
+    assert result.exit_code == 0, result.output
+    assert "book-ocr" in result.output
+    assert "book_ocr" in result.output
+
+
+def test_main_returns_the_command_status() -> None:
     assert main(["info"]) == 0
-    assert "agent-python-project" in caplog.text
-    assert "agent_py" in caplog.text
+    assert main(["no-such-command"]) == 2
+
+
+def test_help_lists_the_recovery_commands() -> None:
+    result = RUNNER.invoke(app, ["--help"])
+
+    assert result.exit_code == 0
+    for command in ("run", "status", "render", "project", "validate", "review-queue", "survey"):
+        assert command in result.output
