@@ -53,9 +53,7 @@ def test_a_variant_policy_reads_rapidocr_on_that_variant(scan_pdf: Path) -> None
 
 
 def test_a_pilot_from_another_scan_is_refused(scan_pdf: Path) -> None:
-    selection = read_selection(
-        PROJECT_ROOT / "samples/space-mission-engineering-the-new-smad/pilot_pages.json"
-    )
+    selection = read_selection(PROJECT_ROOT / "samples/aerospace-engineering/pilot_pages.json")
     with pytest.raises(ValueError, match="sha256"):
         require_source(scan_pdf, selection)
 

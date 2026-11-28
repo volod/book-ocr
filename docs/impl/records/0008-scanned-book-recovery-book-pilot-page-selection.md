@@ -77,7 +77,7 @@ Status: accepted.
   green and `make lint-spec-plan` reported 0 findings. No model was loaded. The class pass did
   not use the GPU.
 - **Selection is deterministic under its seed, and every class is covered by name.** The
-  handbook list at `samples/book_ocr/space-mission-engineering-the-new-smad/pilot_pages.json`
+  handbook list at `samples/aerospace-engineering/pilot_pages.json`
   carries SHA-256 `89101813d4c695e9f992d540e751c4e2f4b80c6550f24d5d23e1a795383cb7c8`, 25 pages,
   seed 0, and a non-zero coverage for every declared class. `empty_classes` and
   `unfilled_classes` are empty. The file has no page image and no recovered text.

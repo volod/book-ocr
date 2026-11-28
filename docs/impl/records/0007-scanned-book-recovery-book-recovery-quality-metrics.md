@@ -24,7 +24,7 @@ pilot number is taken.
   hyphen versus en and em dash, decimal point versus comma, Latin versus Greek lookalikes, sub- and
   superscript, unit symbols, brackets, equation numbers); LaTeX normalization before comparison plus
   a parse-validity check; formula fidelity compared term by term, so an equation that parses but
-  lost a term scores as the loss (the survey's dropped `= v_E(t_0)`); tree-edit table similarity;
+  lost a term scores as the loss (the survey's dropped final term); tree-edit table similarity;
   box overlap; rank agreement on reading order; scoring the existing lane from its page-level
   citation spans as a text-only submission -- a formula it wrote as plain text is scored against the
   reference LaTeX like any other reading, and a structure it cannot express (figure boxes, table
@@ -79,8 +79,8 @@ Status: accepted.
   character error 1/200, word error 1/96, class `5/S` equal to 1, every other class 0, table
   similarity 5/6.
 - **Equivalent LaTeX, invalid LaTeX, and a dropped term.** `v_E` and `v_{E}` score fidelity 1.
-  `\frac{a}{` does not parse. The four-term equation scores 1; dropping `= v_{E}(t_{0})` scores
-  3/4, including when the remaining terms are plain text.
+  `\frac{a}{` does not parse. The synthetic four-term equation scores 1. Dropping the last
+  term scores 3/4, including when the remaining terms are plain text.
 - **The existing lane.** The fixture reading submitted as a citation sidecar scores character
   error 0, reading order 1, printed page 1, and formula fidelity 1. Table similarity, figure
   overlap, and caption association are `absent`. The report has no `score` or `headline` field.

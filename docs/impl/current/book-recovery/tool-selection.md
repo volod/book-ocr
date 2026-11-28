@@ -146,12 +146,12 @@ Read through Tesseract; Tesseract on the raw synthetic page is 0.865 / 0.594 / 5
 | MinerU `standard` (MinerU2.5-Pro VLM on llama.cpp, ONNX layout) | 4.2.3, MinerU Open Source License, VLM weights AGPL-3.0; `mineru` | 4.5 s, 2.8, 1.0; 0.892 / 0.913 / 8 | 9.9 s, 2.8; every equation as LaTeX with `\tag{10-28}` and the rest, inline `ω_E` right; running header and page number left out of the Markdown as page furniture; on both runs of this page it segfaulted (exit -11) at teardown after writing a complete reading | **shortlisted** |
 | MinerU2.5-Pro through Docling's VLM pipeline | docling 2.150.1, AGPL-3.0 weights; `docling` | 12.1 s, 2.9, 3.0; 0.946 / 0.988 / 10 | 19.9 s, 3.5; as MinerU `standard`, equation numbers as `\tag{}`, running header and page number kept | **shortlisted** (the same model; best synthetic reading of any converter) |
 | MinerU `basic` (ONNX pipeline) | 4.2.3; `mineru`, ONNX on the GPU through WebGPU | 8.2 s, 1.7, 1.6; 0.910 / 0.861 / 9 -- the table's three rows merged into one | 13.1 s, 3.2; display formulas good, inline `ω_E` read as a circled `w` | **shortlisted** (no VLM; table structure weak) |
-| Docling standard (Heron layout, OCR, TableFormer, CodeFormula enrichment) | 2.150.1, MIT; `docling` | 9.7 s, 1.9, 2.7; 0.919 / 0.903 / 9 -- table perfect, display formula classified as a heading so never enriched, `Δ` written as U+2206 | 17.6 s, 2.9; formulas enriched, but alignment `&` emitted outside any environment (invalid LaTeX) and words from the neighbouring column ("spake", "e r that") pulled into an equation | **shortlisted** (best table structure of the pipelines; the existing lane's family) |
+| Docling standard (Heron layout, OCR, TableFormer, CodeFormula enrichment) | 2.150.1, MIT; `docling` | 9.7 s, 1.9, 2.7; 0.919 / 0.903 / 9 -- table perfect, display formula classified as a heading so never enriched, `Δ` written as U+2206 | 17.6 s, 2.9; formulas enriched, but alignment `&` emitted outside any environment (invalid LaTeX) and words from the neighbouring column pulled into an equation | **shortlisted** (best table structure of the pipelines; the existing lane's family) |
 | PaddleOCR-VL-1.6 (0.9B, PP-DocLayoutV3) | paddleocr 3.7.0, Apache-2.0; `paddle`, Transformers engine | 8.4 s, 3.2, 2.8; 0.883 / 0.902 / 9 | 15.8 s, 3.2; text, table, and formulas good, figure kept as an image region with no invented text; every equation number dropped; `v` and `ν` mixed on one page | **shortlisted** |
 | Surya 2.5 (0.7B) through Docling | docling 2.150.1, weights modified OpenRAIL-M; `docling` | 13.2 s, 2.0, 2.6; 0.928 / 0.750 / 9 | 32.4 s, 2.3; best reading order and equations of the page readers, equation numbers kept; invents a figure description; `°` written as U+FFFD | **shortlisted** (licence: free below a revenue cap) |
 | LightOnOCR-3 4B through Docling | docling 2.150.1, Apache-2.0; `docling` | 30.4 s, 9.4, 9.8; 0.919 / 0.834 / 8 -- invented a data table for the chart | 57.5 s, 9.6; equations good, one display block split into three; invents a figure description | **shortlisted** (fits with 2.6 GB spare; invents content) |
 | Chandra 2 (5.3B) through Docling | docling 2.150.1, weights modified OpenRAIL-M, no use competing with the vendor API; `docling` | 29.9 s, 10.8, 9.8; 0.928 / 0.182 / 9 -- the agreement is low because of a long invented figure description | 71.6 s, 10.8; equations excellent; a paragraph of invented figure labels | not shortlisted: 10.8 of 12.2 GB, the slowest, and the most invented text; its gated-delta-rule layers ran on Transformers' slow reference kernels (`flash-linear-attention` and `causal_conv1d` absent) |
-| PP-StructureV3 on the Transformers engine | paddleocr 3.7.0, Apache-2.0; `paddle` | 12.5 s, 4.4, 2.6; 0.595 / 0.742 / 8 -- table emitted empty | 19.2 s, 9.8; words run together and letters dropped ("Geomryof DeartureaArir") | not shortlisted on this engine: the port is incomplete (see the PaddlePaddle-engine run) |
+| PP-StructureV3 on the Transformers engine | paddleocr 3.7.0, Apache-2.0; `paddle` | 12.5 s, 4.4, 2.6; 0.595 / 0.742 / 8 -- table emitted empty | 19.2 s, 9.8; words run together and letters dropped | not shortlisted on this engine: the port is incomplete (see the PaddlePaddle-engine run) |
 | granite-docling 258M through Docling | docling 2.150.1, Apache-2.0; `docling` | 72.3 s, 1.3, 2.2; 0.036 / 0.042 / 0 -- read the heading and stopped | 23.7 s, 1.3; read the page, but `ω` as `0` and `ω_M T_H` as one subscript | not shortlisted |
 | Marker fast (Indra ONNX, CPU) | 2.2.0, Apache-2.0 code, weights modified OpenRAIL-M; `marker` | 5.0 s, 0, 1.2; 0.865 / 0.896 / 7 -- `−3.2` lost its sign, `α` as `&`, `β` as `ß`, formula garbage | 6.7 s; formulas garbage, `1.0000` read as `15000` | not shortlisted: silent value changes |
 | Marker balanced | 2.2.0 | see [vLLM in Docker](#document-vlms-served-by-vllm-in-docker) | | |
@@ -186,8 +186,8 @@ per page. VRAM is the device-wide rise, dominated by vLLM's fixed reservation of
 
 | Candidate | Model, licence | syn. | p300 | Verdict |
 | --- | --- | --- | --- | --- |
-| Marker balanced (Surya 2.5 0.7B served; Marker attached by `SURYA_INFERENCE_URL`) | `datalab-to/surya-ocr-2.5`, Marker 2.2.0; Apache-2.0 code, weights modified OpenRAIL-M | load 197 s; 27.5 s, 10.1, 0.8; 0.928 / 0.917 / 9 | 31.3 s, 10.3; **the most complete real-page reading of the survey**: both columns in order, every equation whole with its number (the `= v_E(t_0)` term others drop, `t_1` not `t_I`), `°` correct; the figure kept as an image file with its caption and no invented text | **shortlisted** -- the strongest page reader here; the same model through Docling invents figure text, Marker's pipeline does not |
-| dots.ocr 3B (layout JSON) | `rednote-hilab/dots.ocr`, MIT | load 191 s; 19.4 s, 10.8; 0.982 / **0.997** / 9 -- best synthetic agreement of any page reader | 33.1 s, 11.3; header, page number, and figure label kept as blocks, every equation number, the figure left as a region with no text; dropped `= v_E(t_0)` from (10-28) and read `t_1` as `t_I` | **shortlisted**: layout categories and boxes per block in one call, the shape the block ledger wants |
+| Marker balanced (Surya 2.5 0.7B served; Marker attached by `SURYA_INFERENCE_URL`) | `datalab-to/surya-ocr-2.5`, Marker 2.2.0; Apache-2.0 code, weights modified OpenRAIL-M | load 197 s; 27.5 s, 10.1, 0.8; 0.928 / 0.917 / 9 | 31.3 s, 10.3; **the most complete real-page reading of the survey**: both columns in order, all equations and their numbers, including the final term of (10-28) and its subscript, `°` correct; the figure kept as an image file with its caption and no invented text | **shortlisted** -- the strongest page reader here; the same model through Docling invents figure text, Marker's pipeline does not |
+| dots.ocr 3B (layout JSON) | `rednote-hilab/dots.ocr`, MIT | load 191 s; 19.4 s, 10.8; 0.982 / **0.997** / 9 -- best synthetic agreement of any page reader | 33.1 s, 11.3; header, page number, and figure label kept as blocks, every equation number, the figure left as a region with no text; dropped the final term from (10-28) and misread a numeric subscript as a letter | **shortlisted**: layout categories and boxes per block in one call, the shape the block ledger wants |
 | DeepSeek-OCR-2 3.4B | `deepseek-ai/DeepSeek-OCR-2`, Apache-2.0 | load 142 s; 21.5 s, 11.2; 0.775 / 0.535 / 8 -- table cells run together inside a bare `<table>` | 26.3 s, 11.2; complete, every equation number, (10-28) whole, each block labelled with its box | **shortlisted** for layout regions and formulas; not for tables |
 | olmOCR-2 7B (FP8) | `allenai/olmOCR-2-7B-1025-FP8`, Apache-2.0 | load 176 s; 12.6 s, 11.7; 0.910 / 0.796 / **11** -- true minus signs throughout; the table caption and page furniture dropped | 29.4 s, 11.7; complete and in order, no invented figure text, but every equation number dropped | **shortlisted** with care: fits only at a 0.95 reservation and at its own 1288 px input (at 0.92 the 12k context lacked 0.01 GiB of KV cache; at the native 1755 px height the vision encoder ran out of memory) |
 
@@ -292,8 +292,8 @@ The package is `src/book_ocr/compare/`. The commands are `src/book_ocr/cli/compa
 ### Handbook pilot reading
 
 **What ran.** On 2026-11-25, on the GeForce RTX 5050 laptop (8,151 MB), `book-ocr pilot-run`
-read the frozen 25-page pilot (seed 0, all ten classes) of the 1,067-page *Space Mission
-Engineering* scan (SHA-256
+read the frozen 25-page pilot (seed 0, all ten classes) of the 1,067-page aerospace engineering
+handbook scan (SHA-256
 `89101813d4c695e9f992d540e751c4e2f4b80c6550f24d5d23e1a795383cb7c8`, 163,709,872 bytes).
 Language `eng`. Render, signals, and classes were reused from the classification whose primary
 counts are in [page classes](#page-classes). The existing lane is Docling plus Tesseract in the
@@ -434,7 +434,7 @@ named in `unfilled_classes`. Both use the prose labels (`severe curvature`, `den
 `large or irregular tables`, `labelled diagrams`, `small footnotes`, `gutter and corner text`,
 `grey or shadowed background`, `landscape`, `multi-column layout`, `normal`). `--out` copies the
 same file. The handbook list is
-`samples/space-mission-engineering-the-new-smad/pilot_pages.json`: the source checksum,
+`samples/aerospace-engineering/pilot_pages.json`: the source checksum,
 the PDF page numbers, the classes, and the signals. It holds no page image and no recovered text.
 Replay the full class run with `BOOK_PILOT_FROZEN=<frozen-pilot.json>` to check that selection.
 The selector verifies the source bytes and each class record's page identity before comparing
@@ -535,9 +535,9 @@ instance it must handle.
   PaddleOCR-VL-1.6,
   MinerU, Docling's standard pipeline, Marker `balanced`, dots.ocr, DeepSeek-OCR-2, and olmOCR-2
   emit the figure as an image region only -- for Surya 2.5 the pipeline around the model decides.
-- **A dropped term reads as a complete equation.** dots.ocr and GLM-OCR both wrote (10-28)'s third
-  line as `v_spc(t_1) = v_E(t_1) + omega_E(t_1 - t_0)`, silently losing `= v_E(t_0)`; the result
-  still parses. Formula fidelity has to compare terms, not parse validity.
+- **A dropped term reads as a complete equation.** dots.ocr and GLM-OCR both dropped the final
+  term from the third line of equation (10-28). The output still parses, so detecting the loss
+  requires a term-by-term comparison.
 - **The minus sign is the most common dangerous substitution.** Every engine except GLM-OCR and
   olmOCR-2 wrote
   `−3.2` or `−98.2` with an ASCII hyphen or an en dash outside math, and Tesseract, OCRmyPDF, and
@@ -572,9 +572,8 @@ instance it must handle.
   cached; a stage that served one model per page would spend more time starting than reading.
 - **An engine port can be quietly incomplete.** PP-StructureV3 on PaddleOCR's Transformers engine
   returned an empty synthetic table (`Resampling is not supported in SLANeXt`) and on the real page
-  ran words together and dropped letters ("Geomryof DeartureaArir"). On the PaddlePaddle engine the
-  synthetic text was clean and the table cells present, so part of that was the port -- but the
-  real page still lost letters and a digit there (`355.45` as `55.45`).
+  ran words together and dropped letters. The PaddlePaddle engine recovered the synthetic text
+  and table cells, with dropped letters and a leading digit still seen on the real page.
 - **Exit status is not output status.** MinerU `standard` wrote a complete reading of the real page
   and then segfaulted (exit -11) at teardown, on both runs; on the synthetic page it exited 0. An
   adapter has to validate what an engine wrote, not trust or distrust its exit code alone.

@@ -110,7 +110,7 @@ readable and one incoming reference updates its target to the new revision.
 ## Target scan diagnostic
 
 On the same host and date, `make book-ocr` with the `render` stage processed all 1,067 pages of
-*Space Mission Engineering: The New SMAD* at the scan's native resolution. The run took about
+aerospace engineering handbook at the scan's native resolution. The run took about
 69 seconds in 43 batches of up to 25 pages. Resume reported 1,067 cache hits and zero stage
 executions. The source SHA-256 was
 `89101813d4c695e9f992d540e751c4e2f4b80c6550f24d5d23e1a795383cb7c8`.
@@ -135,7 +135,7 @@ The diagnostic exercises these publication and provenance paths before full-book
 
 ## Provisional MinerU profile
 
-The [MinerU Standard profile](../../../../samples/space-mission-engineering-the-new-smad/provisional-mineru-standard.yaml)
+The [MinerU Standard profile](../../../../samples/aerospace-engineering/provisional-mineru-standard.yaml)
 selects 25-page batches and the original native-resolution render. MinerU 4.2.3 reads each page
 once into middle JSON, retaining block coordinates for equations, tables, figures, and text.
 The `layout` reading supplies `blocks` and `resolve`. Signals and primary classes describe

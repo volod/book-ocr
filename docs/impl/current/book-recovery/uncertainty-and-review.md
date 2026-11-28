@@ -302,7 +302,7 @@ Runtime, CPU), reused rather than repeated.
   `test_reuse_keeps_each_duplicate_page_its_own_block_ids` keeps each of two identical rasters its
   own block ids.
 - **Handbook.** The same primary (`ocr`, `rapidocr`, `original`) on all 1,067 pages of the
-  *Space Mission Engineering* scan. Render and recognition were reused (1,067 pages each). The
+  aerospace engineering handbook scan. Render and recognition were reused (1,067 pages each). The
   ledger stage ran, because its key now includes the PDF page, and wrote ledgers byte-identical
   to the recognition run on every page, including the 56 pairs of identical page images. Resolve
   then ran on all 1,067 pages. None failed. Wall time was 28 s. The ledger has 137,827 blocks.
@@ -321,7 +321,7 @@ property of this rule. The task record is
 
 **Review queue.** On 2026-11-23, on the RTX PRO 3000 Blackwell laptop (12 GB). RapidOCR 3.10.0
 (PP-OCRv6 small) on its CPU route; this pass loaded no GPU model. The source is the same
-1,067-page *Space Mission Engineering* scan. Render was reused. This pass recognized PDF pages
+1,067-page aerospace engineering handbook scan. Render was reused. This pass recognized PDF pages
 1-15 and 290-299: 25 pages, 75 stages ran, 25 renders were reused, none failed. Wall time was
 75 s, of which the OCR stage recorded 73 s.
 
@@ -346,7 +346,7 @@ would change the marker kind of those lines. The task record is
 [0011](../../records/0010-scanned-book-recovery-book-uncertainty-markers-and-review-queue.md).
 
 **Page coverage.** On 2026-11-26, on host 15301-L-C-3078. This pass loaded no model. It accounted
-a 25-page RapidOCR 3.10.0 slice of the *Space Mission Engineering* scan, the same engine the
+a 25-page RapidOCR 3.10.0 slice of the aerospace engineering handbook scan, the same engine the
 [block ledger](block-ledger.md#evidence) records, including PDF pages 131 and 135. 23 pages were
 `read` and 2 were `omission`. PDF page 131 contributed two unread bands, covering about y
 0.08-0.44 and y 0.59-0.89 of the render, so the read middle stayed out of the crops. PDF page 135

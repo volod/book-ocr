@@ -77,7 +77,7 @@ Status: accepted.
   reading.
 - **Pilot pages.** On 2026-11-26, on the RTX PRO 3000 Blackwell laptop (12 GB), the saved Docling
   layout readings and RapidOCR line readings of the 25 pilot pages of the 1,067-page
-  *Space Mission Engineering* scan were merged again. The merge read those saved readings on the
+  aerospace engineering handbook scan were merged again. The merge read those saved readings on the
   CPU. Each rendered page is 1241 by 1755 pixels. The merge produced 885 blocks: 769 with
   `paragraph` true, 116 line-only, 19 tables, and 4 page numbers. Fourteen layout strings appear
   on two regions, matching two proposals from the layout engine. On the three-column index page,

@@ -65,7 +65,7 @@ box that does not hide a missed column, a read stretch kept out of the band, and
 page refused.
 
 On 2026-11-26, on host 15301-L-C-3078, the same check accounted a 25-page RapidOCR 3.10.0 slice of
-the *Space Mission Engineering* scan, including PDF pages 131 and 135. 23 pages were `read` and 2
+the aerospace engineering handbook scan, including PDF pages 131 and 135. 23 pages were `read` and 2
 were `omission`. Page 131's unread ink is two bands (about y 0.08-0.44 and y 0.59-0.89). Page
 135's unread ink is two left-column bands (about y 0.08-0.28 and y 0.64-0.90); the right column
 stayed covered. `book-ocr review-queue` wrote four `unreadable` / `omission` rows and printed
