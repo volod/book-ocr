@@ -20,9 +20,10 @@ A `$DATA_DIR` template that describes where a command writes is fine -- that doc
 
 Write instead:
 
-- **What ran, on what, and when.** The command, the source scan by description (never its
-  content), the page selection, the engines and models with versions, the knobs the reading depends
+- **What ran, on what, and when.** The command, the source scan described by its domain and
+  format, the page selection, the engines and models with versions, the knobs the reading depends
   on, the date, and the host in recognisable terms ("RTX PRO 3000 Blackwell 12 GB laptop").
+  Use the domain for sample directory names too, as in `samples/aerospace-engineering/`.
 - **Every load-bearing number, and its reading.** Counts, rates, and intervals, then what they
   mean: direction, size in operator terms, whether a gate is cleared, and what it licenses.
 - **What would overturn it,** and the boundaries -- a page class the slice did not contain, a

@@ -224,7 +224,7 @@ def test_pilot_select_writes_the_checksum_and_names_empty_classes(scan_pdf: Path
 
 
 def test_the_committed_handbook_pilot_names_every_class():
-    path = PROJECT_ROOT / "samples/space-mission-engineering-the-new-smad/pilot_pages.json"
+    path = PROJECT_ROOT / "samples/aerospace-engineering/pilot_pages.json"
     selection = read_selection(path)
     assert selection.source_sha256 == _SOURCE_SHA
     assert (selection.seed, selection.size, len(selection.pages)) == (0, 25, 25)

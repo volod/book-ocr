@@ -150,10 +150,12 @@ refused before any stage ran, `130` on Ctrl-C.
 
 ### Provisional handbook run
 
-The [MinerU Standard profile](../../samples/space-mission-engineering-the-new-smad/provisional-mineru-standard.yaml)
-selects the full handbook in 25-page batches. It reads the original render once per page and uses
-the resulting positioned blocks for recognition and resolution. Run the dry check before starting
-and keep the GPU dedicated to this run. The dry check needs access to the GPU to check its budget.
+The [MinerU Standard profile](../../samples/aerospace-engineering/provisional-mineru-standard.yaml)
+selects the full aerospace engineering handbook in 25-page batches. Supply your local scan as
+`BOOK_PDF`. The sample directory contains the OCR profile and pilot page-selection metadata.
+The profile reads the original render once per page and uses the resulting positioned blocks for
+recognition and resolution. Run the dry check before starting and keep the GPU dedicated to this
+run. The dry check needs access to the GPU to check its budget.
 The profile is provisional while the pilot reference and release reviews are open.
 
 ```sh

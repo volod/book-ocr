@@ -48,8 +48,8 @@ The planted 143-pixel corner mark traces through a source PDF, the rotated image
 stage, the merged ledger, and a pixel-exact original crop. Independent corruptions exercise
 the glyph counts and the order score, with the correct reading as a control.
 
-On 2026-11-24, the Intel Core Ultra 7 265HX host ran the supplied 1,067-page *Space Mission
-Engineering: The New SMAD* scan on CPU. The source SHA-256 was
+On 2026-11-24, the Intel Core Ultra 7 265HX host ran the supplied 1,067-page aerospace
+engineering handbook scan on CPU. The source SHA-256 was
 `89101813d4c695e9f992d540e751c4e2f4b80c6550f24d5d23e1a795383cb7c8`. The full inventory,
 source size, and tool versions are in the [handbook replay](../current/book-recovery/quality-metrics.md#handbook-replay).
 The three stages in `make book-ocr BOOK_STAGES=render,signals,classes` each finished 1,067

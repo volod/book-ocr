@@ -18,17 +18,17 @@ from book_ocr.metrics.submission import HypBlock, PageSubmission
 from book_ocr.metrics.tables import Cell
 from tests.recovery.paths import PROJECT_ROOT
 
-_COMPLETE = r"v_{spc}(t_{1}) = v_{E}(t_{1}) + \omega_{E}(t_{1} - t_{0}) = v_{E}(t_{0})"
-_DROPPED = r"v_{spc}(t_{1}) = v_{E}(t_{1}) + \omega_{E}(t_{1} - t_{0})"
+_COMPLETE = r"q_{out}(s_{1}) = 2s_{1} + s_{1} = q_{j}(s_{1})"
+_DROPPED = r"q_{out}(s_{1}) = 2s_{1} + s_{1}"
 _FIXTURE = PROJECT_ROOT / "tests/recovery/fixtures/metrics/reference"
 
 
 def test_equivalent_latex_spellings_score_equal_and_invalid_latex_is_flagged():
-    assert canonicalize(r"v_{E}(t_{0})") == canonicalize(r"v_E(t_0)")
-    assert canonicalize(r"v_{{E}}(t_{{0}})") == canonicalize(r"v_{E}(t_{0})")
+    assert canonicalize(r"q_{j}(s_{1})") == canonicalize(r"q_j(s_1)")
+    assert canonicalize(r"q_{{j}}(s_{{1}})") == canonicalize(r"q_{j}(s_{1})")
     assert canonicalize(r"\left(a\right)") == "(a)"
-    same = formula_fidelity(r"v_{E}(t_{0})", r"v_{E}(t_{0})", hypothesis_is_latex=True)
-    other = formula_fidelity(r"v_{E}(t_{0})", r"v_E(t_0)", hypothesis_is_latex=True)
+    same = formula_fidelity(r"q_{j}(s_{1})", r"q_{j}(s_{1})", hypothesis_is_latex=True)
+    other = formula_fidelity(r"q_{j}(s_{1})", r"q_j(s_1)", hypothesis_is_latex=True)
     assert same.fidelity == other.fidelity == 1.0
     assert latex_parses(r"\frac{a}{b}")
     assert not latex_parses(r"\frac{a}{")
@@ -37,7 +37,7 @@ def test_equivalent_latex_spellings_score_equal_and_invalid_latex_is_flagged():
 
 
 def test_a_parsed_formula_with_one_term_removed_scores_below_the_complete_one():
-    # Four top-level terms. Dropping the final "= v_{E}(t_{0})" leaves three, so fidelity is 3/4.
+    # Four top-level terms. Dropping the final "= q_{j}(s_{1})" leaves three, so fidelity is 3/4.
     assert len(terms_of(_COMPLETE)) == 4
     assert len(terms_of(_DROPPED)) == 3
     complete = formula_fidelity(_COMPLETE, _COMPLETE, hypothesis_is_latex=True)
@@ -53,9 +53,9 @@ def test_a_parsed_formula_with_one_term_removed_scores_below_the_complete_one():
 
 
 def test_a_text_only_lane_scores_plain_formula_terms_and_keeps_structure_absent():
-    # The four plain readings joined, with the last term (`vE(t0)`) left out. 3/4 of the terms remain.
+    # The four plain readings joined, with the last term (`qj(s1)`) left out. 3/4 of the terms remain.
     terms = [plain_form(term) for term in terms_of(_COMPLETE)]
-    assert terms[-1] == "vE(t0)"
+    assert terms[-1] == "qj(s1)"
     kept = PageSubmission(
         "existing-pdf",
         1,

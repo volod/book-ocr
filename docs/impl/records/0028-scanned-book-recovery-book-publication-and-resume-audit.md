@@ -65,7 +65,7 @@ records the results.
   citation offsets stayed intact. One incoming printed-reference sidecar updated its target.
   An immediate re-projection created zero further revisions and wrote identical bytes.
 
-The diagnostic on the supplied *Space Mission Engineering: The New SMAD* scan ran
+The diagnostic on the supplied aerospace engineering handbook scan ran
 `make book-ocr` over all 1,067 pages with the render stage. Resume used all 1,067 cached renders.
 The four-page RapidOCR 3.10.0 run on PDF pages 1, 30, 31, and 1,067 reused all 24 stage results
 on resume. The `book-ocr-review-queue`, `book-ocr-structure`, `book-ocr-render`,

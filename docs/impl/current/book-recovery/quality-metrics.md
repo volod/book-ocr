@@ -275,7 +275,7 @@ overturns the pin.
   `v` with a subscript `e` against `v` is one `script` event.
 - `v_E` and `v_{E}` canonicalize equal and score fidelity 1. `\frac{a}{` does not parse, and the
   page's `formula_parse_valid` is false. The four-term equation
-  `v_{spc}(t_{1}) = v_{E}(t_{1}) + \omega_{E}(t_{1} - t_{0}) = v_{E}(t_{0})` scores 1; dropping
+  `q_{out}(s_{1}) = 2s_{1} + s_{1} = q_{j}(s_{1})` scores 1; dropping
   the last term scores 3/4. The same 3/4 holds when the remaining terms are plain text.
 - A 2-by-2 table with one cell relabelled scores 13/14. Identical boxes score overlap 1. A box
   `(0,0,10,10)` against `(0,0,10,5)` overlaps by 1/2. Reading orders `(0,1,2)` against
@@ -324,7 +324,7 @@ asserts. No model was loaded.
   `abstain symbol 1`.
 
 **What ran.** On 2026-11-24, on the Intel Core Ultra 7 265HX host, CPU only. The resolved lane
-read the 50-page slice (PDF pages 1-40 and 290-299) of the 1,067-page Space Mission Engineering
+read the 50-page slice (PDF pages 1-40 and 290-299) of the 1,067-page aerospace engineering handbook
 scan, SHA-256 `89101813d4c695e9f992d540e751c4e2f4b80c6550f24d5d23e1a795383cb7c8`, 163,709,872
 bytes. The slice is one RapidOCR reading: 5,278 body blocks, no unresolved spans, and a
 printed-page mapping on every page. Scored against a reference built from that adopted text and
@@ -362,7 +362,7 @@ metadata for the frozen selection. Run the fixture gates with `make ci`.
 ### Handbook replay
 
 On 2026-11-24, the Intel Core Ultra 7 265HX host ran PyMuPDF 1.27.2.3 and OpenCV 5.1.0 on CPU.
-The *Space Mission Engineering: The New SMAD* source was 163,709,872 bytes, SHA-256
+The aerospace engineering handbook source was 163,709,872 bytes, SHA-256
 `89101813d4c695e9f992d540e751c4e2f4b80c6550f24d5d23e1a795383cb7c8`. All 1,067 PDF pages held
 one image at 150 dpi with zero embedded text characters. Placement was unrotated on 1,022 pages,
 90 degrees on 26 and 270 degrees on 19. Placement and content orientation are different inputs

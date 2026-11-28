@@ -192,11 +192,10 @@ those engines need more than this card has.
 - **Synthetic page.** `render`, `ocr` with `engine: rapidocr`, and `blocks` on the survey's
   one-page synthetic scan. The ledger has 30 blocks. The planted `0.05 km/s` is present as raw
   text. Block ids are `p0001-b0000` onward. No uncertainty spans, because one engine ran.
-- **Handbook page.** The same stages on PDF page 300 of the 1,067-page *Space Mission Engineering*
-  scan (the page whose running header is "Design of Interplanetary Orbits"). RapidOCR returned
-  109 lines and the ledger kept all 109, the header as its own block at the top, then the left
-  column and then the right. Ids run `p0300-b0000` through `p0300-b0108`. The page took 4.5
-  seconds, 4.4 of them in recognition.
+- **Handbook page.** The same stages on PDF page 300 of the 1,067-page aerospace
+  engineering handbook scan. RapidOCR returned 109 lines and the ledger kept all 109, starting
+  with the running header as its own block, then the left and right columns. Ids run
+  `p0300-b0000` through `p0300-b0108`. The page took 4.5 seconds, 4.4 of them in recognition.
 - **Handbook.** The same stages on all 1,067 pages. Every stage finished: 3,201 page-stages, none
   failed, in 82 minutes (about 4.6 s per page, almost all of it recognition). The ledger has
   137,827 blocks, all `body` because this engine does not label a kind, mean 129 a page (5 on the

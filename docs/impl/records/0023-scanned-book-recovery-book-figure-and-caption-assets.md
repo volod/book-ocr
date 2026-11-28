@@ -65,7 +65,7 @@ attached; the crop pixels come from the kept dewarp variant while the recorded r
 the original render.
 
 On 2026-11-27, on host vola-ASUS-V16-V3607VH1 (ASUS V16), `make book-ocr-render` rendered the
-25-page configured slice of the *Space Mission Engineering* scan. This pass did not re-OCR.
+25-page configured slice of the aerospace engineering handbook scan. This pass did not re-OCR.
 17 figure-kind regions on 12 pages became 16 assets. 11 carry a printed number, including one
 caption the inventory had recorded as a page footer. One asset joins two regions. None were
 rejected. The slice has no kept geometric variants, so every crop is the original render.

@@ -65,7 +65,7 @@ neighbor caption, the wrong folio, the absent fields, and the CLI summary are re
 `make lint-md` passed. `make ci` passed: 5,194 tests, 7 skipped, 50 deselected.
 
 **What ran.** On 2026-11-24, on the Intel Core Ultra 7 265HX host, CPU only. The resolved lane
-read the 50-page slice (PDF pages 1-40 and 290-299) of the 1,067-page Space Mission Engineering
+read the 50-page slice (PDF pages 1-40 and 290-299) of the 1,067-page aerospace engineering handbook
 scan, SHA-256 `89101813d4c695e9f992d540e751c4e2f4b80c6550f24d5d23e1a795383cb7c8`, 163,709,872
 bytes. The slice is one RapidOCR reading: 5,278 body blocks, no unresolved spans, and a
 printed-page mapping on every page. Scored against a reference built from that adopted text and

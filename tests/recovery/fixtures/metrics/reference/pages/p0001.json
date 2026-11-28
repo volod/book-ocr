@@ -17,8 +17,8 @@
       "kind": "formula",
       "region": {"x0": 10, "y0": 50, "x1": 180, "y1": 80},
       "reading_order": 1,
-      "text": "v_{E}(t_{0})",
-      "latex": "v_{E}(t_{0})",
+      "text": "q_{j}(s_{1})",
+      "latex": "q_{j}(s_{1})",
       "equation_number": "(3-4)"
     },
     {

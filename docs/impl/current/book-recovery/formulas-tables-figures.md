@@ -120,8 +120,8 @@ page image. A reading with no structure still falls back to the text.
 
 ## Evidence
 
-On 2026-11-26, on host 15301-L-C-3078, Docling 2.150.1 read two pages of the *Space Mission
-Engineering* scan: PDF page 258 (a dense-formula page) and PDF page 768 (a large-table page).
+On 2026-11-26, on host 15301-L-C-3078, Docling 2.150.1 read two pages of the aerospace
+engineering handbook scan (PDF pages 258 and 768, selected for dense formulas and a large table).
 The formula and table stages both ran. Render stayed cached on the reparse. Both pages were
 `read`. The review queue had no entries. Vault validation passed. Structure's printed-page
 mapping used its fallback for one of the two pages, which is the slice, not a formula result.
@@ -208,7 +208,7 @@ the original-frame crop, and every source region. `rejected` names the block and
 | Fixture | `tests/recovery/test_figure_assets.py` |
 
 On 2026-11-27, on host vola-ASUS-V16-V3607VH1 (ASUS V16), `make book-ocr-render` rendered the
-25-page configured slice of the *Space Mission Engineering* scan. This pass did not re-OCR.
+25-page configured slice of the aerospace engineering handbook scan. This pass did not re-OCR.
 The ledger had 17 figure-kind regions on 12 of those pages. The vault wrote 16 assets. 11
 carry a printed number: `2-8`, `2-9`, `2-10`, `10-3`, `12-3`, `12-4`, `14-5`, `16-1`,
 `20-16`, `20-17`, and `26-5`. `2-10` is a caption the inventory had recorded as a page

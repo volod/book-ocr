@@ -71,7 +71,7 @@ published grid on the resolved lane; `5` against `S` is one cell dispute with su
 the caption, the span, the empty cell, and the equation number.
 
 On 2026-11-26, on host 15301-L-C-3078, Docling 2.150.1 read PDF pages 258 and 768 of the
-*Space Mission Engineering* scan. Page 258: 9 formulas, six equation numbers (`10-2a` through
+aerospace engineering handbook scan. Page 258: 9 formulas, six equation numbers (`10-2a` through
 `10-6`), six parsed, three review crops. Page 768: 4 formulas, all parsed, numbers `24-11` and
 `24-12`, and one 12-by-4 table with 6 empty cells, no spans, its caption, rendered as Markdown.
 Both pages were `read`. The review queue had no entries. Vault validation passed. One printed
