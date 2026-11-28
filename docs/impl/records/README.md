@@ -53,5 +53,6 @@ that repository that stayed there point at its `main` branch.
 | 0029 | `book-full-run-on-the-target-scan` | [0029-scanned-book-recovery-book-full-run-on-the-target-scan](0029-scanned-book-recovery-book-full-run-on-the-target-scan.md) |
 | 0030 | `book-recovery-library-extraction` | [0030-scanned-book-recovery-book-recovery-library-extraction](0030-scanned-book-recovery-book-recovery-library-extraction.md) |
 | 0031 | `book-ocr-library-extraction-audit` | [0031-scanned-book-recovery-book-ocr-library-extraction-audit](0031-scanned-book-recovery-book-ocr-library-extraction-audit.md) |
+| 0032 | `book-contract-namespace` | [0032-scanned-book-recovery-book-contract-namespace](0032-scanned-book-recovery-book-contract-namespace.md) |
 
-Next unused sequence is `0032`.
+Next unused sequence is `0033`.

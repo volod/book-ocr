@@ -37,7 +37,7 @@ class BleedBand(StrictRow):
 class PageSignals(ArtifactContract):
     """`pages/<pNNNN>/signals.json`: one page's measured signal vector."""
 
-    schema_id: Literal["llb.book-ocr-page-signals"]
+    schema_id: Literal["book-ocr.page-signals"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-page-signals"]
     page_id: str = Field(min_length=1)
@@ -116,7 +116,7 @@ class VariantRecord(StrictRow):
 class VariantManifest(ArtifactContract):
     """`pages/<pNNNN>/variants/manifest.json`: the variants generated for one page."""
 
-    schema_id: Literal["llb.book-ocr-variant-manifest"]
+    schema_id: Literal["book-ocr.variant-manifest"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-variant-manifest"]
     page_id: str = Field(min_length=1)

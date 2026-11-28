@@ -2,7 +2,7 @@
 
 Each survey environment is a uv virtualenv under `$DATA_DIR/venvs/book-<env>/`, resolved with exact
 top-level pins and `--exclude-newer` at the survey cutoff, and its full resolution is frozen next to
-it (`llb-freeze.txt`) so a reader can see exactly what a smoke ran on. The shipped `.venv` is never
+it (`book-ocr-freeze.txt`) so a reader can see exactly what a smoke ran on. The shipped `.venv` is never
 touched: these stacks each pin their own torch or ONNX Runtime build.
 
 Every download a candidate makes -- uv wheels, Hugging Face and ModelScope weights, PaddleX models,
@@ -24,7 +24,7 @@ _LOG = logging.getLogger(__name__)
 
 VENVS_DIRNAME = "venvs"
 ENV_PREFIX = "book-"
-FREEZE_NAME = "llb-freeze.txt"
+FREEZE_NAME = "book-ocr-freeze.txt"
 CACHE_DIRNAME = "cache"
 SURVEY_CACHE_DIRNAME = "book-survey"
 UV_CACHE_DIRNAME = "uv"

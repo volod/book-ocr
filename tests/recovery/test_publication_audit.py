@@ -34,7 +34,7 @@ from tests.recovery.publication_fixture import (
 )
 from tests.recovery.synthetic_publish import _snapshot, _vault_text
 
-_UNRESOLVED = "{{llb-marker:unresolved:"
+_UNRESOLVED = "{{book-ocr-marker:unresolved:"
 
 
 def test_publication_and_resume_on_a_long_book(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

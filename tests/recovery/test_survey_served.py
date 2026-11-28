@@ -174,6 +174,7 @@ def test_vllm_container_lifecycle_uses_loopback_and_keeps_logs(tmp_path, monkeyp
     with server.running_server(VllmServer("fixture/model"), "test", tmp_path, logfile) as base:
         assert base == "http://127.0.0.1:8123"
         assert "127.0.0.1:8123:8000" in calls[2]
+        assert "book-ocr-survey-test" in calls[2]
         assert calls[2][-4:] == ("--model", "fixture/model", "--served-model-name", "fixture/model")
     assert logfile.read_text() == "planted log"
     assert [call[0] for call in calls] == ["rm", "image", "run", "inspect", "logs", "stop", "rm"]

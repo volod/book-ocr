@@ -110,7 +110,7 @@ def _assert_admitted_page(run_dir: Path) -> None:
     assert "S" in admitted.corpus
     assert "O" not in body.text
     assert "[!low-confidence]" in admitted.vault
-    assert "llb-marker:unresolved:" in admitted.corpus
+    assert "book-ocr-marker:unresolved:" in admitted.corpus
     edit = next(item for item in admitted.overlay.applied if item.author == "model")
     assert edit.raw_text == "5"
     assert edit.replacement == "S"
@@ -127,7 +127,7 @@ def _assert_refused_page(run_dir: Path) -> None:
     assert "rewritten" not in refused.vault
     assert "rewritten" not in refused.corpus
     assert "[!low-confidence]" in refused.vault
-    assert "llb-marker:unresolved:" in refused.corpus
+    assert "book-ocr-marker:unresolved:" in refused.corpus
     assert all(item.author != "model" for item in refused.overlay.applied)
     page_file = read_corrections(run_dir / "pages" / "p0002" / CORRECTIONS_FILENAME)
     assert page_file.refused
@@ -245,7 +245,7 @@ class _View:
 
 def _read(text: str, y0: float, y1: float, order: int) -> EngineRead:
     block = Proposed("body", order, 0.0, y0, 100.0, y1, text, None)
-    return EngineRead("fake", "llb-fake-1", "original", "ocr", (block,))
+    return EngineRead("fake", "book-ocr-fake-1", "original", "ocr", (block,))
 
 
 def _inputs(tmp_path: Path, ledger) -> dict[str, Path]:

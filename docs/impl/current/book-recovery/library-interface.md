@@ -21,9 +21,8 @@ lockfile pin the commit before the first release tag.
 | `book-ocr[telemetry]` | `nvidia-ml-py` and `psutil`: peak RAM and VRAM readings for the survey and the engine lease |
 
 The OpenCV pin keeps variant pixels reproducible across consumer lockfiles. PDF readers import
-`pymupdf`. The render tool identity still consists of `pymupdf` and the same binding version
-(`VersionBind`), so switching the import preserves the render cache key at a fixed binding
-version. Updating the binding version changes the key as before. Isolated recognition
+`pymupdf`. The render tool identity consists of `pymupdf` and its binding version
+(`VersionBind`). Updating the binding version changes the render key. Isolated recognition
 engines install through `book-ocr survey install` under `$DATA_DIR/venvs/book-<env>/`.
 [Tool selection](tool-selection.md)
 
@@ -83,14 +82,13 @@ These modules provide the data a consumer reads when ingesting a projection.
 | --- | --- |
 | `book_ocr.contracts.projection` | The sidecar suffixes (`.citations.json`, `.references.json`, `.metadata.json`), `PdfCitations` and its page record, the redistribution classes, and `BOOK_OCR_PARSER` for recovered-book citations |
 | `book_ocr.contracts.structure` | `ITEM_KINDS`, the technical reference kinds (figure, table, equation) |
-| `book_ocr.contracts.references` | `BookReferences`: printed citations, index lines, and hierarchy place of one document |
-| `book_ocr.contracts.markers` | `MARKER`, the token regex, and `MARKER_REASONS`; which reasons refuse a gold span is the consumer's policy |
+| `book_ocr.contracts.references` | `BookReferences` (`book-ocr.references` 1.0.0) carries printed citations, index lines, and hierarchy place |
+| `book_ocr.contracts.markers` | `MARKER` matches `{{book-ocr-marker:<reason>:<block-id>:<start>-<end>}}` and `MARKER_REASONS` enumerates reasons a consumer can apply in its gold-span policy |
 | `book_ocr.contracts.catalog` | `read_current(record)` and the JSON Schema of every record family |
 
-The citation sidecar is deliberately the page-citation record of a PDF text lane
-(`llb.pdf-citations` 1.0.0), so a consumer that already cites PDF pages reads a recovered book
-unchanged. The metadata sidecar carries the operator-declared class as `licence`; the projection
-enforces no egress, the consumer's gate does.
+The citation sidecar keeps `llb.pdf-citations` 1.0.0, the shared PDF text-lane record. This lets
+the same citation reader load page offsets from either lane. The metadata sidecar carries the
+operator-declared class as `licence` for the consumer's egress gate.
 
 ## Record contracts
 
@@ -99,12 +97,16 @@ Every durable record a run writes is a strict, frozen pydantic model with a `sch
 record, page manifest, page signals, variant manifest, page classes, pilot selection, block
 ledger, correction overlay, resolved page, model corrections, reviewer decisions, review queue,
 quality manifest, document structure, the three pilot-review records, and the projected
-references -- 19 families, each at `1.0.0` with no older read form; a resume refuses any other.
-`make check-contracts` (inside `make ci`) regenerates every JSON Schema and fails when
-`schemas/<schema_id>/<version>.schema.json` differs by a byte; `make generate-contracts` rewrites
-them after a deliberate change. The ids keep the `llb.` namespace the first consumer registered
-them under, and so do the marker token and the stage tool identities that enter cache keys; the
-[plan](../../plan.md#book-contract-namespace) holds the coordinated rename.
+references. All 19 families use IDs of the form `book-ocr.<family>` at `1.0.0`. Each schema has
+a URN of the form `urn:book-ocr:artifact-contract:<schema_id>:<version>`.
+`make check-contracts` (inside `make ci`) compares generated schemas byte for byte with
+`schemas/<schema_id>/<version>.schema.json`. `make generate-contracts` rewrites them after a
+deliberate change.
+
+The rename invalidates every extraction-era run's stage keys, including render. Start a fresh
+run and regenerate its exports. Resume refuses an old config, and the reuse index skips old
+stage records. Consumers can adopt the public models and marker regex when they update their
+dependency pin. [Namespace record](../../records/0032-scanned-book-recovery-book-contract-namespace.md)
 
 ## Test fixtures for consumers
 

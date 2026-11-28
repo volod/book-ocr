@@ -7,7 +7,7 @@ that block's primary reading.
 
 import re
 
-_MARKER_NAME = "llb-marker"
+_MARKER_NAME = "book-ocr-marker"
 MARKER_PREFIX = "{{" + _MARKER_NAME + ":"
 MARKER_PREFIX_PATTERN = rf"\{{\{{{_MARKER_NAME}:"
 MARKER_REASONS = (

@@ -64,7 +64,7 @@ def test_projection_is_content_with_exact_page_spans(tmp_path: Path) -> None:
     assert "[!" not in body
     assert "$$" in body and r"\tag{1-1}" in body
     assert "| a | b |" in body
-    assert "{{llb-marker:unresolved:" in body
+    assert "{{book-ocr-marker:unresolved:" in body
     assert CHAPTER_TEXT in body and "TOK-BODY-SEC" in body
     for path in _docs(out):
         text = path.read_text(encoding="utf-8")
@@ -83,6 +83,7 @@ def _assert_sidecar(path: Path, text: str) -> None:
     raw = path.with_suffix(".citations.json").read_text(encoding="utf-8")
     PdfCitations.model_validate_json(raw)
     payload = json.loads(raw)
+    assert payload["schema_id"] == "llb.pdf-citations"
     covered = ""
     cursor = 0
     assert payload["doc_id"] == path.name
@@ -123,7 +124,9 @@ def test_reprojection_is_identical_and_a_correction_revises(tmp_path: Path) -> N
     again = project_corpus(run, out, "redistributable", language="en")
     assert again.revisions == 0
     assert _snapshot(out) == first
-    marked = next(path for path in _docs(out) if "{{llb-marker:unresolved:" in path.read_text())
+    marked = next(
+        path for path in _docs(out) if "{{book-ocr-marker:unresolved:" in path.read_text()
+    )
     kept = marked.read_bytes()
     admit_page_two(run)
     revised = project_corpus(run, out, "redistributable", language="en")
@@ -136,7 +139,7 @@ def test_reprojection_is_identical_and_a_correction_revises(tmp_path: Path) -> N
     revised_text = added[0].read_text(encoding="utf-8")
     assert "ALPHA 1 BETA" in revised_text
     assert "p0002-b0001" not in revised_text
-    assert "{{llb-marker:page-failed:p0003:" in revised_text
+    assert "{{book-ocr-marker:page-failed:p0003:" in revised_text
 
 
 def test_local_only_is_recorded_and_a_missing_licence_refuses(tmp_path: Path) -> None:

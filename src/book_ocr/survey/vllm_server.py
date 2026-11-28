@@ -31,7 +31,7 @@ BYTES_PER_GB = 1024**3
 LOAD_TIMEOUT_S = 1800.0  # includes the first download of the model weights
 HEALTH_POLL_S = 3.0
 LOG_TAIL_LINES = 200
-CONTAINER_PREFIX = "llb-survey-"
+CONTAINER_PREFIX = "book-ocr-survey-"
 
 
 class ServerError(RuntimeError):

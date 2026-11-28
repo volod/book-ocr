@@ -33,6 +33,7 @@ def test_survey_cli_install_uses_isolated_interpreter(tmp_path: Path, monkeypatc
     assert result.exit_code == 1 and "unknown survey environment" in result.output
     installed = envs.installed_env(tmp_path, "paddle-fw")
     assert installed is not None and installed.freeze.read_text() == "pkg==1\n"
+    assert installed.freeze.name == "book-ocr-freeze.txt"
     assert calls[0][:3] == ["uv", "venv", "--allow-existing"]
     assert calls[1][:5] == ["uv", "pip", "install", "--python", str(installed.python)]
     assert "--exclude-newer-package" in calls[1] and "--index" in calls[1]

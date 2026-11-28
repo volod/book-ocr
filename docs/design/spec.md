@@ -2,12 +2,12 @@
 
 ## Purpose
 
-An operator often holds the reference literature a workload depends on -- an engineering handbook,
-a design textbook -- only as a poor scan: a PDF of page photographs with no text layer, no outline,
-and no page labels. book-ocr recovers such a book into something a person can read and audit and a
-retrieval project can ingest with page-level provenance. It is a Python library and a standalone
-command, `book-ocr`. A consuming project installs it, mounts its
-commands, and ingests its exported corpus through published contracts.
+An operator may hold reference literature as a poor scan, a born-digital PDF, or a file combining
+both. A page may contain native text, a scanned table, and a vector diagram together. book-ocr
+recovers the text and visuals into an auditable Obsidian vault, with a page-cited corpus and a
+source-grounded ontology. Stage 1 qualifies the standalone command, `book-ocr`, and the Python
+library, including their published export contracts. Stage 2 qualifies installation, command
+mounting, and corpus ingestion in loc-lm-bench using the standalone release.
 
 The specification is living. A product need discovered during implementation expands this document
 through [Extending This Specification](#extending-this-specification). It is not a fixed scope
@@ -35,8 +35,8 @@ patched into one output.
 The repository provides:
 
 - the `book_ocr` package: a resumable per-page, per-stage recovery run, its record contracts, the
-  reading-vault and corpus renderings, validation, the review queue, pilot selection and review,
-  quality scoring, the pilot comparison, and the recovery-tool survey;
+  reading-vault and corpus renderings, a source-grounded ontology, validation, the review queue,
+  pilot selection and review, quality scoring, the pilot comparison, and the recovery-tool survey;
 - the `book-ocr` command over all of it, and Make targets for the operator workflows;
 - the export contracts and JSON Schemas a consumer reads, and synthetic fixtures with known ground
   truth (`book_ocr.testing`) a consumer can test its ingestion against;
@@ -93,20 +93,17 @@ both source and wheel distributions.
 
 ## Scanned Book Recovery
 
-The first target is a 1,067-page English technical handbook whose every page is a greyscale JPEG at
+The first scanned target is a 1,067-page English technical handbook whose pages are greyscale JPEGs at
 roughly 150 dpi, with lines curving toward the gutter, uneven grey backgrounds, shadowed and blurred
 regions, landscape pages, the neighbouring page bleeding into the margin, two-column layout, dense
 formulas with indices and Greek symbols, ruled tables, labelled graphs, and cross-references by
 printed page, figure, table, section, and equation number. Its printed page numbers are offset from
 its PDF page numbers, and nothing in the file records the offset.
 
-A born-digital PDF lane answers a different question. It turns a PDF into ONE flat document with
-page-level citation spans, which is enough to chunk and retrieve, but a person can neither read nor
-audit it: formulas come out as character soup, figures are dropped, tables lose their structure, a
-misread digit is indistinguishable from a correct one, and nothing separates an unreadable passage
-from an absent one. A retrieval hit grounded in such text cannot be checked against the scan, and a
-gold item drawn from it can carry an OCR error as its reference answer. That lane -- Docling over
-the same PDF, the **baseline PDF lane** -- is still the comparison every recovery pipeline must beat.
+The **baseline PDF lane** runs the existing Docling conversion over the same scan and exports
+per-page Markdown. It is the comparison every recovery pipeline must beat. The baseline can lose
+table structure, misread formula symbols, and omit regions without marking them. The recovery
+ledger makes those errors and omissions auditable at the page region.
 
 This capability recovers such a book into two renderings of ONE page-and-block ledger:
 
@@ -187,11 +184,81 @@ the review-queue rate of a full run is the out-of-sample reading. Preprocessing 
 and conservative: the original rendering is always retained, and no variant may erase the thin
 strokes that carry a minus sign, a decimal point, an index, or a drawing line.
 
-Recovery feeds a consumer's trust chain at its first link and bypasses none of the later ones. A
-gold item drafted over a recovered book is a draft like any other; the projection makes the
-refusal possible by writing every unresolved span as a machine marker a consumer can match, and a
-consumer refuses a source span that overlaps one. The book's language is a recorded parameter of
-the run and of every projected document.
+The projection writes every unresolved span as a machine marker so a consumer can refuse to use
+that span as evidence. The book's language is recorded in the run and every projected document.
+
+### Mixed PDF recovery and visual assets
+
+The same CLI and API process born-digital, image-only, and mixed PDFs, including mixed content
+on one page. Select a recovery route automatically by page and region. Extract native
+text with its positions and use it where it represents the rendered page. Send raster text, text
+drawn as outlines, and missing or suspect native regions to local OCR. Check invisible, stale,
+and misencoded text layers against visible content. A page with a readable native heading can
+still need OCR for its scanned body or table.
+
+Map native text, OCR, and visual regions into the same page coordinate frame, including rotation
+and crop transforms. Reconcile overlapping readings using geometry and text. Preserve raw
+readings and conflicts in the ledger, emit each agreed passage once in reading order, and send
+unresolved regions to review. Report readings that the installed language or recognition engine
+cannot supply. A supported PDF with a failed or unreadable page still gets a page entry and a
+source link. Password-protected or structurally unreadable files get a clear input diagnostic
+when opening them fails.
+
+Preserve figures, diagrams, photos, and other content-bearing images in reading order. A native
+image may be reused when it matches its visible appearance. Render a source-region crop for
+scanned illustrations, vector graphics, and composited or clipped images. Preserve the printed
+caption and its association when supported by the page. Reused assets still carry each placement's
+source page and region. Uncertain boundaries or associations stay visible in the vault and queue.
+The original page or its rendered fallback remains available through the source link.
+
+Evaluation uses synthetic PDFs with exact text, layout, captions, and visual placements, plus a
+reviewed mixed-PDF sample. Cover raster-only, native-only, mixed-page and mixed-document inputs,
+hidden or corrupt native text, overlaps, rotation, and intentionally blank pages. Require correct
+text and order on the fixtures, no duplicate native and OCR passages, an entry for every page,
+matching crops and captions, and valid Obsidian links and embeds. Compare text errors, omissions,
+and visual boundaries on reviewed pages. Repeated publication after resume must preserve the
+vault and sidecar bytes apart from documented run fields.
+
+### Source-grounded ontology
+
+An operator should be able to browse a recovered PDF by concepts as well as by chapter and
+printed reference. The library produces a machine-readable ontology with an Obsidian view. Start
+from terms, aliases, definitions, and relationships expressed in the recovered source. Use
+the glossary, index, headings, and resolved body as evidence. Every published concept and
+relationship carries a PDF page, source span, and vault anchor that a reader can inspect.
+Distinguish the document hierarchy and printed cross-references from domain statements. Preserve
+separate meanings for ambiguous terms. Keep ambiguous or unsupported proposals in review and
+exclude unresolved OCR spans from accepted ontology evidence.
+
+Evaluate a planted glossary and passages containing explicit relationships, aliases, ambiguous
+terms, and ungrounded proposals. Check intended concept and relationship coverage, refusal of
+unsupported assertions, exact anchors, and deterministic output on repeat publication. On the
+reviewed PDF sample, check assertions against their cited text. A source with no support for a
+relationship yields no accepted relationship. Ontology generation stays local and uses resolved
+recovery output as its evidence boundary.
+
+### Local PDF recognition evaluation
+
+Evaluate these libraries on image-only and mixed pages before changing the recovery profile.
+The existing Docling baseline and current standalone recovery profile are the controls. Use
+synthetic PDFs with native, raster, and mixed text, then run eligible OCR candidates on the same
+frozen technical handbook pilot. Evaluate against its human-verified reference before selecting
+a release profile.
+
+| Library | Role and evidence |
+| --- | --- |
+| `docling[rapidocr]>=2.0` | First candidate. The existing optional extra installs RapidOCR support, while the baseline tries Tesseract first. Compare explicit full-page RapidOCR and Tesseract with the same Docling build, layout, and table settings. Test PDF-aware region OCR on mixed pages if the pinned version supports it. Record the effective OCR backend, language, and model. Check structured output through the existing block adapter. [Docling OCR options](https://docling-project.github.io/docling/reference/pipeline_options/) |
+| `unstructured[pdf]>=0.18` | Challenger for page layout and tables. Compare local `hi_res` with table inference and local Tesseract `ocr_only` on the same pages. Check element coordinates, column order, and the inferred table grid and cell values. Record the actual strategy and required Poppler and Tesseract versions. [Unstructured PDF partitioner](https://github.com/Unstructured-IO/unstructured/blob/main/unstructured/partition/pdf.py) |
+| `markitdown[pdf]>=0.1` | Text-layer control. The built-in converter extracts embedded text through PDFMiner and pdfplumber. The separate vision OCR plugin requires an LLM client and falls outside this evaluation. [PDF converter](https://github.com/microsoft/markitdown/blob/main/packages/markitdown/src/markitdown/converters/_pdf_converter.py) [OCR plugin](https://github.com/microsoft/markitdown/blob/main/packages/markitdown-ocr/README.md) |
+
+Pin package, model, render settings, and runtime versions for each scored candidate. Run engines in
+isolated local environments or through the existing optional extra. Record empty pages, failed
+pages, fallbacks, wall time, and peak memory. A fallback receives its own result, distinct from the
+requested configuration. Score paired per-class margins and intervals for transcription, reading
+order, and structural fidelity. Review dangerous substitutions and coverage separately. A lower
+text error rate is insufficient to adopt a lane if it drops regions, misreads technical values, or
+breaks source geometry or resume behavior. Keep the current profile where evidence shows no safe
+gain. Preserve raw readings and existing contracts when adopting a candidate.
 
 ### Library interface and export contracts
 
@@ -220,16 +287,18 @@ OCR backends remain selectable: each engine runs from an isolated environment or
 extra, and installing the library fetches no model weights. The library accepts caller-owned
 source and output paths; a default falls back to `DATA_DIR`, resolved against the working
 directory. It preserves the scan provenance, licence, and uncertainty records at the exported
-artifact boundary. Record and token identifiers keep the `llb.` namespace the first consumer
-registered them under until a coordinated rename lands.
+artifact boundary. Recovery record IDs, JSON Schema URNs, and uncertainty markers use the
+`book-ocr` namespace. The page-citation sidecar uses the shared `llb.pdf-citations` 1.0.0 record
+so PDF text extraction and scanned-book recovery feed the same citation reader. Stage keys
+include the stage-record family identity, which invalidates caches from the extraction-era
+namespace.
 
-Evaluation: the wheel installs into a clean environment with no consumer present and runs the API
-and the CLI on a synthetic scan; `book_ocr.testing` and the export contracts are enough for an
-independent consumer to recover, resume, validate, and ingest a projected book; the mounted
-command and the standalone command produce byte-identical runs, vaults, and corpora from the same
-inputs except for run identity and wall-clock fields; and the committed schemas match the models
-byte for byte. A wheel that needs a consumer checkout, or an output change without a contract
-decision, fails.
+Stage 1 evaluation installs the wheel in a clean environment and runs the Python API and
+standalone CLI on native, raster, and mixed fixtures. Exercise preflight, recovery, interruption
+and resume, review, vault validation, projection, and ontology through the installed interface.
+Read the exports through their public models and regex using `book_ocr.testing` fixtures.
+The committed schemas must match the models byte for byte. Stage 1 acceptance uses the
+standalone environment and its own test data.
 
 ### Reusable library and release gates
 
@@ -248,8 +317,18 @@ and correction adoption. If selection changes the provisional profile, produce t
 and corpus with the selected profile before reviewing them. A change to an artifact invalidates
 any acceptance that covers the changed content. Candidate outputs and synthetic gold exercise the
 tools. Release claims require the human verification they depend on. Unresolved spans outside the
-queue sample remain visible. A consumer's gold verification over the release corpus is the
-consumer's gate, and it reads the release artifacts these gates pin.
+queue sample remain visible. The release tag identifies the wheel, contracts, and artifact digests
+on which the standalone verdicts were based.
+
+### Stage 2 loc-lm-bench integration
+
+After the standalone release, loc-lm-bench pins the tagged build, mounts `book_app`, and reads its
+export contracts. Verify that the mounted and standalone commands produce byte-identical runs,
+vaults, and corpora under the same inputs apart from run identity and wall-clock fields. Exercise
+PDF page citations, renamed reference IDs and markers, and the consumer's provenance, gold-span,
+and egress checks against synthetic outputs. The consumer owns its code, lockfile, and gold-set
+verification over any release corpus it adopts. Failures in Stage 2 keep consumer acceptance open
+and leave the standalone verdict based on its own evidence.
 
 ### Boundary
 
@@ -259,11 +338,11 @@ is recorded on every projected document for a consumer's egress gate to enforce.
 no stage sends a page image or recovered text to an external service. It produces no searchable
 PDF, re-typeset edition, or visual imitation of the scan. It writes no description, interpretation,
 or invented caption for an illustration -- a figure is the image region the scan shows, with the
-caption the page prints. It does not translate, summarise, or annotate the book's content, and it
-adds no semantic or concept links beyond the references the book itself prints. It does not
-replace a PDF text lane for born-digital PDFs, and it does not read handwriting. It never commits a
-page image or recovered text of a copyrighted book to this repository: CI exercises the pipeline on
-synthetic pages with known ground truth. Ingestion, chunking, indexing, retrieval and graph
+caption the page prints. It does not translate, summarise, or rewrite the source. Its ontology
+is an evidence-linked view kept alongside the recovered content. The supported path covers PDF
+text and printed text visible on the page. It never commits a page image or recovered text of a
+copyrighted book to this repository. CI exercises the pipeline on synthetic pages with known
+ground truth. Ingestion, chunking, indexing, retrieval and graph
 evaluation, and gold sets belong to the consuming project.
 
 ## Documentation and planning integrity
@@ -317,8 +396,10 @@ upstream before downstream.
 | --- | --- | --- | --- | --- |
 | 1 | `reproducible-environment` | shipped | A fresh locked environment reaches the complete CI gate without manual repair | [Development guide](../guide/development.md) |
 | 2 | `project-identity` | shipped | Import, CLI, and distribution-build tests agree on the book-ocr identity | [Product core](../impl/current/product-core.md) |
-| 3 | `scanned-book-recovery` | planned | On a frozen pilot set of 20-30 difficult pages with a human-verified reference transcription: character and word error, missing and duplicated text, reading-order agreement, formula fidelity after LaTeX normalization with every rendered formula parsing, table-structure similarity, figure-boundary overlap and caption association, and printed-page mapping accuracy, each reported per page class beside the baseline PDF lane on the same pages, with the dangerous-substitution rate (digit/letter, minus/dash, decimal point, Latin/Greek, index, unit, bracket, equation number) reported separately and never folded into an average; model-assisted correction adopted only when it lowers error on the pilot without raising the dangerous-substitution rate, with the correct raw tokens it made wrong counted apart from the errors it fixed; a full run accounts for every input page, reaches every content file from the table of contents, keeps every previous/next link reciprocal, resolves every link, anchor, and embed, renders no uncertain span without its marker and review-queue entry, and re-renders byte-identically after resuming from an interruption; the corpus projection cites a PDF page for every character, writes every unresolved span as a marker token, and carries exactly the printed references the vault links with every ambiguous or unresolved citation recorded as such and no reference the book does not print; a pipeline that beats the baseline PDF lane on no page class is recorded as buying nothing there, and that lane stays the recovery engine; the independently installed wheel passes the public API, CLI, and consumer-mount parity fixture with committed schemas matching the models, and the required reviewer verdicts bind to the same release artifacts | [Scanned book recovery](../impl/current/book-recovery.md) |
-| 4 | `documentation-integrity` | shipped | Link, registry-plan, task-lane, metadata, ordering, prerequisites, forward-language, and closed-research register checks pass over fixtures and the repository tree | [Documentation checks](../guide/development.md#documentation-checks) |
+| 3 | `scanned-book-recovery` | planned | On a frozen pilot set of 20-30 difficult pages with a human-verified reference transcription: character and word error, missing and duplicated text, reading-order agreement, formula fidelity after LaTeX normalization with every rendered formula parsing, table-structure similarity, figure-boundary overlap and caption association, and printed-page mapping accuracy, each reported per page class beside the baseline PDF lane on the same pages, with the dangerous-substitution rate (digit/letter, minus/dash, decimal point, Latin/Greek, index, unit, bracket, equation number) reported separately and never folded into an average; model-assisted correction adopted only when it lowers error on the pilot without raising the dangerous-substitution rate, with the correct raw tokens it made wrong counted apart from the errors it fixed; a full run accounts for every input page, reaches every content file from the table of contents, keeps every previous/next link reciprocal, resolves every link, anchor, and embed, renders no uncertain span without its marker and review-queue entry, and re-renders byte-identically after resuming from an interruption; the corpus projection cites a PDF page for every character, writes every unresolved span as a marker token, and carries exactly the printed references the vault links with every ambiguous or unresolved citation recorded as such and no reference the book does not print; candidate improvements are selected per page class under the [local PDF recognition evaluation](#local-pdf-recognition-evaluation); [mixed PDF fixtures](#mixed-pdf-recovery-and-visual-assets) preserve native text, recover OCR regions, and link source-backed visuals with exact provenance; a candidate without a safe gain leaves the current profile in place; the independently installed wheel passes the public API and standalone CLI tests with committed schemas matching the models, and the required reviewer verdicts bind to the same release artifacts | [Scanned book recovery](../impl/current/book-recovery.md) |
+| 4 | `pdf-source-ontology` | planned | Planted concepts and relationships are recovered with exact evidence anchors, unresolved spans and unsupported assertions stay out of accepted output, and the Obsidian view and machine-readable export agree after resume | [Source-grounded ontology](#source-grounded-ontology) |
+| 5 | `loc-lm-bench-integration` | planned | The consumer pins a standalone release, passes mounted CLI parity, and reads the published citations, references, and markers with its provenance, gold-span, and egress checks | [Stage 2 evaluation](#stage-2-loc-lm-bench-integration) |
+| 6 | `documentation-integrity` | shipped | Link, registry-plan, task-lane, metadata, ordering, prerequisites, forward-language, and closed-research register checks pass over fixtures and the repository tree | [Documentation checks](../guide/development.md#documentation-checks) |
 
 ## Extending This Specification
 

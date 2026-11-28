@@ -14,42 +14,80 @@ Task fields, statuses, ordering, and the capability-gap lifecycle are defined in
 the highest-priority candidate in each lane after filtering open task prerequisites. Check its
 external and manual dependencies before starting.
 
+Stage 1 qualifies the standalone command and Python library and pins the accepted release.
+Stage 2 verifies loc-lm-bench against that release after its owner updates the consumer checkout.
+
 ## Agent Implementation Tasks
 
-### Scanned book recovery -- `scanned-book-recovery`
+### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
 
-The library is extracted and audited. Fix the identifiers a release will freeze and give
-release review its own command before the [human release gates](#human-assisted-tasks) build
-pinned artifacts. The optional closing audit follows the required gates.
+Establish which local PDF lanes are worth scoring, combine native and OCR readings in the vault,
+and give release review its own command. The [human-assisted release gates](#human-assisted-tasks)
+select the profile and pin the verified artifacts.
 
-#### book-contract-namespace
+#### book-local-pdf-recognition-evaluation
 
-Record ids, the marker token, the schema URN, and the stage tool identities still carry the `llb.`
-namespace of the first consumer. A release freezes them: once release artifacts are pinned, a
-rename invalidates every cache key and every acceptance bound to those bytes.
+The standalone pipeline needs comparable evidence on whether an explicit Docling RapidOCR
+configuration or an Unstructured layout lane can improve scan recovery. MarkItDown's PDF
+extra provides a text-layer control.
 
-- Serves: `scanned-book-recovery` -- [Library interface and export contracts](../design/spec.md#library-interface-and-export-contracts)
+- Serves: `scanned-book-recovery` -- [Local PDF recognition evaluation](../design/spec.md#local-pdf-recognition-evaluation)
+- Agent status: RUN NEEDED
+- Research: yes
+- Dependencies: The local handbook scan under `$DATA_DIR/books/` must match the checksum in
+  `samples/aerospace-engineering/pilot_pages.json`. Use pinned local engine environments,
+  including Poppler and Tesseract with English language data for Unstructured.
+- User-visible outcome: a reproducible shortlist of local configurations with evidence of what
+  each recovers, where it fails, and which outputs can enter the pilot comparison.
+- Scope boundary: compare `docling[rapidocr]>=2.0` with explicit RapidOCR and Tesseract,
+  `unstructured[pdf]>=0.18` with `hi_res` and `ocr_only`, and `markitdown[pdf]>=0.1` on paired
+  synthetic PDF controls. Probe PDF-aware region OCR if the resolved Docling version offers it.
+  Keep PDF processing local. Profile adoption belongs to the human-verified pilot comparison.
+- Data and artifact paths: `src/book_ocr/survey/`, `src/book_ocr/compare/`, synthetic fixtures in
+  `src/book_ocr/testing/`, and candidate outputs and environment freezes under `$DATA_DIR`.
+- Execution path: check source checksum and pilot page IDs. Exercise native, raster, and mixed
+  versions of synthetic pages. Run the eligible OCR lanes on the same frozen pilot
+  pages alongside the existing Docling baseline and standalone profile. Reuse the survey and
+  comparison runners where possible. Follow the
+  [heavy-run evidence guide](../guide/heavy-runs-and-evidence.md).
+- Acceptance gates: `make ci` is green. Record the actual backend, strategy, language, versions,
+  render settings, wall time, peak memory, and per-page failures and fallbacks. Use synthetic
+  ground truth to check recovery, coverage, column order, table structure, and source-region
+  mapping before shortlisting. Verify which native and raster regions each converter returns on
+  mixed pages, including the MarkItDown control. Preserve each shortlisted lane's output and
+  parameters for scoring against the verified reference.
+  A lane that cannot recover or ground the required content has a valid negative result when
+  the record includes a reproducible failure and a reopening condition.
+- Documentation target: [Tool selection](current/book-recovery/tool-selection.md).
+
+#### book-hybrid-pdf-recovery
+
+A single PDF can combine native paragraphs, scanned inserts, and visual assets. A document-wide
+OCR switch can lose a scanned region as soon as some native text is present.
+
+- Serves: `scanned-book-recovery` -- [Mixed PDF recovery and visual assets](../design/spec.md#mixed-pdf-recovery-and-visual-assets)
 - Agent status: CLEAR
-- Dependencies: Agent support: Fixtures, the schema drift check, and the consumer parity fixture.
-  The supported [library interface](current/book-recovery/library-interface.md) defines the reads
-  that need coordination. The consuming project updates its reads in the same window, because
-  neither side keeps a compatibility alias before release; loc-lm-bench owns its side in its own plan.
-- User-visible outcome: identifiers that name this library, and one recorded decision per
-  identifier that stays a consumer's -- the page-citation sidecar written in a PDF text lane's
-  record shape is the expected one.
-- Scope boundary: in scope -- the record-family ids and their `schemas/` paths, the schema URN, the
-  marker token and its regex, the stage tool and fake model identities that enter cache keys and
-  recovery records, the survey freeze file and container prefix, and every current doc that names
-  them. Out of scope -- a compatibility reader for the old ids (no release has shipped them), and
-  the consumer's code.
-- Data and artifact paths: `src/book_ocr/contracts/`, `schemas/`, `src/book_ocr/stages/`,
-  `src/book_ocr/survey/`, and the current docs.
-- Execution path: change in place, `make generate-contracts`, `make ci`, then the consumer's parity
-  and contract tests against this branch before either side merges.
-- Acceptance gates: `make ci` green with regenerated schemas; no `llb` identifier left outside the
-  decisions the record lists; the consumer's parity and contract tests pass against the renamed
-  library; the record states that every earlier run's cache keys are invalidated.
-- Documentation target: `docs/impl/current/book-recovery/library-interface.md`.
+- Requires: `book-local-pdf-recognition-evaluation`
+- Dependencies: Synthetic native, raster, and mixed fixtures, and local candidate readings from
+  the recognition evaluation. Use the existing ledger, coordinate transforms, and vault asset
+  paths as the integration points.
+- User-visible outcome: the same standalone command and API recover mixed PDFs into ordered,
+  reviewable text and visible illustrations with links to their source pages.
+- Scope boundary: route native text and OCR by page and region, reconcile duplicate and disputed
+  readings, and keep the original raster-only workflow covered. Publish native images and
+  source-region crops for scanned, vector, and composited visuals with captions and provenance.
+- Data and artifact paths: `src/book_ocr/inventory.py`, `src/book_ocr/stages/`,
+  `src/book_ocr/ledger/`, `src/book_ocr/render/`, and synthetic fixtures under `tests/recovery/`.
+- Execution path: run mixed pages through the normal API and CLI, interrupt and resume recovery,
+  publish the vault and corpus, and check the source links and coordinates.
+- Acceptance gates: `make ci` is green. Fixture text and order match ground truth, overlapping
+  native and OCR text appears once, hidden corrupt text cannot displace the visible reading,
+  and every page and unresolved region is accounted for. Captions and visual placements match
+  ground truth, including scanned, raster, vector, and rotated cases. Links, embeds, and
+  projection offsets validate, and publication after resume reproduces the clean outputs
+  under the same inputs.
+- Documentation target: [Pipeline and resume](current/book-recovery/pipeline-and-resume.md)
+  and [Structure and rendering](current/book-recovery/structure-and-rendering.md).
 
 #### book-review-queue-worksheet
 
@@ -91,7 +129,7 @@ the Obsidian acceptance, and the queue review found.
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: CLEAR
-- Requires: `book-vault-obsidian-acceptance`
+- Requires: `book-ocr-first-release`
 - Dependencies: Agent support: fixtures and injected fakes; a finding that needs a GPU run becomes a
   task in this group. The prerequisite chain reaches every required task of this capability; the
   limitations the full run, the Obsidian checklist, and the queue review recorded are this audit's
@@ -117,14 +155,65 @@ the Obsidian acceptance, and the queue review found.
 - Documentation target: the [book recovery](current/book-recovery.md) area page and the topic
   pages whose behavior changed.
 
+### Stage 1 PDF source ontology -- `pdf-source-ontology`
+
+#### book-source-ontology
+
+A vault reader can navigate the document hierarchy and printed references. Browsing by concept
+requires a source-backed view of the terms and relationships in the recovered PDF.
+
+- Serves: `pdf-source-ontology` -- [Source-grounded ontology](../design/spec.md#source-grounded-ontology)
+- Agent status: CLEAR
+- Requires: `book-hybrid-pdf-recovery`
+- Dependencies: Resolved ledger text, printed references and vault anchors, plus a synthetic
+  glossary and passages that plant terms, aliases, ambiguous uses, and explicit relationships.
+- User-visible outcome: the standalone CLI and Python API publish a machine-readable ontology
+  and an Obsidian view with links from each concept or relationship to its source evidence.
+- Scope boundary: recover terms, definitions, aliases, and explicit source relationships locally.
+  Preserve ambiguity and route uncertain proposals to review. Treat unresolved OCR as
+  insufficient evidence and preserve the source text.
+- Data and artifact paths: the recovery and vault output under `$DATA_DIR`, a registered
+  ontology record contract, regenerated schemas, and synthetic fixtures in `tests/recovery/`.
+- Execution path: publish the ontology from resolved recovery output, follow evidence anchors
+  from the Obsidian view, and compare repeat publication and the public machine-readable form.
+- Acceptance gates: `make ci` is green. Match planted concepts, definitions, aliases, and
+  relationships. Keep unsupported or ambiguous assertions out of accepted output and verify
+  every accepted source span and link. Check byte stability after resume, and verify that
+  evidence touched by corrections is rechecked before publication.
+- Documentation target: [Book recovery](current/book-recovery.md).
+
+### Stage 2 loc-lm-bench integration -- `loc-lm-bench-integration`
+
+#### book-contract-namespace
+
+Verify the namespace adoption and mounted workflow against the Stage 1 release once loc-lm-bench
+has the newer consumer checkout. [Namespace record](records/0032-scanned-book-recovery-book-contract-namespace.md)
+
+- Serves: `loc-lm-bench-integration` -- [Stage 2 loc-lm-bench integration](../design/spec.md#stage-2-loc-lm-bench-integration)
+- Agent status: CLEAR
+- Requires: `book-ocr-first-release`
+- Dependencies: The loc-lm-bench owner supplies a revision with a dependency pin to the standalone
+  release, a `book_app` mount, updated export readers, and parity and contract fixtures.
+- User-visible outcome: loc-lm-bench can recover a scan through its mounted command and ingest a
+  projected corpus from the pinned release.
+- Scope boundary: verify the pin, mounted parity, and the consumer's contract tests. loc-lm-bench
+  owns its implementation, lockfile, and human gold verification against the release corpus.
+- Data and artifact paths: the standalone release wheel and the consumer's synthetic fixtures
+  and dependency lock.
+- Execution path: run the consumer's mounted CLI parity and contract tests against the pinned
+  release and record the consumer revision, library tag, and fixture results.
+- Acceptance gates: both CLIs produce identical artifacts from the same inputs apart from run
+  identity and wall-clock fields. The consumer reads shared PDF citations and renamed references
+  and markers. The fixture verifies page provenance and the consumer's gold-span and egress rules.
+- Documentation target: [Library interface](current/book-recovery/library-interface.md).
+
 ## Human-Assisted Tasks
 
-### Scanned book recovery -- `scanned-book-recovery`
+### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
 
-These are the release gates. First verify the pilot to select the release profile, then exercise
-the review queue on the release candidate. The Obsidian gate uses the resulting pinned vault, and
-the first release tag binds the build those gates accepted. A consumer's gold-set verification
-reads the same pinned corpus and is that consumer's gate.
+Verify the pilot to select the release profile, then exercise the review queue on the release
+candidate. The Obsidian gate uses the resulting pinned vault, and the release tag identifies the
+standalone build those gates accept.
 
 #### book-pilot-reference-transcription
 
@@ -135,7 +224,7 @@ unread would hand the pilot to whichever candidate drafted it.
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: HUMAN-GATED
-- Requires: `book-contract-namespace`
+- Requires: `book-local-pdf-recognition-evaluation`
 - Dependencies: Agent support: An agent pre-drafts every pilot page in the reference format as a
   merge of at least two shortlisted engines, with every disagreement flagged and no engine named,
   keeps the unedited pre-draft, and prepares a side-by-side worksheet per page; a person must
@@ -157,21 +246,21 @@ unread would hand the pilot to whichever candidate drafted it.
   reviewer record, library build, and selected profile beside
   `samples/<book-slug>/pilot_pages.json`.
 - Execution path: review every page in the pilot worksheet (`make book-ocr-pilot-review`), validate
-  the digest with the score command, replay frozen candidates, and stage the release corpus and
-  vault through the library commands.
+  the digest with the score command, score the frozen candidates including any shortlisted local
+  PDF lanes, and stage the release corpus and vault through the library commands.
 - Human step: correct and accept every pilot page; a page left unaccepted keeps the comparison from
   starting.
 - Acceptance gates: `make ci` green; every pilot page carries an acceptance bound to the source and
   reference bytes; the scorer verifies the recorded digest. Report per-class margins and intervals
   against the baseline PDF lane, dangerous substitutions, and agreement with the unedited draft.
-  Name candidates that win no class and keep the baseline where the interval supplies no evidence
-  of improvement. Check specialist formula fidelity and table similarity against the selected
-  pipeline, and report figure overlap and caption association. Count fixed errors and formerly
-  correct tokens made wrong separately. Enable correction only if overall error falls and
-  dangerous substitutions do not rise. Record negative decisions with reopening conditions in
-  [future research](future-research.md). Before downstream review, pin the release vault, corpus
-  and report with full page coverage, source provenance, and evidence of reproducible publication
-  after resume for the selected profile.
+  Name candidates that win no class and keep the current profile where the comparison supplies
+  no evidence of a safe improvement. Check specialist formula fidelity and table similarity
+  against the selected pipeline, and report figure overlap and caption association. Count fixed
+  errors and formerly correct tokens made wrong separately. Enable correction only if overall
+  error falls and dangerous substitutions do not rise. Record negative decisions with reopening
+  conditions in [future research](future-research.md). Before downstream review, pin the release
+  vault, corpus and report with full page coverage, source provenance, and evidence of
+  reproducible publication after resume for the selected profile.
 - Documentation target: `docs/impl/current/book-recovery/tool-selection.md`.
 
 #### book-review-queue-resolution
@@ -193,7 +282,7 @@ that a correction follows its source region and that remaining uncertainty stays
   discretion.
 - Data and artifact paths: the overlay and review queue inside the run directory.
 - Execution path: use the library's review, render, project, and validate commands on the selected
-  profile. Pin the resulting artifacts for the Obsidian acceptance and for consumers.
+  profile. Pin the resulting artifacts for the Obsidian acceptance and standalone release.
 - Human step: decide each queue entry: accept raw, accept the candidate, enter the text, or mark it
   illegible.
 - Acceptance gates: every sampled item carries a human verdict; the refreshed outputs validate,
@@ -209,13 +298,15 @@ Those are judgments about the deliverable itself, and they belong to the person 
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: HUMAN-GATED
-- Requires: `book-review-queue-resolution`
-- Dependencies: Agent support: An agent publishes the vault and draws the sample checklist; a person
-  must open it in the recorded Obsidian version and judge it. Human step that gates completion: the
-  operator opens the published vault in Obsidian (version recorded) and works a sampled checklist --
+- Requires: `book-review-queue-resolution`, `book-source-ontology`
+- Dependencies: Agent support: An agent publishes the vault, prepares a mixed-PDF sample with
+  synthetic or operator-supplied source material, and draws the sample checklist. A person
+  must open the vaults in the recorded Obsidian version and judge them. The operator works a
+  sampled checklist in that version covering
   PDF page links and their fallback, embeds, display and inline math, Markdown and HTML tables,
   previous/next and contents navigation, resolved cross-references, uncertainty markers -- plus a
-  sampled audit of passages, formulas, tables, and figures against their scanned pages.
+  sampled audit of passages, formulas, tables, and figures against their source pages.
+  Review a mixed-PDF sample with native and scanned regions, visual assets, and ontology anchors.
 - User-visible outcome: a recorded verdict that the vault works as a reading and auditing tool in
   the operator's Obsidian, with each failed check turned into a fix under its owning task or a new
   task in this group.
@@ -229,16 +320,16 @@ Those are judgments about the deliverable itself, and they belong to the person 
 - Human step: work the checklist and the passage audit, and record a verdict per item.
 - Acceptance gates: every item carries a verdict bound to the release vault digest; confirm the PDF
   page-link form or its fallback in the recorded Obsidian version; check sampled paragraph
-  continuity, table captions and cell values, formulas and figures against the scan; route failures
-  to fixes and repeat every check affected by a fix before release.
+  continuity, table captions and cell values, formulas and figures against the source. On the
+  mixed-PDF sample, check OCR and native text continuity, visual placement, and ontology
+  assertions against their source spans. Route failures to fixes and rerun affected checks.
 - Documentation target: `docs/impl/current/book-recovery/full-run-evidence.md` and the usage guide
   `docs/guide/usage.md`.
 
 #### book-ocr-first-release
 
-Consumers track the default branch until a release exists, so every lock refresh can move the
-recovery code under them. A tag binds the build the release gates accepted, and lets a consumer
-pin it.
+The release tag identifies the standalone command and library that passed qualification. Operators
+can install that build and reproduce the accepted workflow.
 
 - Serves: `scanned-book-recovery` -- [Reusable library and release gates](../design/spec.md#reusable-library-and-release-gates)
 - Agent status: HUMAN-GATED
@@ -247,16 +338,16 @@ pin it.
   checklist; the owner decides to release and pushes the tag. Human step that gates completion: the
   owner reviews the checklist -- every release gate accepted on the same library build, the schemas
   and export contracts frozen, the clean-venv wheel run green -- and tags the release on `main`.
-- User-visible outcome: a tagged version that a consumer pins in its dependency source, with its
-  wheel, its export contracts, and the release artifacts its acceptances bind to.
-- Scope boundary: in scope -- the version in `pyproject.toml`, the changelog, the tag, and the
-  consumer pin note in the library interface page. Out of scope -- publishing to a package index,
-  and changing a consumer's lockfile (each consumer owns its pin).
+- User-visible outcome: a tagged standalone version with its wheel, export contracts, and the
+  artifact digests its acceptances bind to.
+- Scope boundary: the version in `pyproject.toml`, release notes, tag, and standalone installation
+  instructions in the library interface. Stage 2 owns consumer qualification.
 - Data and artifact paths: `pyproject.toml`, the release notes, and the git tag.
-- Execution path: `make quality`, the clean-venv wheel run, and the consumer parity fixture on the
-  release commit, then the owner's tag.
+- Execution path: `make quality` and the clean-venv wheel run through the CLI and public Python API
+  on the release commit, then the owner's tag.
 - Human step: approve and push the release tag.
-- Acceptance gates: the tag names a commit whose `make quality` is green; the wheel built from it
-  passes the clean-venv run; every release acceptance names the same build; the library interface
-  page names the tag a consumer pins.
+- Acceptance gates: `make quality` passes on the tagged commit. The wheel built from it passes
+  independent API and CLI recovery, resume, vault validation, projection, and ontology publication
+  on native, scanned, and mixed fixtures. Its schemas and public export readers agree. Every
+  release acceptance names the same build, and the library interface documents how to install it.
 - Documentation target: `docs/impl/current/book-recovery/library-interface.md`.

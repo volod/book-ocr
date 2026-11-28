@@ -87,7 +87,7 @@ def test_a_citation_that_runs_into_a_marker_is_not_a_citation() -> None:
     phrase = next(kind for kind in load_grammar(None).kinds if kind.name == "figure").phrase
     assert phrase.search("see Figure 12-3.") is not None
     vault = 'see Figure 12-[!low-confidence](book.pdf#page=3 "p0003-b0001 10-11").'
-    corpus = "see Figure 12-{{llb-marker:unresolved:p0003-b0001:10-11}}."
+    corpus = "see Figure 12-{{book-ocr-marker:unresolved:p0003-b0001:10-11}}."
     assert phrase.search(vault) is None and phrase.search(corpus) is None
 
 

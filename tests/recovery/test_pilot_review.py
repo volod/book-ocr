@@ -55,7 +55,7 @@ def review_root(tmp_path: Path) -> Path:
     write_json(
         tmp_path / "review.json",
         {
-            "schema_id": "llb.book-ocr-pilot-review",
+            "schema_id": "book-ocr.pilot-review",
             "schema_version": "1.0.0",
             "source_sha256": "a" * 64,
             "pilot_sha256": "b" * 64,

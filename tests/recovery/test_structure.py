@@ -20,7 +20,7 @@ from tests.recovery.paths import PROJECT_ROOT
 _W = 1000
 _H = 1400
 _SHA = "a" * 64
-_SCHEMA = PROJECT_ROOT / "schemas" / "llb.book-ocr-document-structure" / "1.0.0.schema.json"
+_SCHEMA = PROJECT_ROOT / "schemas" / "book-ocr.document-structure" / "1.0.0.schema.json"
 RUNNER = CliRunner()
 
 
@@ -361,7 +361,7 @@ def _write_run(tmp_path: Path, lines: list[Line], pages: list[int] | None = None
 
 def _config(pages: list[int]) -> BookOcrRunConfig:
     return BookOcrRunConfig(
-        schema_id="llb.book-ocr-run-config",
+        schema_id="book-ocr.run-config",
         schema_version="1.0.0",
         kind="book-ocr-run-config",
         run_id="structure",
@@ -404,7 +404,7 @@ def _ledger(pdf: int, lines: list[Line]) -> PageBlockLedger:
             )
         )
     return PageBlockLedger(
-        schema_id="llb.book-ocr-block-ledger",
+        schema_id="book-ocr.block-ledger",
         schema_version="1.0.0",
         kind="book-ocr-block-ledger",
         page_id=page_id(pdf, 5),

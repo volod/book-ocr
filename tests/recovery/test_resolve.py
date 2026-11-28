@@ -20,7 +20,7 @@ from book_ocr.resolve.io import reviewer_digest, write_decisions
 from book_ocr.resolve.primary import PrimaryChoice
 from tests.recovery.paths import PROJECT_ROOT
 
-_SCHEMA = PROJECT_ROOT / "schemas" / "llb.book-ocr-resolved-page" / "1.0.0.schema.json"
+_SCHEMA = PROJECT_ROOT / "schemas" / "book-ocr.resolved-page" / "1.0.0.schema.json"
 _WIDTH = 200
 _HEIGHT = 400
 _TEXT = "The value is 0.05."
@@ -216,7 +216,7 @@ def test_reviewer_digest_ignores_other_pages(tmp_path: Path):
     write_decisions(
         tmp_path / "review" / "decisions.json",
         ReviewerDecisions(
-            schema_id="llb.book-ocr-reviewer-decisions",
+            schema_id="book-ocr.reviewer-decisions",
             schema_version="1.0.0",
             kind="book-ocr-reviewer-decisions",
             edits=[edit],

@@ -54,7 +54,7 @@ def _decide(run: Path, block: Block) -> None:
     write_decisions(
         decisions_path(run),
         ReviewerDecisions(
-            schema_id="llb.book-ocr-reviewer-decisions",
+            schema_id="book-ocr.reviewer-decisions",
             schema_version="1.0.0",
             kind="book-ocr-reviewer-decisions",
             edits=edits,

@@ -21,7 +21,7 @@ def test_custom_grammar_matches_technical_kinds_and_reference_cues(tmp_path: Pat
     figure, chapter = grammar.kinds
     assert grammar.name == path.name and grammar.index_titles == {"subject index"}
     assert figure.inventory and figure.phrase.search("See Plate A4.")
-    assert not figure.phrase.search("See Plate A4-{{llb-marker:unresolved:p1-b1:0-1}}")
+    assert not figure.phrase.search("See Plate A4-{{book-ocr-marker:unresolved:p1-b1:0-1}}")
     assert not chapter.inventory and chapter.levels == ("chapter",)
     assert chapter.number.fullmatch("3") and not chapter.phrase.search("Chapter 3.2.")
     assert grammar.page_phrase.search("see page iv")

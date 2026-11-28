@@ -21,7 +21,7 @@ second run over the same ledgers writes the same bytes.
 | Module | Role |
 | --- | --- |
 | `src/book_ocr/structure/` | The inference: lines, page numbers, running headers, contents, headings, reconciliation, inventory |
-| `src/book_ocr/contracts/structure.py` | The `llb.book-ocr-document-structure` 1.0.0 model |
+| `src/book_ocr/contracts/structure.py` | The `book-ocr.document-structure` 1.0.0 model |
 | `src/book_ocr/cli/structure.py` | `book-ocr structure` |
 | `make/recovery.mk` | `make book-ocr-structure` |
 

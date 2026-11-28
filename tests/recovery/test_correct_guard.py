@@ -52,7 +52,7 @@ def test_the_guard_classes_and_budget_stay_frozen():
         "bracket",
         "equation-number",
     )
-    assert guard_identity().startswith("llb-book-correct 1 budget=3 changes=4 classes=digit,")
+    assert guard_identity().startswith("book-ocr-correct 1 budget=3 changes=4 classes=digit,")
     assert CORRECT_STAGE not in DEFAULT_STAGES
 
 

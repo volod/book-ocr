@@ -145,6 +145,10 @@ VRAM budget in the recorded config. Completed stages whose outputs still hash
 to their record are skipped, the interrupted attempt is discarded and re-run, and failed stages are
 retried. `status` reads the stage records on disk, so it is accurate even right after a kill.
 
+For a run from before the `book-ocr` contract namespace, start again with its source PDF and
+profile in a fresh run directory. Old stage keys cannot be reused.
+[Record contracts](../impl/current/book-recovery/library-interface.md#record-contracts)
+
 Exit codes: `0` when the run finished (failed pages are reported, not fatal), `2` when it was
 refused before any stage ran, `130` on Ctrl-C.
 
@@ -177,23 +181,23 @@ records the profile, review load, and acceptance checks.
 
 ```text
 $DATA_DIR/book-ocr/<run_timestamp>/
-  config.json                    what the run is (llb.book-ocr-run-config)
+  config.json                    what the run is (book-ocr.run-config)
   source/<name>.pdf              the source, under the copy or symlink policy
   pages/<pNNNN>/<stage>/         one committed stage: outputs and stage.json
-  pages/<pNNNN>/signals.json     the measured signal vector (llb.book-ocr-page-signals)
-  pages/<pNNNN>/classes.json     the classes the page matches (llb.book-ocr-page-classes)
-  pages/<pNNNN>/variants/        manifest and kept corrections (llb.book-ocr-variant-manifest)
-  pages/<pNNNN>/blocks.json      the page block ledger (llb.book-ocr-block-ledger)
+  pages/<pNNNN>/signals.json     the measured signal vector (book-ocr.page-signals)
+  pages/<pNNNN>/classes.json     the classes the page matches (book-ocr.page-classes)
+  pages/<pNNNN>/variants/        manifest and kept corrections (book-ocr.variant-manifest)
+  pages/<pNNNN>/blocks.json      the page block ledger (book-ocr.block-ledger)
   pages/<pNNNN>/corrections.json admitted and refused model edits
-  pages/<pNNNN>/overlay.json     applied and orphaned corrections (llb.book-ocr-correction-overlay)
-  pages/<pNNNN>/resolved.json    the resolved text (llb.book-ocr-resolved-page)
-  review/decisions.json          reviewer edits (llb.book-ocr-reviewer-decisions)
-  review/queue.json              uncertain spans for the workbench (llb.book-ocr-review-queue)
+  pages/<pNNNN>/overlay.json     applied and orphaned corrections (book-ocr.correction-overlay)
+  pages/<pNNNN>/resolved.json    the resolved text (book-ocr.resolved-page)
+  review/decisions.json          reviewer edits (book-ocr.reviewer-decisions)
+  review/queue.json              uncertain spans for the workbench (book-ocr.review-queue)
   review/<block>-s<start>-<end>.png   a padded crop of one uncertain block
-  pilot/selection.json           the seeded pilot (llb.book-ocr-pilot-selection)
-  metadata/page_manifest.json    per-page, per-stage ledger (llb.book-ocr-page-manifest)
-  metadata/document_structure.json  printed pages, hierarchy, numbering (llb.book-ocr-document-structure)
-  metadata/quality_manifest.json one row per uncertain span (llb.book-ocr-quality-manifest)
+  pilot/selection.json           the seeded pilot (book-ocr.pilot-selection)
+  metadata/page_manifest.json    per-page, per-stage ledger (book-ocr.page-manifest)
+  metadata/document_structure.json  printed pages, hierarchy, numbering (book-ocr.document-structure)
+  metadata/quality_manifest.json one row per uncertain span (book-ocr.quality-manifest)
   metadata/processing_report.md  run summary: stages and failed pages
   logs/run.jsonl                 one JSON event per line, appended by every invocation
 ```
@@ -498,7 +502,7 @@ make book-survey-smoke BOOK_SURVEY_CANDIDATES=tesseract,paddleocr-vl \
 
 **Install.** Each environment is a uv virtualenv under `$DATA_DIR/venvs/book-<env>/`, resolved
 from exact top-level pins as of the survey cutoff (`--exclude-newer`), with its full resolution
-frozen to `llb-freeze.txt` beside it. The shipped `.venv` is never touched. uv's download cache
+frozen to `book-ocr-freeze.txt` beside it. The shipped `.venv` is never touched. uv's download cache
 defaults to `$DATA_DIR/cache/uv` (an explicit `UV_CACHE_DIR` wins), so the several CUDA torch
 stacks land on the data volume rather than the home directory. Ollama candidates need their tag
 pulled (`ollama pull <tag>`); Tesseract comes from the system package manager

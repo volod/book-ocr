@@ -16,9 +16,13 @@ def test_schema_export_check_and_regeneration(tmp_path: Path) -> None:
     assert catalog.main(args) == 1
     assert catalog.main([*args, "--write"]) == 0
     assert len(catalog.schema_exports()) == 19
+    for exported in root.glob("*/*.schema.json"):
+        schema_id = exported.parent.name
+        assert schema_id.startswith("book-ocr.")
+        current = json.loads(exported.read_bytes())
+        assert current["$id"] == f"urn:book-ocr:artifact-contract:{schema_id}:1.0.0"
+        assert current["properties"]["schema_id"]["const"] == schema_id
     schema = next(root.glob("*/*.schema.json"))
-    good = json.loads(schema.read_bytes())
-    assert good["$id"].startswith(catalog.SCHEMA_URN_PREFIX)
     schema.write_text("{}")
     orphan = root / "orphan.schema.json"
     orphan.touch()
@@ -35,8 +39,12 @@ def test_schema_export_check_and_regeneration(tmp_path: Path) -> None:
     ("record", "message"),
     [
         ({"schema_id": "missing", "schema_version": "1.0.0"}, "unknown schema_id"),
-        ({"schema_id": "llb.book-ocr-stage-record", "schema_version": "0.0.0"}, "current is"),
-        ({"schema_id": "llb.book-ocr-stage-record"}, "no schema_id and schema_version"),
+        (
+            {"schema_id": "llb.book-ocr-stage-record", "schema_version": "1.0.0"},
+            "unknown schema_id",
+        ),
+        ({"schema_id": "book-ocr.stage-record", "schema_version": "0.0.0"}, "current is"),
+        ({"schema_id": "book-ocr.stage-record"}, "no schema_id and schema_version"),
     ],
 )
 def test_contract_reader_refuses_unknown_ids_and_versions(record, message) -> None:

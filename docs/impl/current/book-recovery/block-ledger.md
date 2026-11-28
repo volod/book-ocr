@@ -6,7 +6,7 @@ for each image variant. Nothing in the file is a chosen or corrected transcripti
 on a digit, a sign, a decimal point, or a symbol is an uncertainty span that names every reading's
 slice and picks none of them.
 
-The contract is `llb.book-ocr-block-ledger` 1.0.0
+The contract is `book-ocr.block-ledger` 1.0.0
 ([record contracts](library-interface.md#record-contracts)).
 The run that writes the file is the [book-ocr guide](../../../guide/usage.md).
 

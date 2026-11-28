@@ -6,8 +6,8 @@ came from, every uncertain span is marked instead of guessed, and an interrupted
 without repeating a finished stage.
 
 book-ocr is a Python library and a standalone command. A retrieval project installs it, mounts its
-commands under its own CLI, and ingests the projected corpus through published contracts;
-[loc-lm-bench](https://github.com/volod/loc-lm-bench) is the first such consumer.
+commands under its own CLI, and ingests the projected corpus through published contracts.
+The library originated in [loc-lm-bench](https://github.com/volod/loc-lm-bench).
 
 ## Install
 
@@ -43,6 +43,11 @@ stages, resume, pilots, scoring, the tool survey -- is the [usage guide](docs/gu
 Python API, the mountable command, and the export contracts are the
 [library interface](docs/impl/current/book-recovery/library-interface.md).
 
+Recovery records use the `book-ocr` namespace and projected uncertainty uses
+`{{book-ocr-marker:...}}`. The page-citation sidecar uses the shared `llb.pdf-citations` format.
+If you have an extraction-era run, start a fresh run from the source PDF with the same profile
+and regenerate its vault and corpus. The namespace change invalidates all earlier stage keys.
+
 ## Development commands
 
 | Command | Purpose |
@@ -50,6 +55,7 @@ Python API, the mountable command, and the export contracts are the
 | `make help` | List supported workflows |
 | `make bootstrap` | Create or update the locked development environment |
 | `make run` | Show the installed identity (`book-ocr info`) |
+| `make build` | Build the wheel and source distribution |
 | `make test` | Run the unit test suite |
 | `make format` | Apply Ruff formatting |
 | `make ci` | Run required local and CI checks, including the record-contract drift check |

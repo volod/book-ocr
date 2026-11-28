@@ -53,7 +53,7 @@ def _render(state: _State) -> None:
     assert figure_head in text and figure_tail in text and "![[" in text
     assert "[!unreadable]" in text
     assert "[!page-failed]" in text
-    assert "{{llb-marker:" not in text
+    assert "{{book-ocr-marker:" not in text
     state["vault"] = resumed
     state["vault-bytes"] = _vault_bytes(resumed)
 
@@ -68,9 +68,11 @@ def _project(state: _State) -> None:
     result = project_corpus(_run(state), out, "redistributable", language="en", slug="scan")
     assert result.documents
     text = _corpus_text(out)
-    assert "{{llb-marker:unresolved:" in text
-    assert "{{llb-marker:page-failed:" in text
-    marked = next(path for path in _docs(out) if "{{llb-marker:unresolved:" in path.read_text())
+    assert "{{book-ocr-marker:unresolved:" in text
+    assert "{{book-ocr-marker:page-failed:" in text
+    marked = next(
+        path for path in _docs(out) if "{{book-ocr-marker:unresolved:" in path.read_text()
+    )
     state["marked"] = marked.name
     state["corpus"] = out
     state["corpus-bytes"] = _snapshot(out)
@@ -171,7 +173,7 @@ def _review(state: _State) -> None:
     )
     assert meta["revision_of"] == state["marked"]
     assert DISPUTE_TEXT in added[0].read_text(encoding="utf-8")
-    assert "{{llb-marker:page-failed:" in _corpus_text(corpus)
+    assert "{{book-ocr-marker:page-failed:" in _corpus_text(corpus)
     assert (corpus / str(state["marked"])).is_file()
 
 

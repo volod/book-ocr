@@ -23,7 +23,9 @@ from book_ocr.resolve.anchor import block_anchor
 from book_ocr.resolve.constants import (
     AUTHOR_RANK,
     OVERLAY_KIND,
+    OVERLAY_SCHEMA_ID,
     RESOLVED_KIND,
+    RESOLVED_SCHEMA_ID,
     SCHEMA_VERSION,
 )
 from book_ocr.resolve.primary import PrimaryChoice, select_reading
@@ -63,7 +65,7 @@ def resolve_page(
         orphaned.extend(block_orphans)
     orphaned.sort(key=lambda item: (item.edit.block_id, item.edit.edit_id))
     overlay = PageCorrectionOverlay(
-        schema_id="llb.book-ocr-correction-overlay",
+        schema_id=OVERLAY_SCHEMA_ID,
         schema_version=SCHEMA_VERSION,
         kind=OVERLAY_KIND,
         page_id=ledger.page_id,
@@ -72,7 +74,7 @@ def resolve_page(
         orphaned=orphaned,
     )
     page = PageResolvedText(
-        schema_id="llb.book-ocr-resolved-page",
+        schema_id=RESOLVED_SCHEMA_ID,
         schema_version=SCHEMA_VERSION,
         kind=RESOLVED_KIND,
         page_id=ledger.page_id,

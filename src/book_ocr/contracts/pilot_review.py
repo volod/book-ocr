@@ -7,9 +7,9 @@ from pydantic import Field, model_validator
 from book_ocr.contracts.base import ArtifactContract, JsonObject, StrictRow
 from book_ocr.contracts.blocks import BlockKind
 
-PILOT_REVIEW_MANIFEST: Final = "llb.book-ocr-pilot-review"
-PILOT_PAGE_REVISION: Final = "llb.book-ocr-pilot-revision"
-PILOT_REFERENCE_ACCEPTANCE: Final = "llb.book-ocr-pilot-acceptance"
+PILOT_REVIEW_MANIFEST: Final = "book-ocr.pilot-review"
+PILOT_PAGE_REVISION: Final = "book-ocr.pilot-revision"
+PILOT_REFERENCE_ACCEPTANCE: Final = "book-ocr.pilot-acceptance"
 PILOT_REVIEW_VERSION: Final = "1.0.0"
 
 Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
@@ -39,7 +39,7 @@ class PilotScanPage(StrictRow):
 class PilotReviewManifest(ArtifactContract):
     """The frozen scan, score-format pre-draft, and blind notes for the selected pages."""
 
-    schema_id: Literal["llb.book-ocr-pilot-review"]
+    schema_id: Literal["book-ocr.pilot-review"]
     schema_version: Literal["1.0.0"]
     source_sha256: Sha256
     pilot_sha256: Sha256
@@ -58,7 +58,7 @@ class PilotReviewManifest(ArtifactContract):
 class PilotPageRevision(ArtifactContract):
     """An append-only edit in the original scan frame, optionally accepted."""
 
-    schema_id: Literal["llb.book-ocr-pilot-revision"]
+    schema_id: Literal["book-ocr.pilot-revision"]
     schema_version: Literal["1.0.0"]
     page: JsonObject = Field(description="Score-format page draft, with optional incomplete edits.")
     reviewer: str
@@ -78,7 +78,7 @@ class PilotPageAcceptance(StrictRow):
 class PilotReferenceAcceptance(ArtifactContract):
     """The hashes and decisions that bind a score input to the reviewed scan and frozen pilot."""
 
-    schema_id: Literal["llb.book-ocr-pilot-acceptance"]
+    schema_id: Literal["book-ocr.pilot-acceptance"]
     schema_version: Literal["1.0.0"]
     source_sha256: Sha256
     pilot_sha256: Sha256

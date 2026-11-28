@@ -287,7 +287,7 @@ def _pilot(pdf: Path, path: Path) -> None:
     coverage = {name: 0 for name in PAGE_CLASS_IDS}
     coverage["multi_column"] = 2
     selection = PilotSelection(
-        schema_id="llb.book-ocr-pilot-selection",
+        schema_id="book-ocr.pilot-selection",
         schema_version="1.0.0",
         kind="book-ocr-pilot-selection",
         source_sha256=sha256_file(pdf),

@@ -11,7 +11,7 @@ from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
 
-REFERENCES_SCHEMA_ID: Literal["llb.book-references"] = "llb.book-references"
+REFERENCES_SCHEMA_ID: Literal["book-ocr.references"] = "book-ocr.references"
 REFERENCES_SCHEMA_VERSION: Literal["1.0.0"] = "1.0.0"
 REFERENCES_KIND: Literal["book-references"] = "book-references"
 
@@ -115,7 +115,7 @@ class TechnicalBlock(StrictRow):
 class BookReferences(ArtifactContract):
     """`<document>.md.references.json`: the printed references of one projected document."""
 
-    schema_id: Literal["llb.book-references"] = REFERENCES_SCHEMA_ID
+    schema_id: Literal["book-ocr.references"] = REFERENCES_SCHEMA_ID
     schema_version: Literal["1.0.0"] = REFERENCES_SCHEMA_VERSION
     kind: Literal["book-references"] = REFERENCES_KIND
     doc_id: str = Field(min_length=1)

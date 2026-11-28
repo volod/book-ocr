@@ -176,7 +176,7 @@ class Block(StrictRow):
 class PageBlockLedger(ArtifactContract):
     """`pages/<pNNNN>/blocks.json`: the block ledger of one PDF page."""
 
-    schema_id: Literal["llb.book-ocr-block-ledger"]
+    schema_id: Literal["book-ocr.block-ledger"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-block-ledger"]
     page_id: str = Field(min_length=1)

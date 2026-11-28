@@ -15,8 +15,8 @@ record is
 
 ## What a reading carries
 
-`llb.book-ocr-block-ledger` stays at `1.0.0`. A raw reading may carry a formula or a table.
-Older ledgers that omit the fields still load.
+`book-ocr.block-ledger` uses version `1.0.0`. A raw reading may carry a formula or a table.
+The fields are optional.
 
 A formula is LaTeX, display or inline, the printed equation number without the parentheses
 that only delimited it, and whether that number sits on the left or the right. A display
@@ -144,7 +144,7 @@ parser rejects with no crop, or one of those 6 empty cells missing from the Mark
 ## Figure assets
 
 `book-ocr render` and `make book-ocr-render` write the crops after structure. There is
-no separate command. The ledger schema stays `llb.book-ocr-block-ledger` 1.0.0. Source
+no separate command. The ledger schema stays `book-ocr.block-ledger` 1.0.0. Source
 regions are recorded in the vault, not as a new ledger field. The corpus projection does not
 write these assets, and it does not suppress captions.
 

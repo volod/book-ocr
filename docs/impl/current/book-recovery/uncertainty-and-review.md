@@ -92,11 +92,11 @@ a new block the old id.
 Every orphan has `requeued` true. It is not applied to any other block, including one that kept
 the old digest under a new id. Agreement edits are regenerated each run, so they are not orphaned.
 
-Model edits arrive as `pages/<pNNNN>/corrections.json` (`llb.book-ocr-model-corrections`) and are
+Model edits arrive as `pages/<pNNNN>/corrections.json` (`book-ocr.model-corrections`) and are
 read only when a `correct` stage is configured before `resolve`. Resolve does not produce
 them. The `correct` stage does, and a refusal on that file becomes an unresolved span
 ([evidence-constrained correction](correction.md)). Reviewer decisions are
-`review/decisions.json` (`llb.book-ocr-reviewer-decisions`), a
+`review/decisions.json` (`book-ocr.reviewer-decisions`), a
 run-level file outside the stage cache. The resolve key includes that page's decisions and no
 other page's. A missing file digests the same as an empty list, so a file that does not edit a
 page does not re-run it. An invalid file changes the key and the page fails until the file is
@@ -118,7 +118,7 @@ these open as well:
 - **A formula letter.** Between two formula readings, a difference that holds a letter is open
   with class `symbol`, so `x_i` against `x_j` is not settled by the primary.
 
-The stage identity is `llb-book-resolve 2`, so a page resolved under the earlier rule resolves
+The stage identity is `book-ocr-resolve 2`, so a page resolved under the earlier rule resolves
 again.
 
 What a formula or a table block then publishes follows from its spans
@@ -199,8 +199,8 @@ engine, then variant. For a whole block it is the strongest other reading whose 
 ## The review queue
 
 `book-ocr review-queue` reads a finished resolve and writes three things. `review/queue.json`
-(`llb.book-ocr-review-queue` 1.0.0) is the workbench ledger. `metadata/quality_manifest.json`
-(`llb.book-ocr-quality-manifest` 1.0.0) lists the same spans, one page object per configured page,
+(`book-ocr.review-queue` 1.0.0) is the workbench ledger. `metadata/quality_manifest.json`
+(`book-ocr.quality-manifest` 1.0.0) lists the same spans, one page object per configured page,
 and its `counts` equal the rows. Each page also carries `coverage`: `read`, `blank`, `omission`,
 or `failed`. Each crop is `review/<block-id>-s<start>-<end>.png`: the block region padded by 16
 pixels, clipped to the page, written as a grey PNG. The same span always gets the same name. An
@@ -249,7 +249,7 @@ A page with no ink and no blocks is `blank`. The manifest records it. The vault 
 [!blank](source/book.pdf#page=4 "p0004")
 ```
 
-The corpus token is `{{llb-marker:blank:p0004:0-0}}`. The queue has no row for it, and a gold span
+The corpus token is `{{book-ocr-marker:blank:p0004:0-0}}`. The queue has no row for it, and a gold span
 may cover the token.
 
 A text column, or a layout box, is an unread region when less than half of its ink falls inside a
@@ -257,11 +257,11 @@ recognition box. The crop is the unread band in the rendered page's pixels, so a
 same column that was read stays outside it. The queue row is kind `unreadable` and reason
 `omission`, and it carries that box. Neighbour blocks stay in the ledger and in both outputs. The
 vault shows `[!unreadable]` and the crop. The corpus token is
-`{{llb-marker:omission:<region-id>:0-0}}`. A gold span that overlaps it is refused.
+`{{book-ocr-marker:omission:<region-id>:0-0}}`. A gold span that overlaps it is refused.
 
 A page that has a failed stage, nothing still pending, and no resolved text is one queue row of
 kind and reason `page-failed`. The vault shows `[!page-failed]` and, when the render exists, the
-page crop. The corpus token is `{{llb-marker:page-failed:<page-id>:0-0}}`. A gold span that
+page crop. The corpus token is `{{book-ocr-marker:page-failed:<page-id>:0-0}}`. A gold span that
 overlaps it is refused. `book-ocr structure` includes the page and gives it no lines.
 
 On a finished run, validation refuses a missing queue with `missing-review-queue` and a queue that
@@ -276,12 +276,12 @@ The resolution families, each at `1.0.0` with no older form, live in
 
 | Family | File |
 | --- | --- |
-| `llb.book-ocr-correction-overlay` | `pages/<pNNNN>/overlay.json` |
-| `llb.book-ocr-resolved-page` | `pages/<pNNNN>/resolved.json` |
-| `llb.book-ocr-model-corrections` | `pages/<pNNNN>/corrections.json`, when a `correct` stage wrote it |
-| `llb.book-ocr-reviewer-decisions` | `review/decisions.json` |
-| `llb.book-ocr-review-queue` | `review/queue.json` |
-| `llb.book-ocr-quality-manifest` | `metadata/quality_manifest.json` |
+| `book-ocr.correction-overlay` | `pages/<pNNNN>/overlay.json` |
+| `book-ocr.resolved-page` | `pages/<pNNNN>/resolved.json` |
+| `book-ocr.model-corrections` | `pages/<pNNNN>/corrections.json`, when a `correct` stage wrote it |
+| `book-ocr.reviewer-decisions` | `review/decisions.json` |
+| `book-ocr.review-queue` | `review/queue.json` |
+| `book-ocr.quality-manifest` | `metadata/quality_manifest.json` |
 
 ## Evidence
 

@@ -16,6 +16,7 @@ from book_ocr.stages.render import PAGE_IMAGE_FILENAME, RENDER_STAGE
 
 FAKE_TEXT_FILENAME = "text.txt"
 FAKE_VARIANT_FILENAME = "variant.json"
+FAKE_TOOL_IDENTITY = "book-ocr-fake 1"
 
 
 class ForcedStageFailure(RuntimeError):
@@ -53,7 +54,7 @@ class FakePreprocessStage:
     model_required = False
 
     def tool_identity(self) -> str:
-        return "llb-fake 1"
+        return FAKE_TOOL_IDENTITY
 
     def validate_params(self, params: Mapping[str, Any]) -> list[str]:
         return _validate(self.name, params)
@@ -82,7 +83,7 @@ class FakeOcrStage:
     model_required = False
 
     def tool_identity(self) -> str:
-        return "llb-fake 1"
+        return FAKE_TOOL_IDENTITY
 
     def validate_params(self, params: Mapping[str, Any]) -> list[str]:
         return _validate(self.name, params)

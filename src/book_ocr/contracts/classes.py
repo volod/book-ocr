@@ -83,7 +83,7 @@ class PlacedSignals(StrictRow):
 class PageClassRecord(ArtifactContract):
     """`pages/<pNNNN>/classes.json`: every class the page matches, and the one routing uses."""
 
-    schema_id: Literal["llb.book-ocr-page-classes"]
+    schema_id: Literal["book-ocr.page-classes"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-page-classes"]
     page_id: str = Field(min_length=1)
@@ -123,7 +123,7 @@ class PilotPageEntry(StrictRow):
 class PilotSelection(ArtifactContract):
     """The seeded pilot set. `empty_classes` names every declared class no page matched."""
 
-    schema_id: Literal["llb.book-ocr-pilot-selection"]
+    schema_id: Literal["book-ocr.pilot-selection"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-pilot-selection"]
     source_sha256: str = Field(pattern=_SHA256)

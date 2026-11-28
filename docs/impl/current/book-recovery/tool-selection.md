@@ -41,8 +41,10 @@ Every candidate that pins its own torch, ONNX Runtime, or PaddlePaddle build ins
 isolated uv virtualenv under `$DATA_DIR/venvs/book-<env>/` to keep their pinned stacks
 independent. Each environment resolves exact top-level pins with `--exclude-newer
 2026-11-19T00:00:00Z`, so a rerun installs the same set, and freezes its full resolution to
-`llb-freeze.txt`. Ollama candidates are model tags; Tesseract is the system package; models that
-ship only for vLLM are served from the pinned `vllm/vllm-openai:v0.25.1` image (below).
+`book-ocr-freeze.txt`. Rerun `book-ocr survey install` for an existing environment to write the
+freeze record under that name. Ollama candidates are model tags. Tesseract is the system package.
+Models that ship only for vLLM are served from the pinned `vllm/vllm-openai:v0.25.1` image in a
+container with the `book-ocr-survey-` prefix.
 
 | Environment | Pins | Holds |
 | --- | --- | --- |
@@ -399,7 +401,7 @@ is one region per entry rather than one region per column.
 
 A full run routes an engine by the class of the page in front of it, and the pilot is a seeded
 sample of those classes. The `classes` stage reads `render` and `signals` and writes one
-`classes.json` per page (`llb.book-ocr-page-classes` 1.0.0), published at
+`classes.json` per page (`book-ocr.page-classes` 1.0.0), published at
 `pages/<pNNNN>/classes.json`. The first class a page matches is its primary, and that is what
 `by_page_class` sees. A page can carry several classes; the pilot may select it for a later one.
 `normal` is written only when nothing else matched.
@@ -423,7 +425,7 @@ leaves the render and the signal files alone.
 | 10 | `normal` | Nothing above matched |
 
 `make book-ocr-pilot-select` reads a finished `classes` stage and writes
-`<run-dir>/pilot/selection.json` (`llb.book-ocr-pilot-selection` 1.0.0). The default is 25 pages
+`<run-dir>/pilot/selection.json` (`book-ocr.pilot-selection` 1.0.0). The default is 25 pages
 at seed 0. A smaller size is accepted, so a test can ask for one page. Quotas are equal across
 the classes that have a member, and the remainder goes to the earlier classes. Inside a class
 the strongest pages form a head four times the quota, and the seed draws from that head. A

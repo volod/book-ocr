@@ -43,9 +43,10 @@ validates parameters, and `effective_params` -- its parameters with every defaul
 resolved for this page. It writes files into a private work directory and never decides whether it
 should run.
 
-**The cache key** is the SHA-256 of the stage name and version, the tool identity, the model, the
-digest of the EFFECTIVE parameters, and the input digests: the source checksum and PDF page for a
-stage that reads the PDF, each upstream stage's output digest otherwise. The `render` key is a
+**The cache key** is the SHA-256 of the stage-record family ID, the stage name and version, the
+tool identity, the model, the digest of the effective parameters, and the input digests. For a
+stage that reads the PDF, the inputs are the source checksum and PDF page. Other stages use each
+upstream stage's output digest. The `render` key is a
 function of the source bytes, and a recognition key is a function of the page-image digest. A stage
 whose output names the page -- the ledger, the signal file -- also includes the PDF page, so
 identical images do not share that file. A value a stage derives from the page -- `render`'s native
@@ -92,16 +93,18 @@ upright; that measurement is the signals stage
 ## Contracts
 
 `config.json`, every `stage.json`, `pages/<pNNNN>/blocks.json`, and `metadata/page_manifest.json`
-are registered families -- `llb.book-ocr-run-config`, `llb.book-ocr-stage-record`,
-`llb.book-ocr-block-ledger`, and `llb.book-ocr-page-manifest`, each at `1.0.0` with no older form
+are registered families -- `book-ocr.run-config`, `book-ocr.stage-record`,
+`book-ocr.block-ledger`, and `book-ocr.page-manifest`, each at `1.0.0` with no older form
 (see [record contracts](library-interface.md#record-contracts)).
+The stage-record family ID partitions the cache from builds made before the namespace rename.
+Those runs need to be restarted from the source PDF before rebuilding their exports.
 The block ledger is what a later stage reads
-([block ledger](block-ledger.md)). Resolution adds `llb.book-ocr-resolved-page`,
-`llb.book-ocr-correction-overlay`, `llb.book-ocr-model-corrections`, and
-`llb.book-ocr-reviewer-decisions`
+([block ledger](block-ledger.md)). Resolution adds `book-ocr.resolved-page`,
+`book-ocr.correction-overlay`, `book-ocr.model-corrections`, and
+`book-ocr.reviewer-decisions`
 ([uncertainty and review](uncertainty-and-review.md)). The review queue adds
-`llb.book-ocr-review-queue` and `llb.book-ocr-quality-manifest`; that command is not a stage.
-`book-ocr structure` adds `llb.book-ocr-document-structure`; that command is not a stage either
+`book-ocr.review-queue` and `book-ocr.quality-manifest`; that command is not a stage.
+`book-ocr structure` adds `book-ocr.document-structure`; that command is not a stage either
 ([structure](structure-and-rendering.md)). The
 processing report and the JSON-lines
 log are human and diagnostic outputs and stay unregistered, as the data-prep policy does for

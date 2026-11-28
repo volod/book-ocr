@@ -42,7 +42,7 @@ source PDF. A second projection of an unchanged ledger writes the same bytes.
 | `src/book_ocr/project/locations.py` | Printed block offsets and vault target resolution |
 | `src/book_ocr/project/build.py` | `project_corpus` |
 | `src/book_ocr/render/index_segments.py` | One printed line per cell of a glued index column |
-| `src/book_ocr/contracts/references.py` | The `llb.book-references` contract |
+| `src/book_ocr/contracts/references.py` | The `book-ocr.references` contract |
 | `src/book_ocr/contracts/projection.py` | The sidecar names, the citation record, and the redistribution classes |
 | `src/book_ocr/contracts/markers.py` | The marker token and its reasons |
 | `src/book_ocr/cli/project.py` | `book-ocr project` |
@@ -69,7 +69,7 @@ An unresolved span, an empty block, a blank page, an unread region, a failed pag
 low-confidence or orphaned reading are a machine token, not a callout:
 
 ```text
-{{llb-marker:<reason>:<block-id>:<start>-<end>}}
+{{book-ocr-marker:<reason>:<block-id>:<start>-<end>}}
 ```
 
 The consuming project defines which marker reasons exclude a passage from its gold set.
@@ -91,7 +91,7 @@ the operator's value or the detected language. `licence` is the class the operat
 ## Printed references
 
 `book-ocr project` writes `<document>.md.references.json` beside each document, under
-the `llb.book-references` contract at version `1.0.0`. The scan is the vault's catalog and
+the `book-ocr.references` contract at version `1.0.0`. The scan is the vault's catalog and
 resolvers, and `BOOK_REFERENCE_GRAMMAR` replaces the handbook cues for both. A resolved
 citation records the cited token's offsets in this document and the target block's offsets
 in the document that holds that block. An ambiguous key, a mapping gap, and a number with
