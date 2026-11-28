@@ -133,7 +133,8 @@ after -- agent lane `book-ocr-library-extraction-audit`, `book-contract-namespac
 `book-ocr-first-release` (new). The capability `scanned-book-recovery` is registered `planned`.
 
 The consumer's side -- the uv git source with no tag, `llb book-ocr` mounting `book_app`, the
-consumer and parity tests, and the gold-set gate that reads this library's release corpus -- is in
-loc-lm-bench's own record of this task. Its `uv.lock` cannot name a commit of this repository until
-the owner reviews, commits, and pushes it; loc-lm-bench's `book-ocr-library-publication` and
-`book-ocr-library-usage-audit` own that gate.
+consumer and parity tests, and the gold-set gate that reads this library's release corpus -- is
+loc-lm-bench's
+[library dependency](https://github.com/volod/loc-lm-bench/blob/main/docs/impl/current/book-recovery/library-dependency.md)
+page. Its `uv.lock` could not name a commit of this repository until the owner pushed it; the
+owner's merge and loc-lm-bench's usage audit closed that gate there.
