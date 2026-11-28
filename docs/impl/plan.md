@@ -45,8 +45,15 @@ import path, an unmeasured coverage floor -- is invisible to the tests that move
   PyMuPDF 1.28 already warns about, migrated to `pymupdf` with the render-stage cache-key
   consequence stated; `make quality` coverage, with any engine runner that only executes inside an
   isolated environment excluded by name and reason; the sdist and wheel contents; files over the
-  soft size limit. Out of scope -- renaming record identifiers (`book-contract-namespace`) and new
-  recovery behavior.
+  soft size limit; and what the first consumer still reaches past the interface for, each either
+  exported and listed on the interface page or replaced -- the projection's citation `parser` id
+  (`project.constants.PARSER`), the technical reference kinds (`contracts.structure.ITEM_KINDS`),
+  the queue path, reader, and decision verbs a review UI needs (`review.io`, `review.constants`), a
+  supported way to inject a stage registry under the CLI (consumers monkeypatch
+  `runner.default_registry`), and `book_ocr.testing` helpers that plant a projected document from
+  page fragments and produce an orphaned reviewer decision (consumers call `project.spans`,
+  `project.write`, and `resolve.*`). Out of scope -- renaming record identifiers
+  (`book-contract-namespace`) and new recovery behavior.
 - Data and artifact paths: `src/book_ocr/`, `tests/`, `pyproject.toml`, `docs/impl/current/`, and
   the audit's task record.
 - Execution path: CPU-only; `make ci`, `make quality`, and the clean-venv consumer run that the

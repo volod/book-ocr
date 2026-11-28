@@ -208,6 +208,11 @@ vault and corpus export, and the recovery commands, and it exposes them three wa
   record, the redistribution classes), `contracts.references`, `contracts.markers`, and the JSON
   Schemas `contracts.catalog` exports for every record family.
 
+A consumer may also call the API unattended, as the OCR fallback of its own PDF ingestion lane
+for scanned books (loc-lm-bench's `pdf-ocr-fallback`): it names the run directory, the profile,
+and the declared redistribution class, and reuses or resumes the run on a later ingest. That use
+asks nothing beyond the API above and a supported way to inject a stage registry for tests.
+
 OCR backends remain selectable: each engine runs from an isolated environment or an optional
 extra, and installing the library fetches no model weights. The library accepts caller-owned
 source and output paths; a default falls back to `DATA_DIR`, resolved against the working
