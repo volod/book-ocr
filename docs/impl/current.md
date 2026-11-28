@@ -14,7 +14,10 @@ change. Write behavior, modules, commands, and durable findings at the narrowest
 
 ## Areas
 
-No product areas yet. The tooling, starter identity, and documentation checks that come with the
-template are described in the [development guide](../guide/development.md). When the first area
-page is added under [`current/`](current/README.md), list it here in a table with one row per page:
-its link and what it owns.
+| Area | What it owns |
+| --- | --- |
+| [Product core](current/product-core.md) | The distribution, import package, commands, and version identity, and how they are verified |
+| [Scanned book recovery](current/book-recovery.md) | The recovery run, its record contracts, the vault and corpus renderings, review, scoring, the tool survey, the library interface a consumer uses, and the run evidence |
+
+The tooling and documentation checks that came with the template are described in the
+[development guide](../guide/development.md).

@@ -3,25 +3,48 @@ requires = ["setuptools>=80"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agent-python-project"
+name = "book-ocr"
 version = "0.1.0"
-description = "A copy-ready Python project with agent governance and executable quality checks"
+description = "Recover a scanned PDF book into a reviewable Obsidian vault and a page-cited retrieval corpus"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 authors = [{ name = "Project Contributors" }]
-keywords = ["agentic-development", "project-template", "python"]
+keywords = ["ocr", "scanned-books", "document-recovery", "obsidian", "rag", "corpus"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Topic :: Text Processing",
+  "Topic :: Scientific/Engineering :: Image Recognition",
 ]
-dependencies = []
+# OCR, layout, formula, and table engines are NOT dependencies: each runs from its own isolated
+# environment under DATA_DIR (`book-ocr survey install`) or from an optional extra, and nothing
+# here downloads model weights at install time.
+dependencies = [
+  "httpx>=0.27",
+  "numpy>=2.0",
+  # Page signals, deskew, illumination, and the stroke guard run in CI on synthetic pages. The
+  # headless build is the survey's `light` environment pin, so a CI measurement and a survey
+  # measurement are the same library, and a variant's pixels do not move with a consumer's lock.
+  "opencv-python-headless==5.1.0.95",
+  "pydantic>=2.6",
+  # Rasterizes every page; its version is part of the render stage's cache key. The 2.x line
+  # deprecates the `fitz` module this package imports, so it stays on 1.x until migrated.
+  "pymupdf>=1.24,<2",
+  "pyyaml>=6.0",
+  "typer>=0.12",
+]
 
 [project.optional-dependencies]
+# The in-process baseline PDF lane; without it the baseline runs in the isolated book-docling env.
+docling = ["docling[rapidocr]>=2.0"]
+# Peak RAM and VRAM readings for the recovery-tool survey and the engine lease.
+telemetry = ["nvidia-ml-py>=12.0", "psutil>=5.9"]
 dev = [
   "complexipy==6.0.0",
+  "jsonschema>=4.23",
   "mypy>=1.15,<2",
   "pymarkdownlnt>=0.9.32,<1",
   "pytest>=8,<10",
@@ -32,15 +55,19 @@ dev = [
 ]
 
 [project.scripts]
-agent-py = "agent_py.cli:main"
-agent-py-plan = "agent_py.quality.plan_summary:main"
+book-ocr = "book_ocr.cli:main"
+book-ocr-plan = "book_ocr.quality.plan_summary:main"
 
 [project.urls]
-Documentation = "https://example.com/agent-python-project/docs"
-Repository = "https://example.com/agent-python-project"
+Documentation = "https://github.com/volod/book-ocr/tree/main/docs"
+Repository = "https://github.com/volod/book-ocr"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"book_ocr" = ["py.typed"]
+"book_ocr.pilot_review" = ["worksheet.html", "worksheet.css", "worksheet.js"]
 
 [tool.ruff]
 line-length = 100
@@ -49,9 +76,22 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "B", "UP", "SIM", "RUF"]
 
+# RUF046 assumes `round()` returns an int, which holds for Python floats; the pixel arithmetic here
+# also rounds numpy and OpenCV scalars, so the explicit `int()` stays.
+ignore = ["RUF046"]
+
+[tool.ruff.lint.per-file-ignores]
+# These files are about OCR confusables: the Greek letters and the minus sign ARE the content.
+"src/book_ocr/survey/page_content.py" = ["RUF001"]
+"tests/recovery/test_survey_fixture_score.py" = ["RUF001"]
+
+[tool.ruff.lint.flake8-bugbear]
+# Typer declares parameters through these default-value markers; they are not shared state.
+extend-immutable-calls = ["typer.Argument", "typer.Option"]
+
 [tool.mypy]
 python_version = "3.12"
-files = ["src/agent_py"]
+files = ["src/book_ocr"]
 check_untyped_defs = true
 disallow_any_generics = true
 disallow_untyped_defs = true
@@ -62,13 +102,30 @@ warn_unreachable = true
 pretty = true
 show_error_codes = true
 
+# Untyped third-party modules: the required PDF and YAML readers, and the optional engines that
+# are imported lazily, only inside their isolated environments or behind an availability check.
+[[tool.mypy.overrides]]
+module = [
+  "docling.*",
+  "fitz.*",
+  "page_dewarp.*",
+  "paddleocr.*",
+  "psutil.*",
+  "pynvml.*",
+  "rapidocr.*",
+  "torch.*",
+  "uvdoc.*",
+  "yaml.*",
+]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
 
 [tool.coverage.run]
 branch = true
-source = ["agent_py"]
+source = ["book_ocr"]
 
 [tool.coverage.report]
 fail_under = 90

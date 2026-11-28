@@ -9,18 +9,31 @@ Tool-specific files contain only integration-specific routing.
 - **Scope:** Preserve unrelated work. Diagnose without changing code when the request is diagnostic.
 - **Python:** Support Python 3.12 or newer. Use `uv`, `uv.lock`, and `pyproject.toml` for dependency
   management. Use Make targets for standard workflows. Before a direct `uv` command, source
-  `scripts/shared/common.sh` and run `apy_load_env`.
+  `scripts/shared/common.sh` and run `bocr_load_env`.
 - **Typing:** Keep production code fully typed. Do not add `from __future__ import annotations`.
 - **Paths:** Never hardcode machine-specific absolute paths. Resolve from the project root and
   honor `.env` and `DATA_DIR`.
 - **Secrets:** Never commit credentials or include them in logs, tests, fixtures, or documentation.
 - **Dependencies:** Add the smallest justified dependency. Update `uv.lock` in the same change.
+  Recognition engines are never package dependencies: they run from isolated environments under
+  `$DATA_DIR/venvs/` or from an optional extra, and installing the package downloads no model.
+- **Heavy compilation:** a survey install that compiles C++/CUDA caps parallelism with
+  `bocr_max_jobs` from `scripts/shared/common.sh`; never inline the formula.
+- **Copyrighted material:** never commit a page image or recovered text of a real book -- not in
+  `tests/`, `samples/`, docs, or records. CI uses synthetic pages with known ground truth.
 
 ## Code organization
 
-- Production Python lives under `src/agent_py/`; tests mirror it under `tests/`.
-- `src/agent_py/cli.py` owns command parsing. Domain behavior belongs in focused modules, not in
-  CLI handlers or top-level shell scripts.
+- Production Python lives under `src/book_ocr/`; tests live under `tests/` (`tests/recovery/` for
+  the pipeline). Synthetic fixtures a consumer may also use live in `src/book_ocr/testing/`.
+- `src/book_ocr/cli/` owns command parsing: one Typer app, `book_app`, one module per command.
+  Domain behavior belongs in focused modules, not in CLI handlers or top-level shell scripts.
+- Record contracts live in `src/book_ocr/contracts/` and are registered in `catalog.py`. A contract
+  change regenerates `schemas/` with `make generate-contracts` in the same change; the drift check
+  in `make ci` refuses anything else. A change to an export contract (`projection`, `references`,
+  `markers`) is a consumer-visible interface change and goes through the spec first.
+- The library never imports a consumer. A default path falls back to `DATA_DIR`; every public
+  entry point takes explicit source and output paths.
 - Prefer cohesive modules and functions with small interfaces. Reuse existing code and avoid
   parallel implementations of one rule.
 - Aim to keep tracked Python and shell files at or below about 250 lines. Split only at a clear
@@ -29,7 +42,7 @@ Tool-specific files contain only integration-specific routing.
   production code.
 - Runtime output belongs under `$DATA_DIR/<method>/<run-id>/`, never inside `src/`.
 - Shared shell behavior belongs in `scripts/shared/common.sh`. Every tracked shell function must
-  use the `apy_` prefix because sourced functions share one namespace.
+  use the `bocr_` prefix because sourced functions share one namespace.
 
 ## Tests and quality
 
@@ -51,6 +64,14 @@ Tool-specific files contain only integration-specific routing.
   or changes to product promises, follow the [planning workflow](docs/guide/planning-workflow.md)
   before implementation.
 
+## Local runs and evidence
+
+A real-model run recorded as evidence uses the strongest local model that fits the host, never a
+sub-7B smoke model unless the operator asks. A measured result in the current docs or a record
+states what ran, on what, and when, every load-bearing number with its reading, and what would
+overturn it; it cites no host-local `$DATA_DIR` run path. Read
+[heavy runs and evidence](docs/guide/heavy-runs-and-evidence.md) before either.
+
 ## Finish work
 
 - Review the diff against the requested scope and check the normal entry point and failure paths.
@@ -65,7 +86,8 @@ Tool-specific files contain only integration-specific routing.
   [closed-research register](docs/impl/future-research.md) in the same change.
 - Run relevant tests and `make ci`. Report failures and skipped gates explicitly. Leave unresolved
   acceptance work open.
-- Inspect `git diff --check` and `git status --short`. Clean up temporary resources you started and
-  preserve runtime evidence under `DATA_DIR`.
+- Inspect `git diff --check` and `git status --short`. Clean up temporary resources you started --
+  background tasks, model servers, survey containers holding the GPU or a port -- and preserve
+  runtime evidence under `DATA_DIR`.
 
 Use ASCII in code, logs, comments, documentation, and generated output.

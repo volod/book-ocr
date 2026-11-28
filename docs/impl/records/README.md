@@ -13,7 +13,44 @@ For direct requests, use a record when findings, tradeoffs, or verification evid
 durable handoff. Link records from the owning current-state page when they explain a durable
 decision. A record can name a plan task by ID because plan headings disappear on acceptance.
 
+Records `0002` to `0029` were written while the library lived in
+[loc-lm-bench](https://github.com/volod/loc-lm-bench), and are kept in their original order. They
+name its paths and commands as they were then: `src/llb/prep/book/` is now `src/book_ocr/`,
+`src/llb/core/contracts/data_prep/book_*.py` is `src/book_ocr/contracts/`, `tests/llb/prep/book/`
+is `tests/recovery/`, and `llb book-ocr <command>` is `book-ocr <command>`. Links into the parts of
+that repository that stayed there point at its `main` branch.
+
 | Sequence | Task | Record |
 | --- | --- | --- |
+| 0001 | `personalize-template-project` | [0001-project-identity-personalize-template-project](0001-project-identity-personalize-template-project.md) |
+| 0002 | `book-ocr-run-ledger-and-resume` | [0002-scanned-book-recovery-book-ocr-run-ledger-and-resume](0002-scanned-book-recovery-book-ocr-run-ledger-and-resume.md) |
+| 0003 | `book-recovery-tool-survey` | [0003-scanned-book-recovery-book-recovery-tool-survey](0003-scanned-book-recovery-book-recovery-tool-survey.md) |
+| 0004 | `container-toolkit-and-vllm-candidates` | [0004-adhoc-container-toolkit-and-vllm-candidates](0004-adhoc-container-toolkit-and-vllm-candidates.md) |
+| 0005 | `book-block-ledger-and-engine-adapters` | [0005-scanned-book-recovery-book-block-ledger-and-engine-adapters](0005-scanned-book-recovery-book-block-ledger-and-engine-adapters.md) |
+| 0006 | `book-page-signals-and-variants` | [0006-scanned-book-recovery-book-page-signals-and-variants](0006-scanned-book-recovery-book-page-signals-and-variants.md) |
+| 0007 | `book-recovery-quality-metrics` | [0007-scanned-book-recovery-book-recovery-quality-metrics](0007-scanned-book-recovery-book-recovery-quality-metrics.md) |
+| 0008 | `book-pilot-page-selection` | [0008-scanned-book-recovery-book-pilot-page-selection](0008-scanned-book-recovery-book-pilot-page-selection.md) |
+| 0009 | `book-reading-resolution-and-correction-overlay` | [0009-scanned-book-recovery-book-reading-resolution-and-correction-overlay](0009-scanned-book-recovery-book-reading-resolution-and-correction-overlay.md) |
+| 0010 | `book-uncertainty-markers-and-review-queue` | [0010-scanned-book-recovery-book-uncertainty-markers-and-review-queue](0010-scanned-book-recovery-book-uncertainty-markers-and-review-queue.md) |
+| 0011 | `book-structure-inference` | [0011-scanned-book-recovery-book-structure-inference](0011-scanned-book-recovery-book-structure-inference.md) |
+| 0012 | `book-vault-rendering-and-navigation` | [0012-scanned-book-recovery-book-vault-rendering-and-navigation](0012-scanned-book-recovery-book-vault-rendering-and-navigation.md) |
+| 0013 | `book-vault-validation-and-report` | [0013-scanned-book-recovery-book-vault-validation-and-report](0013-scanned-book-recovery-book-vault-validation-and-report.md) |
+| 0014 | `book-cross-reference-linking` | [0014-scanned-book-recovery-book-cross-reference-linking](0014-scanned-book-recovery-book-cross-reference-linking.md) |
+| 0015 | `scanned-book-quality-audit` | [0015-adhoc-scanned-book-quality-audit](0015-adhoc-scanned-book-quality-audit.md) |
+| 0016 | `book-corpus-projection` | [0016-scanned-book-recovery-book-corpus-projection](0016-scanned-book-recovery-book-corpus-projection.md) |
+| 0017 | `book-resolved-pipeline-scoring` | [0017-scanned-book-recovery-book-resolved-pipeline-scoring](0017-scanned-book-recovery-book-resolved-pipeline-scoring.md) |
+| 0018 | `book-input-and-pilot-audit` | [0018-scanned-book-recovery-book-input-and-pilot-audit](0018-scanned-book-recovery-book-input-and-pilot-audit.md) |
+| 0019 | `book-pilot-pipeline-comparison` | [0019-scanned-book-recovery-book-pilot-pipeline-comparison](0019-scanned-book-recovery-book-pilot-pipeline-comparison.md) |
+| 0020 | `book-paragraph-reading-recovery` | [0020-scanned-book-recovery-book-paragraph-reading-recovery](0020-scanned-book-recovery-book-paragraph-reading-recovery.md) |
+| 0021 | `book-missing-region-accounting` | [0021-scanned-book-recovery-book-missing-region-accounting](0021-scanned-book-recovery-book-missing-region-accounting.md) |
+| 0022 | `book-formula-and-table-recovery` | [0022-scanned-book-recovery-book-formula-and-table-recovery](0022-scanned-book-recovery-book-formula-and-table-recovery.md) |
+| 0023 | `book-figure-and-caption-assets` | [0023-scanned-book-recovery-book-figure-and-caption-assets](0023-scanned-book-recovery-book-figure-and-caption-assets.md) |
+| 0024 | `book-evidence-constrained-correction` | [0024-scanned-book-recovery-book-evidence-constrained-correction](0024-scanned-book-recovery-book-evidence-constrained-correction.md) |
+| 0025 | `book-projection-reference-sidecar` | [0025-scanned-book-recovery-book-projection-reference-sidecar](0025-scanned-book-recovery-book-projection-reference-sidecar.md) |
+| 0026 | `book-technical-content-audit` | [0026-scanned-book-recovery-book-technical-content-audit](0026-scanned-book-recovery-book-technical-content-audit.md) |
+| 0027 | `book-synthetic-book-end-to-end` | [0027-scanned-book-recovery-book-synthetic-book-end-to-end](0027-scanned-book-recovery-book-synthetic-book-end-to-end.md) |
+| 0028 | `book-publication-and-resume-audit` | [0028-scanned-book-recovery-book-publication-and-resume-audit](0028-scanned-book-recovery-book-publication-and-resume-audit.md) |
+| 0029 | `book-full-run-on-the-target-scan` | [0029-scanned-book-recovery-book-full-run-on-the-target-scan](0029-scanned-book-recovery-book-full-run-on-the-target-scan.md) |
+| 0030 | `book-recovery-library-extraction` | [0030-scanned-book-recovery-book-recovery-library-extraction](0030-scanned-book-recovery-book-recovery-library-extraction.md) |
 
-Next unused sequence is `0001`.
+Next unused sequence is `0031`.
