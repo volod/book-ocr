@@ -15,15 +15,17 @@ from pathlib import Path
 
 import yaml
 
+from book_ocr.contracts.markers import MARKER_PREFIX_PATTERN
+from book_ocr.contracts.structure import ITEM_KINDS
+
 # A number that runs into an uncertainty marker is not the number the page printed: `Fig. 12-`
 # before the marker of an unresolved `3` is not a citation of Figure 12. Both the vault marker
 # and the corpus token are refused.
-_MARKER_AHEAD = r"[.\-\u2013\u2014]?(?:\[!|\{\{llb-marker:)"
+_MARKER_AHEAD = rf"[.\-\u2013\u2014]?(?:\[!|{MARKER_PREFIX_PATTERN})"
 _BOUNDARY = rf"(?![A-Za-z0-9]|[.\-]\d|{_MARKER_AHEAD})"
 _DASH = r"[\-\u2013\u2014]"
-_INVENTORY = ("figure", "table", "equation")
 _HIERARCHY = ("section", "chapter")
-_KEYS = (*_INVENTORY, *_HIERARCHY, "page", "index")
+_KEYS = (*ITEM_KINDS, *_HIERARCHY, "page", "index")
 
 DEFAULT_GRAMMAR = """
 figure:
@@ -88,7 +90,7 @@ def parse_grammar(text: str, name: str) -> ReferenceGrammar:
     extra = sorted(set(loaded) - set(_KEYS))
     if extra:
         raise ValueError(f"unknown reference grammar keys: {', '.join(extra)}")
-    kinds = tuple(_kind(key, loaded[key]) for key in (*_INVENTORY, *_HIERARCHY) if key in loaded)
+    kinds = tuple(_kind(key, loaded[key]) for key in (*ITEM_KINDS, *_HIERARCHY) if key in loaded)
     if "page" not in loaded:
         raise ValueError("reference grammar needs page cues")
     if "index" not in loaded:
@@ -115,7 +117,7 @@ def _kind(name: str, raw: object) -> KindPattern:
     if not isinstance(number, str) or not number.strip():
         raise ValueError(f"{name} number pattern is missing")
     _compile(number, name)
-    inventory = name in _INVENTORY
+    inventory = name in ITEM_KINDS
     levels = () if inventory else tuple(_string_list(mapping.get("levels"), f"{name} levels"))
     if inventory and "levels" in mapping:
         raise ValueError(f"{name} does not take levels")

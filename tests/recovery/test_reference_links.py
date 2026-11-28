@@ -7,7 +7,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from book_ocr.cli import app
+from book_ocr.cli import book_app
 from book_ocr.contracts.blocks import Block, Region
 from book_ocr.contracts.references import BookReferences
 from book_ocr.contracts.structure import (
@@ -216,7 +216,7 @@ def test_a_bad_grammar_is_refused(tmp_path: Path) -> None:
     missing = tmp_path / "missing.yaml"
     run = _sample(tmp_path)
     refused = RUNNER.invoke(
-        app,
+        book_app,
         [
             "render",
             str(run),

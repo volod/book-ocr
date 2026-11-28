@@ -5,7 +5,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from book_ocr.cli import app
+from book_ocr.cli import book_app
 from book_ocr.config import write_config
 from book_ocr.contracts import catalog
 from book_ocr.contracts.blocks import Block, PageBlockLedger, RawReading, Region
@@ -326,7 +326,7 @@ def test_build_writes_the_artifact_and_a_second_build_matches(tmp_path: Path):
     assert structure_path(run).read_bytes() == raw
     assert read_structure(structure_path(run)).model_dump() == first.model_dump()
     assert second.model_dump() == first.model_dump()
-    result = RUNNER.invoke(app, ["structure", str(run)])
+    result = RUNNER.invoke(book_app, ["structure", str(run)])
     assert result.exit_code == 0, result.output
     assert "5 pages, 4 numbered, 0 gaps" in result.output
     assert "conflicts 0" in result.output
@@ -336,7 +336,7 @@ def test_a_missing_ledger_is_refused(tmp_path: Path):
     book = _handbook()
     kept = [line for line in book.lines if line.pdf_page != 2]
     run = _write_run(tmp_path, kept, pages=[1, 2, 3, 4, 5])
-    result = RUNNER.invoke(app, ["structure", str(run)])
+    result = RUNNER.invoke(book_app, ["structure", str(run)])
     assert result.exit_code == 2
     assert "p0002" in result.output
 

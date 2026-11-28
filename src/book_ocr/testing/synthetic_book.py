@@ -21,77 +21,30 @@ from book_ocr.stages.resolve import ResolveStage
 from book_ocr.testing.pages import HEIGHT, WIDTH
 from book_ocr.testing.stages import SimulatedKill
 from book_ocr.testing.synthetic_pages import (
-    CHAPTER,
-    COLUMNS,
-    CONTENTS,
-    DISPUTE,
-    DISPUTE_ALT,
-    DISPUTE_TEXT,
     FAILED_PAGE,
-    FIGURE_CAPTION,
-    FIGURE_PAGE,
-    FORMULA_PAGE,
-    FORMULA_TEXT,
-    GAP,
-    HEADER,
-    INDEX_PAGE,
     KILL_PAGE,
-    LEFT_COLUMN,
     PAGE_COUNT,
-    RIGHT_COLUMN,
-    TABLE_CAPTION,
-    TABLE_PAGE,
-    UPSIDE_PAGE,
     Plant,
-    _pixels,
-    _plants,
+    page_pixels,
+    planted_blocks,
 )
 
 PRIMARY = {"primary": {"stage": "ocr", "engine": "reader", "variant": "original"}}
 
-__all__ = [
-    "CHAPTER",
-    "COLUMNS",
-    "CONTENTS",
-    "DISPUTE",
-    "DISPUTE_ALT",
-    "DISPUTE_TEXT",
-    "FAILED_PAGE",
-    "FIGURE_CAPTION",
-    "FIGURE_PAGE",
-    "FORMULA_PAGE",
-    "FORMULA_TEXT",
-    "GAP",
-    "HEADER",
-    "INDEX_PAGE",
-    "KILL_PAGE",
-    "LEFT_COLUMN",
-    "PAGE_COUNT",
-    "PRIMARY",
-    "RIGHT_COLUMN",
-    "TABLE_CAPTION",
-    "TABLE_PAGE",
-    "UPSIDE_PAGE",
-    "begin",
-    "make_registry",
-    "stage_specs",
-    "write_scan",
-]
-
 
 def write_scan(path: Path, *, page_count: int = PAGE_COUNT, color_page: int = 0) -> Path:
     """Write the eleven-page scan. One page's pixels are rotated 180 degrees."""
-    import fitz
+    import pymupdf
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    with fitz.open() as document:
+    with pymupdf.open() as document:
         for number in range(1, page_count + 1):
-            image = _pixels(number)
+            image = page_pixels(number)
             page = document.new_page(width=WIDTH, height=HEIGHT)
-            pixmap = fitz.Pixmap(fitz.csGRAY, WIDTH, HEIGHT, image.tobytes(), False)
+            pixmap = pymupdf.Pixmap(pymupdf.csGRAY, WIDTH, HEIGHT, image.tobytes(), False)
             if number == color_page:
-                pixmap = fitz.Pixmap(fitz.csRGB, pixmap)
-                pixmap.set_rect(fitz.IRect(42, 172, 182, 176), (8, 94, 175))
+                pixmap = pymupdf.Pixmap(pymupdf.csRGB, pixmap)
+                pixmap.set_rect(pymupdf.IRect(42, 172, 182, 176), (8, 94, 175))
             page.insert_image(page.rect, pixmap=pixmap)
         document.save(path, garbage=3, deflate=True, no_new_id=True)
     return path
@@ -115,7 +68,7 @@ def stage_specs() -> tuple[BookStageSpec, ...]:
 
 def make_registry(*, kill: bool, extra: Sequence[Plant] = ()) -> StageRegistry:
     """Four fake engines. `kill` dies once, mid-run, on the formula page's OCR."""
-    planted = (*_plants(), *extra)
+    planted = (*planted_blocks(), *extra)
     reader = _Engine(
         "reader",
         "ocr",

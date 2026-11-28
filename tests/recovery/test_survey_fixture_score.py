@@ -3,7 +3,7 @@
 import hashlib
 import json
 
-import fitz
+import pymupdf
 
 from book_ocr.survey.fixture import write_fixture
 from book_ocr.survey.page_content import PAGE_H_PT, PAGE_W_PT, SCAN_DPI, fixture_truth
@@ -25,13 +25,13 @@ def test_fixture_is_byte_identical_and_shaped_like_the_scan(tmp_path):
     first, second = write_fixture(tmp_path / "a"), write_fixture(tmp_path / "b")
     assert _digest(first.image) == _digest(second.image)
     assert _digest(first.pdf) == _digest(second.pdf)
-    pix = fitz.Pixmap(str(first.image))
+    pix = pymupdf.Pixmap(str(first.image))
     assert (pix.width, pix.height, pix.n) == (
         round(PAGE_W_PT / 72 * SCAN_DPI),
         round(PAGE_H_PT / 72 * SCAN_DPI),
         1,
     )
-    doc = fitz.open(first.pdf)
+    doc = pymupdf.open(first.pdf)
     assert doc.page_count == 1
     assert doc[0].get_text().strip() == ""  # image-only, like the target scan
     assert len(doc[0].get_images()) == 1
@@ -41,7 +41,7 @@ def test_fixture_is_byte_identical_and_shaped_like_the_scan(tmp_path):
 
 def test_fixture_page_is_degraded_not_clean(tmp_path):
     page = write_fixture(tmp_path)
-    pix = fitz.Pixmap(str(page.image))
+    pix = pymupdf.Pixmap(str(page.image))
     samples = pix.samples
     # Grey paper and a gutter shadow: no pure-white background survives, and the gutter edge is
     # darker than the outer margin.

@@ -5,7 +5,7 @@ import sys
 import pytest
 from typer.testing import CliRunner
 
-from book_ocr.cli import app
+from book_ocr.cli import book_app
 from book_ocr.config import RunRequest
 from book_ocr.contracts.run import BookStageSpec
 from book_ocr.engines.fake import FAKE_ENGINE
@@ -198,10 +198,10 @@ def test_engines_command_lists_ready_and_refused(monkeypatch):
     )
     lines = describe_engines()
     assert lines == ["missing\tocr\trefused: not installed"]
-    result = RUNNER.invoke(app, ["engines"])
+    result = RUNNER.invoke(book_app, ["engines"])
     assert result.exit_code == 0, result.output
     assert "missing" in result.output and "refused: not installed" in result.output
-    help_text = RUNNER.invoke(app, ["--help"])
+    help_text = RUNNER.invoke(book_app, ["--help"])
     assert help_text.exit_code == 0 and "engines" in help_text.output
 
 

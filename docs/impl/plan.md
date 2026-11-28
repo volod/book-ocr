@@ -18,50 +18,9 @@ external and manual dependencies before starting.
 
 ### Scanned book recovery -- `scanned-book-recovery`
 
-The library is extracted and provisional. Settle what the move left behind, fix the identifiers a
-release will freeze, and give release review its own command before the
-[human release gates](#human-assisted-tasks) build pinned artifacts. The optional closing audit
-follows the required gates.
-
-#### book-ocr-library-extraction-audit
-
-The library arrived from its first consumer in one move. What a move leaves behind -- prose and
-messages that name the old repository, fixtures reached through private names, a deprecated
-import path, an unmeasured coverage floor -- is invisible to the tests that moved with it.
-
-- Serves: `scanned-book-recovery` -- [Library interface and export contracts](../design/spec.md#library-interface-and-export-contracts)
-- Agent status: CLEAR
-- Dependencies: Agent support: Static review, the full suite, `make quality`, and a clean-venv wheel
-  run. The extracted tree on `main` after the owner's review; the [extraction
-  evidence](current/book-recovery/library-interface.md#extraction-evidence) is the baseline a
-  finding is measured against.
-- User-visible outcome: a library whose code, messages, and current docs describe only itself and
-  its declared consumer seam, whose public fixtures are reachable without private names, and whose
-  coverage, wheel contents, and extras are measured rather than assumed.
-- Scope boundary: in scope -- every reference to the old repository in code, CLI messages, and
-  current docs (an operator-facing hint such as `make book-survey-install` is right in a checkout
-  and wrong for an installed wheel); names imported across `book_ocr.testing` modules with a
-  leading underscore, and re-exports that exist only to serve tests; the `fitz` import path that
-  PyMuPDF 1.28 already warns about, migrated to `pymupdf` with the render-stage cache-key
-  consequence stated; `make quality` coverage, with any engine runner that only executes inside an
-  isolated environment excluded by name and reason; the sdist and wheel contents; files over the
-  soft size limit; and what the first consumer still reaches past the interface for, each either
-  exported and listed on the interface page or replaced -- the projection's citation `parser` id
-  (`project.constants.PARSER`), the technical reference kinds (`contracts.structure.ITEM_KINDS`),
-  the queue path, reader, and decision verbs a review UI needs (`review.io`, `review.constants`), a
-  supported way to inject a stage registry under the CLI (consumers monkeypatch
-  `runner.default_registry`), and `book_ocr.testing` helpers that plant a projected document from
-  page fragments and produce an orphaned reviewer decision (consumers call `project.spans`,
-  `project.write`, and `resolve.*`). Out of scope -- renaming record identifiers
-  (`book-contract-namespace`) and new recovery behavior.
-- Data and artifact paths: `src/book_ocr/`, `tests/`, `pyproject.toml`, `docs/impl/current/`, and
-  the audit's task record.
-- Execution path: CPU-only; `make ci`, `make quality`, and the clean-venv consumer run that the
-  extraction evidence describes, repeated on the audited tree.
-- Acceptance gates: `make ci` and `make quality` green; the clean-venv wheel run passes; every
-  finding is fixed, routed to a task in this group, or recorded as a stated non-goal in the record.
-  A cache-key change is reported, never silent.
-- Documentation target: `docs/impl/current/book-recovery/library-interface.md`.
+The library is extracted and audited. Fix the identifiers a release will freeze and give
+release review its own command before the [human release gates](#human-assisted-tasks) build
+pinned artifacts. The optional closing audit follows the required gates.
 
 #### book-contract-namespace
 
@@ -71,17 +30,18 @@ rename invalidates every cache key and every acceptance bound to those bytes.
 
 - Serves: `scanned-book-recovery` -- [Library interface and export contracts](../design/spec.md#library-interface-and-export-contracts)
 - Agent status: CLEAR
-- Requires: `book-ocr-library-extraction-audit`
 - Dependencies: Agent support: Fixtures, the schema drift check, and the consumer parity fixture.
-  The consuming project updates its reads in the same window, because neither side keeps a
-  compatibility alias before release; loc-lm-bench owns its side in its own plan.
+  The supported [library interface](current/book-recovery/library-interface.md) defines the reads
+  that need coordination. The consuming project updates its reads in the same window, because
+  neither side keeps a compatibility alias before release; loc-lm-bench owns its side in its own plan.
 - User-visible outcome: identifiers that name this library, and one recorded decision per
   identifier that stays a consumer's -- the page-citation sidecar written in a PDF text lane's
   record shape is the expected one.
 - Scope boundary: in scope -- the record-family ids and their `schemas/` paths, the schema URN, the
-  marker token and its regex, the stage tool identities that enter cache keys, the survey freeze
-  file and container prefix, and every current doc that names them. Out of scope -- a compatibility
-  reader for the old ids (no release has shipped them), and the consumer's code.
+  marker token and its regex, the stage tool and fake model identities that enter cache keys and
+  recovery records, the survey freeze file and container prefix, and every current doc that names
+  them. Out of scope -- a compatibility reader for the old ids (no release has shipped them), and
+  the consumer's code.
 - Data and artifact paths: `src/book_ocr/contracts/`, `schemas/`, `src/book_ocr/stages/`,
   `src/book_ocr/survey/`, and the current docs.
 - Execution path: change in place, `make generate-contracts`, `make ci`, then the consumer's parity

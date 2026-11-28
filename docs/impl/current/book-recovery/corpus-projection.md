@@ -52,7 +52,7 @@ Tests: `tests/recovery/test_project.py`, `tests/recovery/test_reference_links.py
 and `tests/recovery/test_index_terms.py`, on synthetic books. No page of a real book
 enters git. What a consumer does with the files -- ingest, chunk page metadata, refusing a gold
 span over a marker, refusing egress of a `local-only` document -- is that consumer's contract
-test; loc-lm-bench keeps its own beside its ingest.
+test, with ingestion covered by the consumer.
 
 ## What a document contains
 
@@ -72,7 +72,7 @@ low-confidence or orphaned reading are a machine token, not a callout:
 {{llb-marker:<reason>:<block-id>:<start>-<end>}}
 ```
 
-`unresolved`, `empty`, `omission`, and `page-failed` are the reasons `validate-goldset` refuses.
+The consuming project defines which marker reasons exclude a passage from its gold set.
 A span that overlaps one of those tokens is not evidence. `blank`, `low-confidence`, and
 `orphaned` stay visible and do not refuse a span. A blank page's token names the page. An
 omission token names the unread region. A failed page's token names the page.
@@ -110,18 +110,16 @@ node's id, level, number, title, and any printed heading block ID. Technical ent
 the precise caption, equation label, or body span and identify the corresponding definition.
 Each mapped index page identifies the exact printed token or range that names it.
 
-A consumer's ingest is expected to carry the sidecar with its document and drop it when the
-document goes stale; loc-lm-bench's does, folds the sidecar into the document fingerprint, lists it
-as a corpus bundle member, and refuses a `local-only` document on export before it writes
-anything.
+A consumer that indexes references carries the sidecar with its document and includes it in the
+document fingerprint so a changed sidecar can refresh stored references.
 
 ## Identity and revisions
 
 The logical key is the source checksum, the structure node, and the part index of that node
 inside the layout. The document id is `book-` plus the first 16 hex characters of the key's
 SHA-256, plus the first 16 hex characters of the text's SHA-256. An unchanged text keeps its
-filename. `refresh-index` fingerprints the document and its sidecars, so it can refresh changed
-provenance or references under the same document ID.
+filename. A consumer can fingerprint the document and its sidecars to refresh provenance or references
+under the same document ID.
 
 A changed text -- a resolved marker, or an admitted correction -- is a new file. `revision_of`
 names the previous file, which stays on disk. A gold span accepted against the earlier text
@@ -139,8 +137,7 @@ document once, with character offsets local to that document.
 
 The class is an argument, and it is recorded as `licence` in every document's metadata sidecar.
 The projection makes no licence determination and enforces no egress: a consumer's egress gate
-reads the recorded class (in loc-lm-bench, the fine-tune export refuses a `local-only` document
-and names it). An unknown class is refused at projection time, before any file is written.
+reads the recorded class. Projection refuses an unknown class before writing any file.
 
 ## Evidence
 

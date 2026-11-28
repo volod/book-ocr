@@ -4,11 +4,11 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from book_ocr.contracts.markers import MARKER_PREFIX
 from book_ocr.render.index_segments import index_segments
 from book_ocr.structure.text import norm_printed, roman_value
 
 _HEADING = re.compile(r"^\s{0,3}#{1,6}(\s|$)")
-_MARKER = "{{llb-marker:"
 _DASH = r"[\-\u2013\u2014]"
 _PAGE_ONE = re.compile(r"(?i)^\s*(?:[ivxlcdm]+|\d+)\.?\s*$")
 _PAGE_RANGE = re.compile(rf"(?i)^\s*([ivxlcdm]+|\d+)\s*{_DASH}\s*([ivxlcdm]+|\d+)\.?\s*$")
@@ -32,7 +32,7 @@ def index_line_parts(text: str) -> Iterator[IndexSegment]:
     for offset, body in index_segments(text):
         if not body.strip():
             continue
-        if _HEADING.match(body) or body.lstrip().startswith(_MARKER):
+        if _HEADING.match(body) or body.lstrip().startswith(MARKER_PREFIX):
             continuing_entry = False
             continue
         continuation = _parts(body)

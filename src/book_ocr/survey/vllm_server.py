@@ -1,7 +1,7 @@
 """Serve a candidate model from vLLM in Docker for one smoke, then read a page through it.
 
 Several document VLMs ship only for vLLM, and every development host is a CUDA host with the NVIDIA
-Container Toolkit (`make venv` refuses one without it), so the survey runs them from the pinned
+Container Toolkit, so the survey runs them from the pinned
 `vllm/vllm-openai` image. The container is the survey's own, not a tool's self-spawned one, because
 a tool's spawn runs as root and mounts the home directory's model cache: here it runs as the
 invoking user, with Hugging Face downloads under `$DATA_DIR/cache/book-survey/huggingface`, bound
@@ -182,13 +182,13 @@ def _page_bytes(image: Path, max_side: int | None) -> tuple[bytes, str]:
     kind = "png" if image.suffix == ".png" else "jpeg"
     if max_side is None:
         return image.read_bytes(), kind
-    import fitz
+    import pymupdf
 
-    pix = fitz.Pixmap(str(image))
+    pix = pymupdf.Pixmap(str(image))
     width, height = sent_size(pix.width, pix.height, max_side)
     if (width, height) == (pix.width, pix.height):
         return image.read_bytes(), kind
-    scaled = fitz.Pixmap(pix, width, height, None)
+    scaled = pymupdf.Pixmap(pix, width, height, None)
     data: bytes = scaled.tobytes("png")
     return data, "png"
 

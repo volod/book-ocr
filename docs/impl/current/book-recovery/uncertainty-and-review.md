@@ -33,8 +33,8 @@ Tests: `tests/recovery/test_resolve.py`, `test_resolve_stage.py`, `test_ledger_r
 and `test_review_queue.py`. Model edits are `test_correct_guard.py` and `test_correct_stage.py`.
 Technical content is `test_technical_content_audit.py`, `test_technical_review_rebuild.py`, and
 `test_technical_seams.py`, over the planted scan in `technical_fixture.py`. A review UI calls
-`apply_review_decision`; loc-lm-bench's terminal workbench does, and its own tests pin that the
-workbench writes the same bytes as the library.
+`apply_review_decision`. See the queue reader and action strings in the
+[library interface](library-interface.md#python-api).
 
 ## The resolution rule
 
@@ -214,7 +214,7 @@ coverage counts. It does not print the recovered text.
 
 ```sh
 make book-ocr-review-queue BOOK_RUN=<run-dir>
-# decide entries in a review UI (today: `make review-workbench` in loc-lm-bench)
+# decide entries in a review UI that calls apply_review_decision
 make book-ocr BOOK_RESUME=<run-dir>
 make book-ocr-review-queue BOOK_RUN=<run-dir>
 ```

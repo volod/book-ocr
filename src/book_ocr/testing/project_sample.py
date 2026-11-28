@@ -1,6 +1,5 @@
 """Synthetic three-page book run for corpus-projection tests."""
 
-import hashlib
 from pathlib import Path
 
 from book_ocr.config import write_config
@@ -22,15 +21,12 @@ from book_ocr.ranges import page_id
 from book_ocr.resolve.constants import RESOLVED_KIND, RESOLVED_SCHEMA_ID, SCHEMA_VERSION
 from book_ocr.resolve.io import read_resolved, write_resolved
 from book_ocr.structure.io import write_structure
+from book_ocr.support.fsutil import sha256_file
 
 _W = 800
 _H = 1200
-_CHAPTER = ("The vehicle delta-v budget is 3200 meters per second. " * 12).strip()
+CHAPTER_TEXT = ("The vehicle delta-v budget is 3200 meters per second. " * 12).strip()
 _SECTION = "TOK-BODY-SEC " + ("The section states the adopted reading of the scan. " * 12)
-
-
-def _sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _region(y: float) -> Region:
@@ -164,7 +160,7 @@ def sample_run(tmp: Path) -> Path:
             created_at="2026-01-01T00:00:00+00:00",
             source=BookSourceRecord(
                 original_path=str(pdf.resolve()),
-                sha256=_sha(pdf),
+                sha256=sha256_file(pdf),
                 size_bytes=pdf.stat().st_size,
                 page_count=3,
                 policy="copy",
@@ -181,7 +177,7 @@ def sample_run(tmp: Path) -> Path:
         _block(1, 0, "page-number", "PN-PAGE-ONE"),
         _block(1, 1, "running-header", "RUNNING-HEADER"),
         _block(1, 2, "heading", "TOK-HEAD-CH"),
-        _block(1, 3, "body", _CHAPTER),
+        _block(1, 3, "body", CHAPTER_TEXT),
         _block(1, 4, "formula", "TOK-FORMULA"),
         _block(1, 5, "table", "| a | b |\n| --- | --- |\n| 1 | 2 |"),
         _block(1, 6, "figure", "TOK-FIGURE"),
@@ -203,7 +199,7 @@ def sample_run(tmp: Path) -> Path:
             schema_id=STRUCTURE_SCHEMA_ID,
             schema_version=STRUCTURE_SCHEMA_VERSION,
             kind=STRUCTURE_KIND,
-            source_sha256=_sha(pdf),
+            source_sha256=sha256_file(pdf),
             pages=[
                 PrintedPage(
                     pdf_page=1,

@@ -23,7 +23,7 @@ from book_ocr.review.io import queue_path
 from book_ocr.runner import resume_run
 from book_ocr.structure.build import build_structure
 from book_ocr.structure.io import read_structure, structure_path
-from book_ocr.testing.synthetic_book import DISPUTE, DISPUTE_TEXT, FIGURE_CAPTION, TABLE_CAPTION
+from book_ocr.testing.synthetic_pages import DISPUTE, DISPUTE_TEXT, FIGURE_CAPTION, TABLE_CAPTION
 from book_ocr.validate.check import validate_book
 
 _State = dict[str, object]

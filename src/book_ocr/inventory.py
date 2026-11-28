@@ -16,7 +16,7 @@ from book_ocr.contracts.run import ImageRotation, PageInventoryRecord
 from book_ocr.support.pdf import PdfDiagnostics, inspect_pdf
 
 if TYPE_CHECKING:
-    import fitz
+    import pymupdf
 
 POINTS_PER_INCH = 72.0
 # A page that places no raster image (born-digital, vector-only) has no native resolution; render
@@ -41,12 +41,12 @@ class DocumentInventory:
     diagnostics: PdfDiagnostics
 
 
-def open_pdf(path: Path) -> "fitz.Document":
+def open_pdf(path: Path) -> "pymupdf.Document":
     """Open `path` read-only through PyMuPDF, refusing an encrypted or unreadable document."""
-    import fitz
+    import pymupdf
 
     try:
-        doc = fitz.open(path)
+        doc = pymupdf.open(path)
     except Exception as exc:
         raise PdfOpenError(f"cannot open {path}: {type(exc).__name__}: {exc}") from exc
     if doc.needs_pass:
@@ -96,7 +96,7 @@ def _image_rotation(info: dict[str, Any]) -> ImageRotation:
     return cast(ImageRotation, int(round(degrees / QUARTER_TURN) * QUARTER_TURN) % FULL_TURN)
 
 
-def inventory_page(doc: "fitz.Document", pdf_page: int) -> PageInventoryRecord:
+def inventory_page(doc: "pymupdf.Document", pdf_page: int) -> PageInventoryRecord:
     """Inventory one 1-based PDF page."""
     page = doc[pdf_page - 1]
     images = [info for info in page.get_image_info() if info.get("width")]
@@ -125,7 +125,7 @@ def render_dpi(inventory: PageInventoryRecord, requested: int | str) -> int:
     return max(1, min(native, MAX_RENDER_DPI))
 
 
-def page_is_grey(doc: "fitz.Document", pdf_page: int) -> bool:
+def page_is_grey(doc: "pymupdf.Document", pdf_page: int) -> bool:
     """True when every image the page places is single-channel, so a grey render loses nothing.
 
     The colorspace NAME cannot say this (an `ICCBased` profile may hold one channel or three), so
@@ -137,11 +137,11 @@ def page_is_grey(doc: "fitz.Document", pdf_page: int) -> bool:
     )
 
 
-def render_page_png(doc: "fitz.Document", pdf_page: int, dpi: int, grey: bool) -> bytes:
+def render_page_png(doc: "pymupdf.Document", pdf_page: int, dpi: int, grey: bool) -> bytes:
     """PNG bytes of one page rendered at `dpi`, single-channel when `grey`."""
-    import fitz
+    import pymupdf
 
     page = doc[pdf_page - 1]
-    colorspace = fitz.csGRAY if grey else fitz.csRGB
+    colorspace = pymupdf.csGRAY if grey else pymupdf.csRGB
     pix = page.get_pixmap(dpi=dpi, colorspace=colorspace, alpha=False)
     return bytes(pix.tobytes("png"))

@@ -74,7 +74,7 @@ placement, lane statuses, required metadata, registry order, and forward-only la
 `plan_dependencies.py` checks open task references across both lanes for unknown IDs, cycles, and
 required work that depends on optional work.
 
-`make plan-status` and `book-ocr-plan` use `plan_summary.py`. They count work and surface lane
+`make plan-status` uses `plan_summary.py`. It counts work and surfaces lane
 priority after filtering tasks whose explicit prerequisites are still open. Contributors verify
 manual prerequisites before taking a task.
 
@@ -108,6 +108,6 @@ Use repository checks to enforce testable rules and keep detailed procedures in 
   working-directory path. [Codex instruction discovery](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 - Claude Code expands the `@AGENTS.md` import in [CLAUDE.md](../../CLAUDE.md).
   Use `/memory` to inspect loaded instructions. [Claude Code memory](https://code.claude.com/docs/en/memory)
-- Cursor Agent uses the root policy directly. Projects copied from the template can add scoped
-  project rules for directory-specific guidance. [Cursor rules](https://cursor.com/docs/rules)
+- Cursor Agent uses the root policy directly and supports scoped rules for directory-specific
+  guidance. [Cursor rules](https://cursor.com/docs/rules)
 - [GEMINI.md](../../GEMINI.md) routes Gemini contributors to the shared policy.

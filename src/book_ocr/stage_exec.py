@@ -45,7 +45,7 @@ from book_ocr.resolve.io import publish_page_corrections, publish_page_resolutio
 from book_ocr.stages import Stage, StageContext, resolved_inputs
 
 if TYPE_CHECKING:
-    import fitz
+    import pymupdf
 
 OUTCOME_CACHED = "cached"
 OUTCOME_REUSED = "reused"
@@ -63,7 +63,7 @@ class PageWork:
     pdf_page: int
     inventory: PageInventoryRecord
     source_sha256: str
-    document: "fitz.Document"
+    document: "pymupdf.Document"
 
 
 @dataclass(frozen=True)

@@ -38,9 +38,8 @@ runs out of KV cache).
 ## How a candidate is installed
 
 Every candidate that pins its own torch, ONNX Runtime, or PaddlePaddle build installs into an
-isolated uv virtualenv under `$DATA_DIR/venvs/book-<env>/`, never into `.venv` and never as a
-`pyproject.toml` extra -- they would fight over one environment, which is the `pdf-quality` /
-Marker precedent. Each environment resolves exact top-level pins with `--exclude-newer
+isolated uv virtualenv under `$DATA_DIR/venvs/book-<env>/` to keep their pinned stacks
+independent. Each environment resolves exact top-level pins with `--exclude-newer
 2026-11-19T00:00:00Z`, so a rerun installs the same set, and freezes its full resolution to
 `llb-freeze.txt`. Ollama candidates are model tags; Tesseract is the system package; models that
 ship only for vLLM are served from the pinned `vllm/vllm-openai:v0.25.1` image (below).

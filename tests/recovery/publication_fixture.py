@@ -4,17 +4,18 @@ import json
 import weakref
 from pathlib import Path
 
-import fitz
 import numpy as np
+import pymupdf
 import pytest
+import typer
 from typer.testing import CliRunner
 
-from book_ocr import runner
-from book_ocr.cli import app
+from book_ocr.cli import book_app
+from book_ocr.cli.context import set_stage_registry
 from book_ocr.preprocess import images
 from book_ocr.testing.stages import SimulatedKill
 from book_ocr.testing.synthetic_book import make_registry, stage_specs
-from book_ocr.testing.synthetic_pages import _folio, _line
+from book_ocr.testing.synthetic_pages import folio, line
 
 _LONG = 64
 _REPEATED_FOLIO_PAGE = 12
@@ -23,30 +24,38 @@ _END = "Pyrochlore marks the verified calibration target on page 18."
 _RUNNER = CliRunner()
 
 
-def _book(*args: str | Path, code: int = 0) -> str:
+def _book(*args: str | Path, code: int = 0, app: typer.Typer = book_app) -> str:
     result = _RUNNER.invoke(app, [str(arg) for arg in args])
     assert result.exit_code == code, (result.output, result.exception)
     return result.output
 
 
-def _run(scan: Path, root: Path, monkeypatch: pytest.MonkeyPatch, *, kill: bool = False) -> Path:
-    with fitz.open(scan) as pdf:
+def _run(scan: Path, root: Path, *, kill: bool = False) -> tuple[Path, typer.Typer]:
+    with pymupdf.open(scan) as pdf:
         pages = pdf.page_count
     extra = [
-        line
+        plant
         for page in range(_REPEATED_FOLIO_PAGE, pages + 1)
-        for line in (
-            _line(page, 0.30, _END if page == pages else f"Calibration record {page} is filed."),
-            _folio(page, 18 if page == _REPEATED_FOLIO_PAGE else page + 7),
+        for plant in (
+            line(page, 0.30, _END if page == pages else f"Calibration record {page} is filed."),
+            folio(page, 18 if page == _REPEATED_FOLIO_PAGE else page + 7),
         )
     ]
     if pages == _LONG:
-        extra.append(_line(pages, 0.15, "Calibration record " + "recorded " * 107))
+        extra.append(line(pages, 0.15, "Calibration record " + "recorded " * 107))
     registry = make_registry(kill=kill, extra=extra)
-    monkeypatch.setattr(runner, "default_registry", lambda: registry)
+    mounted = typer.Typer()
+
+    @mounted.callback()
+    def supply_registry(ctx: typer.Context) -> None:
+        set_stage_registry(ctx, registry)
+
+    mounted.add_typer(book_app, name="book")
+
     config = root.with_suffix(".json")
     config.write_text(json.dumps({"stages": [spec.model_dump() for spec in stage_specs()]}))
     args = [
+        "book",
         "run",
         str(scan),
         "--out-dir",
@@ -58,9 +67,9 @@ def _run(scan: Path, root: Path, monkeypatch: pytest.MonkeyPatch, *, kill: bool 
     ]
     if kill:
         with pytest.raises(SimulatedKill):
-            _RUNNER.invoke(app, args)
+            _RUNNER.invoke(mounted, args)
     else:
-        result = _RUNNER.invoke(app, args)
+        result = _RUNNER.invoke(mounted, args)
         assert result.exit_code == 0, result.output
     (run,) = root.iterdir()
     if kill:
@@ -73,10 +82,12 @@ def _run(scan: Path, root: Path, monkeypatch: pytest.MonkeyPatch, *, kill: bool 
             if json.loads(path.read_bytes())["status"] == "done"
         }
         assert len(records) > pages
-        assert "cached" in _book("run", "--resume", run)
+        resumed = _RUNNER.invoke(mounted, ["book", "run", "--resume", str(run)])
+        assert resumed.exit_code == 0, resumed.output
+        assert "cached" in resumed.output
         assert all(path.read_bytes() == before for path, before in records.items())
     _settle(run)
-    return run
+    return run, mounted
 
 
 def _settle(run: Path) -> None:

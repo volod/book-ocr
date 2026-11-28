@@ -11,7 +11,7 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from book_ocr.cli import app
+from book_ocr.cli import book_app
 from book_ocr.config import write_config
 from book_ocr.constants import BLOCK_LEDGER_SCHEMA_ID, CONTRACT_VERSION, RUN_CONFIG_SCHEMA_ID
 from book_ocr.contracts.blocks import Block, PageBlockLedger, RawReading, Region
@@ -604,10 +604,10 @@ def test_paragraph_joins_a_column_tail_and_leaves_the_footnote() -> None:
 
 def test_render_command_refuses_a_run_without_structure(tmp_path: Path) -> None:
     run = _sample(tmp_path)
-    rendered = RUNNER.invoke(app, ["render", str(run), "--output", str(tmp_path / "out")])
+    rendered = RUNNER.invoke(book_app, ["render", str(run), "--output", str(tmp_path / "out")])
     assert rendered.exit_code == 0
     assert "vault ->" in rendered.stdout
     (run / "metadata" / "document_structure.json").unlink()
-    refused = RUNNER.invoke(app, ["render", str(run)])
+    refused = RUNNER.invoke(book_app, ["render", str(run)])
     assert refused.exit_code == 2
     assert "document structure" in refused.stderr

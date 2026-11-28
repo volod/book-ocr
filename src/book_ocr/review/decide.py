@@ -10,13 +10,13 @@ from book_ocr.review.constants import (
     ACCEPT_CANDIDATE,
     ACCEPT_RAW,
     CLEAR_DECISION,
+    DECISION_TOKENS,
     ENTER_TEXT,
-    MARK_ILLEGIBLE,
 )
 from book_ocr.review.io import read_queue, run_dir_of, write_queue
 from book_ocr.review.markers import render_marker
 
-_ACTIONS = frozenset((ACCEPT_RAW, ACCEPT_CANDIDATE, ENTER_TEXT, MARK_ILLEGIBLE, CLEAR_DECISION))
+_ACTIONS = DECISION_TOKENS | {CLEAR_DECISION}
 
 
 def apply_review_decision(queue_file: Path, index: int, action: str) -> ReviewQueue:

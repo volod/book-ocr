@@ -6,7 +6,7 @@ An operator often holds the reference literature a workload depends on -- an eng
 a design textbook -- only as a poor scan: a PDF of page photographs with no text layer, no outline,
 and no page labels. book-ocr recovers such a book into something a person can read and audit and a
 retrieval project can ingest with page-level provenance. It is a Python library and a standalone
-command, `book-ocr`; a consuming project (the first is loc-lm-bench) installs it, mounts its
+command, `book-ocr`. A consuming project installs it, mounts its
 commands, and ingests its exported corpus through published contracts.
 
 The specification is living. A product need discovered during implementation expands this document
@@ -200,18 +200,21 @@ model roster, or its stores. The package owns page recovery, the stage and evide
 vault and corpus export, and the recovery commands, and it exposes them three ways:
 
 - a Python API: `runner.start_run` and `resume_run`, `review.build.build_review_queue`,
-  `review.decide.apply_review_decision`, `structure.build.build_structure`,
+  `review.io.queue_path` and `read_queue`, `review.decide.apply_review_decision`,
+  `structure.build.build_structure`,
   `render.build.build_vault`, `validate.check.validate_book`, and `project.build.project_corpus`;
 - the standalone `book-ocr` command, whose Typer app `book_ocr.cli.book_app` a consumer mounts
   under its own CLI; the mount may set the data root and must add nothing else;
 - the export contracts a consumer reads: `contracts.projection` (sidecar names, the page-citation
-  record, the redistribution classes), `contracts.references`, `contracts.markers`, and the JSON
-  Schemas `contracts.catalog` exports for every record family.
+  record, the parser identifier, and redistribution classes), `contracts.references`,
+  `contracts.structure.ITEM_KINDS`, `contracts.markers`, and the JSON Schemas
+  `contracts.catalog` exports for every record family.
 
 A consumer may also call the API unattended, as the OCR fallback of its own PDF ingestion lane
-for scanned books (loc-lm-bench's `pdf-ocr-fallback`): it names the run directory, the profile,
+for scanned books. The caller names the run directory, the profile,
 and the declared redistribution class, and reuses or resumes the run on a later ingest. That use
-asks nothing beyond the API above and a supported way to inject a stage registry for tests.
+uses the API above. Mounted CLI tests inject a stage registry for the invocation through
+`cli.context.set_stage_registry`.
 
 OCR backends remain selectable: each engine runs from an isolated environment or an optional
 extra, and installing the library fetches no model weights. The library accepts caller-owned

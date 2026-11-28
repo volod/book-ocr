@@ -9,7 +9,6 @@ from typing import Any
 
 from book_ocr.engines.image import png_size
 from book_ocr.engines.lease import EngineLease
-from book_ocr.engines.pdf_page import write_page_pdf
 from book_ocr.engines.protocol import EngineRead, EngineUnavailable, write_reading
 from book_ocr.engines.registry import AdapterRegistry
 from book_ocr.preprocess.constants import ORIGINAL, VARIANT_NAMES, VARIANTS_STAGE
@@ -22,6 +21,7 @@ from book_ocr.stages.routing import (
     selected_engine,
     selected_variant,
 )
+from book_ocr.support.pdf import write_pdf_pages
 
 LAYOUT_STAGE = "layout"
 OCR_STAGE = "ocr"
@@ -138,7 +138,7 @@ class EngineStage:
                 return StageResult(meta={**_meta(reading), "shared_from": source})
         self._lease.use(adapter)
         pdf = ctx.work_dir / _PAGE_PDF
-        write_page_pdf(ctx.document, ctx.pdf_page, pdf)
+        write_pdf_pages(ctx.document, (ctx.pdf_page,), pdf, compress=True)
         try:
             reading = _read(self.name, ctx, adapter, pdf)
         finally:

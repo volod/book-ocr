@@ -77,8 +77,8 @@ agrees with the vault: a resolved citation's anchor is in the vault, an unresolv
 why, and the index line for `transfer` is printed 11 on PDF page 4. Every citation sidecar,
 reference sidecar, and metadata sidecar parses by the export contracts alone, and every marker
 offset is a marker token. Ingesting this book, page provenance on every chunk, and refusing a gold
-span over the unresolved marker are consumer behavior; loc-lm-bench runs this same synthetic book
-through its own ingest and gold gate.
+span over the unresolved marker are tested at the consumer boundary.
+[Extraction record](../../records/0030-scanned-book-recovery-book-recovery-library-extraction.md)
 
 The reviewer enters the disputed digit. Resume, re-render, and re-validate change one content
 file, the section that holds that page, and that page's review crop. The re-projection writes one
@@ -123,9 +123,10 @@ pages and 1,063 outside the selection, with zero findings and one structure-conf
 The queue held three low-confidence entries. The vault linked ten printed references and left six
 unresolved.
 
-Ingested by loc-lm-bench, the local-only projection admitted all three documents, with scan
-provenance on all 60 fixed 180-character chunks. All 296 citation rows led to existing vault
-anchors after the repair.
+In the recorded consumer ingestion check, the local-only projection yielded 60 fixed
+180-character chunks from three documents, each with scan provenance. All 296 citation rows
+led to existing vault anchors after the repair.
+[Publication audit record](../../records/0028-scanned-book-recovery-book-publication-and-resume-audit.md)
 Previously, 54 rows from PDF page 30 pointed at a missing anchor in its second note. At caps of
 200, 500, 1,000, and 12,000 characters, the vault and corpus selected the same 60, 26, 13, and 3
 note paths respectively. At the smallest cap, the pre-fix layouts selected 66 and 64 paths.

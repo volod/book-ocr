@@ -30,8 +30,7 @@ dependencies = [
   # measurement are the same library, and a variant's pixels do not move with a consumer's lock.
   "opencv-python-headless==5.1.0.95",
   "pydantic>=2.6",
-  # Rasterizes every page; its version is part of the render stage's cache key. The 2.x line
-  # deprecates the `fitz` module this package imports, so it stays on 1.x until migrated.
+  # Rasterizes pages; the binding version is part of the render cache key.
   "pymupdf>=1.24,<2",
   "pyyaml>=6.0",
   "typer>=0.12",
@@ -56,7 +55,6 @@ dev = [
 
 [project.scripts]
 book-ocr = "book_ocr.cli:main"
-book-ocr-plan = "book_ocr.quality.plan_summary:main"
 
 [project.urls]
 Documentation = "https://github.com/volod/book-ocr/tree/main/docs"
@@ -107,7 +105,6 @@ show_error_codes = true
 [[tool.mypy.overrides]]
 module = [
   "docling.*",
-  "fitz.*",
   "page_dewarp.*",
   "paddleocr.*",
   "psutil.*",
@@ -126,6 +123,16 @@ addopts = "-q"
 [tool.coverage.run]
 branch = true
 source = ["book_ocr"]
+# Direct subprocess entry points of isolated engines. Parent-side dispatch stays measured.
+omit = [
+  "*/book_ocr/engines/runners/paddle_blocks.py",
+  "*/book_ocr/engines/runners/rapidocr_blocks.py",
+  "*/book_ocr/preprocess/runners/page_dewarp_runner.py",
+  "*/book_ocr/preprocess/runners/uvdoc_runner.py",
+  "*/book_ocr/survey/runners/opencv_preprocess.py",
+  "*/book_ocr/survey/runners/paddle_runner.py",
+  "*/book_ocr/survey/runners/rapidocr_runner.py",
+]
 
 [tool.coverage.report]
 fail_under = 90

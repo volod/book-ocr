@@ -136,7 +136,7 @@ def test_a_silent_fallback_an_empty_output_and_a_hang_all_fail(tmp_path, page):
 def test_missing_and_blocked_candidates_are_recorded_not_dropped(tmp_path, page):
     missing = run_smoke(_candidate("pass"), page, tmp_path / "x", tmp_path)
     assert missing.status == STATUS_NOT_INSTALLED
-    assert "make book-survey-install BOOK_SURVEY_ENVS=fake" in missing.error
+    assert "book-ocr survey install --envs fake" in missing.error
     blocked = next(c for c in CANDIDATES if c.route == ROUTE_NONE)
     result = run_smoke(blocked, page, tmp_path / "y", tmp_path)
     assert result.status == STATUS_NOT_RUN and result.error == blocked.blocker

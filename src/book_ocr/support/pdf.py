@@ -1,13 +1,13 @@
-"""Cheap PDF diagnostics: page count, encryption, and whether any page carries a text layer.
-
-These explain why a source is refused or why a baseline lane forces OCR; they never extract
-content. PyMuPDF is a required dependency, but a missing or unreadable file is reported in the
-diagnostics rather than raised, so an inventory can name the problem.
-"""
+"""PDF diagnostics and page copying shared by recovery, scoring, and the survey."""
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pymupdf import Document
 
 _MANY_BLANK_LINES = re.compile(r"\n{3,}")
 
@@ -44,30 +44,52 @@ def is_image_only_pdf(diagnostics: PdfDiagnostics) -> bool:
 def inspect_pdf(pdf_path: Path) -> PdfDiagnostics:
     """Collect cheap diagnostics that explain parser failures and short extractions."""
     try:
-        import fitz
+        import pymupdf
     except ImportError as exc:
         return PdfDiagnostics(error=f"missing PyMuPDF dependency: {exc}")
     try:
-        doc = fitz.open(pdf_path)
+        doc = pymupdf.open(pdf_path)
     except Exception as exc:
         return PdfDiagnostics(error=f"PyMuPDF could not open PDF: {type(exc).__name__}: {exc}")
 
-    embedded_text_chars = 0
-    image_pages = 0
-    image_only_pages = 0
-    for page in doc:
-        text_chars = len((page.get_text("text") or "").strip())
-        images = len(page.get_images(full=True))
-        embedded_text_chars += text_chars
-        if images:
-            image_pages += 1
-        if images and text_chars == 0:
-            image_only_pages += 1
-    return PdfDiagnostics(
-        page_count=doc.page_count,
-        encrypted=bool(doc.is_encrypted),
-        needs_password=bool(doc.needs_pass),
-        embedded_text_chars=embedded_text_chars,
-        image_pages=image_pages,
-        image_only_pages=image_only_pages,
-    )
+    with doc:
+        if doc.needs_pass:
+            return PdfDiagnostics(
+                page_count=doc.page_count, encrypted=bool(doc.is_encrypted), needs_password=True
+            )
+        embedded_text_chars = 0
+        image_pages = 0
+        image_only_pages = 0
+        for page in doc.pages():
+            text_chars = len((page.get_text("text") or "").strip())
+            images = len(page.get_images(full=True))
+            embedded_text_chars += text_chars
+            if images:
+                image_pages += 1
+            if images and text_chars == 0:
+                image_only_pages += 1
+        return PdfDiagnostics(
+            page_count=doc.page_count,
+            encrypted=bool(doc.is_encrypted),
+            needs_password=False,
+            embedded_text_chars=embedded_text_chars,
+            image_pages=image_pages,
+            image_only_pages=image_only_pages,
+        )
+
+
+def write_pdf_pages(
+    source: "Document",
+    pages: Iterable[int],
+    dest: Path,
+    *,
+    compress: bool = False,
+    stable_id: bool = False,
+) -> None:
+    """Copy one-based pages from an open document in the supplied order."""
+    import pymupdf
+
+    with pymupdf.open() as output:
+        for page in pages:
+            output.insert_pdf(source, from_page=page - 1, to_page=page - 1)
+        output.save(dest, garbage=3 if compress else 0, deflate=compress, no_new_id=stable_id)

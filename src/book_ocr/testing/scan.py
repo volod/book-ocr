@@ -41,15 +41,15 @@ def _grey_samples(width: int, height: int, seed: int) -> bytes:
 
 def make_duplicate_scan(path: Path) -> Path:
     """Two pages with the same raster, so a cache keyed only on the image would alias them."""
-    import fitz
+    import pymupdf
 
-    doc = fitz.open()
+    doc = pymupdf.open()
     w_px = round(PAGE_W_PT / POINTS_PER_INCH * SCAN_DPI)
     h_px = round(PAGE_H_PT / POINTS_PER_INCH * SCAN_DPI)
     samples = _grey_samples(w_px, h_px, 1)
     for _page in range(2):
         page = doc.new_page(width=PAGE_W_PT, height=PAGE_H_PT)
-        pixmap = fitz.Pixmap(fitz.csGRAY, w_px, h_px, samples, False)
+        pixmap = pymupdf.Pixmap(pymupdf.csGRAY, w_px, h_px, samples, False)
         page.insert_image(page.rect, pixmap=pixmap)
     doc.save(path, garbage=3, deflate=True, no_new_id=True)
     doc.close()
@@ -61,9 +61,9 @@ DEFAULT_SPEC = ScanSpec()
 
 def make_scan(path: Path, spec: ScanSpec = DEFAULT_SPEC) -> Path:
     """Write the synthetic scan to `path` and return it."""
-    import fitz
+    import pymupdf
 
-    doc = fitz.open()
+    doc = pymupdf.open()
     for number in range(1, spec.pages + 1):
         landscape = number == spec.landscape_page
         w_pt, h_pt = (PAGE_H_PT, PAGE_W_PT) if landscape else (PAGE_W_PT, PAGE_H_PT)
@@ -71,8 +71,8 @@ def make_scan(path: Path, spec: ScanSpec = DEFAULT_SPEC) -> Path:
         rotated = number == spec.rotated_page
         w_px = round((h_pt if rotated else w_pt) / POINTS_PER_INCH * SCAN_DPI)
         h_px = round((w_pt if rotated else h_pt) / POINTS_PER_INCH * SCAN_DPI)
-        grey = fitz.Pixmap(fitz.csGRAY, w_px, h_px, _grey_samples(w_px, h_px, number), False)
-        pix = fitz.Pixmap(fitz.csRGB, grey) if number == spec.rgb_page else grey
+        grey = pymupdf.Pixmap(pymupdf.csGRAY, w_px, h_px, _grey_samples(w_px, h_px, number), False)
+        pix = pymupdf.Pixmap(pymupdf.csRGB, grey) if number == spec.rgb_page else grey
         page.insert_image(page.rect, pixmap=pix, rotate=90 if rotated else 0)
         if number == spec.text_page:
             page.insert_text((20, 20), "embedded caption", fontsize=8)

@@ -211,7 +211,7 @@ and what a decision writes are
 
 ```sh
 make book-ocr-review-queue BOOK_RUN=<run-dir>
-# decide the entries in a review UI; loc-lm-bench: make review-workbench REVIEW_PATH=<run-dir>/review/queue.json
+# use a review UI that calls apply_review_decision
 ```
 
 | Variable | Meaning | Default |
@@ -284,7 +284,7 @@ sample scan showed, is [corpus projection](../impl/current/book-recovery/corpus-
 
 ```sh
 make book-ocr-project BOOK_RUN=<run-dir> BOOK_CORPUS=<corpus-dir> BOOK_LICENCE=local-only
-# then ingest <corpus-dir> in the consuming project; loc-lm-bench: make ingest-corpus CORPUS_ROOT=<corpus-dir>
+# ingest the output with your consuming project
 ```
 
 | Variable | Meaning | Default |

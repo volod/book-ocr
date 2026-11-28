@@ -149,3 +149,89 @@ def test_a_rejected_request_names_the_server_reason_and_sends_no_token_budget(pa
     with pytest.raises(vllm_server.ServerError, match="HTTP 400: max_tokens is too large"):
         vllm_server.read_page("http://127.0.0.1:1", "m", "read", page.image, 5.0)
     assert "max_tokens" not in sent and sent["temperature"] == 0
+
+
+def test_vllm_container_lifecycle_uses_loopback_and_keeps_logs(tmp_path, monkeypatch) -> None:
+    import subprocess
+
+    import httpx
+
+    from book_ocr.survey import vllm_server as server
+    from book_ocr.survey.candidates import VllmServer
+
+    calls = []
+    monkeypatch.setattr(server, "_free_port", lambda: 8123)
+    monkeypatch.setattr(httpx, "get", lambda *_a, **_k: httpx.Response(200))
+
+    def docker(*args, **_kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(
+            args, 0, stdout="true\n" if args[0] == "inspect" else "planted log", stderr=""
+        )
+
+    monkeypatch.setattr(server, "_docker", docker)
+    logfile = tmp_path / "log.txt"
+    with server.running_server(VllmServer("fixture/model"), "test", tmp_path, logfile) as base:
+        assert base == "http://127.0.0.1:8123"
+        assert "127.0.0.1:8123:8000" in calls[2]
+        assert calls[2][-4:] == ("--model", "fixture/model", "--served-model-name", "fixture/model")
+    assert logfile.read_text() == "planted log"
+    assert [call[0] for call in calls] == ["rm", "image", "run", "inspect", "logs", "stop", "rm"]
+
+
+def test_vllm_chat_sends_resized_page_and_reports_http_error(tmp_path, monkeypatch) -> None:
+    import base64
+
+    import httpx
+    import numpy as np
+    import pymupdf
+
+    from book_ocr.preprocess.images import write_png
+    from book_ocr.survey import vllm_server as server
+
+    image = tmp_path / "page.png"
+    write_png(image, np.full((20, 40), 120, dtype=np.uint8))
+
+    def post(url, *, json, timeout):
+        assert url.endswith("/v1/chat/completions") and timeout == 12
+        assert json["model"] == "fixture/model"
+        parts = json["messages"][0]["content"]
+        prefix, encoded = parts[0]["image_url"]["url"].split(",")
+        pixmap = pymupdf.Pixmap(base64.b64decode(encoded))
+        assert prefix == "data:image/png;base64" and (pixmap.width, pixmap.height) == (10, 5)
+        assert parts[1]["text"] == "read"
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Planted."}}]})
+
+    monkeypatch.setattr(httpx, "post", post)
+    args = ("http://127.0.0.1:8123", "fixture/model", "read", image, 12, 10)
+    assert server.read_page(*args) == "Planted."
+    monkeypatch.setattr(httpx, "post", lambda *_a, **_k: httpx.Response(503, text="busy"))
+    with pytest.raises(server.ServerError, match="HTTP 503: busy"):
+        server.read_page(*args)
+
+
+@pytest.mark.parametrize("failure", ["pull", "run", "health"])
+def test_vllm_startup_reports_the_failing_boundary(tmp_path, monkeypatch, failure) -> None:
+    import subprocess
+
+    from book_ocr.survey import vllm_server as server
+    from book_ocr.survey.candidates import VllmServer
+
+    monkeypatch.setattr(server, "_free_port", lambda: 8123)
+    calls = []
+
+    def docker(*args, **_kwargs):
+        verb = args[0]
+        calls.append(verb)
+        failed = verb == "image" or verb == failure or verb == "inspect"
+        return subprocess.CompletedProcess(args, int(failed), stdout="", stderr="planted")
+
+    monkeypatch.setattr(server, "_docker", docker)
+    expected = "exited during startup" if failure == "health" else f"docker {failure}"
+    with (
+        pytest.raises(server.ServerError, match=expected),
+        server.running_server(VllmServer("fixture"), "test", tmp_path, tmp_path / "log"),
+    ):
+        pytest.fail("server yielded before startup succeeded")
+    if failure == "health":
+        assert calls[-3:] == ["logs", "stop", "rm"]

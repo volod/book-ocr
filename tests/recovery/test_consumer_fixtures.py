@@ -1,0 +1,48 @@
+"""The synthetic consumer fixtures expose the on-disk contracts through public names."""
+
+from pathlib import Path
+
+import pytest
+
+from book_ocr.contracts.markers import marker_token
+from book_ocr.contracts.projection import BOOK_OCR_PARSER, CITATION_SUFFIX, PdfCitations
+from book_ocr.contracts.references import BookReferences
+from book_ocr.contracts.structure import ITEM_KINDS
+from book_ocr.project.constants import PARSER
+from book_ocr.review.constants import CLEAR_DECISION, ENTER_TEXT
+from book_ocr.review.decide import apply_review_decision
+from book_ocr.review.io import read_queue
+from book_ocr.testing.projected import PageFragment, write_projected_document
+from book_ocr.testing.review_run import write_orphaned_queue
+
+
+def test_projected_document_cites_planted_fragments(tmp_path: Path) -> None:
+    token = marker_token("unresolved", "p0003-b0000", 0, 1)
+    path = write_projected_document(
+        tmp_path,
+        [PageFragment(2, "p0002-b0000", "Gauge"), PageFragment(3, "p0003-b0000", token, "\n")],
+    )
+    row = PdfCitations.model_validate_json(path.with_suffix(CITATION_SUFFIX).read_bytes())
+    assert row.parser == BOOK_OCR_PARSER == PARSER == "book-ocr"
+    assert [(part.page, part.char_start, part.char_end) for part in row.pages] == [
+        (2, 0, 5),
+        (3, 5, len(path.read_text())),
+    ]
+    (marker,) = row.pages[1].blocks[0]["markers"]
+    assert path.read_text()[marker["char_start"] : marker["char_end"]] == token
+    refs = BookReferences.model_validate_json(path.with_suffix(".md.references.json").read_bytes())
+    assert refs.doc_id == path.name
+    assert ITEM_KINDS == ("figure", "table", "equation")
+    with pytest.raises(ValueError, match="Markdown filename"):
+        write_projected_document(tmp_path, [], doc_id="../outside.md")
+
+
+def test_orphaned_fixture_can_be_reopened_and_cleared(tmp_path: Path) -> None:
+    path = write_orphaned_queue(tmp_path)
+    (entry,) = read_queue(path).entries
+    (prior,) = entry.priors
+    assert prior.reason == "block_changed"
+    assert prior.decision == ENTER_TEXT
+    assert prior.replacement == "The setting is five."
+    assert not entry.verdict
+    assert not apply_review_decision(path, 0, CLEAR_DECISION).entries[0].verdict

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from book_ocr.cli import app
+from book_ocr.cli import book_app
 from book_ocr.metrics.constants import (
     FIELD_CAPTION,
     FIELD_FIGURE,
@@ -144,7 +144,7 @@ def test_a_missing_mapping_does_not_search_the_body(tmp_path: Path) -> None:
 
 def test_score_command_reports_the_resolved_lane_beside_the_engines(tmp_path: Path) -> None:
     run, reference = hand_case(tmp_path)
-    result = _RUNNER.invoke(app, ["score", str(run), "--reference", str(reference), "--json"])
+    result = _RUNNER.invoke(book_app, ["score", str(run), "--reference", str(reference), "--json"])
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output)
     assert "score" not in payload
@@ -155,7 +155,7 @@ def test_score_command_reports_the_resolved_lane_beside_the_engines(tmp_path: Pa
     assert prose["missing_submissions"] == 1
     assert prose["abstentions"]["symbol"] == 1
     filtered = _RUNNER.invoke(
-        app,
+        book_app,
         [
             "score",
             str(run),

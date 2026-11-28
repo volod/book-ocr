@@ -5,12 +5,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from book_ocr.contracts.projection import (
+    BOOK_OCR_PARSER,
+    CITATION_SUFFIX,
+    CITATIONS_SCHEMA_ID,
+    CITATIONS_SCHEMA_VERSION,
     REFERENCE_SIDECAR_SUFFIX,
     SOURCE_METADATA_SUFFIX,
     PdfCitations,
     PdfPageCitationRecord,
 )
-from book_ocr.project.constants import LOGICAL_KEY_FIELD, PARSER, SOURCE_SYSTEM
+from book_ocr.project.constants import LOGICAL_KEY_FIELD, SOURCE_SYSTEM
 from book_ocr.project.spans import PageSpan
 from book_ocr.support.fsutil import atomic_write_text
 
@@ -41,7 +45,7 @@ def write_document(
     references: str,
 ) -> None:
     """Write the document, its citations, its references, and its metadata."""
-    citation = out_dir / Path(doc_id).with_suffix(".citations.json")
+    citation = out_dir / Path(doc_id).with_suffix(CITATION_SUFFIX)
     _write(citation, _citations(source, doc_id, digest, item))
     _write(out_dir / f"{doc_id}{REFERENCE_SIDECAR_SUFFIX}", references)
     sidecar = out_dir / f"{doc_id}{SOURCE_METADATA_SUFFIX}"
@@ -52,12 +56,12 @@ def write_document(
 
 def _citations(source: str, doc_id: str, digest: str, item: ProjectedDocument) -> str:
     record = PdfCitations(
-        schema_id="llb.pdf-citations",
-        schema_version="1.0.0",
+        schema_id=CITATIONS_SCHEMA_ID,
+        schema_version=CITATIONS_SCHEMA_VERSION,
         kind="pdf-citations",
         source=source,
         doc_id=doc_id,
-        parser=PARSER,
+        parser=BOOK_OCR_PARSER,
         diagnostics={"source_sha256": digest},
         pages=[_page(page) for page in item.pages],
     )
@@ -73,7 +77,7 @@ def _page(page: PageSpan) -> PdfPageCitationRecord:
         text_start=page.char_start,
         text_end=page.char_end,
         n_chars=page.char_end - page.char_start,
-        parser=PARSER,
+        parser=BOOK_OCR_PARSER,
         blocks=list(page.blocks),
     )
 

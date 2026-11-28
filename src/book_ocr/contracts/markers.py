@@ -7,6 +7,9 @@ that block's primary reading.
 
 import re
 
+_MARKER_NAME = "llb-marker"
+MARKER_PREFIX = "{{" + _MARKER_NAME + ":"
+MARKER_PREFIX_PATTERN = rf"\{{\{{{_MARKER_NAME}:"
 MARKER_REASONS = (
     "unresolved",
     "empty",
@@ -18,11 +21,10 @@ MARKER_REASONS = (
 )
 
 MARKER = re.compile(
-    r"\{\{llb-marker:(unresolved|empty|low-confidence|orphaned|omission|page-failed|blank)"
-    r":([^:}]+):(\d+)-(\d+)\}\}"
+    rf"{MARKER_PREFIX_PATTERN}({'|'.join(MARKER_REASONS)}):([^:}}]+):(\d+)-(\d+)\}}\}}"
 )
 
 
 def marker_token(reason: str, block_id: str, start: int, end: int) -> str:
     """One machine marker. The offsets are into the block's primary reading."""
-    return f"{{{{llb-marker:{reason}:{block_id}:{start}-{end}}}}}"
+    return f"{MARKER_PREFIX}{reason}:{block_id}:{start}-{end}}}}}"

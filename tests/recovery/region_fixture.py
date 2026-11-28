@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 
 from book_ocr.classes.content import ink_mask
 from book_ocr.classes.layout import column_spans
-from book_ocr.cli import app
+from book_ocr.cli import book_app
 from book_ocr.config import RunRequest
 from book_ocr.contracts.run import BookStageSpec
 from book_ocr.engines.protocol import EngineRead, EngineRequest, Proposed
@@ -85,7 +85,7 @@ def recover(pdf: Path, out: Path) -> Path:
 
 
 def command(*args: str):
-    return _RUNNER.invoke(app, list(args))
+    return _RUNNER.invoke(book_app, list(args))
 
 
 def planted_pdf(path: Path) -> None:
@@ -93,14 +93,14 @@ def planted_pdf(path: Path) -> None:
 
 
 def write_pdf(path: Path, pages: list[np.ndarray]) -> None:
-    import fitz
+    import pymupdf
 
     path.parent.mkdir(parents=True, exist_ok=True)
-    with fitz.open() as document:
+    with pymupdf.open() as document:
         for image in pages:
             height, width = image.shape
             page = document.new_page(width=width, height=height)
-            pixmap = fitz.Pixmap(fitz.csGRAY, width, height, image.tobytes(), False)
+            pixmap = pymupdf.Pixmap(pymupdf.csGRAY, width, height, image.tobytes(), False)
             page.insert_image(page.rect, pixmap=pixmap)
         document.save(path, garbage=3, deflate=True, no_new_id=True)
 

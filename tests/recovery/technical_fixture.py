@@ -218,14 +218,14 @@ def recover(pdf: Path, out: Path) -> Path:
 
 def planted_pdf(path: Path) -> Path:
     """Four plain pages. The engines are told what is on them."""
-    import fitz
+    import pymupdf
 
     path.parent.mkdir(parents=True, exist_ok=True)
     image = np.full((_HEIGHT, _WIDTH), _PAPER, dtype=np.uint8)
-    with fitz.open() as document:
+    with pymupdf.open() as document:
         for _page in range(4):
             page = document.new_page(width=_WIDTH, height=_HEIGHT)
-            pixmap = fitz.Pixmap(fitz.csGRAY, _WIDTH, _HEIGHT, image.tobytes(), False)
+            pixmap = pymupdf.Pixmap(pymupdf.csGRAY, _WIDTH, _HEIGHT, image.tobytes(), False)
             page.insert_image(page.rect, pixmap=pixmap)
         document.save(path, garbage=3, deflate=True, no_new_id=True)
     return path

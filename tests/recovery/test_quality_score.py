@@ -5,7 +5,7 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from book_ocr.cli import app
+from book_ocr.cli import book_app
 from book_ocr.constants import BLOCK_LEDGER_SCHEMA_ID, CONTRACT_VERSION
 from book_ocr.contracts.blocks import Block, PageBlockLedger, RawReading, Region
 from book_ocr.contracts.projection import PdfCitations, PdfPageCitationRecord
@@ -69,7 +69,7 @@ def test_score_command_reads_a_ledger_and_refuses_a_broken_reference(tmp_path: P
     pages = load_reference(_FIXTURE)
     run = tmp_path / "run"
     _write_ledger(run, pages[0])
-    result = _RUNNER.invoke(app, ["score", str(run), "--reference", str(_FIXTURE), "--json"])
+    result = _RUNNER.invoke(book_app, ["score", str(run), "--reference", str(_FIXTURE), "--json"])
     assert result.exit_code == 0, result.output
     payload = json.loads(result.output)
     assert payload["lanes"][0]["lane"] == "book-ocr/fake"
@@ -79,7 +79,9 @@ def test_score_command_reads_a_ledger_and_refuses_a_broken_reference(tmp_path: P
     bad = json.loads((_FIXTURE / "pages" / "p0001.json").read_text(encoding="utf-8"))
     bad["blocks"][3]["caption_id"] = "missing"
     (broken / "p0001.json").write_text(json.dumps(bad), encoding="utf-8")
-    refused = _RUNNER.invoke(app, ["score", str(run), "--reference", str(broken.parent), "--json"])
+    refused = _RUNNER.invoke(
+        book_app, ["score", str(run), "--reference", str(broken.parent), "--json"]
+    )
     assert refused.exit_code == 2
     assert "caption_id" in refused.output
 

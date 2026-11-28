@@ -19,5 +19,5 @@ change. Write behavior, modules, commands, and durable findings at the narrowest
 | [Product core](current/product-core.md) | The distribution, import package, commands, and version identity, and how they are verified |
 | [Scanned book recovery](current/book-recovery.md) | The recovery run, its record contracts, the vault and corpus renderings, review, scoring, the tool survey, the library interface a consumer uses, and the run evidence |
 
-The tooling and documentation checks that came with the template are described in the
+See the repository tooling and documentation checks in the
 [development guide](../guide/development.md).

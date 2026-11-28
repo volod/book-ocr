@@ -78,7 +78,7 @@ def _venv_problem(candidate: Candidate, data_dir: Path, values: dict[str, str]) 
     """Why the candidate's environment is missing; fills `{bin}` and `{python}` when present."""
     installed = envs.installed_env(data_dir, candidate.env or "")
     if installed is None:
-        hint = f"make book-survey-install BOOK_SURVEY_ENVS={candidate.env}"
+        hint = f"book-ocr survey install --envs {candidate.env}"
         return f"environment book-{candidate.env} is not installed ({hint})"
     values.update(bin=str(installed.python.parent), python=str(installed.python))
     return None
@@ -87,7 +87,7 @@ def _venv_problem(candidate: Candidate, data_dir: Path, values: dict[str, str]) 
 def _smoke_problem(candidate: Candidate, smoke: Smoke) -> str | None:
     """Why the smoke's system binary, vLLM server, or Ollama model is unavailable."""
     if candidate.route == ROUTE_SYSTEM and shutil.which(smoke.argv[0]) is None:
-        return f"{smoke.argv[0]} is not on PATH (make apt-deps)"
+        return f"{smoke.argv[0]} is not on PATH; install it with your system package manager"
     if smoke.server is not None:
         return vllm_server.docker_problem(smoke.server.image)
     if candidate.route == ROUTE_OLLAMA:

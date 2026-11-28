@@ -112,13 +112,13 @@ class _Mark:
 
 
 def _pdf(path: Path) -> Path:
-    import fitz
+    import pymupdf
 
     image = np.full((HEIGHT, WIDTH), 230, dtype=np.uint8)
-    with fitz.open() as document:
+    with pymupdf.open() as document:
         for _page in range(2):
             page = document.new_page(width=WIDTH, height=HEIGHT)
-            pixels = fitz.Pixmap(fitz.csGRAY, WIDTH, HEIGHT, image.tobytes(), False)
+            pixels = pymupdf.Pixmap(pymupdf.csGRAY, WIDTH, HEIGHT, image.tobytes(), False)
             page.insert_image(page.rect, pixmap=pixels)
         document.save(path, garbage=3, deflate=True, no_new_id=True)
     return path

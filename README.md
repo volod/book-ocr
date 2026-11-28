@@ -12,7 +12,7 @@ commands under its own CLI, and ingests the projected corpus through published c
 ## Install
 
 ```bash
-uv pip install "book-ocr @ git+https://github.com/volod/book-ocr"
+uv tool install "book-ocr @ git+https://github.com/volod/book-ocr"
 book-ocr --help
 ```
 
@@ -23,18 +23,20 @@ RAM and VRAM.
 
 ## Recover a book
 
-From a checkout, with Git, Make, and uv installed:
+After installing the engines named in your [recovery profile](docs/guide/usage.md), run:
 
 ```bash
-make bootstrap
-make book-ocr BOOK_PDF=<scan.pdf> BOOK_PAGES=1-40 BOOK_DRY_RUN=1
-make book-ocr BOOK_PDF=<scan.pdf> BOOK_PAGES=1-40 BOOK_CONFIG=<profile.yaml>
-make book-ocr-review-queue BOOK_RUN=<run-dir>
-make book-ocr-structure BOOK_RUN=<run-dir>
-make book-ocr-render BOOK_RUN=<run-dir> BOOK_OUTPUT=<vault-dir>
-make book-ocr-validate BOOK_DIR=<vault-dir> BOOK_RUN=<run-dir>
-make book-ocr-project BOOK_RUN=<run-dir> BOOK_CORPUS=<corpus-dir> BOOK_LICENCE=local-only
+book-ocr run ./scan.pdf --pages 1-40 --config ./profile.yaml --dry-run
+book-ocr run ./scan.pdf --pages 1-40 --config ./profile.yaml
+book-ocr review-queue "$run_dir"
+book-ocr structure "$run_dir"
+book-ocr render "$run_dir" --output ./vault
+book-ocr validate ./vault --run "$run_dir"
+book-ocr project "$run_dir" --out ./corpus --licence local-only
 ```
+
+Set `run_dir` to the path printed by the second command. To continue an interrupted run, use
+`book-ocr run --resume "$run_dir"`. The checkout also provides Make targets for these commands.
 
 Runs land under `$DATA_DIR/book-ocr/<run-id>/` (default `.data/`). The full operator workflow --
 stages, resume, pilots, scoring, the tool survey -- is the [usage guide](docs/guide/usage.md); the
