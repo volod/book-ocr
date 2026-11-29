@@ -38,8 +38,9 @@ one real page. `book-ocr score` compares a raw engine, the resolved pipeline, or
 baseline PDF lane with a reference transcription
 ([quality metrics](book-recovery/quality-metrics.md)).
 `book-ocr structure` reads the ledgers and writes the printed-page mapping, the hierarchy, and
-the numbering inventory. `book-ocr render` writes the Obsidian vault from that file and links
-each citation the structure names uniquely, and `book-ocr validate` checks it
+the numbering inventory. `book-ocr render` writes the Obsidian vault from that file in the
+book's logical content flow, links each citation the structure names uniquely, and
+`book-ocr validate` checks it
 ([structure and the reading vault](book-recovery/structure-and-rendering.md)).
 `book-ocr project` writes the retrieval corpus from the same ledger
 ([corpus projection](book-recovery/corpus-projection.md)). The generated books in CI exercise

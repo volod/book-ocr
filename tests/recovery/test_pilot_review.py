@@ -36,7 +36,7 @@ def test_merge_flags_disagreements_and_keeps_alternate_only_blocks() -> None:
         ),
         False,
     )
-    blocks, notes = merge_readings(layout, alternate)
+    blocks, notes = merge_readings(layout, alternate, 100.0)
     assert [b["text"] for b in blocks] == ["Missing heading", "A 5"]
     assert [n["block_id"] for n in notes] == [b["block_id"] for b in blocks]
     assert notes[0]["flags"] == ["No region owns this line."]

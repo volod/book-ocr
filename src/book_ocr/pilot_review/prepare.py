@@ -76,7 +76,7 @@ def _write_page(
     root: Path, entry: PilotPageEntry, source: Path, first: PageSubmission, second: PageSubmission
 ) -> PilotScanPage:
     width, height = png_size(source)
-    blocks, flags = merge_readings(first, second)
+    blocks, flags = merge_readings(first, second, float(width))
     page = RefPage.model_validate(
         {
             "pdf_page": entry.pdf_page,

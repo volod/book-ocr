@@ -63,7 +63,8 @@ def test_mixed_resume_publication(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         start_run(request, tmp_path, disrupted, run_dir=partial)
     assert (partial / "pages" / "p0002" / ".hybrid.partial").is_dir()
     outcome = resume_run(partial)
-    assert outcome.outcomes == {"cached": 5, "ran": 11}
+    # Each page's render and signals were committed before the kill; one hybrid read was too.
+    assert outcome.outcomes == {"cached": 9, "ran": 11}
     assert not (partial / "pages" / "p0002" / ".hybrid.partial").exists()
     _ledger(clean)
     original = _publish(clean)

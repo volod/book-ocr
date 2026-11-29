@@ -6,37 +6,44 @@ the fields a vault or a later retrieval pass reads.
 """
 
 import json
+from dataclasses import replace
 
 from book_ocr.contracts.structure import DocumentStructure, StructureNode
+from book_ocr.flow.types import FlowRules
 from book_ocr.render.constants import (
     CONTENT_DIRNAME,
     HEADING_LEVEL,
     LIST_FILENAMES,
     TOC_FILENAME,
 )
+from book_ocr.render.flow_record import attach_flow
 from book_ocr.render.grammar import ReferenceGrammar
 from book_ocr.render.lists import render_lists
 from book_ocr.render.names import content_stem, node_label
 from book_ocr.render.prose import render_units
 from book_ocr.render.references import ReferenceCounts, apply_references
-from book_ocr.render.segment import Span, pack_span
+from book_ocr.render.segment import Span, pack_flow
 from book_ocr.render.types import RenderContext, Unit, VaultFile
 from book_ocr.review.markers import parse_markers
 
 
 def layout_files(spans: list[Span], cap: int, book: str, ctx: RenderContext) -> list[VaultFile]:
     """One note per section part, in reading order, with its body already rendered."""
-    packed = [(span, pack_span(span, cap, ctx.content_href)) for span in spans]
+    packed = [
+        (span, *pack_flow(span, cap, ctx.content_href, _rules(span, ctx), ctx.flow_numbers))
+        for span in spans
+    ]
     span_count: dict[str, int] = {}
-    for span, _parts in packed:
+    for span, _parts, _entries in packed:
         span_count[span.node.node_id] = span_count.get(span.node.node_id, 0) + 1
     files: list[VaultFile] = []
     used: set[str] = set()
     seen: set[int] = set()
     opened: set[str] = set()
     index = 1
-    for span, parts in packed:
+    for span, parts, entries in packed:
         opening = span.node.node_id not in opened
+        first = len(files)
         for part_no, units in enumerate(parts, start=1):
             files.append(
                 _file(
@@ -54,8 +61,16 @@ def layout_files(spans: list[Span], cap: int, book: str, ctx: RenderContext) -> 
                 )
             )
             index += 1
+        attach_flow(files[first:], entries)
         opened.add(span.node.node_id)
     return files
+
+
+def _rules(span: Span, ctx: RenderContext) -> FlowRules:
+    rules = ctx.flow_rules or FlowRules()
+    if span.node.title.casefold() in ctx.index_titles:
+        return replace(rules, joins=False)
+    return rules
 
 
 def render_markdown(

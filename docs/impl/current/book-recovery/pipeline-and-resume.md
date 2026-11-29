@@ -92,13 +92,16 @@ upright; that measurement is the signals stage
 
 ## Hybrid PDF recovery
 
-The [hybrid profile](../../../../samples/hybrid-pdf/recovery.yaml) runs `render`, `hybrid`,
-`blocks`, and `resolve` through the same CLI and Python API. `hybrid` reads the page's PDF
-paint trace and the original render. It uses painted native text with visible contrast.
-Ignored, transparent, and fully covered text stays in the raw evidence. Suspect character maps
-and text under later images are sent through the visible OCR route. Trusted native lines are
-masked from OCR where they stand alone. In raster placements that also carry native text, OCR
-can independently read the same region.
+The [hybrid profile](../../../../samples/hybrid-pdf/recovery.yaml) runs `render`, `signals`,
+`hybrid`, `blocks`, and `resolve` through the same CLI and Python API. `signals` records each
+page's orientation, which the vault's [logical content
+flow](structure-and-rendering.md#logical-content-flow) reads to leave a turned page in engine
+order; `hybrid` does not read it, so adding it kept every hybrid cache key. `hybrid` reads the
+page's PDF paint trace and the original render. It uses painted native text with visible
+contrast. Ignored, transparent, and fully covered text stays in the raw evidence. Suspect
+character maps and text under later images are sent through the visible OCR route. Trusted
+native lines are masked from OCR where they stand alone. In raster placements that also carry
+native text, OCR can independently read the same region.
 
 The stage runs local Tesseract on the remaining image window after background flattening and
 removal of recognized grid rules. OCR word boxes are translated out of the window and through

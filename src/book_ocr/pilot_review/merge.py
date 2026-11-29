@@ -12,6 +12,7 @@ from book_ocr.metrics.geometry import Box, nearest_links
 from book_ocr.metrics.latex import latex_parses
 from book_ocr.metrics.submission import HypBlock, PageSubmission
 from book_ocr.metrics.tables import parse_table_text
+from book_ocr.pilot_review.flow_order import flow_order
 
 _UNOWNED = "No region owns this line."
 _UNCLEAR = "Placement is unclear."
@@ -19,9 +20,13 @@ _SINGLE = "Only one reading covers this block."
 
 
 def merge_readings(
-    primary: PageSubmission, alternate: PageSubmission
+    primary: PageSubmission, alternate: PageSubmission, width: float | None = None
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Place each line in the region that owns it. Unmatched lines stay at their own crop."""
+    """Place each line in the region that owns it, then order the page by its flow.
+
+    Unmatched lines stay at their own crop. ``width`` is the page width the
+    column test reads; without it the widest block edge stands in.
+    """
     regions = tuple(sorted(primary.blocks, key=lambda block: block.reading_order))
     lines = tuple(sorted(alternate.blocks, key=lambda block: block.reading_order))
     height = _page_height(regions, lines)
@@ -32,11 +37,14 @@ def merge_readings(
     )
     blocks: list[dict[str, Any]] = []
     notes: list[dict[str, Any]] = []
+    finished: list[bool] = []
     for group in groups:
         reading, note = _draft_note(group, regions, lines, len(blocks))
         blocks.append(reading)
         notes.append(note)
+        finished.append(group.region is not None)
     _link_figures(blocks, notes)
+    blocks, notes = flow_order(blocks, notes, finished, width)
     return blocks, [note for note in notes if note["flags"]]
 
 

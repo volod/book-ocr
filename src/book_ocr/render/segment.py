@@ -1,20 +1,20 @@
 """Turn reading order into section files, splitting only where a boundary allows.
 
-A formula, a table, and a figure with its caption stay whole. A paragraph is
-split only when that paragraph alone is longer than the cap. Furniture on a
-page stays with the section that owns the page's text.
+Each span is read through the flow builder first. A formula, a table, and a
+figure with its caption stay whole. A paragraph is split only when that
+paragraph alone is longer than the cap. Furniture on a page stays with the
+section that owns the page's text.
 """
 
-import itertools
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 
 from book_ocr.contracts.structure import DocumentStructure, StructureNode
+from book_ocr.flow.types import FlowRules, NumberKey
 from book_ocr.render.constants import FURNITURE_ROLES
-from book_ocr.render.join import paragraph_runs, stitch_columns
+from book_ocr.render.flow_units import flow_units
 from book_ocr.render.names import structure_roles
-from book_ocr.render.prose import join_lines, passage
-from book_ocr.render.types import RenderBlock, Unit
+from book_ocr.render.types import FlowEntry, RenderBlock, Unit
 from book_ocr.review.markers import marker_layout_size
 
 Href = Callable[[int], str]
@@ -54,9 +54,27 @@ def section_spans(blocks: list[RenderBlock], structure: DocumentStructure) -> li
     return _spans(blocks, owners, depth)
 
 
-def pack_span(span: Span, cap: int, href: Href) -> list[list[Unit]]:
+def pack_span(
+    span: Span,
+    cap: int,
+    href: Href,
+    rules: FlowRules | None = None,
+    numbers: Mapping[str, NumberKey] | None = None,
+) -> list[list[Unit]]:
     """The span's units, packed into parts that stay under `cap` when they can."""
-    return pack(_pairs(stitch_columns(_units(span.blocks, href))), cap)
+    return pack_flow(span, cap, href, rules, numbers)[0]
+
+
+def pack_flow(
+    span: Span,
+    cap: int,
+    href: Href,
+    rules: FlowRules | None = None,
+    numbers: Mapping[str, NumberKey] | None = None,
+) -> tuple[list[list[Unit]], list[FlowEntry]]:
+    """The packed parts of the span's flow, and the flow items they render."""
+    units, entries = flow_units(span.blocks, href, rules, numbers)
+    return pack(units, cap), entries
 
 
 def pack(units: list[Unit], cap: int) -> list[list[Unit]]:
@@ -114,71 +132,6 @@ def _cuts(text: str, cap: int) -> list[tuple[int, int]]:
     if start < len(text):
         pieces.append((start, len(text)))
     return pieces
-
-
-def _units(blocks: list[RenderBlock], href: Href) -> list[Unit]:
-    return [_unit(run, href) for run in paragraph_runs(blocks)]
-
-
-def _unit(blocks: list[RenderBlock], href: Href) -> Unit:
-    role = blocks[0].role
-    if role == "body":
-        return Unit(
-            "paragraph",
-            tuple(blocks),
-            join_lines(blocks, href),
-            splittable=not any(block.marks for block in blocks),
-        )
-    text = passage(blocks[0], href)
-    return Unit(role, tuple(blocks), text, False)
-
-
-def linked_caption_ids(items: Sequence[tuple[str, str, int]]) -> dict[str, str]:
-    """Figure block id to the neighbouring caption, which joins it in one unsplittable unit.
-
-    ``items`` is ``(block_id, role, pdf_page)`` in reading order. A figure and a caption
-    pair only when they are neighbours on one page. This keeps the two in one file; the
-    caption printed under a drawing is the figure-asset association, not this pairing.
-    """
-    links: dict[str, str] = {}
-    for left, right in itertools.pairwise(items):
-        if left[2] != right[2] or {left[1], right[1]} != {"figure", "caption"}:
-            continue
-        figure, caption = (left, right) if left[1] == "figure" else (right, left)
-        links.setdefault(figure[0], caption[0])
-    return links
-
-
-def _pairs(units: list[Unit]) -> list[Unit]:
-    bound: list[Unit] = []
-    index = 0
-    while index < len(units):
-        nxt = units[index + 1] if index + 1 < len(units) else None
-        if nxt is not None and _is_pair(units[index], nxt):
-            bound.append(_merge(units[index], nxt))
-            index += 2
-        else:
-            bound.append(units[index])
-            index += 1
-    return bound
-
-
-def _is_pair(left: Unit, right: Unit) -> bool:
-    if not left.blocks or not right.blocks:
-        return False
-    return bool(
-        linked_caption_ids(
-            (
-                (left.blocks[0].block_id, left.role, left.blocks[0].pdf_page),
-                (right.blocks[0].block_id, right.role, right.blocks[0].pdf_page),
-            )
-        )
-    )
-
-
-def _merge(left: Unit, right: Unit) -> Unit:
-    text = "\n\n".join(piece for piece in (left.text, right.text) if piece)
-    return Unit("pair", left.blocks + right.blocks, text, False)
 
 
 def _owner(

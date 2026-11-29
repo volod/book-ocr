@@ -80,7 +80,8 @@ These checks work on every vault today and form the
 | `00_Table_of_Contents.md` and the figure, table, and equation lists | Every entry opens its note; the hierarchy matches the printed contents |
 | The links at the top and bottom of each note | Contents, previous, and next are reciprocal; the PDF link opens the built-in viewer at the cited page |
 | The page-image link beside each PDF link | Opens `source/pages/<page-id>.png` when the `#page=` link does not reach the right page |
-| Paragraphs | Text continues across columns and pages in source order; no column is missing |
+| Paragraphs | Text continues across columns and pages in source order; no column is missing; a paragraph a figure, table, or aside interrupted reads as one, and the item follows it |
+| `metadata/flow.json` | Items flagged `join-unclear` or `placement-unclear` are where the renderer kept two passages, or an item, apart; open their regions on the scan |
 | Formulas | Display and inline math render; equation numbers appear as tags and match the scan |
 | Tables | Markdown and HTML tables render; caption, cells, and spans match the scan |
 | Figures | The embed shows the region the page shows, with the printed caption |

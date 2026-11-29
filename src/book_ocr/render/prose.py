@@ -156,6 +156,8 @@ def _pair(unit: Unit, ctx: RenderContext) -> str:
             continue
         if block.kind == "figure" or block.role == "figure":
             lines.append(_figure_block(block, ctx))
+        elif block.role in _PAIRED:
+            lines.append(_PAIRED[block.role](Unit(block.role, (block,), "", False), ctx))
         else:
             lines.append(passage(block, ctx.content_href).strip())
     return "\n\n".join(line for line in lines if line)
@@ -233,3 +235,5 @@ _BODY = {
     "ornament": _furniture,
     "neighbour-page-bleed": _furniture,
 }
+# A table or a formula keeps its own rendering inside a pair with its caption.
+_PAIRED = {"table": _table, "formula": _formula}

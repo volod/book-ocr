@@ -61,8 +61,14 @@ scan. Use `--sample <entry-ids.txt>` to review a fixed subset.
 ## Review the book in Obsidian
 
 Open the rendered vault in Obsidian to read the book against its scan: every note links its PDF
-page, every uncertain span is a marker with a crop, and printed cross-references are links. The
-[Obsidian review guide](docs/guide/obsidian-review.md) covers installing Obsidian and the graph
+page, every uncertain span is a marker with a crop, and printed cross-references are links.
+Notes follow the book's logical flow rather than page geometry: where recognition returns
+paragraph regions, a paragraph broken by a column, a page, a figure, or a boxed aside reads as
+one; on pages read as OCR lines the break is flagged for review instead of guessed. A cited table
+or figure follows the passage that cites it. The corpus reads the same flow and still cites
+every fragment's page and region.
+[Logical content flow](docs/impl/current/book-recovery/structure-and-rendering.md#logical-content-flow)
+The [Obsidian review guide](docs/guide/obsidian-review.md) covers installing Obsidian and the graph
 and ontology plugins (Knowledge Graph Analysis, Tag Ontology, Open Ontologies, Ontomark), what to
 check, and which plugin features send note text to a service and must stay off for a
 `local-only` book. A re-render keeps the vault's `.obsidian/` settings folder.

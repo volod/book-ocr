@@ -172,37 +172,27 @@ def test_vault_corpus_and_worksheet_keep_paragraphs(tmp_path: Path) -> None:
     corpus = _corpus_text(corpus_dir)
     for sentence in (
         "Left alpha begins and holds.",
-        "Left beta ends with necessary",
+        "Left beta ends with neces-",
+        "sary word follows.",
         "Right alpha stays apart.",
-        "word follows.",
-        "The discussion continuation",
-        "from the next page.",
+        "The discussion continuation from the next page.",
         "A fresh paragraph starts.",
         "BOXED EXAMPLE stays apart.",
         "STRAY LINE",
         "WHICH WAY",
     ):
         assert sentence in prose
-    for sentence in (
-        "Left alpha begins and holds.",
-        "Left beta ends with neces-",
-        "sary word follows.",
-        "Right alpha stays apart.",
-        "The discussion continua-",
-        "tion from the next page.",
-        "A fresh paragraph starts.",
-        "BOXED EXAMPLE stays apart.",
-        "STRAY LINE",
-        "WHICH WAY",
-    ):
         assert sentence in corpus
+    # The planted tail sits on the head's own row in the other column, which no printed
+    # column turn does, so the two stay apart; the page turn below joins.
+    assert "continua-" not in prose and "continua-" not in corpus
     assert "INTERLEAVED" not in prose and "INTERLEAVED" not in corpus
     assert "NEIGHBOUR" not in corpus and "> [page-number]" not in corpus
     assert prose.index("Left alpha") < prose.index("Right alpha")
     assert corpus.index("Left alpha") < corpus.index("Right alpha")
     assert prose.index("STRAY LINE") < prose.index("BOXED EXAMPLE")
     assert "STRAY LINE" not in prose.split("Right alpha stays apart.")[1].split("\n\n")[0]
-    assert "Right alpha" not in prose.split("necessary")[0].split("Left beta")[-1]
+    assert prose.index("Left beta") < prose.index("sary word follows.") < prose.index("Right alpha")
     _worksheet(tmp_path, pdf, combined)
 
 

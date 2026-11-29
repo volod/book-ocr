@@ -172,7 +172,8 @@ profile, never probes the GPU.
 ### Hybrid PDF recovery
 
 Select the [hybrid PDF profile](../../samples/hybrid-pdf/recovery.yaml) for born-digital,
-image-only, and mixed PDFs. It uses the local `tesseract` executable and language data
+image-only, and mixed PDFs. It runs `signals` before `hybrid`, so the vault knows which pages
+were scanned upside down. It uses the local `tesseract` executable and language data
 (`eng` in the profile). Set `hybrid.params.ocr_language` to match the source, using
 Tesseract codes joined by `+` for multilingual material. `tesseract --list-langs` shows
 the installed data.
@@ -315,6 +316,11 @@ is not a stage. The default directory is `book/<book-slug>/` inside the run. A m
 is exit code 2. The command prints the vault path and does not print the recovered text. The
 layout, the page links, and what the sample scan showed are in
 [the reading vault](../impl/current/book-recovery/structure-and-rendering.md#reading-vault).
+Notes follow the book's
+[logical content flow](../impl/current/book-recovery/structure-and-rendering.md#logical-content-flow):
+a paragraph of paragraph regions broken by a column, a page, or a figure reads as one, a turn
+on pages read as OCR lines is flagged instead, and a cited table or figure follows its citing
+passage. `metadata/flow.json` lists every item's fragments and flags.
 
 ```sh
 make book-ocr-render BOOK_RUN=<run-dir>

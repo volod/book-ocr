@@ -27,50 +27,8 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 
 The [human-assisted release gates](#human-assisted-tasks) select the profile, review the queue,
 and pin the verified artifacts. The tasks below make the pilot reference readable as content
-and check it against the scan before the reviewer reads it.
-
-#### book-logical-content-flow
-
-On multi-column pages with tables, figures, and boxed asides, recognized blocks arrive as
-micro-blocks in page geometry. The vault joins body lines into paragraphs and stitches a word
-broken at a column edge, but a paragraph that a figure, a table, or an aside interrupts stays
-split, and a table or figure sits where it was printed rather than beside the passage that cites
-it. The pilot pre-draft uses none of these joins, so its reviewer reorders fragments by hand.
-
-- Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
-- Agent status: CLEAR
-- Dependencies: The paragraph and column joins in `src/book_ocr/render/join.py`, the ledger's
-  [reading order](current/book-recovery/block-ledger.md#reading-order-and-paragraph-boundaries),
-  the printed-reference grammar of [structure](current/book-recovery/structure-and-rendering.md),
-  and synthetic pages that plant each failure shape.
-- User-visible outcome: one flow builder turns a run's resolved blocks into ordered flow items --
-  passages, headings, lists, formulas, tables, and figures with their captions -- and the vault,
-  the corpus, and the pilot pre-draft all read it. A passage reads as one paragraph across
-  columns, pages, and interruptions, and a table or figure follows the passage that first cites
-  it.
-- Scope boundary: in scope -- moving the existing joins into the builder; joining a paragraph
-  across an interrupting figure, table, or aside and across a page; an aside, footnote, or
-  sidebar as its own item after the passage it interrupts; placement of tables, figures, and
-  numbered formulas after their first citation on the same or a preceding page; an uncited asset
-  beside its passage; a flagged separate item where a join or placement is uncertain; every item
-  listing its fragments' block ids, pages, and regions. Out of scope -- reproducing page layout or
-  picture placement, a new recognition engine or layout model, and rewriting any text.
-- Data and artifact paths: `src/book_ocr/flow/`, `src/book_ocr/render/`, `src/book_ocr/project/`,
-  synthetic pages in `src/book_ocr/testing/`, `tests/recovery/`, and re-renders under
-  `$DATA_DIR/book-ocr/<run-id>/`.
-- Execution path: plant two- and three-column pages with a paragraph broken by a figure, a table,
-  an aside, a column, and a page; a table cited before it is printed and one cited after; an
-  uncited figure; and an ambiguous join. Build the flow, render, project, and resume. Then
-  re-render the hybrid and MinerU runs of the target scan and count the joins and moved assets.
-- Acceptance gates: `make ci` green. On the planted pages every passage is one item matching its
-  planted text, every cited table and figure follows its citing passage, the uncited figure stays
-  beside its passage, and the ambiguous join stays a flagged separate item. Every fragment keeps
-  its page link and region in the vault and the citation sidecar, the corpus still cites a page
-  for every character, and a re-render after resume is byte-identical. On the target scan, report
-  passages joined across columns and pages and assets moved to a citation, and check a seeded
-  sample of joins and moves against the scan; one the scan contradicts keeps the task open.
-- Documentation target: [Structure and the reading vault](current/book-recovery/structure-and-rendering.md)
-  and [Corpus projection](current/book-recovery/corpus-projection.md).
+and check it against the scan before the reviewer reads it, on top of the
+[logical content flow](current/book-recovery/structure-and-rendering.md#logical-content-flow).
 
 #### book-pilot-flow-reference
 
@@ -81,10 +39,9 @@ reader meets it.
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: CLEAR
-- Requires: `book-logical-content-flow`
 - Dependencies: The [reference format](current/book-recovery/quality-metrics.md#reference-transcription),
   the [pilot worksheet](current/book-recovery/tool-selection.md#pilot-reference-review), and the
-  flow builder.
+  [flow builder](current/book-recovery/structure-and-rendering.md#logical-content-flow).
 - User-visible outcome: the reference records each page's flow -- ordered items, each with its
   kind, text, LaTeX or table, caption link, and the regions of the fragments it joins. The
   pre-draft is built through the flow builder from the blind merge. The worksheet gains a flow

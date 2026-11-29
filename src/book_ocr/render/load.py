@@ -27,6 +27,7 @@ from book_ocr.render.bars import (
     table_needs_image,
 )
 from book_ocr.render.emitted import emitted_caption, emitted_structure
+from book_ocr.render.flow_units import turned_pages
 from book_ocr.render.omissions import with_coverage
 from book_ocr.render.types import BookLoad, RenderBlock
 from book_ocr.resolve.constants import (
@@ -76,7 +77,8 @@ def load_book(run_dir: Path) -> BookLoad:
             shape = (height, width)
         blocks.extend(_page(run_dir, pid, pdf_page, edits, shape))
     blocks.sort(key=lambda block: (block.pdf_page, block.reading_order, block.ordinal))
-    return BookLoad(config, structure, pdf, blocks, images)
+    turned = turned_pages(run_dir, config.pages, config.source.page_count)
+    return BookLoad(config, structure, pdf, blocks, images, turned)
 
 
 def _page(

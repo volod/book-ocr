@@ -182,12 +182,13 @@ or bottom 12 percent of the page, owned by no region, is a `page-number`.
 
 `paragraph` is false unless the block kept a structural region. The field is optional on
 contract 1.0.0 and defaults to false, so a ledger written before it still validates. The
-renderer joins consecutive body lines in one column. A block with `paragraph` true joins the
-next body block only when its text ends in a hyphen. That tail is taken from the other column,
-or from the next page when the next page's first unit is the tail and starts in the same
-column. The corpus keeps one fragment per block: the vault shows the joined word, and the
-block that held the tail still cites the remainder. Furniture, including neighbouring-page
-bleed and a page number, stays out of the corpus.
+[flow builder](structure-and-rendering.md#logical-content-flow) joins consecutive body lines
+in one column into a run. A block with `paragraph` true joins the next body line only when its
+text ends in a hyphen. A passage that stops mid-sentence then joins the passage that finishes
+it in the next column, on the next page, or after an interrupting figure, table, or aside.
+The vault and the corpus both read that flow, so both show the joined word, and the corpus
+keeps one fragment per block, each citing its own page and region. Furniture, including
+neighbouring-page bleed and a page number, stays out of the corpus.
 
 ## Evidence
 

@@ -576,12 +576,12 @@ def _line(text: str, x: float, y: float) -> RenderBlock:
         block_id="",
         digest="",
         text=text,
-        region=Region(x0=x, y0=y, x1=x + 120, y1=y + 28, width=800, height=1200),
+        region=Region(x0=x, y0=y, x1=x + 280, y1=y + 28, width=800, height=1200),
         resolved=None,
     )
 
 
-def test_paragraph_joins_a_column_tail_and_leaves_the_footnote() -> None:
+def test_ocr_lines_at_a_column_turn_stay_apart_and_the_open_one_is_flagged() -> None:
     blocks = [
         _line("tech-", 80, 100),
         _line("nology matters.", 80, 124),
@@ -593,12 +593,13 @@ def test_paragraph_joins_a_column_tail_and_leaves_the_footnote() -> None:
     node = _node("book/chapter-1", "chapter", "1", "Wide", 1, 1, None)
     parts = pack_span(Span(node, 1, blocks), 12000, lambda _page: "book.pdf")
     units = [unit.text for part in parts for unit in part]
+    # One-line boxes are OCR lines, not paragraph regions: the turn is flagged, not joined.
     assert units == [
         "technology matters.",
-        "The cost is necessary",
+        "The cost is neces-",
         "*See the note.",
         "Table 1-0, Fig. 1-1, Eq. 1-0",
-        "and appropriate today.",
+        "sary and appropriate today.",
     ]
 
 

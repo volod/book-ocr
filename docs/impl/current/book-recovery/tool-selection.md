@@ -498,6 +498,13 @@ page against its original scan, and exports a reference only after the reviewer 
 page acceptances. Line readings are placed in the region that owns them
 ([reading order](block-ledger.md#reading-order-and-paragraph-boundaries)): an unmatched line
 keeps its crop, and a line two regions claim equally lists both regions on the note. The
+pre-draft is then ordered by the
+[logical content flow](structure-and-rendering.md#logical-content-flow) the vault reads. The
+reference format still holds one block per region, so a joined passage stays as its fragments,
+adjacent in flow order, and each fragment's note names the others ("One passage with b0005.").
+A cited table, figure, or formula follows its citing passage with the note "Moved after the
+passage that cites it.", and a join or a move the builder could not settle is a note for the
+reviewer. Joins stop at the page edge, because each pilot page is drafted on its own. The
 [reference format](quality-metrics.md#reference-transcription) is the same format consumed by
 the comparison scorer.
 

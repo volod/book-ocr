@@ -133,6 +133,14 @@ its text and ID. Both outputs share section boundaries and the corpus records th
 when a cited page continues in a second note. A split paragraph contributes its part to each
 document once, with character offsets local to that document.
 
+The corpus reads the same [logical content flow](structure-and-rendering.md#logical-content-flow)
+as the vault. A passage joined across a column, a page, or an interruption is one paragraph of
+document text, and each of its fragments is its own entry in the citation sidecar, with that
+fragment's PDF page, block id, region, and character range. A passage that crosses a page break
+therefore cites both pages, and a cited table that moved after its citing passage still cites
+the page it was printed on. `tests/recovery/test_logical_flow_run.py` checks that the page
+spans of every planted document partition its text and that every fragment keeps its region.
+
 ## Redistribution
 
 The class is an argument, and it is recorded as `licence` in every document's metadata sidecar.

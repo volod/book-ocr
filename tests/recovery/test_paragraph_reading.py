@@ -1,13 +1,11 @@
 """Paragraph boundaries recovered from regions, one failure at a time."""
 
-from dataclasses import replace
-
 from book_ocr.contracts.blocks import Region
 from book_ocr.engines.kinds import clean_kind_text
 from book_ocr.engines.protocol import EngineRead
 from book_ocr.ledger.assemble import assemble
-from book_ocr.render.join import paragraph_runs, stitch_columns
-from book_ocr.render.types import RenderBlock, Unit
+from book_ocr.render.flow_units import flow_units
+from book_ocr.render.types import RenderBlock
 from tests.recovery._planted_page import HEIGHT, LAYOUT, LINES, WIDTH, proposed
 
 _ORDER = [
@@ -211,46 +209,30 @@ def _line(text: str, x: float, y: float, page: int, paragraph: bool) -> RenderBl
     )
 
 
+def _texts(blocks: list[RenderBlock]) -> list[str]:
+    units, _entries = flow_units(blocks, lambda _page: "book.pdf")
+    return [unit.text for unit in units]
+
+
 def test_a_finished_paragraph_does_not_absorb_the_next_body_block():
     blocks = [
         _line("Left alpha begins and holds.", 40, 90, 1, True),
         _line("Left beta ends with neces-", 40, 120, 1, True),
     ]
-    assert [run[0].text for run in paragraph_runs(blocks)] == [
-        "Left alpha begins and holds.",
-        "Left beta ends with neces-",
-    ]
+    assert _texts(blocks) == ["Left alpha begins and holds.", "Left beta ends with neces-"]
 
 
 def test_a_hyphen_joins_the_next_page_and_stops_before_a_new_paragraph():
-    units = [
-        Unit(
-            "paragraph",
-            (_line("The discussion continua-", 40, 860, 1, True),),
-            "The discussion continua-",
-            False,
-        ),
-        Unit(
-            "paragraph",
-            (_line("tion from the next page.", 40, 80, 2, True),),
-            "tion from the next page.",
-            False,
-        ),
-        Unit(
-            "paragraph",
-            (_line("A fresh paragraph starts.", 40, 200, 2, True),),
-            "A fresh paragraph starts.",
-            False,
-        ),
+    blocks = [
+        _line("The discussion continua-", 40, 860, 1, True),
+        _line("tion from the next page.", 40, 80, 2, True),
+        _line("A fresh paragraph starts.", 40, 200, 2, True),
     ]
-    stitched = stitch_columns(units)
-    assert [unit.text for unit in stitched] == [
-        "The discussion continuation",
-        "from the next page.",
+    assert _texts(blocks) == [
+        "The discussion continuation from the next page.",
         "A fresh paragraph starts.",
     ]
-    other_column = replace(units[1], blocks=(_line("tion from the next page.", 500, 80, 2, True),))
-    assert [unit.text for unit in stitch_columns([units[0], other_column])] == [
-        "The discussion continua-",
-        "tion from the next page.",
-    ]
+    other_column = [blocks[0], _line("tion from the next page.", 500, 80, 2, True)]
+    assert _texts(other_column) == ["The discussion continuation from the next page."]
+    skipped_page = [blocks[0], _line("tion from the next page.", 40, 80, 3, True)]
+    assert _texts(skipped_page) == ["The discussion continua-", "tion from the next page."]
