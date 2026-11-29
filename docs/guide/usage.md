@@ -194,9 +194,10 @@ any OCR error. Native evidence remains available when Tesseract or a language pa
 missing. The review queue carries the resulting ink gaps.
 [Routing and resume](../impl/current/book-recovery/pipeline-and-resume.md#hybrid-pdf-recovery)
 
-On an image-only scan, printed text that Tesseract misses -- dot leaders, index entries,
-neighbouring-page bleed -- can be published as a figure candidate instead of an unread-text
-marker. Check figure assets against the page until `book-hybrid-scan-visual-precision` lands.
+On a page backed by a single dominant scan image, the hybrid stage checks uncovered ink for
+printed lines, dot leaders, and scan-edge artifacts. These regions get unreadable markers and
+source crops in the vault and review queue. Start a new run with `BOOK_REUSE_FROM="$earlier_run"`
+to reuse the renders from an earlier run of the same PDF and rebuild its hybrid results.
 
 ### Provisional handbook run
 

@@ -161,6 +161,11 @@ region and the crop or `native-image` origin. If a boundary touches the page edg
 captions compete, the figure can carry a low-confidence marker and a review crop while the
 original image and the separate caption text remain visible.
 
+On a page-sized scan, residual print and scan-edge artifacts produce `[!unreadable]` markers
+with source crops in both the vault and the review queue. The
+[full scan comparison](full-run-evidence.md#full-hybrid-cpu-run) checks those replacements
+against the earlier figure proposals and verifies the retained graph crop.
+
 A formula uses the engine's LaTeX when the reading carried it, and the block text otherwise.
 The equation number is the engine's printed number, or else the inventory number, as a `\tag`.
 A formula below the validity or agreement bar keeps its crop. A table uses the native grid

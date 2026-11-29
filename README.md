@@ -39,11 +39,12 @@ book-ocr validate ./vault --run "$run_dir"
 book-ocr project "$run_dir" --out ./corpus --licence local-only
 ```
 
-For books with both embedded text and scanned regions, use the
-[hybrid PDF profile](samples/hybrid-pdf/recovery.yaml) as `--config`. It checks which native text
-is visible, sends raster and unresolved regions to the local Tesseract CLI, and publishes
-illustrations with captions and source links. Install Tesseract and the language data named by
-`ocr_language` to read raster regions. [Hybrid PDF usage](docs/guide/usage.md#hybrid-pdf-recovery)
+Use the [hybrid PDF profile](samples/hybrid-pdf/recovery.yaml) as `--config` for born-digital,
+scanned, and mixed PDFs. It checks which native text is visible and uses the local Tesseract CLI
+for raster and unresolved regions. It publishes illustrations with captions and source links.
+On page-sized scans, missed text such as index entries and dot leaders can appear as unreadable
+markers with source crops in the vault and review queue. Install Tesseract and the language data
+named by `ocr_language`. [Hybrid PDF usage](docs/guide/usage.md#hybrid-pdf-recovery)
 
 A profile that names a GPU engine -- every shortlisted engine except RapidOCR -- needs a usable
 NVIDIA GPU. The run is refused, or stops with exit code 3, rather than reading on the CPU, and

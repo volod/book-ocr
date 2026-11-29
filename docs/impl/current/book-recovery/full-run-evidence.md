@@ -211,16 +211,16 @@ has the table.
 ## Full hybrid CPU run
 
 On 2026-11-29, on the ASUS V16 V3607VH with the Intel Core 5 210H, the
-[hybrid profile](pipeline-and-resume.md#hybrid-pdf-recovery) ran over all 1,067 pages of the
-same scan. Native 150 dpi RGB renders went through PyMuPDF 1.28.2, OpenCV 5.1.0, and Tesseract
-5.5.0 with English data. The profile reads on the CPU only, so the host's RTX 5050 Laptop GPU
-stayed idle. A `SIGKILL` 414 seconds in, during PDF page 203's `hybrid` stage, left
+[hybrid profile](pipeline-and-resume.md#hybrid-pdf-recovery) at stage version 4 ran over all
+1,067 pages of the same scan. Native 150 dpi RGB renders went through PyMuPDF 1.28.2, OpenCV
+5.1.0, and Tesseract 5.5.0 with English data. The profile reads on the CPU only, so the host's
+RTX 5050 Laptop GPU stayed idle. A `SIGKILL` 414 seconds in, during PDF page 203's `hybrid` stage, left
 827 committed stage records. Resume discarded the partial attempt and reused all 827 with their
 digests unchanged. It ran the remaining 3,441 in 1,704 seconds. The two invocations totalled
 35.3 minutes of wall time at 552 MB peak RSS. `hybrid` took 1.75 seconds per page. All 4,268
 page stages completed with no OCR errors, and every page took the OCR route.
 
-The vault has 1,621 content notes, 3,805 figure assets, and 66,873 review crops. Validation
+The baseline vault had 1,621 content notes, 3,805 figure assets, and 66,873 review crops. Validation
 reported zero findings and four warnings: 699 structure conflicts, 862 fallback folio mappings,
 1,844 ambiguous printed references, and 107 references in a mapping gap. The 2,945 resolved
 references became links. The `local-only` corpus has 1,611 documents. Their citations cover all
@@ -228,12 +228,22 @@ references became links. The `local-only` corpus has 1,611 documents. Their cita
 running headers or folios. A cache-only resume reused all 4,268 stages. A second render and
 projection reproduced all 73,375 vault files and 6,444 corpus files byte for byte.
 
-Recognition is weak on this scan. 58.6% of OCR lines fell below the confidence bar, giving
-66,834 low-confidence queue entries. The stage also proposed 9,770 visuals on 1,057 pages,
-mostly printed text that OCR missed, especially on the index pages. The
+In the baseline, 58.6% of OCR lines fell below the confidence bar, giving 66,834 low-confidence
+queue entries. The stage proposed 9,770 visuals on 1,057 pages, including missed print on the
+index pages. The
 [audit record](../../records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md#full-hybrid-run-on-the-target-scan)
-has the full table. `book-hybrid-scan-visual-precision` in the [plan](../../plan.md) owns the
-figure false positives, and the release profile still waits on the pilot reference.
+has the baseline measurements.
+
+The version 5 rerun on 2026-11-29 reused all 1,067 renders on the same CPU host and used the
+same engine and language data. Figure proposals fell to 2,295 on 845 pages, a 76.5% drop.
+Published figure assets fell from 3,805 to 1,612. The labelled graph on PDF page 350 kept a
+byte-identical crop. The 113,964 proposals carrying OCR text matched the baseline exactly.
+The review queue has 9,637 unreadable entries with crops. All 7,475 removed figure proposals
+have an exact-coordinate match to a marker and crop in the vault and queue. Vault validation
+reported zero findings. Curved table rules and joined print can still produce false positives,
+as on PDF page 633. The
+[visual precision record](../../records/0038-scanned-book-recovery-book-hybrid-scan-visual-precision.md)
+holds the page-level checks. The release profile still waits on the pilot reference.
 
 ## How to run
 

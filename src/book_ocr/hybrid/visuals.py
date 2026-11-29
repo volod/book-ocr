@@ -17,6 +17,7 @@ from book_ocr.assets.constants import (
 from book_ocr.engines.protocol import Proposed
 from book_ocr.hybrid.geometry import asset_name, bounds, cover, pdf_box, proposed, shared
 from book_ocr.hybrid.ink import clear
+from book_ocr.hybrid.scan_ink import split_scan_ink
 from book_ocr.preprocess.images import write_png
 
 _BACKGROUND_COVER = 0.70
@@ -33,6 +34,15 @@ class Placement:
     xref: int
 
 
+def scan_sheet(page: pymupdf.Page, images: list[Placement], width: int, height: int) -> Box | None:
+    """Recognize a page-sized raster sheet, including scans with an ignored text layer."""
+    if len(images) != 1 or area(images[0].box) < width * height * _BACKGROUND_COVER:
+        return None
+    if any(kind not in {"fill-image", "ignore-text"} for kind, _box in page.get_bboxlog()):
+        return None
+    return images[0].box
+
+
 def placements(page: pymupdf.Page, scale: float, width: int, height: int) -> list[Placement]:
     return [
         Placement(
@@ -43,13 +53,18 @@ def placements(page: pymupdf.Page, scale: float, width: int, height: int) -> lis
 
 
 def figures(
-    grey: np.ndarray, mask: np.ndarray, text: list[Proposed], images: list[Placement]
-) -> tuple[list[Proposed], list[Placement]]:
+    grey: np.ndarray,
+    mask: np.ndarray,
+    text: list[Proposed],
+    images: list[Placement],
+    sheet: Box | None,
+    scale: float,
+) -> tuple[list[Proposed], list[Placement], list[Box]]:
     residual = mask.copy()
     clear(residual, (bounds(line) for line in text))
-    components = _components(residual)
     height, width = mask.shape
     page_area = width * height
+    components = _components(residual)
     found: list[Box] = []
     extracted: list[Placement] = []
     for image in images:
@@ -65,7 +80,14 @@ def figures(
         if not any(cover(box, image) >= _STANDALONE_COVER for image in found)
         and (area(box) < page_area * _BACKGROUND_COVER or not _has_text(box, text))
     )
-    return [proposed(box, index, kind="figure") for index, box in enumerate(found)], extracted
+    unread: list[Box] = []
+    if sheet is not None:
+        found, unread = split_scan_ink(residual, found, text, sheet, scale)
+    return _figure_blocks(found), extracted, unread
+
+
+def _figure_blocks(found: list[Box]) -> list[Proposed]:
+    return [proposed(box, index, kind="figure") for index, box in enumerate(found)]
 
 
 def _components(mask: np.ndarray) -> list[Box]:

@@ -25,7 +25,7 @@ from book_ocr.hybrid.native import NativeLine, native_lines
 from book_ocr.hybrid.ocr import OcrPage, join_words, recognize
 from book_ocr.hybrid.readings import write_streams
 from book_ocr.hybrid.tables import Grid, grids, read_grid
-from book_ocr.hybrid.visuals import figures, placements, review_visuals, save_native
+from book_ocr.hybrid.visuals import figures, placements, review_visuals, save_native, scan_sheet
 from book_ocr.structure.inventory import caption_figure_number, caption_table_number
 
 _OVERLAP = 0.45
@@ -67,10 +67,15 @@ def recover(
         if not any(item.kind == "table" and grid.contains(item) for item in evidence):
             ocr_text.append(proposed(grid.box, len(ocr_text), kind="table"))
     native_text, ocr_text = _captioned(native_text), _captioned(ocr_text)
-    visual, native_images = figures(grey, mask, [*native_text, *ocr_text], images)
-    caption_candidates = _figure_captions([*native_text, *ocr_text])
+    text = [*native_text, *ocr_text]
+    sheet = scan_sheet(page, images, width, height)
+    visual, native_images, unread = figures(grey, mask, text, images, sheet, scale)
+    caption_candidates = _figure_captions(text)
     visual = review_visuals(visual, caption_candidates, width, height)
     native_assets = save_native(page, render, native_images, work)
+    ocr_text.extend(
+        proposed(box, index, kind="unknown") for index, box in enumerate(unread, len(ocr_text))
+    )
     ocr_text.extend(_unread(mask, window, reading, native_text, ocr_text, visual))
     reads = {
         "native": _read(PDF_NATIVE, pymupdf.VersionBind, ORIGINAL, native_text),

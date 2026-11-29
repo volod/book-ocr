@@ -117,12 +117,18 @@ available. Missing OCR still yields native readings, and unrecovered visible reg
 review markers. The profile recognizes fully ruled rectangular grids. Other tables and weak
 or tightly composed visuals may require review of the original page.
 
+Hybrid stage version 5 checks uncovered ink on pages with one raster placement covering at least
+70% of the render and a paint trace consisting of the image and any ignored text. It uses glyph
+sizes, aligned baselines, repeated row spacing, dot leaders, and corner or gutter geometry to
+route missed print and scan-edge artifacts to the existing `unknown` blocks in the OCR stream.
+It also checks for short missed lines below the figure size threshold. Candidate crops stay in
+the rendered page's coordinate frame. A new run with `BOOK_REUSE_FROM` can reuse committed
+renders from the previous hybrid version while rebuilding affected stage outputs.
+
 The [hybrid task record](../../records/0034-scanned-book-recovery-book-hybrid-pdf-recovery.md)
 documents the paired controls, interrupted publication, and the run on the frozen handbook pilot.
-The [full hybrid run](full-run-evidence.md#full-hybrid-cpu-run) covers all 1,067 pages of the
-handbook with a kill and resume. On an image-only scan, ink that OCR leaves uncovered -- dot
-leaders, missed words, neighbouring-page bleed -- can become a figure candidate rather than an
-unread-region marker. `book-hybrid-scan-visual-precision` in the plan owns that limitation.
+The [full hybrid runs](full-run-evidence.md#full-hybrid-cpu-run) cover all 1,067 pages of the
+handbook and include the visual precision comparison.
 
 ## GPU requirement
 

@@ -21,7 +21,7 @@ _POINTS_PER_INCH = 72
 
 class HybridStage:
     name = HYBRID_STAGE
-    version = "4"
+    version = "5"
     inputs: tuple[str, ...] = (RENDER_STAGE,)
     reads_source = True
     model_required = False

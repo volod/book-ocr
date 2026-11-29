@@ -28,39 +28,6 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 The [human-assisted release gates](#human-assisted-tasks) select the profile, review the queue,
 and pin the verified artifacts.
 
-#### book-hybrid-scan-visual-precision (optional)
-
-On an image-only scan the hybrid profile publishes printed text that OCR did not cover -- dot
-leaders, missed index entries, neighbouring-page bleed, and page corners -- as figure candidates.
-On the full target scan it proposed 9,770 visuals on 1,057 of 1,067 pages, and an OCR omission
-reads as a picture instead of an unread-text marker. The
-[audit record](records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md)
-holds the measurement.
-
-- Serves: `scanned-book-recovery` -- [Mixed PDF recovery and visual assets](../design/spec.md#mixed-pdf-recovery-and-visual-assets)
-- Agent status: CLEAR
-- Dependencies: The hybrid visual detection in `src/book_ocr/hybrid/visuals.py` and `ink.py`,
-  the [missing-region accounting](current/book-recovery/uncertainty-and-review.md#blank-pages-unread-regions-and-failed-pages),
-  and the full hybrid run of the target scan under `$DATA_DIR` for the before-and-after count.
-- User-visible outcome: on a scanned page, a region of text-like ink that OCR missed becomes an
-  unread-region marker with its crop, and only regions that are illustrations become figure
-  assets; native and mixed PDFs keep their current visual recovery.
-- Scope boundary: in scope -- text-likeness tests for uncovered ink (line periodicity, glyph
-  size, dot leaders), page-edge and bleed exclusion, routing those regions to missing-region
-  markers, and synthetic regression pages. Out of scope -- a new OCR engine, layout models, and
-  changing the native-image reuse rules.
-- Data and artifact paths: `src/book_ocr/hybrid/`, synthetic fixtures in `src/book_ocr/testing/`
-  and `tests/recovery/`, and the re-run under `$DATA_DIR/book-ocr/<run-id>/`.
-- Execution path: plant an index page with dot leaders, an uncovered text line, a bleed strip, and
-  a real drawing; run the hybrid profile; then re-run the stage on the target scan with
-  `BOOK_REUSE_FROM` so render stays cached.
-- Acceptance gates: `make ci` green. On the planted page only the drawing is a figure and every
-  uncovered text region is an unread marker in the vault and queue. The mixed fixtures keep every
-  planted visual. On the target scan the figure count falls, every removed candidate is a marker
-  or OCR text, and the pilot's labelled graph keeps its crop.
-- Documentation target: [Pipeline and resume](current/book-recovery/pipeline-and-resume.md) and
-  [Structure and rendering](current/book-recovery/structure-and-rendering.md).
-
 #### scanned-book-recovery-implementation-audit (optional)
 
 The [closing audit](../guide/planning-workflow.md#closing-implementation-audit) of this

@@ -59,5 +59,6 @@ that repository that stayed there point at its `main` branch.
 | 0035 | `book-review-queue-worksheet` | [0035-scanned-book-recovery-book-review-queue-worksheet](0035-scanned-book-recovery-book-review-queue-worksheet.md) |
 | 0036 | `scanned-book-recovery-implementation-audit` | [0036-scanned-book-recovery-scanned-book-recovery-implementation-audit](0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md) |
 | 0037 | `gpu-run-requirement` | [0037-adhoc-gpu-run-requirement](0037-adhoc-gpu-run-requirement.md) |
+| 0038 | `book-hybrid-scan-visual-precision` | [0038-scanned-book-recovery-book-hybrid-scan-visual-precision](0038-scanned-book-recovery-book-hybrid-scan-visual-precision.md) |
 
-Next unused sequence is `0038`.
+Next unused sequence is `0039`.
