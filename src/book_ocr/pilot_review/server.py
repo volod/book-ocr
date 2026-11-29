@@ -7,13 +7,14 @@ from importlib.resources import files
 from urllib.parse import parse_qs, urlsplit
 
 from book_ocr.contracts.blocks import BLOCK_KINDS
-from book_ocr.pilot_review.session import Review, SaveRequest, StaleRevision
+from book_ocr.pilot_review.session import AGENT_VERSION, Review, SaveRequest, StaleRevision
 from book_ocr.support.worksheet_http import LOOPBACK, LocalWorksheetHandler, serve_locally
 
 _ASSETS = {
     "/": ("worksheet.html", "text/html; charset=utf-8"),
     "/worksheet.css": ("worksheet.css", "text/css; charset=utf-8"),
     "/worksheet.js": ("worksheet.js", "text/javascript; charset=utf-8"),
+    "/flow.js": ("flow.js", "text/javascript; charset=utf-8"),
 }
 _BODY_LIMIT = 8 * 1024 * 1024
 
@@ -60,7 +61,8 @@ class WorksheetHandler(LocalWorksheetHandler):
             page = url.path.removeprefix("/api/page/")
             version = parse_qs(url.query).get("version", [])
             if version:
-                self._json(HTTPStatus.OK, self.server.review.earlier_page(page, int(version[0])))
+                chosen = version[0] if version[0] == AGENT_VERSION else int(version[0])
+                self._json(HTTPStatus.OK, self.server.review.earlier_page(page, chosen))
             else:
                 self._json(HTTPStatus.OK, self.server.review.worksheet(page))
         elif url.path.startswith("/scan/"):

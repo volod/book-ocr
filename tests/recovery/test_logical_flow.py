@@ -350,3 +350,15 @@ def test_a_caption_above_a_tail_and_an_unnumbered_caption_line_stop_a_join() -> 
     ]
     items = build_flow(head, _RULES)
     assert items[0].kind == "caption" and not any(item.joins for item in items)
+
+
+def test_a_turned_page_ends_a_hyphenated_region_where_it_stands() -> None:
+    # On an upside-down scan the block below a finished region, in the scan's own frame, is
+    # not where its broken word goes on (PDF 131 of the target scan: "par-" over "This is").
+    blocks = [
+        _block("body", "If the correlations are par-", 40, 100),
+        _block("body", "tially known, the sum is called the root sum.", 40, 130),
+    ]
+    assert [item.members for item in build_flow(blocks, _RULES)] == [(0, 1)]
+    turned = FlowRules(_RULES.cites, turned=frozenset({1}))
+    assert [item.members for item in build_flow(blocks, turned)] == [(0,), (1,)]

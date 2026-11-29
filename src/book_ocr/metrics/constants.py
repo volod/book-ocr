@@ -49,10 +49,13 @@ FIELD_TABLE: Final = "table_similarity"
 FIELD_FIGURE: Final = "figure_overlap"
 FIELD_CAPTION: Final = "caption_association"
 FIELD_PRINTED: Final = "printed_page_accuracy"
+# Scored only against a version 2 reference, which records the page's items.
+FIELD_FLOW: Final = "flow_order_agreement"
 STRUCTURE_FIELDS: tuple[str, ...] = (
     FIELD_FORMULA,
     FIELD_TABLE,
     FIELD_FIGURE,
     FIELD_CAPTION,
     FIELD_PRINTED,
+    FIELD_FLOW,
 )

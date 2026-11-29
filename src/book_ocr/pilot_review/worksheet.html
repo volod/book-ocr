@@ -6,6 +6,7 @@
   <title>Book pilot review</title>
   <link rel="stylesheet" href="/worksheet.css">
   <script src="/worksheet.js" defer></script>
+  <script src="/flow.js" defer></script>
 </head>
 <body>
   <header>
@@ -17,7 +18,19 @@
       <button id="next" type="button">Next</button>
       <button id="pending" type="button">Next pending</button>
     </nav>
+    <div class="views" role="group" aria-label="View">
+      <button id="show-page" type="button" aria-pressed="true">Page view</button>
+      <button id="show-flow" type="button" aria-pressed="false">Flow view</button>
+    </div>
   </header>
+  <main id="flow-view" hidden aria-label="Pilot as continuous content">
+    <div class="flow-bar">
+      <label>Reviewer <input id="flow-reviewer" autocomplete="name"></label>
+      <span id="flow-progress"></span>
+      <p id="flow-message" role="status" aria-live="polite"></p>
+    </div>
+    <div id="flow-doc"></div>
+  </main>
   <main id="workspace" inert>
     <section class="scan" aria-label="Original scanned page">
       <div class="toolbar">
@@ -62,6 +75,7 @@
             <label>Order <input id="order" type="number" min="1"></label>
             <span id="block-id"></span>
           </div>
+          <p id="order-hint" class="hint" hidden>Order, splits, and joins are edited in the flow view.</p>
           <label>Text <textarea id="text" rows="5" spellcheck="false"></textarea></label>
           <div id="formula" hidden>
             <label>LaTeX <textarea id="latex" rows="3" spellcheck="false"></textarea></label>

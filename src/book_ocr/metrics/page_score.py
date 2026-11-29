@@ -2,13 +2,15 @@
 
 Character error is the edit distance of the reading strings. Dangerous substitutions are counted
 beside it. A text-only lane scores formula terms as plain text and reports figure boxes, table
-grids, and caption links absent. Where the blocks sit is scored in ``layout``.
+grids, and caption links absent. Where the blocks sit is scored in ``layout``, and the flow of a
+version 2 reference in ``flow_score``.
 """
 
 from book_ocr.contracts.blocks import UNCERTAINTY_CLASSES
 from book_ocr.metrics.align import text_score
 from book_ocr.metrics.confusion import confusion_counts, script_events, unicode_script_tokens
 from book_ocr.metrics.constants import FIELD_FORMULA, FIELD_TABLE
+from book_ocr.metrics.flow_score import flow_counts
 from book_ocr.metrics.latex import (
     FormulaRead,
     LatexError,
@@ -60,6 +62,7 @@ def score_page(page: RefPage, submission: PageSubmission) -> PageScore:
         _script_count(page, submission, hypothesis_text),
     )
     fidelity, parse_valid = _formulas(page, submission, hypothesis_text)
+    flow = flow_counts(page, submission)
     return PageScore(
         lane=submission.lane,
         pdf_page=page.pdf_page,
@@ -80,6 +83,9 @@ def score_page(page: RefPage, submission: PageSubmission) -> PageScore:
         printed_page_accuracy=printed(page, submission, hypothesis_text),
         submitted=submission.present,
         abstentions=_abstentions(submission),
+        flow_order_agreement=flow.order if flow is not None else not_applicable(),
+        wrongly_split_passages=flow.wrong_splits if flow is not None else None,
+        wrongly_joined_passages=flow.wrong_joins if flow is not None else None,
     )
 
 

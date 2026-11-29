@@ -65,7 +65,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "book_ocr" = ["py.typed"]
-"book_ocr.pilot_review" = ["worksheet.html", "worksheet.css", "worksheet.js"]
+"book_ocr.pilot_review" = ["worksheet.html", "worksheet.css", "worksheet.js", "flow.js"]
 "book_ocr.review" = ["worksheet.html", "worksheet.css", "worksheet.js"]
 
 [tool.ruff]

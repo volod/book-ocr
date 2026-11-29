@@ -246,7 +246,8 @@ it. No text is rewritten: an item only names the blocks it is made of, in order.
 | `src/book_ocr/flow/place.py` | A cited table, figure, or numbered formula moved after its first citing passage |
 | `src/book_ocr/render/flow_units.py` | The vault and corpus adapter: units, the citation reader, the number each block prints |
 | `src/book_ocr/render/flow_record.py` | `metadata/flow.json` and the render log's flow counts |
-| `src/book_ocr/pilot_review/flow_order.py` | The pilot pre-draft in flow order, with a note per join, move, and flag |
+| `src/book_ocr/flow/page.py` | One page's flow on its own, for the pilot pre-draft and the scorer's flow metrics |
+| `src/book_ocr/pilot_review/flow_order.py` | The pilot pre-draft as version 2 reference items, with a note per move and flag |
 
 **Runs.** Consecutive body lines of one column join into a run. A block whose ledger
 `paragraph` flag is true joins the next body line only when its text ends in a hyphen. A
@@ -305,8 +306,9 @@ letter as `*`): a footnote prints at a column's foot. Two passages in
 one column with only a vertical gap between them never join: that gap is the printed paragraph
 break. An index note never joins, because its entries end without a full stop. A page whose
 `signals` record an orientation other than upright never joins or moves: its boxes are in the
-turned frame, so the engine's own order stands. The interrupting items follow the joined
-passage in their printed order.
+turned frame, so the engine's own order stands. A finished region there also ends its run at a
+trailing hyphen, because the block below it in the scan's frame is not where its word goes on.
+The interrupting items follow the joined passage in their printed order.
 
 **Placement.** A table, a figure, or a numbered formula with a known number moves to follow the
 first passage that cites it under the [reference grammar](#cross-references), when that
@@ -362,7 +364,12 @@ That run reused all 1,067 render, hybrid, blocks, and resolve results of the
 
 No `placement-unclear` item occurred. Both vaults validated with 0 findings and 4 warnings. A
 second MinerU render into another directory wrote the same `flow.json` byte for byte and the
-same content notes. Region pages: 1,013 of the MinerU run's 1,040 pages with body text, and 0 of
+same content notes. A re-render the same day, after a finished region on a turned page stopped
+carrying a run across its trailing hyphen
+([record 0040](../../records/0040-scanned-book-recovery-book-pilot-flow-reference.md)), gives
+the MinerU vault 15,822 items -- 9 hyphen runs on the upside-down pages now stand apart --
+with the same 681 joins, 262 moves, and 106 flags, and 0 findings and 4 warnings; the hybrid
+vault is unchanged. Region pages: 1,013 of the MinerU run's 1,040 pages with body text, and 0 of
 the hybrid run's 1,067, so every hybrid turn is a `join-unclear` flag for the reviewer.
 
 **The scan check.** Seeded samples of 10 joins and 10 moves per run were checked against the

@@ -26,48 +26,9 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 ### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
 
 The [human-assisted release gates](#human-assisted-tasks) select the profile, review the queue,
-and pin the verified artifacts. The tasks below make the pilot reference readable as content
-and check it against the scan before the reviewer reads it, on top of the
-[logical content flow](current/book-recovery/structure-and-rendering.md#logical-content-flow).
-
-#### book-pilot-flow-reference
-
-The pilot reference is a per-page list of blocks, each with its own reading order. A reviewer
-fixes order by renumbering micro-blocks, the score cannot tell a wrong order from a paragraph
-split into pieces, and the worksheet shows one page beside its scan but never the content as a
-reader meets it.
-
-- Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
-- Agent status: CLEAR
-- Dependencies: The [reference format](current/book-recovery/quality-metrics.md#reference-transcription),
-  the [pilot worksheet](current/book-recovery/tool-selection.md#pilot-reference-review), and the
-  [flow builder](current/book-recovery/structure-and-rendering.md#logical-content-flow).
-- User-visible outcome: the reference records each page's flow -- ordered items, each with its
-  kind, text, LaTeX or table, caption link, and the regions of the fragments it joins. The
-  pre-draft is built through the flow builder from the blind merge. The worksheet gains a flow
-  view: the whole pilot as one continuous document with page breaks, each item opening its scan
-  crop, with move, split, join, edit, and per-page accept. The side-by-side page view stays for
-  block-level fixes. The scorer reports flow-order agreement and counts wrongly split and wrongly
-  joined passages apart.
-- Scope boundary: in scope -- a versioned reference format whose reader still loads the current
-  one; the flow pre-draft; the flow view and its revisions; the flow metrics; and the
-  agent-check record the next task writes, with a verdict per item and field kept apart from the
-  pre-draft and the reviewer's revisions. Character and word error, formula fidelity, table
-  similarity, figure overlap, caption association, and the printed page keep their definitions.
-  Out of scope -- engine names in the draft, a remote service, and committing any page content.
-- Data and artifact paths: `src/book_ocr/pilot_review/`, `src/book_ocr/metrics/`,
-  `src/book_ocr/contracts/pilot_review.py` with regenerated `schemas/`, synthetic fixtures in
-  `src/book_ocr/testing/`, and `tests/recovery/`.
-- Execution path: prepare a synthetic pilot from two planted engines, edit it in the flow view
-  through the worksheet server, finalize, and score lanes with a planted split, a planted join,
-  and a planted swap.
-- Acceptance gates: `make ci` green. The pre-draft of the planted pages splits no passage the flow
-  builder joins; each planted split, join, and swap lands in its own count; a current-format
-  reference scores unchanged; the blind pre-draft, the agent-check record, and every reviewer
-  revision stay separately recoverable; finalization binds each acceptance to the source and
-  reference bytes.
-- Documentation target: [Quality metrics](current/book-recovery/quality-metrics.md) and
-  [Tool selection](current/book-recovery/tool-selection.md#pilot-reference-review).
+and pin the verified artifacts. The task below checks the pilot reference against the scan before
+the reviewer reads it, on top of the
+[flow reference](current/book-recovery/tool-selection.md#pilot-reference-review).
 
 #### book-pilot-agent-block-check
 
@@ -77,10 +38,15 @@ the block-level check against the scan and leave the reviewer the continuous con
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: RUN NEEDED
-- Requires: `book-pilot-flow-reference`
 - Dependencies: The frozen pilot in `samples/aerospace-engineering/pilot_pages.json`, the target
   scan under `$DATA_DIR/books/`, and saved readings of the pilot pages from two shortlisted engines
-  on the GPU host, re-read on the GPU where their stage keys changed. The target scan is
+  on the GPU host, re-read on the GPU where their stage keys changed. The
+  [flow reference format](current/book-recovery/quality-metrics.md#version-2-the-pages-flow), the
+  [agent-check record](current/book-recovery/tool-selection.md#pilot-reference-review), and
+  `book-ocr pilot-review agent-check` are in place. A first bundle drafted from MinerU Standard
+  over the hybrid run's RGB renders and that run's Tesseract lines is in
+  [record 0040](records/0040-scanned-book-recovery-book-pilot-flow-reference.md); Tesseract is the
+  baseline lane's OCR, not a second shortlisted engine. The target scan is
   [development example data](../design/spec.md#boundary), so the agent session reads the pilot
   renders and crops.
 - User-visible outcome: a review bundle in which every item on every pilot page carries an agent

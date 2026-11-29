@@ -3,7 +3,9 @@
 `book-ocr score` compares a recovery with a reference transcription. Each page, and each page
 class, gets character and word error, missing and duplicated words, reading-order agreement, a
 count per dangerous-substitution class, formula fidelity, table-structure similarity, figure-box
-overlap, caption association, and printed-page accuracy. The same report scores the existing PDF
+overlap, caption association, and printed-page accuracy. Against a reference that records the
+page's flow it also gets flow-order agreement and counts of wrongly split and wrongly joined
+passages. The same report scores the existing PDF
 lane and, when the run has resolved pages, the routed pipeline. The substitution counts stay
 beside the error rates. The report has no field that folds them into one number.
 
@@ -42,13 +44,49 @@ The synthetic page the pins use is
 `tests/recovery/fixtures/metrics/reference/pages/p0001.json`: class `normal`, printed page
 `57`, one body line, one formula, one 2-by-2 table, one figure, its caption, and the page number.
 
-The [pilot worksheet](../../../guide/usage.md#review-the-frozen-pilot) prepares
-this format from two recognition ledgers over the same frozen PDF. It uses the layout reading
-for initial boundaries and reading order, pairs alternate text by overlap, and flags different
-or unpaired blocks. The human reviewer can correct the draft in the original scan frame,
-including adding blocks absent from both readings. Per-page revisions preserve the unedited
-pre-draft and the reviewer decisions. Finalization publishes a scoreable snapshot and a
-metadata-only acceptance record. `BOOK_ACCEPTANCE` checks the recorded digest when scoring.
+### Version 2: the page's flow
+
+A page with `"reference_version": 2` records its flow instead of a block list: `items` in the
+order a reader meets them, each with an `item_id`, a `kind`, and the `blocks` it joins, in order.
+A block has the fields above without `reading_order`. Item kinds are the
+[flow builder's](structure-and-rendering.md#logical-content-flow): `passage`, `heading`, `list`,
+`formula`, `table`, `figure`, `caption`, `footnote`, `aside`, `furniture`, and `marker`. A
+`formula`, `table`, or `figure` item holds exactly one block of its own kind, beside any caption
+lines; no other item holds one. Item ids are unique on the page.
+
+```json
+{"reference_version": 2, "pdf_page": 1, "page_class": "multi_column", "printed_page": null,
+ "width": 900, "height": 1200, "items": [
+  {"item_id": "i0001", "kind": "passage", "blocks": [
+    {"block_id": "b0001", "kind": "body", "region": {"x0": 40, "y0": 100, "x1": 430, "y1": 180},
+     "text": "A passage that runs"},
+    {"block_id": "b0004", "kind": "body", "region": {"x0": 40, "y0": 450, "x1": 430, "y1": 500},
+     "text": "past the figure."}]},
+  {"item_id": "i0002", "kind": "figure", "blocks": [
+    {"block_id": "b0002", "kind": "figure", "region": {"x0": 60, "y0": 190, "x1": 410, "y1": 400},
+     "caption_id": "b0003"},
+    {"block_id": "b0003", "kind": "caption", "region": {"x0": 40, "y0": 410, "x1": 430, "y1": 440},
+     "text": "Figure 1-1. A sketch."}]}]}
+```
+
+`load_reference` reads both versions. A version 2 page is flattened into the version 1 page it
+reads as -- reading order is item order, then fragment order -- and every block rule above
+applies to it. A version 1 page that carries a `flow` is refused. Every existing metric reads the
+flattened blocks with its definition unchanged, so a version 1 page scores exactly as before,
+and the same blocks written as one item each score the same on every existing metric. Reading
+order on a version 2 page is the book's logical flow, as the
+[specification](../../../design/spec.md#scanned-book-recovery) defines it: a lane whose blocks
+keep printed order pays in character error and reading-order agreement for every table or
+figure the flow moves after its citing passage.
+
+### Pilot drafts and acceptance
+
+The [pilot worksheet](../../../guide/usage.md#review-the-frozen-pilot) prepares a
+version 2 pre-draft from two recognition ledgers over the same frozen PDF
+([pilot reference review](tool-selection.md#pilot-reference-review)). Per-page revisions
+preserve the unedited pre-draft, the agent check, and the reviewer decisions. Finalization
+publishes a scoreable snapshot and a metadata-only acceptance record. `BOOK_ACCEPTANCE` checks
+the recorded digest when scoring.
 
 ## What a lane submits
 
@@ -120,6 +158,16 @@ Missing words are reference words absent from the hypothesis multiset. Duplicate
 hypothesis words beyond that multiset, repeats and novel words together. A one-word substitution
 is word-error 1 and also one missing word and one duplicated word. Neither total adds a further
 substitution penalty.
+
+The distance trims a common prefix and suffix first, which never changes it. The character
+alignment the substitution classes and the correction report read (`metrics/align.alignment`)
+records each grid cell's backtrace step in one byte and keeps two rows of costs, so a page of
+several thousand characters aligns in megabytes; the full grid of Python integers it replaced
+needed several gigabytes and ran the host out of memory on the target pilot. Its edit script is
+unchanged: `tests/recovery/test_alignment_memory.py` compares it with the full-grid backtrace on
+3,000 seeded string pairs and bounds the peak memory of a 1,200-character alignment at 8 MB
+(the full grid takes 54 MB there). Both loops are still pure Python, so a long page costs tens of
+seconds per lane.
 
 ## Dangerous substitutions
 
@@ -205,6 +253,31 @@ printed-page mapping in the structure file instead. A matching token in the body
 page-number block, does not stand in for a wrong mapping. When the structure file has no row
 for the page, the metric is `absent`.
 
+## Flow order, splits, and joins
+
+These metrics need a version 2 reference; on a version 1 page `flow_order_agreement` is
+`not_applicable` and both counts are null. A text-only lane cannot express a flow, so there the
+agreement is `absent` and the counts are null.
+
+The lane's page is read into items by the same flow builder the vault reads
+(`book_ocr.flow.page`), on that page alone, so joins stop at the page edge, as they do in the
+pilot pre-draft. Each lane block goes to the reference block covering the largest share of its
+area, when that share is at least 0.5 (`COVER_SHARE`): a figure, table, or formula only to a
+reference block of its own kind, and text only to a reference block with a reading. A reference
+item then lands in the lane items that hold its blocks.
+
+- **Flow-order agreement** is rank agreement over reference items, each ranked at the first lane
+  item it lands in. Two reference items one lane item holds tie and are not compared, so a join
+  is not also an order error, and a split keeps the place of its first piece.
+- **Wrongly split passages** counts reference `passage` and `list` items that land in more than
+  one lane item.
+- **Wrongly joined passages** counts lane items that hold blocks of more than one reference
+  `passage` or `list` item.
+
+The class rollup means the agreement and sums each count; a class with no measured page keeps the
+count null. A page line and a class line add `flow-order <agreement> split <n> joined <n>` only
+when the reference records a flow, so the printed report of a version 1 reference is unchanged.
+
 ## Per-class rollup
 
 `by_page_class` means the scored values and skips `absent` and `not_applicable`. When nothing was
@@ -215,7 +288,8 @@ Lanes are not averaged together.
 
 | Piece | Path |
 | --- | --- |
-| Reference | `src/book_ocr/metrics/reference.py` |
+| Reference, both versions | `src/book_ocr/metrics/reference.py`, `reference_flow.py`, `reference_parts.py` |
+| Flow order, splits, joins | `src/book_ocr/metrics/flow_score.py`, `src/book_ocr/flow/page.py` |
 | Ledger and citation loaders | `src/book_ocr/metrics/submission.py` |
 | Character and word error | `src/book_ocr/metrics/align.py` |
 | Confusion classes | `src/book_ocr/metrics/confusion.py` |
@@ -235,7 +309,12 @@ Tests: `tests/recovery/test_quality_text.py` (error rates and each confusion cla
 `test_quality_structure.py` (LaTeX, tables, boxes, order), `test_quality_score.py` (the
 fixture page, the existing lane, and the command), and `test_quality_resolved.py` (the resolved
 lane beside the raw engines). The synthetic runs live in `resolved_score_fixture.py` and
-`resolved_score_cases.py`.
+`resolved_score_cases.py`. `tests/recovery/test_pilot_flow_reference.py` scores the
+[synthetic flow pilot](../../../../src/book_ocr/testing/flow_pilot.py): the planted pages read
+by a clean layout lane, a lane whose alpha tail opens with a capital, a lane whose eta opens in
+lowercase after the open zeta, and a lane that reads page 3 bottom first, against the planted
+true flow. It also pins the fixture page written as one item per block scoring the same as the
+version 1 page on every existing metric, on a structured and a text-only lane.
 
 ## How to run
 
@@ -287,6 +366,12 @@ overturns the pin.
   rollup for `normal` has `5/S` rate 0. `ScoreReport` and `PageScore` have no `score` or
   `headline` field. A ledger of that page through `book-ocr score --json` exits 0 on lane
   `book-ocr/fake` and the JSON has no `score`. A figure whose `caption_id` names nothing exits 2.
+- Checked on 2026-11-29 by `test_pilot_flow_reference.py`, on the CPU. Against the planted true
+  flow, the clean layout lane scores flow-order 1 with 0 splits and 0 joins on all three pages.
+  The capital-tail lane has 1 split on page 1 and nothing else; the lowercase-eta lane has 1
+  join on page 2 and nothing else; the bottom-first lane has flow-order 0 on page 3 and no split
+  or join. Each planted fault therefore lands in its own count. A change to the cover share, the
+  item matching, or the builder that moves a fault into another count overturns the pin.
 
 ## Resolved-lane evidence
 

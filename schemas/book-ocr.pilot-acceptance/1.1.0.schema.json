@@ -8,6 +8,18 @@
           "title": "Accepted At",
           "type": "string"
         },
+        "agent_check": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agent Check"
+        },
         "page_sha256": {
           "pattern": "^[0-9a-f]{64}$",
           "title": "Page Sha256",
@@ -40,17 +52,30 @@
         "accepted_at",
         "scan_sha256",
         "page_sha256",
-        "revision"
+        "revision",
+        "agent_check"
       ],
       "title": "PilotPageAcceptance",
       "type": "object"
     }
   },
-  "$id": "urn:book-ocr:artifact-contract:book-ocr.pilot-acceptance:1.0.0",
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.pilot-acceptance:1.1.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "The hashes and decisions that bind a score input to the reviewed scan and frozen pilot.",
   "properties": {
+    "agent_check_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Agent Check Sha256"
+    },
     "pages": {
       "items": {
         "$ref": "#/$defs/PilotPageAcceptance"
@@ -80,7 +105,7 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "1.0.0",
+      "const": "1.1.0",
       "title": "Schema Version",
       "type": "string"
     },
@@ -97,6 +122,7 @@
     "pilot_sha256",
     "predraft_sha256",
     "reference_sha256",
+    "agent_check_sha256",
     "pages"
   ],
   "title": "PilotReferenceAcceptance",

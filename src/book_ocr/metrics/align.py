@@ -38,9 +38,16 @@ def text_score(reference: str, hypothesis: str) -> TextScore:
 
 
 def edit_distance(reference: Sequence[str], hypothesis: Sequence[str]) -> int:
-    """Levenshtein distance. A string is a sequence of characters."""
+    """Levenshtein distance. A string is a sequence of characters.
+
+    A common prefix and suffix never change the distance, so they are trimmed first.
+    """
     if reference == hypothesis:
         return 0
+    head = _common_prefix(reference, hypothesis)
+    tail = _common_suffix(reference[head:], hypothesis[head:])
+    reference = reference[head : len(reference) - tail]
+    hypothesis = hypothesis[head : len(hypothesis) - tail]
     if len(reference) < len(hypothesis):
         reference, hypothesis = hypothesis, reference
     previous = list(range(len(hypothesis) + 1))
@@ -58,75 +65,86 @@ def edit_distance(reference: Sequence[str], hypothesis: Sequence[str]) -> int:
     return previous[-1]
 
 
+# One byte per cell of the alignment grid: the step the backtrace takes from that cell.
+_EQ, _SUB, _DEL, _INS = 0, 1, 2, 3
+_STEPS = {_EQ: "eq", _SUB: "sub", _DEL: "del", _INS: "ins"}
+
+
 def alignment(reference: str, hypothesis: str) -> list[tuple[str, int, int]]:
     """Edit script as ``(op, ref_index, hyp_index)``. An absent side uses ``-1``.
 
     Equal cost prefers a substitution over a deletion plus an insertion, so a one-character
     change is one substitution. Identical strings are one equal step per character.
+
+    The backtrace runs from the end and prefers an equal step, then a substitution, then a
+    deletion, then an insertion. The forward pass records that choice for every cell in one
+    byte and keeps only two rows of costs, so a page of several thousand characters aligns in
+    megabytes rather than gigabytes. A common suffix is a run of equal steps from the end, so it
+    is aligned directly.
     """
     if reference == hypothesis:
         return [("eq", index, index) for index in range(len(reference))]
-    rows = len(reference) + 1
-    cols = len(hypothesis) + 1
-    cost = [[0] * cols for _ in range(rows)]
-    for index in range(1, rows):
-        cost[index][0] = index
-    for index in range(1, cols):
-        cost[0][index] = index
-    for left in range(1, rows):
-        for right in range(1, cols):
-            replace = cost[left - 1][right - 1] + (reference[left - 1] != hypothesis[right - 1])
-            cost[left][right] = min(cost[left - 1][right] + 1, cost[left][right - 1] + 1, replace)
-    script: list[tuple[str, int, int]] = []
-    left, right = len(reference), len(hypothesis)
+    tail = _common_suffix(reference, hypothesis)
+    left_size, right_size = len(reference) - tail, len(hypothesis) - tail
+    steps = _steps(reference[:left_size], hypothesis[:right_size])
+    cols = right_size + 1
+    script = [("eq", left_size + k, right_size + k) for k in range(tail - 1, -1, -1)]
+    left, right = left_size, right_size
     while left or right:
-        left, right = _consume(cost, reference, hypothesis, left, right, script)
+        step = steps[left * cols + right]
+        if step == _DEL:
+            script.append(("del", left - 1, -1))
+            left -= 1
+        elif step == _INS:
+            script.append(("ins", -1, right - 1))
+            right -= 1
+        else:
+            script.append((_STEPS[step], left - 1, right - 1))
+            left, right = left - 1, right - 1
     script.reverse()
     return script
 
 
-def _consume(
-    cost: list[list[int]],
-    reference: str,
-    hypothesis: str,
-    left: int,
-    right: int,
-    script: list[tuple[str, int, int]],
-) -> tuple[int, int]:
-    """One backtrace step. Equal characters win, then a substitution, then a deletion."""
-    if _equal_step(cost, reference, hypothesis, left, right):
-        script.append(("eq", left - 1, right - 1))
-        return left - 1, right - 1
-    if _substitution_step(cost, left, right):
-        script.append(("sub", left - 1, right - 1))
-        return left - 1, right - 1
-    if _deletion_step(cost, left, right):
-        script.append(("del", left - 1, -1))
-        return left - 1, right
-    script.append(("ins", -1, right - 1))
-    return left, right - 1
+def _steps(reference: str, hypothesis: str) -> bytearray:
+    """The backtrace step from every cell, row-major over ``len + 1`` columns."""
+    cols = len(hypothesis) + 1
+    steps = bytearray([_INS]) * ((len(reference) + 1) * cols)
+    previous = list(range(cols))
+    for left in range(1, len(reference) + 1):
+        char = reference[left - 1]
+        current = [left] + [0] * (cols - 1)
+        base = left * cols
+        steps[base] = _DEL
+        for right in range(1, cols):
+            diagonal = previous[right - 1]
+            same = char == hypothesis[right - 1]
+            cost = min(previous[right] + 1, current[right - 1] + 1, diagonal + (not same))
+            current[right] = cost
+            if same and cost == diagonal:
+                steps[base + right] = _EQ
+            elif cost == diagonal + 1:
+                steps[base + right] = _SUB
+            elif cost == previous[right] + 1:
+                steps[base + right] = _DEL
+        previous = current
+    return steps
 
 
-def _equal_step(
-    cost: list[list[int]], reference: str, hypothesis: str, left: int, right: int
-) -> bool:
-    if left == 0 or right == 0:
-        return False
-    if cost[left][right] != cost[left - 1][right - 1]:
-        return False
-    return reference[left - 1] == hypothesis[right - 1]
+def _common_prefix(left: Sequence[str], right: Sequence[str]) -> int:
+    size = 0
+    for first, second in zip(left, right, strict=False):
+        if first != second:
+            break
+        size += 1
+    return size
 
 
-def _substitution_step(cost: list[list[int]], left: int, right: int) -> bool:
-    if left == 0 or right == 0:
-        return False
-    return cost[left][right] == cost[left - 1][right - 1] + 1
-
-
-def _deletion_step(cost: list[list[int]], left: int, right: int) -> bool:
-    if left == 0:
-        return False
-    return cost[left][right] == cost[left - 1][right] + 1
+def _common_suffix(left: Sequence[str], right: Sequence[str]) -> int:
+    size = 0
+    limit = min(len(left), len(right))
+    while size < limit and left[len(left) - 1 - size] == right[len(right) - 1 - size]:
+        size += 1
+    return size
 
 
 def _rate(distance: int, length: int) -> float | None:

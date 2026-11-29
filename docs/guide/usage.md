@@ -471,8 +471,11 @@ The decision rule is
 Use two different shortlisted recognition runs on the frozen pilot, such as two complete lanes
 from the [pilot campaign](#pilot-reading). Pass the run with layout and structured blocks as
 `BOOK_PRIMARY` and a second reading as `BOOK_ALTERNATE`. Each run needs a completed render and
-block ledger for every pilot page. Set `BOOK_ALTERNATE_OVERRIDE` to a subset read by the second
-engine on a better variant, such as pages that needed a half-turn.
+block ledger for every pilot page, and both runs must hold the same page renders. Set
+`BOOK_ALTERNATE_OVERRIDE` to a subset read by the second engine on a better variant, such as
+pages that needed a half-turn. When a ledger holds more than one engine, such as a hybrid run's
+`tesseract` lines beside its `pdf-visual` figure boxes, name the one to read with
+`BOOK_PRIMARY_ENGINE` or `BOOK_ALTERNATE_ENGINE`.
 
 ```sh
 make book-ocr-pilot-prepare BOOK_PDF=<scan.pdf> BOOK_PILOT=<frozen-pilot.json> \
@@ -480,8 +483,27 @@ make book-ocr-pilot-prepare BOOK_PDF=<scan.pdf> BOOK_PILOT=<frozen-pilot.json> \
 make book-ocr-pilot-review BOOK_REVIEW=<layout-run>/pilot/reference-review
 ```
 
-Open the printed loopback URL. The worksheet shows the source pixels next to the editable
-transcription, with disagreements and unpaired readings indicated on the block list. Use the page
+The pre-draft of each page is a [version 2 reference
+page](../impl/current/book-recovery/quality-metrics.md#version-2-the-pages-flow): its content as
+the ordered items a reader meets, a passage the flow builder joins being one item.
+
+Open the printed loopback URL. **Flow view** shows the whole pilot as one continuous document,
+page after page with a break between them. Read it against the scan: each item's **Scan** button
+opens the crop of every fragment it joins (a figure shows its crop at once). **Up** and **Down**
+move an item, **Join next** joins the following item into it, **Split here** between two
+fragments starts a new item, the kind selector changes what the item is, and each fragment's text,
+LaTeX, or table rows are edited in place. Items the pre-draft flagged list their notes, and the
+agent check's verdicts show beside each item, with every correction and every unsure field named.
+Enter your name in the bar, then use **Save page** or **Accept page** on each page; accepting asks
+you to confirm you read the whole page against its scan. **Open page view** opens that page in
+the side-by-side page view. Edits left unsaved in the flow view are discarded when you leave it,
+after a confirmation.
+
+**Page view** shows the source pixels next to the editable transcription, with disagreements and
+unpaired readings indicated on the block list. Use it for block-level fixes: kinds, regions,
+text, formulas, tables, and caption links. On a flow page the block order is the flow's, and
+order, splits, and joins are edited in the flow view; a block given a formula, table, or figure
+kind moves into an item of its own, and an added block opens a new item at the page's end. Use the page
 selector, Previous, Next, and Next pending to move through the frozen set. Click a region or select
 a block to compare it. Use Zoom, Rotate, and Draw region to inspect or correct geometry. Region
 coordinates stay in the original scan frame when you rotate the view.
@@ -493,10 +515,20 @@ a one-cell entry and `{"text": "header", "colspan": 2}` spans two columns. Add o
 where the scan requires it. Enter your name, confirm the full-page check, and choose **Accept page**.
 
 **Save draft** saves a revision. Changing pages also saves pending edits, including unfinished
-table JSON. Reopen the same bundle to resume, or load the pre-draft or an earlier saved revision
-as an editable draft. An edit to an accepted page needs a new acceptance. Copy the entire review
-bundle when moving computers. Its `scans/`, `predraft/`, and `history/` directories preserve
-the scans, starting draft, and progress alongside `review.json`.
+table JSON. Reopen the same bundle to resume, or load the pre-draft, the agent check, or an
+earlier saved revision as an editable draft. An edit to an accepted page needs a new acceptance.
+Copy the entire review bundle when moving computers. Its `scans/`, `predraft/`, `agent-check/`, and `history/`
+directories preserve the scans, the blind draft, the agent's checks, and the reviewer's progress
+alongside `review.json`, each apart from the others.
+
+An agent's check of a page against its scan is recorded with
+`book-ocr pilot-review agent-check <review-bundle> <check.json>`, where the file is a
+`book-ocr.pilot-agent-check` record: the page id, the SHA-256 of the pre-draft page file it
+checked, the checker and time, the checked page with its corrections, and one verdict per item
+field -- `confirmed`, `corrected` with the scan region that shows the value, or `unsure` with
+its reason. A check never rewrites the pre-draft. Each new check of a page is appended under
+`agent-check/<page>/`, and the latest one starts the reviewer's draft until the reviewer saves.
+`status` names each page's latest check and the fields it has not covered.
 
 ```sh
 make book-ocr-pilot-review-status BOOK_REVIEW=<review-bundle>
@@ -505,15 +537,17 @@ make book-ocr-score BOOK_RUN=<recognition-run> BOOK_REFERENCE=<finalized-referen
   BOOK_ACCEPTANCE=<finalized-reference>/acceptance.json
 ```
 
-Finalization checks every page has a current acceptance and validates scan checksums, the
-pre-draft digest, reference structure, and LaTeX. The printed output path is an immutable
-snapshot with `pages/` for scoring and an `acceptance.json` record with page decisions and
-digests. Keep the review bundle and reference under `DATA_DIR`. Place only the acceptance
-record beside the frozen `pilot_pages.json` for the repository handoff. Pass that copy as
-`BOOK_ACCEPTANCE` when scoring to check that the file bytes and source match the recorded
-reference. When generating the comparison manifest with `make book-ocr-pilot-run`, set
-`BOOK_ACCEPTS` to an `accepts.json` with the `source_sha256` and one row per page containing
-`pdf_page`, `reviewer`, and `accepted: true`.
+Finalization checks every page has a current acceptance and validates scan checksums, the pre-draft
+digest, each agent check against the pre-draft it names, reference structure, and LaTeX. The printed
+output path is an immutable snapshot with `pages/` for scoring and an `acceptance.json` record with
+page decisions and digests: each page's acceptance names its scan, its exact page bytes, its
+revision, and the agent check it carried, and the record names the source, the frozen pilot, the
+pre-draft, the reference, and every agent-check file. Keep the review bundle and reference under
+`DATA_DIR`. Place only the acceptance record beside the frozen `pilot_pages.json` for the repository
+handoff. Pass that copy as `BOOK_ACCEPTANCE` when scoring to check that the file bytes and source
+match the recorded reference. When generating the comparison manifest with `make
+book-ocr-pilot-run`, set `BOOK_ACCEPTS` to an `accepts.json` with the `source_sha256` and one row
+per page containing `pdf_page`, `reviewer`, and `accepted: true`.
 
 ## Score
 

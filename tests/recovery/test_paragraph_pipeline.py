@@ -16,6 +16,7 @@ from book_ocr.contracts.run import BookStageSpec
 from book_ocr.engines.protocol import EngineRead, EngineRequest, Proposed
 from book_ocr.engines.registry import AdapterRegistry
 from book_ocr.ledger.io import ledger_path, read_ledger
+from book_ocr.metrics.reference import parse_reference_page
 from book_ocr.pilot_review.prepare import DraftInput, prepare
 from book_ocr.preprocess.constants import BOX_TOLERANCE_PX
 from book_ocr.preprocess.images import read_grey
@@ -227,7 +228,10 @@ def _worksheet(tmp_path: Path, pdf: Path, combined: Path) -> None:
     _pilot(pdf, pilot)
     review = tmp_path / "review"
     prepare(DraftInput(source=pdf, pilot=pilot, primary=layout, alternate=lines), review)
-    draft = json.loads((review / "predraft" / "pages" / "p0001.json").read_text(encoding="utf-8"))
+    raw = json.loads((review / "predraft" / "pages" / "p0001.json").read_text(encoding="utf-8"))
+    assert raw["reference_version"] == 2
+    page = parse_reference_page(raw)
+    draft = {"blocks": [block.model_dump() for block in page.blocks]}
     assert [block["text"] for block in draft["blocks"]] == _ORDER
     manifest = json.loads((review / "review.json").read_text(encoding="utf-8"))
     notes = {note["block_id"]: note for note in manifest["pages"][0]["notes"]}

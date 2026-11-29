@@ -15,7 +15,7 @@ from book_ocr.flow.types import FlowBlock, FlowItem, FlowRules
 def build_flow(blocks: list[FlowBlock], rules: FlowRules | None = None) -> list[FlowItem]:
     """The ordered flow of ``blocks``, which arrive in page reading order."""
     chosen = rules or FlowRules()
-    items = base_items(blocks)
+    items = base_items(blocks, chosen.turned)
     if chosen.joins:
         items = join_passages(blocks, items, chosen.turned)
     items = _lists(items)

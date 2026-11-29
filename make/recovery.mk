@@ -161,12 +161,14 @@ book-pdf-evaluate: ## Compare local PDF lanes (BOOK_PDF=, BOOK_PILOT=, BOOK_CONF
 .PHONY: book-ocr-pilot-prepare book-ocr-pilot-review book-ocr-pilot-review-status \
 	book-ocr-pilot-finalize
 
-book-ocr-pilot-prepare: ## Merge BOOK_PRIMARY and BOOK_ALTERNATE over BOOK_PILOT and BOOK_PDF (BOOK_REVIEW=, BOOK_ALTERNATE_OVERRIDE=)
+book-ocr-pilot-prepare: ## Merge BOOK_PRIMARY and BOOK_ALTERNATE over BOOK_PILOT and BOOK_PDF (BOOK_REVIEW=, BOOK_ALTERNATE_OVERRIDE=, BOOK_PRIMARY_ENGINE=, BOOK_ALTERNATE_ENGINE=)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
 	@$(BOOK_OCR) pilot-review prepare --source "$(BOOK_PDF)" \
 		--pilot "$(BOOK_PILOT)" --primary "$(BOOK_PRIMARY)" --alternate "$(BOOK_ALTERNATE)" \
 		$(if $(BOOK_REVIEW),--output "$(BOOK_REVIEW)") \
-		$(if $(BOOK_ALTERNATE_OVERRIDE),--alternate-override "$(BOOK_ALTERNATE_OVERRIDE)")
+		$(if $(BOOK_ALTERNATE_OVERRIDE),--alternate-override "$(BOOK_ALTERNATE_OVERRIDE)") \
+		$(if $(BOOK_PRIMARY_ENGINE),--primary-engine "$(BOOK_PRIMARY_ENGINE)") \
+		$(if $(BOOK_ALTERNATE_ENGINE),--alternate-engine "$(BOOK_ALTERNATE_ENGINE)")
 
 book-ocr-pilot-review: ## Open the local side-by-side worksheet for BOOK_REVIEW (BOOK_REVIEW_PORT=8765)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }

@@ -20,9 +20,13 @@ from pydantic import BaseModel
 from book_ocr.contracts.blocks import PageBlockLedger
 from book_ocr.contracts.classes import PageClassRecord, PilotSelection
 from book_ocr.contracts.pilot_review import (
+    PILOT_ACCEPTANCE_VERSION,
+    PILOT_AGENT_CHECK,
+    PILOT_AGENT_CHECK_VERSION,
     PILOT_PAGE_REVISION,
     PILOT_REFERENCE_ACCEPTANCE,
     PILOT_REVIEW_MANIFEST,
+    PilotAgentCheck,
     PilotPageRevision,
     PilotReferenceAcceptance,
     PilotReviewManifest,
@@ -107,6 +111,13 @@ FAMILIES: tuple[ContractFamily, ...] = (
         PILOT_REFERENCE_ACCEPTANCE,
         "Checksums and reviewer acceptances for a finalized pilot reference.",
         PilotReferenceAcceptance,
+        PILOT_ACCEPTANCE_VERSION,
+    ),
+    ContractFamily(
+        PILOT_AGENT_CHECK,
+        "The agent's check of one pilot pre-draft page against its scan, field by field.",
+        PilotAgentCheck,
+        PILOT_AGENT_CHECK_VERSION,
     ),
     ContractFamily(
         PILOT_REVIEW_MANIFEST,

@@ -120,7 +120,7 @@ def verify_cli(root: Path) -> None:
 def main() -> None:
     assert find_spec("llb") is None
     assert files("book_ocr").joinpath("py.typed").is_file()
-    for asset in ("worksheet.html", "worksheet.css", "worksheet.js"):
+    for asset in ("worksheet.html", "worksheet.css", "worksheet.js", "flow.js"):
         assert files("book_ocr.pilot_review").joinpath(asset).is_file()
     os.environ.pop("DATA_DIR", None)
     root = Path.cwd()

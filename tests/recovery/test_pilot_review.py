@@ -36,7 +36,8 @@ def test_merge_flags_disagreements_and_keeps_alternate_only_blocks() -> None:
         ),
         False,
     )
-    blocks, notes = merge_readings(layout, alternate, 100.0)
+    blocks, notes, items = merge_readings(layout, alternate, 100.0)
+    assert [item["block_ids"] for item in items] == [[b["block_id"]] for b in blocks]
     assert [b["text"] for b in blocks] == ["Missing heading", "A 5"]
     assert [n["block_id"] for n in notes] == [b["block_id"] for b in blocks]
     assert notes[0]["flags"] == ["No region owns this line."]
@@ -211,12 +212,15 @@ def test_pilot_review_prepare_paths_and_errors(tmp_path, monkeypatch) -> None:
         str(alternate),
         "--alternate-override",
         str(override),
+        "--alternate-engine",
+        "line",
     ]
 
     def draft(request, target):
         assert request.source == Path("scan.pdf")
         assert request.pilot == Path("pilot.json")
         assert request.alternate_override == override
+        assert (request.primary_engine, request.alternate_engine) == (None, "line")
         assert target == primary / "pilot" / "reference-review"
 
     monkeypatch.setattr(prepare, "prepare", draft)

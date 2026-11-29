@@ -37,12 +37,16 @@ _INDEX_ECHO = re.compile(r"\bT?ables?\s+\S+\s*,?\s*Figs?[.,]?\s+\S+\s*,?\s*[EB]q
 _RISE_PX = 4
 
 
-def line_runs(blocks: list[FlowBlock]) -> list[list[int]]:
-    """Indexes of body lines that read as one run. Anything else stands alone."""
+def line_runs(blocks: list[FlowBlock], turned: frozenset[int] = frozenset()) -> list[list[int]]:
+    """Indexes of body lines that read as one run. Anything else stands alone.
+
+    On a ``turned`` page the boxes are not in reading frame, so the block below a finished
+    region is not where its hyphenated word goes on: the region ends its run there.
+    """
     regions = region_pages(blocks)
     runs: list[list[int]] = []
     for index, block in enumerate(blocks):
-        if runs and _continues(blocks[runs[-1][-1]], block, regions):
+        if runs and _continues(blocks[runs[-1][-1]], block, regions, turned):
             runs[-1].append(index)
         else:
             runs.append([index])
@@ -148,13 +152,15 @@ def _line_score(block: FlowBlock) -> float | None:
     return len(block.text) * CHAR_WIDTH_FRACTION * height / width
 
 
-def _continues(prev: FlowBlock, nxt: FlowBlock, regions: frozenset[int]) -> bool:
+def _continues(
+    prev: FlowBlock, nxt: FlowBlock, regions: frozenset[int], turned: frozenset[int]
+) -> bool:
     if prev.role != "body" or nxt.role != "body":
         return False
     score = _line_score(prev)
     tall = score is not None and score > TALL_REGION_RATIO and _sentence(prev.text)
     finished = prev.paragraph or prev.pdf_page in regions or tall
-    if finished and not hyphenated(prev.text):
+    if finished and (not hyphenated(prev.text) or prev.pdf_page in turned):
         return False
     if prev.pdf_page != nxt.pdf_page or prev.box is None or nxt.box is None:
         return False

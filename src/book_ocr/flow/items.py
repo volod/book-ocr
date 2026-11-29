@@ -25,10 +25,11 @@ _DIRECT = {
 }
 
 
-def base_items(blocks: list[FlowBlock]) -> list[FlowItem]:
+def base_items(blocks: list[FlowBlock], turned: frozenset[int] = frozenset()) -> list[FlowItem]:
     """One item per run, then each figure or table bound to its neighbouring caption."""
     visuals = visual_boxes(blocks)
-    items = [FlowItem(_kind(blocks, run, visuals), (tuple(run),)) for run in line_runs(blocks)]
+    runs = line_runs(blocks, turned)
+    items = [FlowItem(_kind(blocks, run, visuals), (tuple(run),)) for run in runs]
     return _pairs(blocks, items)
 
 

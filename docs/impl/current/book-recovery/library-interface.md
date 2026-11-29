@@ -106,8 +106,10 @@ Every durable record a run writes is a strict, frozen pydantic model with a `sch
 `schema_version`, registered in `src/book_ocr/contracts/catalog.py`: the run configuration, stage
 record, page manifest, page signals, variant manifest, page classes, pilot selection, block
 ledger, correction overlay, resolved page, model corrections, reviewer decisions, review queue,
-quality manifest, document structure, the three pilot-review records, and the projected
-references. All 19 families use IDs of the form `book-ocr.<family>` at `1.0.0`. Each schema has
+quality manifest, document structure, the four pilot-review records (review manifest, page
+revision, agent check, and acceptance), and the projected references. All 20 families use IDs of
+the form `book-ocr.<family>`, at `1.0.0` except the pilot acceptance at `1.1.0`, which binds the
+agent check each page carried when it was accepted. Each schema has
 a URN of the form `urn:book-ocr:artifact-contract:<schema_id>:<version>`.
 `make check-contracts` (inside `make ci`) compares generated schemas byte for byte with
 `schemas/<schema_id>/<version>.schema.json`. `make generate-contracts` rewrites them after a
@@ -129,6 +131,7 @@ These installed fixtures generate synthetic data on the CPU.
 | `synthetic_pages` | Ground-truth constants and `Plant`, `line`, and `folio` for extending the synthetic book |
 | `project_sample` | `sample_run` writes a finished three-page run for projection |
 | `projected` | `write_projected_document` writes Markdown with citation, reference, and metadata sidecars from `PageFragment` records that specify page, block ID, text, and preceding whitespace |
+| `flow_pilot` | `planted_run` reads the three planted flow pages with a layout engine, a line engine, or a layout engine with one planted split, join, or swap; `write_pilot` freezes them as a pilot and `write_truth` writes their true flow as a version 2 reference |
 | `review_run` | `write_run` writes a one-page run for queue building. `write_orphaned_queue` records a decision and rebuilds the page, then returns the queue path containing the orphaned decision |
 
 ## Where it lives

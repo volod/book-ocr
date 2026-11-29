@@ -16,9 +16,10 @@ from book_ocr.contracts.pilot_review import (
     PilotScanPage,
 )
 from book_ocr.engines.image import png_size
-from book_ocr.metrics.reference import RefPage, digest_pages
+from book_ocr.metrics.reference import digest_pages, parse_reference_page
+from book_ocr.metrics.reference_flow import REFERENCE_FLOW_VERSION, VERSION_KEY, RefFlowPage
 from book_ocr.metrics.submission import PageSubmission, load_run
-from book_ocr.pilot_review.merge import merge_readings, printed_page
+from book_ocr.pilot_review.merge import flow_items, merge_readings, printed_page
 from book_ocr.ranges import page_id
 from book_ocr.source import sha256_file
 from book_ocr.support.fsutil import atomic_write_text
@@ -36,15 +37,18 @@ class DraftInput:
     primary: Path
     alternate: Path
     alternate_override: Path | None = None
+    # The engine to read from a ledger that holds more than one; None takes the only one.
+    primary_engine: str | None = None
+    alternate_engine: str | None = None
 
 
 def _reading(
-    run: Path, pilot: PilotSelection, *, partial: bool = False
+    run: Path, pilot: PilotSelection, engine: str | None, *, partial: bool = False
 ) -> dict[int, PageSubmission]:
     config = read_config(run)
     if config.source.sha256 != pilot.source_sha256:
         raise ValueError(f"{run} has a different source checksum from the frozen pilot")
-    lanes = load_run(run, None)
+    lanes = load_run(run, engine)
     if len({page.lane for page in lanes}) != 1 or len({p.pdf_page for p in lanes}) != len(lanes):
         raise ValueError(f"{run} must supply one engine ledger per page")
     by_page = {page.pdf_page: page for page in lanes}
@@ -76,17 +80,20 @@ def _write_page(
     root: Path, entry: PilotPageEntry, source: Path, first: PageSubmission, second: PageSubmission
 ) -> PilotScanPage:
     width, height = png_size(source)
-    blocks, flags = merge_readings(first, second, float(width))
-    page = RefPage.model_validate(
+    turned = entry.signals.orientation_deg != 0
+    blocks, flags, items = merge_readings(first, second, float(width), turned=turned)
+    page = RefFlowPage.model_validate(
         {
+            VERSION_KEY: REFERENCE_FLOW_VERSION,
             "pdf_page": entry.pdf_page,
             "page_class": entry.represents,
             "printed_page": printed_page(blocks),
             "width": width,
             "height": height,
-            "blocks": blocks,
+            "items": flow_items(blocks, items),
         }
     )
+    parse_reference_page(page.model_dump(mode="json"))
     name = entry.page_id
     write_json(root / "predraft" / "pages" / f"{name}.json", page.model_dump(mode="json"))
     scan = root / "scans" / f"{name}.png"
@@ -112,12 +119,12 @@ def prepare(inputs: DraftInput, output: Path) -> None:
         raise ValueError("frozen pilot size must match its page list")
     if sha256_file(inputs.source) != pilot.source_sha256:
         raise ValueError("source PDF checksum differs from the frozen pilot")
-    primary = _reading(inputs.primary, pilot)
-    alternate = _reading(inputs.alternate, pilot)
+    primary = _reading(inputs.primary, pilot, inputs.primary_engine)
+    alternate = _reading(inputs.alternate, pilot, inputs.alternate_engine)
     if next(iter(primary.values())).lane == next(iter(alternate.values())).lane:
         raise ValueError("both ledger runs use the same engine")
     override = (
-        _reading(inputs.alternate_override, pilot, partial=True)
+        _reading(inputs.alternate_override, pilot, inputs.alternate_engine, partial=True)
         if inputs.alternate_override
         else {}
     )

@@ -4,7 +4,16 @@ const byId = id => document.getElementById(id);
 const state = {pages: [], index: -1, block: -1, dirty: false, busy: false};
 const coords = ["x0", "y0", "x1", "y1"];
 const endpoint = () => "/api/page/" + state.pages[state.index].id;
-const selected = () => state.page.blocks[state.block];
+const blocksOf = page => page.items ? page.items.flatMap(item => item.blocks) : page.blocks;
+const pageBlocks = () => blocksOf(state.page);
+const selected = () => pageBlocks()[state.block];
+const ASSET_KINDS = ["formula", "table", "figure"];
+const ITEM_KIND = {
+  body: "passage", heading: "heading", formula: "formula", table: "table", figure: "figure",
+  caption: "caption", footnote: "footnote", "running-header": "furniture",
+  "page-number": "furniture", ornament: "furniture", "neighbour-page-bleed": "furniture",
+  unknown: "aside"
+};
 const option = (value, text) => new Option(text, value);
 const on = (id, name, handler) => byId(id).addEventListener(name, handler);
 
@@ -37,13 +46,15 @@ function refreshStatus() {
 }
 
 function historyOptions() {
-  byId("history").replaceChildren(...[...state.versions].reverse().map(version =>
-    option(version, version === 0 ? "Pre-draft" : "Revision " + version)));
+  const saved = [...state.versions].reverse().map(version =>
+    option(version, version === 0 ? "Pre-draft" : "Revision " + version));
+  if (state.agent) saved.splice(saved.length - 1, 0, option("agent", "Agent check " + state.agent.revision));
+  byId("history").replaceChildren(...saved);
 }
 
 function setPage(page) {
   state.page = page;
-  state.block = page.blocks.length ? 0 : -1;
+  state.block = blocksOf(page).length ? 0 : -1;
   byId("folio").value = page.printed_page ?? "";
   showBlocks();
 }
@@ -61,7 +72,7 @@ function blockLabel(block, index) {
 }
 
 function showBlocks() {
-  byId("blocks").replaceChildren(...state.page.blocks.map((block, index) =>
+  byId("blocks").replaceChildren(...pageBlocks().map((block, index) =>
     option(index, blockLabel(block, index))));
   selectBlock(state.block);
 }
@@ -71,7 +82,9 @@ function selectBlock(index, reveal = false) {
   byId("blocks").selectedIndex = index;
   const block = selected();
   byId("editor").hidden = !block;
-  for (const name of ["remove", "up", "down"]) byId(name).disabled = !block;
+  byId("remove").disabled = !block;
+  for (const name of ["up", "down", "order"]) byId(name).disabled = !block || !!state.page.items;
+  byId("order-hint").hidden = !state.page.items;
   if (block) showEditor(block);
   drawRegions();
   if (reveal) {
@@ -86,7 +99,7 @@ function showEditor(block) {
   byId("block-id").textContent = block.block_id;
   byId("kind").value = block.kind;
   byId("order").value = state.block + 1;
-  byId("order").max = state.page.blocks.length;
+  byId("order").max = pageBlocks().length;
   byId("text").value = block.text ?? "";
   byId("formula").hidden = block.kind !== "formula";
   byId("latex").value = block.latex ?? "";
@@ -95,7 +108,7 @@ function showEditor(block) {
   byId("table").value = state.tableEdits[block.block_id] ??
     JSON.stringify(block.table?.rows ?? [], null, 2);
   byId("caption-field").hidden = block.kind !== "figure";
-  byId("caption").replaceChildren(option("", "No linked caption"), ...state.page.blocks
+  byId("caption").replaceChildren(option("", "No linked caption"), ...pageBlocks()
     .filter(item => item.kind === "caption")
     .map(item => option(item.block_id, item.block_id + " - " + item.text.slice(0, 100))));
   byId("caption").value = block.caption_id ?? "";
@@ -140,7 +153,7 @@ function regionStyle(element, region) {
 }
 
 function drawRegions() {
-  byId("regions").replaceChildren(...state.page.blocks.map((block, index) => {
+  byId("regions").replaceChildren(...pageBlocks().map((block, index) => {
     const element = document.createElement("button");
     element.type = "button";
     element.className = "region";
@@ -165,12 +178,13 @@ async function load(index) {
   const row = state.pages[index];
   const url = "/api/page/" + row.id;
   const result = await api(url);
-  const predraft = result.version ? await api(url + "?version=0") : result.page;
+  const predraft = result.version || result.agent ? await api(url + "?version=0") : result.page;
   state.index = index;
   state.version = result.version;
   state.versions = result.versions;
   state.flags = new Map(result.flags.map(flag => [flag.block_id, flag]));
-  state.original = new Map(predraft.blocks.map(block => [block.block_id, structuredClone(block)]));
+  state.agent = result.agent;
+  state.original = new Map(blocksOf(predraft).map(block => [block.block_id, structuredClone(block)]));
   state.tableEdits = result.page.table_edits ?? {};
   delete result.page.table_edits;
   state.dirty = false;
@@ -193,7 +207,7 @@ async function load(index) {
 function toSave(accept) {
   const page = structuredClone(state.page);
   if (!accept && Object.keys(state.tableEdits).length) page.table_edits = state.tableEdits;
-  if (accept) for (const block of page.blocks.filter(item => item.kind === "table")) {
+  if (accept) for (const block of blocksOf(page).filter(item => item.kind === "table")) {
     const edit = state.tableEdits[block.block_id];
     if (edit !== undefined) {
       try {
@@ -262,8 +276,8 @@ function updateBlock(field, value) {
 }
 
 function moveBlock(index) {
-  if (!Number.isInteger(index) || index < 0 || index >= state.page.blocks.length ||
-      index === state.block) return;
+  if (state.page.items || !Number.isInteger(index) || index < 0 ||
+      index >= state.page.blocks.length || index === state.block) return;
   const [block] = state.page.blocks.splice(state.block, 1);
   state.page.blocks.splice(index, 0, block);
   state.block = index;
@@ -271,9 +285,42 @@ function moveBlock(index) {
 }
 
 function renumber() {
-  state.page.blocks.forEach((block, index) => { block.reading_order = index; });
+  if (!state.page.items) state.page.blocks.forEach((block, index) => { block.reading_order = index; });
   showBlocks();
   changed();
+}
+
+function itemOf(page, block) {
+  return page.items.find(item => item.blocks.includes(block));
+}
+
+function newItemId() {
+  return "review-" + crypto.randomUUID();
+}
+
+// On a flow page an asset block stands in its own item, and an item takes its asset's kind.
+function refitItem(page, block) {
+  const item = itemOf(page, block);
+  const asset = ASSET_KINDS.includes(block.kind);
+  if (item.blocks.length > 1 && asset) {
+    const at = item.blocks.indexOf(block);
+    item.blocks.splice(at, 1);
+    page.items.splice(page.items.indexOf(item) + 1, 0,
+      {item_id: newItemId(), kind: block.kind, blocks: [block]});
+  } else if (asset || ASSET_KINDS.includes(item.kind)) {
+    const lead = item.blocks.find(b => ASSET_KINDS.includes(b.kind)) ?? item.blocks[0];
+    item.kind = ITEM_KIND[lead.kind] ?? "aside";
+  }
+}
+
+function removeBlock(page, block) {
+  if (!page.items) {
+    page.blocks.splice(page.blocks.indexOf(block), 1);
+    return;
+  }
+  const item = itemOf(page, block);
+  item.blocks.splice(item.blocks.indexOf(block), 1);
+  if (!item.blocks.length) page.items.splice(page.items.indexOf(item), 1);
 }
 
 function setDrawing(drawing) {
@@ -349,6 +396,8 @@ on("kind", "change", event => {
   updateBlock("kind", event.target.value);
   if (selected().kind !== "figure") selected().caption_id = null;
   if (selected().kind !== "table") delete state.tableEdits[selected().block_id];
+  if (state.page.items) refitItem(state.page, selected());
+  showBlocks();
   showEditor(selected());
   drawRegions();
 });
@@ -369,23 +418,26 @@ for (const key of coords) on(key, "input", event => {
   changed();
 });
 on("add", "click", () => {
-  state.block = state.page.blocks.length;
-  state.page.blocks.push({
+  state.block = pageBlocks().length;
+  const block = {
     block_id: "review-" + crypto.randomUUID(),
     kind: "body", text: "", region: {x0: 0, y0: 0, x1: 0, y1: 0}
-  });
+  };
+  if (state.page.items) state.page.items.push({item_id: newItemId(), kind: "passage", blocks: [block]});
+  else state.page.blocks.push(block);
   renumber();
   setDrawing(true);
   byId("boxes").checked = true;
   byId("regions").hidden = false;
 });
 on("remove", "click", () => {
-  const [block] = state.page.blocks.splice(state.block, 1);
+  const block = selected();
+  removeBlock(state.page, block);
   delete state.tableEdits[block.block_id];
-  for (const item of state.page.blocks) {
+  for (const item of pageBlocks()) {
     if (item.caption_id === block.block_id) item.caption_id = null;
   }
-  state.block = Math.min(state.block, state.page.blocks.length - 1);
+  state.block = Math.min(state.block, pageBlocks().length - 1);
   setDrawing(false);
   renumber();
 });

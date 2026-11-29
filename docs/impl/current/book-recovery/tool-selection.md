@@ -493,20 +493,79 @@ The task record is
 ## Pilot reference review
 
 The [pilot worksheet](../../../guide/usage.md#review-the-frozen-pilot) uses the
-frozen selection and two saved recognition runs. It preserves a blind pre-draft, compares each
-page against its original scan, and exports a reference only after the reviewer records all
-page acceptances. Line readings are placed in the region that owns them
+frozen selection and two saved recognition runs over the same page renders. It preserves a blind
+pre-draft, compares each page against its original scan, and exports a reference only after the
+reviewer records all page acceptances. Line readings are placed in the region that owns them
 ([reading order](block-ledger.md#reading-order-and-paragraph-boundaries)): an unmatched line
-keeps its crop, and a line two regions claim equally lists both regions on the note. The
-pre-draft is then ordered by the
-[logical content flow](structure-and-rendering.md#logical-content-flow) the vault reads. The
-reference format still holds one block per region, so a joined passage stays as its fragments,
-adjacent in flow order, and each fragment's note names the others ("One passage with b0005.").
-A cited table, figure, or formula follows its citing passage with the note "Moved after the
-passage that cites it.", and a join or a move the builder could not settle is a note for the
-reviewer. Joins stop at the page edge, because each pilot page is drafted on its own. The
-[reference format](quality-metrics.md#reference-transcription) is the same format consumed by
-the comparison scorer.
+keeps its crop, and a line two regions claim equally lists both regions on the note. The region
+groups then keep the layout engine's own reading order, with each unowned line behind the
+region the ledger's geometry placed it after; the ledger's two-column order reads a third
+column's middle as a span and would split its passages.
+
+The pre-draft is a [version 2 reference page](quality-metrics.md#version-2-the-pages-flow):
+the page's [logical content flow](structure-and-rendering.md#logical-content-flow), built by
+the flow builder the vault reads, as ordered items, so a passage the builder joins is one item
+holding its fragments. A cited table, figure, or formula follows its citing passage with the note
+"Moved after the passage that cites it.", and a join or a move the builder could not settle is a
+note for the reviewer. Joins stop at the page edge, because each pilot page is drafted on its own.
+The worksheet's flow view shows the whole pilot as one document with page breaks, each item
+opening its scan crops, with move, split, join, edit, and per-page accept; the side-by-side page
+view stays for block-level fixes. The scorer reads the same format and adds
+[flow-order agreement and split and join counts](quality-metrics.md#flow-order-splits-and-joins).
+
+Three layers stay apart in the bundle: `predraft/` (immutable, digest in `review.json`),
+`agent-check/<page>/` (append-only `book-ocr.pilot-agent-check` records: the checked page and
+one verdict per item field -- text, LaTeX, table, figure box, caption link, flow, and the page's
+printed number -- of `confirmed`, `corrected` with its scan evidence region, or `unsure` with its
+reason), and `history/<page>/` (the reviewer's revisions). A check must name the exact pre-draft
+file it read by SHA-256 and a field that applies to the item: flow on every item, text on every
+item but a bare formula, table, figure, or marker, LaTeX on a formula, the cell grid on a table,
+and the box and caption link on a figure. The latest check starts the reviewer's draft until the
+reviewer saves. Finalization re-validates every check and writes the `1.1.0` acceptance record,
+which binds each page's acceptance to its scan, its page bytes, its revision, and the check it
+carried, and the reference to the source, the pilot, the pre-draft, and the digest of every
+check file.
+
+The pre-draft's flow is built over the layout regions alone, as the vault reads a layout run.
+A line no region owns (a stray mark at the scan's edge, a figure label, a line the layout reading
+missed) is its own item behind the region the merge placed it after, its kind read beside the
+page's figures and tables, so it stays visible without entering the column foot and head tests
+that decide a join. A page the frozen pilot records as turned takes no join or move, as in the
+vault.
+
+**Target-scan bundle.** On 2026-11-29, on the GeForce RTX 5050 laptop host (8 GB, driver
+595.99.02), MinerU Standard 4.2.3 read the 25 frozen pilot pages (`layout` on the GPU under the
+per-call GPU watch, 5 min 14 s wall, 1.2 GB peak RSS; `classes` and `blocks` on the CPU), reusing
+the current hybrid run's RGB `render` and `signals`, so both readings share the page renders.
+`pilot-review prepare` merged it with that hybrid run's `tesseract` lines on the CPU in 3.2 s. The
+pre-draft holds 1,092 items over 1,119 blocks: 453 passages, 274 asides, 218 furniture, 71
+formulas, 22 headings, 17 figures, 13 captions, 12 lists, 10 tables, and 2 footnotes. Five
+passages join across a column turn; every seam ends mid-sentence and continues in lowercase. Two
+assets moved after their citing passage, 3 joins and 3 placements are flagged, 13 formulas still
+need a parseable LaTeX reading, and 649 lines no region owns are flagged items. Scored as a
+diagnostic against this unreviewed pre-draft, MinerU read alone through the same builder splits
+none of its items and keeps flow order 1.0 on all 25 pages; it joins 13: 5 on PDF 977 and 979,
+where the scan shows a parenthetical note and a bold lead-in kept apart before a formula, as the
+pre-draft has them, and 8 on the upside-down PDF 131, where MinerU cut paragraphs into
+line-sized regions that the pre-draft leaves as separate items for the check to join. Building
+the bundle found three defects, fixed with tests: the merge's two-column order split three-column
+pages, unowned Tesseract lines blocked 5 column turns, and a hyphen on a turned page carried a run
+into an unrelated block. **What would overturn it:** a pre-draft join or move the scan
+contradicts, or a passage the scan shows as one that the flow builder joins on the layout
+regions but the pre-draft keeps apart.
+
+Tests: `tests/recovery/test_pilot_flow_reference.py` prepares the
+[synthetic flow pilot](../../../../src/book_ocr/testing/flow_pilot.py) from a planted layout engine
+and a planted line engine, and checks that every page's pre-draft holds the planted true flow,
+item for item; it records an agent check and refuses one on another draft, on a field that does
+not apply, with evidence outside the scan, or with a correction missing its evidence or an unsure
+verdict missing its reason; it saves a moved item and an acceptance through the worksheet
+server, finalizes, and reads back the pre-draft, the check, and both revisions apart; it pins a
+stray unowned line leaving a column turn joined, a turned page joining nothing in the draft or the
+score, and a lone caption line beside a table staying a caption.
+`tests/recovery/test_paragraph_pipeline.py` drafts a two-column planted page from runs and
+`tests/recovery/test_pilot_review.py` pins the merge notes, the revision history, and the HTTP
+surface.
 
 ## Not installed, and why
 

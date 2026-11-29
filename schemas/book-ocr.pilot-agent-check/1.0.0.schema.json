@@ -1,0 +1,166 @@
+{
+  "$defs": {
+    "EvidenceRegion": {
+      "additionalProperties": false,
+      "description": "The scan region, in the original frame, that shows the corrected value.",
+      "properties": {
+        "x0": {
+          "minimum": 0,
+          "title": "X0",
+          "type": "number"
+        },
+        "x1": {
+          "title": "X1",
+          "type": "number"
+        },
+        "y0": {
+          "minimum": 0,
+          "title": "Y0",
+          "type": "number"
+        },
+        "y1": {
+          "title": "Y1",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x0",
+        "y0",
+        "x1",
+        "y1"
+      ],
+      "title": "EvidenceRegion",
+      "type": "object"
+    },
+    "FieldVerdict": {
+      "additionalProperties": false,
+      "description": "One field of one item checked against the scan. ``printed_page`` names no item.",
+      "properties": {
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EvidenceRegion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "field": {
+          "enum": [
+            "text",
+            "latex",
+            "table",
+            "figure_box",
+            "caption_link",
+            "flow",
+            "printed_page"
+          ],
+          "title": "Field",
+          "type": "string"
+        },
+        "item_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Item Id"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reason"
+        },
+        "verdict": {
+          "enum": [
+            "confirmed",
+            "corrected",
+            "unsure"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_id",
+        "field",
+        "verdict"
+      ],
+      "title": "FieldVerdict",
+      "type": "object"
+    }
+  },
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.pilot-agent-check:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The agent's check of one pre-draft page against its scan: the checked page and verdicts.\n\n``page`` is the pre-draft with the agent's corrections; it starts the reviewer's draft and\nnever replaces the pre-draft file. ``predraft_sha256`` names the exact pre-draft it checked.",
+  "properties": {
+    "checked_at": {
+      "minLength": 1,
+      "title": "Checked At",
+      "type": "string"
+    },
+    "checker": {
+      "minLength": 1,
+      "title": "Checker",
+      "type": "string"
+    },
+    "page": {
+      "additionalProperties": true,
+      "description": "Version 2 reference page after the agent's corrections.",
+      "title": "Page",
+      "type": "object"
+    },
+    "page_id": {
+      "pattern": "^p[0-9]+$",
+      "title": "Page Id",
+      "type": "string"
+    },
+    "predraft_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Predraft Sha256",
+      "type": "string"
+    },
+    "schema_id": {
+      "const": "book-ocr.pilot-agent-check",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "verdicts": {
+      "items": {
+        "$ref": "#/$defs/FieldVerdict"
+      },
+      "title": "Verdicts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_id",
+    "schema_version",
+    "page_id",
+    "predraft_sha256",
+    "checker",
+    "checked_at",
+    "page",
+    "verdicts"
+  ],
+  "title": "PilotAgentCheck",
+  "type": "object"
+}

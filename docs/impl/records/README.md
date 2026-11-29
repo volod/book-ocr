@@ -61,5 +61,6 @@ that repository that stayed there point at its `main` branch.
 | 0037 | `gpu-run-requirement` | [0037-adhoc-gpu-run-requirement](0037-adhoc-gpu-run-requirement.md) |
 | 0038 | `book-hybrid-scan-visual-precision` | [0038-scanned-book-recovery-book-hybrid-scan-visual-precision](0038-scanned-book-recovery-book-hybrid-scan-visual-precision.md) |
 | 0039 | `book-logical-content-flow` | [0039-scanned-book-recovery-book-logical-content-flow](0039-scanned-book-recovery-book-logical-content-flow.md) |
+| 0040 | `book-pilot-flow-reference` | [0040-scanned-book-recovery-book-pilot-flow-reference](0040-scanned-book-recovery-book-pilot-flow-reference.md) |
 
-Next unused sequence is `0040`.
+Next unused sequence is `0041`.

@@ -177,11 +177,12 @@ def _installed(data_dir: Path) -> None:
 def _acceptance(reference, pilot, page):
     return {
         "schema_id": "book-ocr.pilot-acceptance",
-        "schema_version": "1.0.0",
+        "schema_version": "1.1.0",
         "source_sha256": pilot.source_sha256,
         "pilot_sha256": "a" * 64,
         "predraft_sha256": "b" * 64,
         "reference_sha256": digest_pages(reference / "pages"),
+        "agent_check_sha256": None,
         "pages": [
             {
                 "pdf_page": 1,
@@ -190,6 +191,7 @@ def _acceptance(reference, pilot, page):
                 "scan_sha256": "c" * 64,
                 "page_sha256": sha256_file(page),
                 "revision": 1,
+                "agent_check": None,
             }
         ],
     }
