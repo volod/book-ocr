@@ -95,14 +95,16 @@ If capability priorities change, edit the registry order and move the same group
 
 ## Closing implementation audit
 
-A capability whose tasks each prove their own stage can still be wrong as a whole: a property two
-tasks each assumed the other owned, or a seam whose fixture agreed with itself. When a capability's
-open work is nearly done, end its agent-lane group with one `(optional)`
-`<capability-id>-implementation-audit` task that `Requires` every open required task of the
-capability. Its scope is a property-to-test map of the spec section and the registry evaluation,
-a logic review of the seams, an integration test for each unpinned seam (shown once to fail with
-the seam broken on purpose), and every finding fixed, routed to a task, or sent through the
-[capability lifecycle](../design/spec.md#extending-this-specification). It adds no new capability.
+A stage whose tasks each prove their own part can still be wrong as a whole: a property two
+tasks each assumed the other owned, or a seam whose fixture agreed with itself. Each delivery stage
+ends with one `(optional)` `stage-<n>-implementation-audit` task. It covers every capability of
+the stage, `Requires` the open tasks whose chains reach every required task of those capabilities,
+and closes the agent-lane group of the stage's last capability in registry order, which it serves
+because a task serves one capability. Its scope is a property-to-test map of the stage's spec
+sections and registry rows, a logic review of the seams, an integration test for each unpinned
+seam (shown once to fail with the seam broken on purpose), and every finding fixed, routed to a
+task, or sent through the [capability lifecycle](../design/spec.md#extending-this-specification).
+It adds no new capability.
 
 ## Record file naming
 

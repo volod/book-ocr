@@ -43,8 +43,9 @@ Use the [hybrid PDF profile](samples/hybrid-pdf/recovery.yaml) as `--config` for
 scanned, and mixed PDFs. It checks which native text is visible and uses the local Tesseract CLI
 for raster and unresolved regions. It publishes illustrations with captions and source links.
 On page-sized scans, missed text such as index entries and dot leaders can appear as unreadable
-markers with source crops in the vault and review queue. Install Tesseract and the language data
-named by `ocr_language`. [Hybrid PDF usage](docs/guide/usage.md#hybrid-pdf-recovery)
+markers with source crops in the vault and review queue, and as marker tokens in the corpus.
+An interrupted render leaves the previously published vault unchanged. Install Tesseract and the
+language data named by `ocr_language`. [Hybrid PDF usage](docs/guide/usage.md#hybrid-pdf-recovery)
 
 A profile that names a GPU engine -- every shortlisted engine except RapidOCR -- needs a usable
 NVIDIA GPU. The run is refused, or stops with exit code 3, rather than reading on the CPU, and

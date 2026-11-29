@@ -49,7 +49,9 @@ the link from a projected block to the cited scan region
 the [book-ocr guide](../../guide/usage.md), and reading the vault in Obsidian is the
 [Obsidian review guide](../../guide/obsidian-review.md). The pre-release
 [implementation audit](../records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md)
-maps every property and registry clause of this capability to the tests that pin it.
+maps every property and registry clause of this capability to the tests that pin it. Its second
+pass re-audits the version 5 hybrid route and pins its unread-region markers in the corpus. That
+map is the baseline of the planned Stage 1 audit, which adds the source ontology.
 
 | Page | What it answers |
 | --- | --- |

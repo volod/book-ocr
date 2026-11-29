@@ -103,9 +103,9 @@ and its subsections, and each clause of the registry evaluation, names the tests
 | Every block traces to its page; furniture, ornaments, bleed kept | `test_every_kind_round_trips_and_a_block_needs_a_page_and_a_region`, `test_neighbour_bleed_contributes_no_body_text`, `test_repeated_ornament_never_becomes_a_figure`, `test_a_bottom_folio_is_labelled_and_a_boxed_aside_is_not_body` | none |
 | Raw recognition immutable; correction is an overlay | `test_raw_readings_stay_immutable_and_every_edit_names_its_evidence`, `test_decision_changes_resolved_text_and_leaves_the_ledger` | none |
 | Model-assisted correction evidence-constrained; rewrites refused mechanically | `test_a_rewrite_is_refused_and_a_digit_without_the_crop_is_not_admitted`, `test_an_admitted_digit_stays_inside_the_budget_and_needs_evidence`, `test_admitted_edits_reach_both_renderings_and_refusals_become_markers` | none |
-| Uncertainty shown, never concealed; confidence is routing evidence only | `test_unreadable_span_is_marked_cropped_and_queued`, `test_every_marker_has_its_queue_entry`, `test_an_omission_a_failed_page_and_a_blank_are_distinct_markers`, `test_low_confidence_is_queued_and_a_sure_reading_is_not` | none |
+| Uncertainty shown, never concealed; confidence is routing evidence only | `test_unreadable_span_is_marked_cropped_and_queued`, `test_every_marker_has_its_queue_entry`, `test_an_omission_a_failed_page_and_a_blank_are_distinct_markers`, `test_low_confidence_is_queued_and_a_sure_reading_is_not`, `test_every_unread_scan_region_is_a_corpus_marker` | none |
 | Hierarchy only where evidence holds; printed pages monotone with gaps recorded | `test_a_contents_book_reconstructs_exactly`, `test_no_contents_and_no_numbered_headings_fall_back_to_page_ranges`, `test_a_missing_page_number_is_a_gap_in_the_offset`, `test_an_unnumbered_plate_does_not_advance_the_printed_page` | `book-review-queue-resolution` samples inferred chapters |
-| Stable identity and resumability; one failed page fails only itself | `test_resume_after_a_kill_repeats_no_completed_stage`, `test_a_cache_key_change_reruns_only_the_affected_stage`, `test_a_forced_failure_fails_only_its_own_page_and_is_reported`, `test_rerender_is_byte_identical_and_drops_stale_files`, `test_audit_shared_reading.py` | none |
+| Stable identity and resumability; one failed page fails only itself | `test_resume_after_a_kill_repeats_no_completed_stage`, `test_a_cache_key_change_reruns_only_the_affected_stage`, `test_a_forced_failure_fails_only_its_own_page_and_is_reported`, `test_rerender_is_byte_identical_and_drops_stale_files`, `test_audit_shared_reading.py`, `test_a_repeat_scan_run_keeps_unread_block_ids_and_readings` | none |
 | The source is never modified; page links resolve under every policy | `test_source_is_byte_identical_after_a_run_under_every_policy`, `test_each_source_policy_validates`, `test_page_fallback_and_an_oversized_split_validate` | The honoured page-link form: `book-vault-obsidian-acceptance` |
 | Tool selection measured; preprocessing keeps thin strokes | `test_stroke_guard_refuses_an_erased_minus_and_decimal`, `test_erasing_either_faint_sign_or_point_refuses_candidate`, `test_a_gain_on_every_page_selects_the_candidate_and_records_who_won_nothing`, `test_no_gain_records_a_negative_and_keeps_docling` | The verified reference: `book-pilot-reference-transcription` |
 | Projection markers and language | `test_projection_is_content_with_exact_page_spans`, `test_a_sidecar_without_the_book_language_is_refused`, `test_marker_size_does_not_depend_on_the_vault_pdf_path` | none |
@@ -121,7 +121,7 @@ and its subsections, and each clause of the registry evaluation, names the tests
 | Registry: correction adopted only on a pilot gain without more dangerous substitutions | `test_the_adoption_report_separates_fixes_from_new_errors`, `test_a_higher_dangerous_rate_blocks_a_character_gain` | `book-pilot-reference-transcription` |
 | Registry: a full run accounts for every page, reaches every file, keeps links reciprocal, resolves links, marks every uncertain span | `test_clean_vault_passes_and_the_report_accounts_every_page`, `test_each_failure_class_names_the_offending_file`, `test_every_marker_has_its_queue_entry`, `test_synthetic_book_reaches_a_validated_corpus` | The full hybrid run below |
 | Registry: byte-identical re-render after an interruption | `test_synthetic_book_reaches_a_validated_corpus`, `test_publication_and_resume_on_a_long_book`, `test_mixed_resume_publication` | The full hybrid run below |
-| Registry: the corpus cites a page for every character and carries exactly the vault's references | `test_projection_is_content_with_exact_page_spans`, `test_oversized_paragraph_projects_each_piece_once`, `test_the_sidecar_names_the_citations_the_vault_links` | none |
+| Registry: the corpus cites a page for every character and carries exactly the vault's references | `test_projection_is_content_with_exact_page_spans`, `test_oversized_paragraph_projects_each_piece_once`, `test_the_sidecar_names_the_citations_the_vault_links`, `test_every_unread_scan_region_is_a_corpus_marker` | none |
 | Registry: the independently installed wheel passes with matching schemas | `tests/wheel_smoke.py`, `test_schema_export_check_and_regeneration` | `book-ocr-first-release` |
 | Registry: reviewer verdicts bind to the same release artifacts | none by design | `book-review-queue-resolution`, `book-vault-obsidian-acceptance`, `book-ocr-first-release` |
 
@@ -136,7 +136,9 @@ Each limitation the earlier real runs recorded is a regression fixture or a stat
 | Ambiguous and unresolved printed references, including printed pages in a mapping gap (0029) | Stated non-goal: never settled by proximity. Pinned by `test_every_reference_type_resolves_and_the_misses_stay_plain` and `test_a_missing_mapping_does_not_search_the_body` |
 | Continuation notes holding only a figure and furniture project no document (0029) | Stated non-goal: the corpus is content only. Their pages are cited from neighbouring notes |
 | Markers on running headers stay in the vault and not in the corpus ([0034](0034-scanned-book-recovery-book-hybrid-pdf-recovery.md)) | Stated non-goal: furniture is not projected, and its marker stays visible in the vault and queue |
-| Figure candidates from page texture and rules on dense index pages (0034) | Measured on the whole book below and routed there |
+| Figure candidates from page texture and rules on dense index pages (0034) | Measured on the whole book below and routed to `book-hybrid-scan-visual-precision`, accepted in [0038](0038-scanned-book-recovery-book-hybrid-scan-visual-precision.md). The second pass below re-audits that change |
+| Curved table rules and joined print still form figure candidates on a scan, as on PDF page 633 (0038) | Stated non-goal for the hybrid route: layout models are out of its scope, and the candidate stays a reviewable figure with its source crop. The release profile is MinerU, whose layout model reads tables |
+| Scan-edge ink -- page corners and neighbour-page bleed -- becomes an unread-region marker in the vault, queue, and corpus rather than furniture (0038) | Visible by design: the hybrid route cannot tell clipped print from bleed with certainty, so it shows the region instead of dropping it. The marker carries no body text, and the reviewer settles it from the crop |
 
 ### Full hybrid run on the target scan
 
@@ -197,28 +199,81 @@ PDFs, and MinerU stays the provisional profile for this scan. Accuracy for eithe
 the accepted reference. A stage repeated on resume, a republished byte that differs, or a page
 read without the GPU would overturn this evidence.
 
+### Second pre-release pass: hybrid stage version 5
+
+The owner asked on 2026-11-29 to run the audit again after `book-hybrid-scan-visual-precision`
+landed. That task is the only production change since the first pass. It bumped the hybrid stage
+to version 5 and routed text-like scan ink to empty `unknown` blocks. Its record checked the vault
+and queue, but not the corpus, resume, or repeat publication of a version 5 run.
+
+| Seam | Verdict | Pinned by |
+| --- | --- | --- |
+| Cache-key completeness | Pinned. The version bump invalidates every version 4 hybrid record. `scan_sheet` reads only the source page, which the key already digests, and the thresholds are code | `test_a_cache_key_change_reruns_only_the_affected_stage` |
+| Coordinate frame | Pinned. An unread box keeps the render-pixel frame of the candidate it replaced | `test_scanned_index_routes_text_and_edge_ink_to_review` |
+| Id stability under a repeat run | **Unpinned before this pass.** Now pinned | `test_a_repeat_scan_run_keeps_unread_block_ids_and_readings` (new) |
+| Export-contract boundary: unread scan regions in the corpus | **Unpinned before this pass.** Now pinned. An omission in the vault and queue must also be a marker token and a citation-sidecar marker for a corpus reader | `test_every_unread_scan_region_is_a_corpus_marker` (new) |
+
+No new finding: both seams held on the current tree. Each new test was shown once to fail with its
+seam broken on purpose:
+
+| Test | Failure with the seam broken |
+| --- | --- |
+| `test_every_unread_scan_region_is_a_corpus_marker` | With projection skipping `unknown` units, `assert {'p0001-b0001', ...} <= set()`: no unread region reached the corpus |
+| `test_a_repeat_scan_run_keeps_unread_block_ids_and_readings` | With `split_scan_ink` shuffling its unread boxes, the `hybrid/ocr/reading.json` digests differed three times out of three |
+
+On 2026-11-29 the same ASUS V16 V3607VH, on its Intel Core 5 210H CPU only, took the version 5
+whole-book run accepted in record 0038 through projection, resume, and repeat publication. The
+host's RTX 5050 Laptop GPU stayed idle, because no stage of the hybrid profile uses it. The run
+uses PyMuPDF 1.28.2, OpenCV 5.1.0, and Tesseract 5.5.0 with the English data of record 0038.
+
+| Check | Result | Reading |
+| --- | --- | --- |
+| Corpus | `make book-ocr-project BOOK_LICENCE=local-only`: 131 s, 846 MB peak RSS. 1,659 documents, all `local-only`, no revisions. Citation sidecars cover all 1,067 PDF pages and 8,340,290 characters in 2,335 page rows | Every page is cited at version 5 |
+| Markers | 73,387 corpus marker tokens: 63,714 low-confidence and 9,673 empty. The queue has 73,946 entries, and the 559 without a corpus marker are 555 low-confidence readings on running headers and 4 on folios | Every unread region the version 5 route added reaches the corpus. Every unprojected marker is furniture, as at version 4 |
+| Cache-only resume | `make book-ocr BOOK_RESUME=<run>` cached all 4,268 stages in 172 s, with all 4,268 `stage.json` digests unchanged. The run's `reuse_from` directory had been deleted, and the dry run and resume both passed | Resume needs nothing outside the run once its stages are committed |
+| Interrupted re-render | A power loss during `make book-ocr-render` left a staging `.partial` tree of 57,886 files beside the vault. All 152,246 published vault, metadata, and review files kept their digests. The next render removed the `.partial` before staging | An interrupted publication leaves the last published vault intact |
+| Repeat publication | The re-render took 315 s with validation, and its 1,660 content files and 1,612 figure assets reproduced all 152,246 files and the source link byte for byte. The re-projection took 70 s and reproduced all 6,636 corpus files byte for byte. Validation reported zero findings and the four warnings of record 0038 | Publication after resume and after an interruption is reproducible at version 5 |
+| Kill and resume on a fresh run | A new run of PDF pages 345-354, 630-635, and 995-1034 was `SIGKILL`ed after 42 s, with 45 stages committed and one partial. Resume discarded the partial, cached the 45 with their digests unchanged, and ran the other 179 in 64 s. On all 56 pages the five hybrid readings, `blocks.json`, and `resolved.json` match the whole-book run byte for byte | Version 5 is deterministic across independent runs and resume, including the labelled graph, the curved table, and the index pages |
+
+This is publication, resume, and determinism evidence for the version 5 hybrid route. It measures
+no accuracy, because no reference has been accepted. A queue entry off the furniture without a
+corpus marker, a republished byte that differs, or a resumed stage that changes its record would
+overturn it.
+
 ## Acceptance evidence
 
-Status: open. The pre-release pass is complete. The remaining gate is the release-gate input
-named in the plan task.
+Status: closed on 2026-11-29 at the owner's request, after both pre-release passes. The one gate
+left open -- folding in the limitations the release gates find -- moves unchanged to
+`stage-1-implementation-audit`, which audits Stage 1 as a whole: this capability and
+`pdf-source-ontology`. This record is that audit's baseline for `scanned-book-recovery`.
 
 | Gate | Result |
 | --- | --- |
-| `make ci` | Passed on 2026-11-29: format, lint, mypy over 346 source files, complexity, shell lint, documentation links, spec-plan integrity, the closed-research register, 19 schema families with no drift, and 532 tests, including the GPU tests of record 0037 |
+| `make ci` | Passed on 2026-11-29: format, lint, mypy over 346 source files, complexity, shell lint, documentation links, spec-plan integrity, the closed-research register, 19 schema families with no drift, and 532 tests, including the GPU tests of record 0037. Passed again on 2026-11-29 after the second pass: mypy over 348 source files and 535 tests |
 | `make lint-md` | Passed |
-| Seam tests shown failing | The four regression tests above failed with their fix reverted and passed with it |
+| Seam tests shown failing | The four regression tests above failed with their fix reverted and passed with it. The two second-pass tests failed with their seam broken on purpose and passed on the tree |
 | Wheel smoke | `tests/wheel_smoke.py` passed in a fresh Python 3.12 venv outside the checkout with the wheel built from this tree: 11 pages interrupted and resumed, a valid vault, five documents with three markers, and zero revisions on repeat projection. The CLI passed dry run, a six-page run with one planted failure, and resume with 11 cached stage results |
 | Property map | Every property and registry clause names its tests or the human gate it waits on |
-| Findings | Three fixed. The visual-precision limitation is routed to `book-hybrid-scan-visual-precision`. The real-run limitations are dispositioned above |
+| Findings | Three fixed. The visual-precision limitation was routed to `book-hybrid-scan-visual-precision` and accepted in record 0038. The second pass found no defect and pinned two seams. The real-run limitations, including the two that version 5 left, are dispositioned above |
 
 ## Handoff
 
-- The task stays in the plan with `Requires: book-ocr-first-release`. Its next action is to fold
-  in the limitations `book-review-queue-resolution`, `book-vault-obsidian-acceptance`, and
+- The first pass left the task in the plan with `Requires: book-ocr-first-release`, to fold in
+  the limitations `book-review-queue-resolution`, `book-vault-obsidian-acceptance`, and
   `book-ocr-first-release` find, against this map.
 - The new optional task `book-hybrid-scan-visual-precision` owns the figure false positives.
 - In the same change the plan gained the knowledge-graph tasks under `pdf-source-ontology` and
   the new `kn-event-horizon-integration` capability. The plan went from 7 tasks (3 agent, 4
   human) to 18 (12 agent, 6 human). The registry gained row 6, `kn-event-horizon-integration`,
   and the `pdf-source-ontology` evaluation gained the knowledge-graph clauses.
+- The second pass, on 2026-11-29, changed no production code and no plan task. The plan still
+  held 17 tasks (11 agent, 6 human) after it.
+- On 2026-11-29 the owner closed this task and replaced the per-capability closing audits with one
+  per stage. The plan removed this task and its now-empty agent-lane group, and gained
+  `stage-1-implementation-audit` (serving `pdf-source-ontology`, requiring
+  `book-ocr-first-release` and `book-ontology-vault-review`), `stage-2-implementation-audit`
+  (requiring `book-contract-namespace`), and `stage-3-implementation-audit` (requiring
+  `book-kn-consumer-acceptance`), all optional. The plan went from 17 tasks (11 agent, 6 human)
+  to 19 (13 agent, 6 human). The release-gate input this task waited on is now Stage 1 audit
+  input, measured against the property-to-test map above.
 - `scanned-book-recovery` remains `planned` pending its release gates.

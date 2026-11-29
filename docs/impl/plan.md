@@ -26,49 +26,131 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 ### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
 
 The [human-assisted release gates](#human-assisted-tasks) select the profile, review the queue,
-and pin the verified artifacts.
+and pin the verified artifacts. The tasks below make the pilot reference readable as content
+and check it against the scan before the reviewer reads it.
 
-#### scanned-book-recovery-implementation-audit (optional)
+#### book-logical-content-flow
 
-The [closing audit](../guide/planning-workflow.md#closing-implementation-audit) of this
-capability. The tasks in both lanes each prove their own stage, and the synthetic book rehearses
-the chain once; what none of them can see is the whole against its spec -- a property two tasks
-each assumed the other owned, a stage that resolves a value from the page without returning it
-from `effective_params`, a seam whose fixture agreed with itself but not with what the full run,
-the Obsidian acceptance, and the queue review found. The pre-release pass in the
-[audit record](records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md)
-maps the properties to tests, reviews the seams, and fixes two of them. The pass also runs
-the hybrid profile over the whole target scan. What remains is the release-gate input: the
-limitations the queue review, the Obsidian checklist, and the release record find.
+On multi-column pages with tables, figures, and boxed asides, recognized blocks arrive as
+micro-blocks in page geometry. The vault joins body lines into paragraphs and stitches a word
+broken at a column edge, but a paragraph that a figure, a table, or an aside interrupts stays
+split, and a table or figure sits where it was printed rather than beside the passage that cites
+it. The pilot pre-draft uses none of these joins, so its reviewer reorders fragments by hand.
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: CLEAR
-- Requires: `book-ocr-first-release`
-- Dependencies: Agent support: fixtures and injected fakes; a finding that needs a GPU run becomes a
-  task in this group. The prerequisite chain reaches every required task of this capability; the
-  limitations the Obsidian checklist, the queue review, and the release record find are this
-  audit's remaining input, measured against the pre-release map and the full hybrid run in the
-  audit record.
-- User-visible outcome: every load-bearing property of the spec section and every clause of the
-  registry evaluation names the test that pins it; each limitation the real runs recorded is a
-  regression fixture or a stated non-goal; the seams below are integration-tested.
-- Scope boundary: in scope -- the property-to-test map; a logic review of the seams: cache-key
-  completeness of every stage, the coordinate frame from variant to ledger to crop, overlay
-  anchoring across ledger rebuilds, id and anchor stability under a parameter or engine change,
-  document revisions across re-projections, the projected reference sidecar against the vault's
-  links, the export-contract boundary a consumer reads, page-class routing and the engine lease,
-  and the redistribution class on every export path; integration tests for each unpinned seam,
-  extending the synthetic book; synthetic regression fixtures for the real-run limitations (never
-  page content); shared helpers and module splits inside `src/book_ocr/`. Out of scope --
-  re-running the pilot, committing any page image or recovered text, and new recovery capability.
-- Data and artifact paths: `src/book_ocr/`, `tests/recovery/`, and the audit's task record.
-- Execution path: CPU-only inside `make ci`.
-- Acceptance gates: `make ci` green; the map covers every property and evaluation clause; each new
-  integration test is shown once in the record to fail with its seam broken on purpose; every
-  finding is fixed, routed to a task in this group, or sent through the spec lifecycle, and listed
-  in the record.
-- Documentation target: the [book recovery](current/book-recovery.md) area page and the topic
-  pages whose behavior changed.
+- Dependencies: The paragraph and column joins in `src/book_ocr/render/join.py`, the ledger's
+  [reading order](current/book-recovery/block-ledger.md#reading-order-and-paragraph-boundaries),
+  the printed-reference grammar of [structure](current/book-recovery/structure-and-rendering.md),
+  and synthetic pages that plant each failure shape.
+- User-visible outcome: one flow builder turns a run's resolved blocks into ordered flow items --
+  passages, headings, lists, formulas, tables, and figures with their captions -- and the vault,
+  the corpus, and the pilot pre-draft all read it. A passage reads as one paragraph across
+  columns, pages, and interruptions, and a table or figure follows the passage that first cites
+  it.
+- Scope boundary: in scope -- moving the existing joins into the builder; joining a paragraph
+  across an interrupting figure, table, or aside and across a page; an aside, footnote, or
+  sidebar as its own item after the passage it interrupts; placement of tables, figures, and
+  numbered formulas after their first citation on the same or a preceding page; an uncited asset
+  beside its passage; a flagged separate item where a join or placement is uncertain; every item
+  listing its fragments' block ids, pages, and regions. Out of scope -- reproducing page layout or
+  picture placement, a new recognition engine or layout model, and rewriting any text.
+- Data and artifact paths: `src/book_ocr/flow/`, `src/book_ocr/render/`, `src/book_ocr/project/`,
+  synthetic pages in `src/book_ocr/testing/`, `tests/recovery/`, and re-renders under
+  `$DATA_DIR/book-ocr/<run-id>/`.
+- Execution path: plant two- and three-column pages with a paragraph broken by a figure, a table,
+  an aside, a column, and a page; a table cited before it is printed and one cited after; an
+  uncited figure; and an ambiguous join. Build the flow, render, project, and resume. Then
+  re-render the hybrid and MinerU runs of the target scan and count the joins and moved assets.
+- Acceptance gates: `make ci` green. On the planted pages every passage is one item matching its
+  planted text, every cited table and figure follows its citing passage, the uncited figure stays
+  beside its passage, and the ambiguous join stays a flagged separate item. Every fragment keeps
+  its page link and region in the vault and the citation sidecar, the corpus still cites a page
+  for every character, and a re-render after resume is byte-identical. On the target scan, report
+  passages joined across columns and pages and assets moved to a citation, and check a seeded
+  sample of joins and moves against the scan; one the scan contradicts keeps the task open.
+- Documentation target: [Structure and the reading vault](current/book-recovery/structure-and-rendering.md)
+  and [Corpus projection](current/book-recovery/corpus-projection.md).
+
+#### book-pilot-flow-reference
+
+The pilot reference is a per-page list of blocks, each with its own reading order. A reviewer
+fixes order by renumbering micro-blocks, the score cannot tell a wrong order from a paragraph
+split into pieces, and the worksheet shows one page beside its scan but never the content as a
+reader meets it.
+
+- Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
+- Agent status: CLEAR
+- Requires: `book-logical-content-flow`
+- Dependencies: The [reference format](current/book-recovery/quality-metrics.md#reference-transcription),
+  the [pilot worksheet](current/book-recovery/tool-selection.md#pilot-reference-review), and the
+  flow builder.
+- User-visible outcome: the reference records each page's flow -- ordered items, each with its
+  kind, text, LaTeX or table, caption link, and the regions of the fragments it joins. The
+  pre-draft is built through the flow builder from the blind merge. The worksheet gains a flow
+  view: the whole pilot as one continuous document with page breaks, each item opening its scan
+  crop, with move, split, join, edit, and per-page accept. The side-by-side page view stays for
+  block-level fixes. The scorer reports flow-order agreement and counts wrongly split and wrongly
+  joined passages apart.
+- Scope boundary: in scope -- a versioned reference format whose reader still loads the current
+  one; the flow pre-draft; the flow view and its revisions; the flow metrics; and the
+  agent-check record the next task writes, with a verdict per item and field kept apart from the
+  pre-draft and the reviewer's revisions. Character and word error, formula fidelity, table
+  similarity, figure overlap, caption association, and the printed page keep their definitions.
+  Out of scope -- engine names in the draft, a remote service, and committing any page content.
+- Data and artifact paths: `src/book_ocr/pilot_review/`, `src/book_ocr/metrics/`,
+  `src/book_ocr/contracts/pilot_review.py` with regenerated `schemas/`, synthetic fixtures in
+  `src/book_ocr/testing/`, and `tests/recovery/`.
+- Execution path: prepare a synthetic pilot from two planted engines, edit it in the flow view
+  through the worksheet server, finalize, and score lanes with a planted split, a planted join,
+  and a planted swap.
+- Acceptance gates: `make ci` green. The pre-draft of the planted pages splits no passage the flow
+  builder joins; each planted split, join, and swap lands in its own count; a current-format
+  reference scores unchanged; the blind pre-draft, the agent-check record, and every reviewer
+  revision stay separately recoverable; finalization binds each acceptance to the source and
+  reference bytes.
+- Documentation target: [Quality metrics](current/book-recovery/quality-metrics.md) and
+  [Tool selection](current/book-recovery/tool-selection.md#pilot-reference-review).
+
+#### book-pilot-agent-block-check
+
+Checking every block of 25 pilot pages against the scan by hand costs the reviewer tens of
+minutes a page, most of it spent on order and fragments rather than on reading. The agent can make
+the block-level check against the scan and leave the reviewer the continuous content to read.
+
+- Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
+- Agent status: RUN NEEDED
+- Requires: `book-pilot-flow-reference`
+- Dependencies: The frozen pilot in `samples/aerospace-engineering/pilot_pages.json`, the target
+  scan under `$DATA_DIR/books/`, and saved readings of the pilot pages from two shortlisted engines
+  on the GPU host, re-read on the GPU where their stage keys changed. The target scan is
+  [development example data](../design/spec.md#boundary), so the agent session reads the pilot
+  renders and crops.
+- User-visible outcome: a review bundle in which every item on every pilot page carries an agent
+  verdict per field -- text, LaTeX, table structure, figure box, caption link, flow position and
+  joins, printed page number -- of confirmed, corrected with its scan evidence, or unsure with the
+  reason. The reviewer reads a corrected continuous flow and sees which items the agent could not
+  settle.
+- Scope boundary: in scope -- page renders at native and zoomed resolution and per-item crops;
+  characters compared with attention to the dangerous-substitution classes; LaTeX compared symbol
+  by symbol and parsed; table rows, columns, spans, and cells; figure boxes that hold the whole
+  illustration and its labels but not its caption; caption links; flow order, joins, and splits;
+  the printed folio. Corrections are agent-check revisions, and a value the scan does not settle
+  is an unsure verdict. Out of scope -- accepting a page, which stays the reviewer's; reading
+  engine names or candidate scores; supplying a value the scan does not show; any page outside
+  the pilot.
+- Data and artifact paths: the review bundle under
+  `$DATA_DIR/book-ocr/<run-id>/pilot/reference-review/` with its crops, and the task record, which
+  holds counts and never page content.
+- Execution path: prepare the blind bundle, check every item of every page against the scan in
+  flow order and record its verdicts, validate the bundle, report counts per field and verdict,
+  and hand the bundle to the reviewer.
+- Acceptance gates: `make ci` green. Every item on all 25 pages has a verdict on every field that
+  applies, every correction names its evidence region, the bundle validates, and the blind
+  pre-draft still matches its prepared digest. The record reports corrections and unsure verdicts
+  per field and page class. The reviewer's later edits to agent-confirmed fields are this check's
+  measured error rate, which `book-pilot-reference-transcription` records.
+- Documentation target: [Tool selection](current/book-recovery/tool-selection.md#pilot-reference-review).
 
 ### Stage 1 PDF source ontology -- `pdf-source-ontology`
 
@@ -285,6 +367,52 @@ concept, and merging concepts by label would join different meanings.
 - Documentation target: [Book recovery](current/book-recovery.md) and the
   [Obsidian review guide](../guide/obsidian-review.md).
 
+#### stage-1-implementation-audit (optional)
+
+The [closing audit](../guide/planning-workflow.md#closing-implementation-audit) of Stage 1: the
+standalone recovery of `scanned-book-recovery` and the source ontology and knowledge graph of
+`pdf-source-ontology`. Each task proves its own stage; what none can see is the stage against its
+spec -- a property two tasks each assumed the other owned, an ontology span that a reviewer
+decision or a re-recognition moved, or a seam whose fixture agreed with itself but not with the
+release run, the queue review, and the Obsidian and ontology reviews. The
+[recovery audit record](records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md)
+is this audit's baseline for `scanned-book-recovery`: its property-to-test map, seam review, and
+whole-scan runs at hybrid stage versions 4 and 5 and on the MinerU GPU profile.
+
+- Serves: `pdf-source-ontology` -- [Source-grounded ontology](../design/spec.md#source-grounded-ontology)
+- Agent status: CLEAR
+- Requires: `book-ocr-first-release`, `book-ontology-vault-review`
+- Dependencies: Agent support: fixtures and injected fakes; a finding that needs a GPU run becomes a
+  task in the owning group. The prerequisite chain reaches every required Stage 1 task. The
+  limitations the queue review, the Obsidian checklist, the ontology vault review, and the release
+  record find are this audit's input, measured against the map in record 0036.
+- User-visible outcome: every load-bearing property of
+  [Scanned book recovery](../design/spec.md#scanned-book-recovery),
+  [Source-grounded ontology](../design/spec.md#source-grounded-ontology), and
+  [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies),
+  and every clause of registry rows 3 and 4, names the test or human gate that pins it; each
+  limitation the release gates recorded is a regression fixture or a stated non-goal; the seams
+  below are integration-tested.
+- Scope boundary: in scope -- the property-to-test map extended to the ontology and graph; a logic
+  review of the seams: ontology evidence anchors across a ledger rebuild, a reviewer decision, and
+  a correction; concept-id stability under a parameter or engine change; candidate spans against
+  markers; taxonomy mappings and corpus grouping against accepted reviewer decisions; the SKOS and
+  graph exports and the Obsidian profiles against the export-contract boundary a consumer reads;
+  and the redistribution class on every ontology and graph export path, beside the recovery seams
+  record 0036 lists; integration tests for each unpinned seam, extending the synthetic book;
+  synthetic regression fixtures for the release-gate limitations (never page content); shared
+  helpers and module splits inside `src/book_ocr/`. Out of scope -- re-running the pilot or the
+  release review, committing any page image or recovered text, and new capability.
+- Data and artifact paths: `src/book_ocr/`, `tests/recovery/`, and the audit's task record.
+- Execution path: CPU-only inside `make ci`, plus one repeat of the release profile and the
+  ontology build over the target scan under `$DATA_DIR` for the release-scale seams.
+- Acceptance gates: `make ci` green; the map covers every property and evaluation clause of rows 3
+  and 4; each new integration test is shown once in the record to fail with its seam broken on
+  purpose; every finding is fixed, routed to a task in the owning group, or sent through the spec
+  lifecycle, and listed in the record.
+- Documentation target: the [book recovery](current/book-recovery.md) area page and the topic
+  pages whose behavior changed.
+
 ### Stage 2 loc-lm-bench integration -- `loc-lm-bench-integration`
 
 #### book-contract-namespace
@@ -308,6 +436,38 @@ has the newer consumer checkout. [Namespace record](records/0032-scanned-book-re
 - Acceptance gates: both CLIs produce identical artifacts from the same inputs apart from run
   identity and wall-clock fields. The consumer reads shared PDF citations and renamed references
   and markers. The fixture verifies page provenance and the consumer's gold-span and egress rules.
+- Documentation target: [Library interface](current/book-recovery/library-interface.md).
+
+#### stage-2-implementation-audit (optional)
+
+The [closing audit](../guide/planning-workflow.md#closing-implementation-audit) of Stage 2. The
+namespace verification proves that the consumer's mounted command and readers pass against the
+pinned release. It cannot show which Stage 1 promise the consumer relies on without a test on
+either side: a field a reader requires that the export contract leaves optional, a mounted
+option whose default differs from the standalone command, or a marker, citation, or reference
+form the consumer fixture never plants.
+
+- Serves: `loc-lm-bench-integration` -- [Stage 2 loc-lm-bench integration](../design/spec.md#stage-2-loc-lm-bench-integration)
+- Agent status: CLEAR
+- Requires: `book-contract-namespace`
+- Dependencies: The consumer revision, library tag, and fixture results the namespace record pins.
+  A finding inside loc-lm-bench is reported to its owner and recorded, never patched here.
+- User-visible outcome: every clause of the Stage 2 evaluation and registry row 5 names the
+  book-ocr or consumer test that pins it, and each consumer-visible export field and mounted
+  option the consumer reads is covered by a book-ocr contract test.
+- Scope boundary: in scope -- the clause-to-test map; a logic review of the mounted-command
+  parity, the export-contract readers for citations, references, and markers, schema versions
+  and refusal of unknown ids, page provenance, and the redistribution class at the consumer
+  boundary; book-ocr contract tests and fixtures for each unpinned seam. Out of scope -- the
+  consumer's implementation, lockfile, and gold verification, and any contract change, which
+  goes through the spec first.
+- Data and artifact paths: `src/book_ocr/contracts/`, `src/book_ocr/testing/`, `tests/`, and the
+  audit's task record.
+- Execution path: CPU-only inside `make ci`, plus the consumer's parity and contract tests against
+  the pinned release.
+- Acceptance gates: `make ci` green; the map covers every Stage 2 clause; each new contract test
+  is shown once in the record to fail with its seam broken on purpose; every finding is fixed,
+  reported to the consumer owner, or sent through the spec lifecycle, and listed in the record.
 - Documentation target: [Library interface](current/book-recovery/library-interface.md).
 
 ### Stage 3 KN Event Horizon integration -- `kn-event-horizon-integration`
@@ -371,6 +531,40 @@ source path at a pinned release, and that check belongs to neither repository al
   KN failure keeps this task open and leaves the Stage 1 verdicts on their own evidence.
 - Documentation target: [Library interface](current/book-recovery/library-interface.md).
 
+#### stage-3-implementation-audit (optional)
+
+The [closing audit](../guide/planning-workflow.md#closing-implementation-audit) of Stage 3. The
+package task proves its own determinism and the consumer acceptance proves one import at a pinned
+release. Neither sees the knowledge package against the Stage 1 artifacts it bundles: a member
+digest that a re-projection or ontology rebuild changes without a new package, a concept id or
+evidence locator that resolves in the package but not in the vault, or a `local-only` class that
+one member path drops.
+
+- Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
+- Agent status: CLEAR
+- Requires: `book-kn-consumer-acceptance`
+- Dependencies: The knowledge release, the fixture package, and the KN revision results the
+  consumer acceptance records. A finding inside KN Event Horizon is reported to its owner and
+  recorded, never patched here.
+- User-visible outcome: every clause of the Stage 3 evaluation and registry row 6 names the test
+  or human gate that pins it, and every member of the package traces to the Stage 1 artifact,
+  page, and span it came from.
+- Scope boundary: in scope -- the clause-to-test map; a logic review of the seams: manifest
+  digests against their members across resume, re-projection, and ontology rebuild; package
+  identity against KN's `not_modified` rule; concept ids, mappings, and evidence locators
+  against the vault and corpus; and the redistribution class on every member and the manifest;
+  integration tests for each unpinned seam, extending the fixture package. Out of scope -- KN's
+  implementation and review decisions, any book content in either repository, and new capability.
+- Data and artifact paths: `src/book_ocr/package/`, `src/book_ocr/contracts/`,
+  `src/book_ocr/testing/`, `tests/`, and the audit's task record.
+- Execution path: CPU-only inside `make ci`, plus KN's package import tests against the pinned
+  knowledge release.
+- Acceptance gates: `make ci` green; the map covers every Stage 3 clause; each new integration test
+  is shown once in the record to fail with its seam broken on purpose; every finding is fixed,
+  routed to a task in this group, reported to the KN owner, or sent through the spec lifecycle,
+  and listed in the record.
+- Documentation target: [Library interface](current/book-recovery/library-interface.md).
+
 ## Human-Assisted Tasks
 
 ### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
@@ -381,53 +575,57 @@ standalone build those gates accept.
 
 #### book-pilot-reference-transcription
 
-The release pipeline comparison needs an independent human reference. Every block on every pilot
-page -- text, formula, table, figure box, caption, reading order, printed page number -- has to be
-checked against the scan by a person, because a reference drafted by the candidates and accepted
-unread would hand the pilot to whichever candidate drafted it.
+The release pipeline comparison needs an independent reference. Every block on every pilot page
+-- text, formula, table, figure box, caption, reading order, printed page number -- is checked
+against the scan by the agent in `book-pilot-agent-block-check`. A person then reads each page
+as continuous content -- passages, formulas, tables, and figures in logical order -- against the
+scan, fixes what remains, and accepts it, because a reference drafted by the candidates and
+accepted unread would hand the pilot to whichever candidate drafted it.
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: HUMAN-GATED
-- Dependencies: Agent support: Pre-draft every pilot page in the reference format as a merge
-  of at least two engines from the
-  [survey shortlist](current/book-recovery/tool-selection.md#selection-for-the-pilot).
-  Flag every disagreement and omit engine names. Keep the unedited pre-draft and prepare a
-  side-by-side worksheet per page. A person must
-  correct and accept each page against the scan. The reference format is [quality
+- Requires: `book-pilot-agent-block-check`
+- Dependencies: Agent support: the blind pre-draft in the logical flow, merged from at least two
+  engines of the [survey shortlist](current/book-recovery/tool-selection.md#selection-for-the-pilot)
+  with every disagreement flagged and no engine names, and the agent's block-level check with a
+  verdict per item and field. The reference format is [quality
   metrics](current/book-recovery/quality-metrics.md). The pilot list is [page
   classes](current/book-recovery/tool-selection.md#page-classes). Human step that gates completion:
-  a reviewer reads every pilot page against its scan and corrects text, LaTeX, table structure,
-  figure boxes, caption links, reading order, and the printed page number, then records an accept
-  per page.
+  a reviewer reads every pilot page in the worksheet's flow view against its scan, fixes the
+  remaining order, split, join, and content errors, checks a seeded sample of 30 agent-confirmed
+  items at block level, and records an accept per page.
 - User-visible outcome: a verified reference transcription of the frozen pilot, a scored and
   selected release profile, and a mechanically validated vault and corpus from the library using
   that profile.
-- Scope boundary: check every block against the source scan. Preserve the blind pre-draft and
-  review history. Count an existing page acceptance only if its scan and exact accepted
-  transcription still match. Use the verified reference for the frozen comparison and the
-  optional-correction decision. Republish if the selected profile differs from the provisional
-  one. Keep recovered page content under `DATA_DIR`.
+- Scope boundary: the agent checks every block against the scan and the reviewer checks the flow.
+  Preserve the blind pre-draft, the agent check, and the review history. Count an existing page
+  acceptance only if its scan and exact accepted transcription still match. Use the verified
+  reference for the frozen comparison and the optional-correction decision. Republish if the
+  selected profile differs from the provisional one. Keep recovered page content under `DATA_DIR`.
 - Data and artifact paths: reference and run artifacts under `$DATA_DIR/book-ocr/`; checksum,
   reviewer record, library build, and selected profile beside
   `samples/<book-slug>/pilot_pages.json`.
-- Execution path: review every page in the pilot worksheet (`make book-ocr-pilot-review`), validate
-  the digest with the score command, and score the frozen candidates. Use
+- Execution path: review every page in the worksheet's flow view (`make book-ocr-pilot-review`),
+  validate the digest with the score command, and score the frozen candidates. Use
   `book-ocr survey pdf-score` for the saved [local PDF readings](current/book-recovery/pdf-recognition.md),
   including the RapidOCR table diagnostic. Stage the release corpus and vault through the library
   commands.
-- Human step: correct and accept every pilot page; a page left unaccepted keeps the comparison from
-  starting.
+- Human step: read, correct, and accept every pilot page in the flow view; a page left unaccepted
+  keeps the comparison from starting.
 - Acceptance gates: `make ci` green; every pilot page carries an acceptance bound to the source and
-  reference bytes; the scorer verifies the recorded digest. Report per-class margins and intervals
-  against the baseline PDF lane, dangerous substitutions, and agreement with the unedited draft.
-  Name candidates that win no class and keep the current profile where the comparison supplies
-  no evidence of a safe improvement. Check specialist formula fidelity and table similarity
+  reference bytes; the scorer verifies the recorded digest. Report the reviewer's edits to
+  agent-confirmed fields per field and the seeded sample's agreement as the agent check's error
+  rate. A sample error is corrected and the agent re-checks that field on every page; a candidate
+  margin smaller than the measured rate is no evidence for a selection. Report per-class margins and
+  intervals against the baseline PDF lane, dangerous substitutions, and agreement with the unedited
+  draft. Name candidates that win no class and keep the current profile where the comparison
+  supplies no evidence of a safe improvement. Check specialist formula fidelity and table similarity
   against the selected pipeline, and report figure overlap and caption association. Count fixed
-  errors and formerly correct tokens made wrong separately. Enable correction only if overall
-  error falls and dangerous substitutions do not rise. Record negative decisions with reopening
-  conditions in [future research](future-research.md). Before downstream review, pin the release
-  vault, corpus and report with full page coverage, source provenance, and evidence of
-  reproducible publication after resume for the selected profile.
+  errors and formerly correct tokens made wrong separately. Enable correction only if overall error
+  falls and dangerous substitutions do not rise. Record negative decisions with reopening conditions
+  in [future research](future-research.md). Before downstream review, pin the release vault, corpus
+  and report with full page coverage, source provenance, and evidence of reproducible publication
+  after resume for the selected profile.
 - Documentation target: `docs/impl/current/book-recovery/tool-selection.md`.
 
 #### book-review-queue-resolution

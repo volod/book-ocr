@@ -245,6 +245,19 @@ as on PDF page 633. The
 [visual precision record](../../records/0038-scanned-book-recovery-book-hybrid-scan-visual-precision.md)
 holds the page-level checks. The release profile still waits on the pilot reference.
 
+The second audit pass on 2026-11-29 took the version 5 run through publication on the same CPU,
+with the GPU idle. The `local-only` corpus has 1,659 documents citing all 1,067 pages and
+8,340,290 characters. It carries 73,387 marker tokens, 9,673 of them for unread regions. Of the
+73,946 queue entries, the 559 without a corpus marker all sit on running headers or folios. A
+cache-only resume reused all 4,268 stages with unchanged records, although the run's
+`reuse_from` directory was gone. A power loss during a re-render left a staging tree beside the
+vault and no published file changed. The next render reproduced all 152,246 vault, metadata, and
+review files byte for byte, and the re-projection reproduced all 6,636 corpus files. A fresh run of
+56 pages, including the graph, curved-table, and index pages, was killed and resumed. It matched
+the whole-book readings, ledgers, and resolved text byte for byte. The
+[audit record](../../records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md#second-pre-release-pass-hybrid-stage-version-5)
+has the table.
+
 ## How to run
 
 The generated books run in `make ci` using CPU fixtures. The
