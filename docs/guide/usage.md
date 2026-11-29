@@ -496,7 +496,7 @@ make book-survey-smoke BOOK_SURVEY_CANDIDATES=tesseract,paddleocr-vl \
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `BOOK_SURVEY_STAGE` | `preprocess`, `layout`, `ocr`, `formula`, `table`, `convert`, or `correct` (the survey category, not the `correct` pipeline stage) | all |
-| `BOOK_SURVEY_ENVS` | Comma-separated survey environments (`light`, `mineru`, `docling`, `marker`, `paddle`, `paddle-fw`) | `all` |
+| `BOOK_SURVEY_ENVS` | Comma-separated survey environments, including `pdf-docling`, `pdf-unstructured`, and `pdf-markitdown` | `all` |
 | `BOOK_SURVEY_CANDIDATES` | Comma-separated candidate ids from `make book-survey-list` | `all` |
 | `BOOK_SURVEY_PAGES` | Space-separated pages: `synthetic` and/or `<pdf>:<page>` (a 1-based PDF page of a real scan) | `synthetic` |
 
@@ -528,3 +528,58 @@ The survey writes `$DATA_DIR/book-ocr/<run_timestamp>/survey/` with `host.json` 
 budget, cutoff), `pages/` (the smoke pages; a real page is rendered at its native resolution and
 never leaves the run directory), one directory per page and candidate, and `survey.json` /
 `survey.md`. These summaries are diagnostic outputs that nothing reads back.
+
+## Local PDF recognition evaluation
+
+Install system Poppler and Tesseract with English and orientation language data. Install the
+isolated engines and fetch their weights before opening the scan. In a checkout, enable the
+telemetry extra for sampled process-tree peak RSS.
+
+```sh
+source scripts/shared/common.sh
+bocr_load_env
+uv sync --locked --extra dev --extra telemetry
+make book-survey-install BOOK_SURVEY_ENVS=pdf-docling,pdf-unstructured,pdf-markitdown,mineru
+
+cache="$DATA_DIR/cache/book-survey"
+export HF_HOME="$cache/huggingface" HF_HUB_DISABLE_TELEMETRY=1 HF_HUB_DISABLE_XET=1
+export MINERU_HOME="$cache/mineru" MINERU_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
+"$DATA_DIR/venvs/book-pdf-docling/bin/docling-tools" models download layout tableformer rapidocr \
+  --rapidocr-backend-lang onnxruntime:en --rapidocr-model-size medium \
+  -o "$cache/pdf-docling-models"
+hf="$DATA_DIR/venvs/book-pdf-unstructured/bin/hf"
+"$hf" download unstructuredio/yolo_x_layout yolox_l0.05.onnx
+"$hf" download microsoft/table-transformer-structure-recognition \
+  config.json preprocessor_config.json model.safetensors pytorch_model.bin
+"$DATA_DIR/venvs/book-mineru/bin/mineru-models-download" --tier standard --source huggingface
+```
+
+Point the command at the source PDF, its frozen selection, and the standalone recovery profile.
+Use a new output directory. With `BOOK_OUT_DIR` omitted, the command creates a run under
+`$DATA_DIR/book-ocr/`. Specify `BOOK_PDF_LANES` for a comma-separated subset of lane IDs.
+
+```sh
+make book-pdf-evaluate \
+  BOOK_PDF="$DATA_DIR/books/space-mission-engineering-the-new-smad-2011-james-wertz-scan.pdf" \
+  BOOK_PILOT=samples/aerospace-engineering/pilot_pages.json \
+  BOOK_CONFIG=samples/aerospace-engineering/provisional-mineru-standard.yaml \
+  BOOK_OUT_DIR="$DATA_DIR/book-ocr/pdf-evaluation-example"
+```
+
+`pdf-evaluation.json` indexes per-page coverage, coordinates, effective settings, and runtime
+measurements. Look beside it for the copied pilot selection, environment freezes, raw JSON, and
+worker logs. The MarkItDown text-layer control and Docling region probe run on the paired
+synthetic PDFs. The other OCR configurations also run on the frozen pilot. The standalone
+profile runs through `book-ocr run` and records the result of its normal hardware preflight.
+Keep the evaluation directory local because it contains scanned pages and recovered content.
+[Lane IDs and measured results](../impl/current/book-recovery/pdf-recognition.md)
+
+After the pilot review is finalized, score the saved readings with the exact accepted reference.
+The report includes paired per-class margins for metrics both the candidate and baseline emit.
+If you reran the controls separately, point `--controls-from` at their evaluation directory.
+The scorer checks that the source digest, frozen pilot bytes, and page frames match.
+
+```sh
+.venv/bin/book-ocr survey pdf-score "$evaluation" --reference "$reference" \
+  --acceptance "$reference/acceptance.json" --out "$evaluation/pilot-scores.json"
+```

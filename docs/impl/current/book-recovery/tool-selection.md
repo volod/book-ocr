@@ -13,11 +13,15 @@ engine per stage ([block ledger](block-ledger.md)).
 
 Operator usage: [book-ocr guide, recovery-tool survey](../../../guide/usage.md#recovery-tool-survey).
 
+The [local PDF recognition evaluation](pdf-recognition.md) compares the explicit Docling and
+Unstructured configurations with the PDF text-layer control on paired synthetic inputs and the
+frozen handbook pilot.
+
 ## Where it lives
 
 | Module | Owns |
 | --- | --- |
-| `src/book_ocr/survey/candidates.py` | The registry: every candidate's stages, version, licence, locality, install route, claimed page classes, smoke command, and, for one not installed, the blocker and what would reopen it; the six survey environments and their exact pins |
+| `src/book_ocr/survey/candidates.py` | Candidate registry and isolated environment pins, including the PDF evaluation environments |
 | `src/book_ocr/survey/envs.py` | Environment install (`uv venv` plus `uv pip install --exclude-newer`), the freeze file, and the process environment a smoke runs in (every model cache under `$DATA_DIR/cache/book-survey/`, telemetry off) |
 | `src/book_ocr/survey/page_content.py`, `fixture.py` | The synthetic smoke page: content and transcription, then the seeded degradation into a 150 dpi greyscale JPEG in an image-only PDF; a real page rendered at native resolution |
 | `src/book_ocr/survey/measure.py` | One measured run: wall time, peak RSS of the process tree, peak VRAM held by the tree's PIDs and the device-wide rise over the pre-run baseline; the wait for VRAM to come back |

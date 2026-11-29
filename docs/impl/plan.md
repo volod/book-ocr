@@ -21,44 +21,9 @@ Stage 2 verifies loc-lm-bench against that release after its owner updates the c
 
 ### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
 
-Establish which local PDF lanes are worth scoring, combine native and OCR readings in the vault,
-and give release review its own command. The [human-assisted release gates](#human-assisted-tasks)
-select the profile and pin the verified artifacts.
-
-#### book-local-pdf-recognition-evaluation
-
-The standalone pipeline needs comparable evidence on whether an explicit Docling RapidOCR
-configuration or an Unstructured layout lane can improve scan recovery. MarkItDown's PDF
-extra provides a text-layer control.
-
-- Serves: `scanned-book-recovery` -- [Local PDF recognition evaluation](../design/spec.md#local-pdf-recognition-evaluation)
-- Agent status: RUN NEEDED
-- Research: yes
-- Dependencies: The local handbook scan under `$DATA_DIR/books/` must match the checksum in
-  `samples/aerospace-engineering/pilot_pages.json`. Use pinned local engine environments,
-  including Poppler and Tesseract with English language data for Unstructured.
-- User-visible outcome: a reproducible shortlist of local configurations with evidence of what
-  each recovers, where it fails, and which outputs can enter the pilot comparison.
-- Scope boundary: compare `docling[rapidocr]>=2.0` with explicit RapidOCR and Tesseract,
-  `unstructured[pdf]>=0.18` with `hi_res` and `ocr_only`, and `markitdown[pdf]>=0.1` on paired
-  synthetic PDF controls. Probe PDF-aware region OCR if the resolved Docling version offers it.
-  Keep PDF processing local. Profile adoption belongs to the human-verified pilot comparison.
-- Data and artifact paths: `src/book_ocr/survey/`, `src/book_ocr/compare/`, synthetic fixtures in
-  `src/book_ocr/testing/`, and candidate outputs and environment freezes under `$DATA_DIR`.
-- Execution path: check source checksum and pilot page IDs. Exercise native, raster, and mixed
-  versions of synthetic pages. Run the eligible OCR lanes on the same frozen pilot
-  pages alongside the existing Docling baseline and standalone profile. Reuse the survey and
-  comparison runners where possible. Follow the
-  [heavy-run evidence guide](../guide/heavy-runs-and-evidence.md).
-- Acceptance gates: `make ci` is green. Record the actual backend, strategy, language, versions,
-  render settings, wall time, peak memory, and per-page failures and fallbacks. Use synthetic
-  ground truth to check recovery, coverage, column order, table structure, and source-region
-  mapping before shortlisting. Verify which native and raster regions each converter returns on
-  mixed pages, including the MarkItDown control. Preserve each shortlisted lane's output and
-  parameters for scoring against the verified reference.
-  A lane that cannot recover or ground the required content has a valid negative result when
-  the record includes a reproducible failure and a reopening condition.
-- Documentation target: [Tool selection](current/book-recovery/tool-selection.md).
+Combine native and OCR readings in the vault and give release review its own command. The
+[human-assisted release gates](#human-assisted-tasks) select the profile and pin the verified
+artifacts.
 
 #### book-hybrid-pdf-recovery
 
@@ -67,10 +32,9 @@ OCR switch can lose a scanned region as soon as some native text is present.
 
 - Serves: `scanned-book-recovery` -- [Mixed PDF recovery and visual assets](../design/spec.md#mixed-pdf-recovery-and-visual-assets)
 - Agent status: CLEAR
-- Requires: `book-local-pdf-recognition-evaluation`
-- Dependencies: Synthetic native, raster, and mixed fixtures, and local candidate readings from
-  the recognition evaluation. Use the existing ledger, coordinate transforms, and vault asset
-  paths as the integration points.
+- Dependencies: The paired native, raster, and mixed fixtures and the region readings from the
+  [local PDF recognition evaluation](current/book-recovery/pdf-recognition.md). Use the existing
+  ledger, coordinate transforms, and vault asset paths as the integration points.
 - User-visible outcome: the same standalone command and API recover mixed PDFs into ordered,
   reviewable text and visible illustrations with links to their source pages.
 - Scope boundary: route native text and OCR by page and region, reconcile duplicate and disputed
@@ -224,10 +188,11 @@ unread would hand the pilot to whichever candidate drafted it.
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: HUMAN-GATED
-- Requires: `book-local-pdf-recognition-evaluation`
-- Dependencies: Agent support: An agent pre-drafts every pilot page in the reference format as a
-  merge of at least two shortlisted engines, with every disagreement flagged and no engine named,
-  keeps the unedited pre-draft, and prepares a side-by-side worksheet per page; a person must
+- Dependencies: Agent support: Pre-draft every pilot page in the reference format as a merge
+  of at least two engines from the
+  [survey shortlist](current/book-recovery/tool-selection.md#selection-for-the-pilot).
+  Flag every disagreement and omit engine names. Keep the unedited pre-draft and prepare a
+  side-by-side worksheet per page. A person must
   correct and accept each page against the scan. The reference format is [quality
   metrics](current/book-recovery/quality-metrics.md). The pilot list is [page
   classes](current/book-recovery/tool-selection.md#page-classes). Human step that gates completion:
@@ -246,8 +211,10 @@ unread would hand the pilot to whichever candidate drafted it.
   reviewer record, library build, and selected profile beside
   `samples/<book-slug>/pilot_pages.json`.
 - Execution path: review every page in the pilot worksheet (`make book-ocr-pilot-review`), validate
-  the digest with the score command, score the frozen candidates including any shortlisted local
-  PDF lanes, and stage the release corpus and vault through the library commands.
+  the digest with the score command, and score the frozen candidates. Use
+  `book-ocr survey pdf-score` for the saved [local PDF readings](current/book-recovery/pdf-recognition.md),
+  including the RapidOCR table diagnostic. Stage the release corpus and vault through the library
+  commands.
 - Human step: correct and accept every pilot page; a page left unaccepted keeps the comparison from
   starting.
 - Acceptance gates: `make ci` green; every pilot page carries an acceptance bound to the source and

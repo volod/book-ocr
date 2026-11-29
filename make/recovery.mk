@@ -3,7 +3,7 @@
 .PHONY: book-ocr book-ocr-status book-ocr-engines book-ocr-score book-ocr-compare \
 	book-ocr-pilot-select book-ocr-pilot-run \
 	book-ocr-review-queue book-ocr-structure book-ocr-render book-ocr-project book-ocr-validate \
-	book-survey-list book-survey-install book-survey-smoke book-survey-rescore
+	book-survey-list book-survey-install book-survey-smoke book-survey-rescore book-pdf-evaluate
 
 book-ocr: ## Run (or BOOK_DRY_RUN=1 validate) a scanned-book recovery over BOOK_PDF (BOOK_PAGES=1-, BOOK_BATCH_PAGES=25, BOOK_STAGES=render, BOOK_CONFIG=yaml, BOOK_SOURCE_POLICY=symlink|copy|reference, BOOK_REUSE_FROM=run, BOOK_OUT_DIR=); BOOK_RESUME=<run-dir> continues a run
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
@@ -123,7 +123,7 @@ book-survey-list: ## List the surveyed recovery-tool candidates per stage (BOOK_
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
 	@$(BOOK_OCR) survey list $(if $(BOOK_SURVEY_STAGE),--stage "$(BOOK_SURVEY_STAGE)",)
 
-book-survey-install: ## Install the isolated survey environments under DATA_DIR/venvs/book-<env> (BOOK_SURVEY_ENVS=all|light,mineru,docling,marker,paddle,paddle-fw)
+book-survey-install: ## Install isolated survey environments under DATA_DIR/venvs/book-<env> (BOOK_SURVEY_ENVS=all|env,env)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
 	@bash -c 'export UV_CACHE_DIR="$${UV_CACHE_DIR:-$(DATA_ROOT)/cache/uv}"; \
 		source "$(PROJECT_ROOT)/scripts/shared/common.sh"; bocr_load_env; \
@@ -140,6 +140,15 @@ book-survey-rescore: ## Recompute a survey's synthetic-page smoke scores from it
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
 	@test -n "$(BOOK_SURVEY_DIR)" || { echo "ERROR: set BOOK_SURVEY_DIR=<run-dir>/survey"; exit 2; }
 	@$(BOOK_OCR) survey rescore "$(BOOK_SURVEY_DIR)"
+
+book-pdf-evaluate: ## Compare local PDF lanes (BOOK_PDF=, BOOK_PILOT=, BOOK_CONFIG=, BOOK_OUT_DIR=, BOOK_PDF_LANES=)
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_PDF)" -a -n "$(BOOK_PILOT)" -a -n "$(BOOK_CONFIG)" || \
+		{ echo "ERROR: set BOOK_PDF, BOOK_PILOT and BOOK_CONFIG"; exit 2; }
+	@args=("$(BOOK_PDF)" --pilot "$(BOOK_PILOT)" --profile "$(BOOK_CONFIG)"); \
+	if [ -n "$(BOOK_OUT_DIR)" ]; then args+=(--out "$(BOOK_OUT_DIR)"); fi; \
+	if [ -n "$(BOOK_PDF_LANES)" ]; then args+=(--lanes "$(BOOK_PDF_LANES)"); fi; \
+	$(BOOK_OCR) survey pdf-evaluate "$${args[@]}"
 
 .PHONY: book-ocr-pilot-prepare book-ocr-pilot-review book-ocr-pilot-review-status \
 	book-ocr-pilot-finalize

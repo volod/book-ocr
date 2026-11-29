@@ -59,6 +59,32 @@ ENVS: dict[str, EnvSpec] = {
         ),
         EnvSpec("mineru", ("mineru==4.2.3",)),
         EnvSpec("docling", ("docling==2.150.1",)),
+        EnvSpec(
+            "pdf-docling",
+            (
+                "docling[rapidocr]==2.150.1",
+                "rapidocr==3.10.0",
+                "onnxruntime==1.32.0",
+                "torch==2.15.0+cpu",
+                "torchvision==0.29.2+cpu",
+            ),
+            index="https://download.pytorch.org/whl/cpu",
+            undated=("torch", "torchvision"),
+        ),
+        EnvSpec(
+            "pdf-unstructured",
+            (
+                "unstructured[pdf]==0.27.6",
+                "torch==2.15.0+cpu",
+                "torchvision==0.29.2+cpu",
+                "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/"
+                "en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
+                "#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85",
+            ),
+            index="https://download.pytorch.org/whl/cpu",
+            undated=("torch", "torchvision"),
+        ),
+        EnvSpec("pdf-markitdown", ("markitdown[pdf]==0.1.5",)),
         EnvSpec("marker", ("marker-pdf==2.2.0",)),
         EnvSpec(
             "paddle",

@@ -6,6 +6,7 @@ Keep imports here limited to the standard library and the isolated engine depend
 
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -32,37 +33,51 @@ def ocr_language_pairs(
 
 
 def extract_pages(
-    pdf_path: Path, *, ocr_languages: tuple[str, ...] | None, force_ocr: bool
+    pdf_path: Path,
+    *,
+    ocr_languages: tuple[str, ...] | None,
+    force_ocr: bool,
+    observe: Callable[[Any, Any, Exception | None], None] | None = None,
 ) -> dict[int, str]:
     """Return raw Markdown for every 1-based PDF page."""
+    last_error: Exception | None = None
+    for ocr_options in _ocr_option_candidates(force_ocr, ocr_languages):
+        try:
+            converter, options = pdf_converter(ocr_options, do_ocr=force_ocr)
+            result = converter.convert(str(pdf_path))
+            pages = _pages(result.document)
+        except Exception as exc:
+            last_error = exc
+            if observe is not None:
+                observe(ocr_options, None, exc)
+            continue
+        if observe is not None:
+            observe(options, result, None)
+        return pages
+    if last_error is not None:
+        raise RuntimeError(f"docling failed for {pdf_path.name}: {last_error}") from last_error
+    raise RuntimeError(f"docling failed for {pdf_path.name}: no OCR options available")
+
+
+def pdf_converter(ocr_options: Any, *, do_ocr: bool) -> tuple[Any, Any]:
+    """The baseline's layout and table settings, shared with explicit OCR experiments."""
     try:
         from docling.datamodel.base_models import InputFormat
         from docling.datamodel.pipeline_options import PdfPipelineOptions, TableStructureOptions
         from docling.document_converter import DocumentConverter, PdfFormatOption
     except ImportError as exc:
         raise RuntimeError("missing docling dependency") from exc
-    last_error: Exception | None = None
-    for ocr_options in _ocr_option_candidates(force_ocr, ocr_languages):
-        try:
-            pipeline_options = PdfPipelineOptions()
-            pipeline_options.do_ocr = force_ocr
-            pipeline_options.do_table_structure = True
-            pipeline_options.table_structure_options = TableStructureOptions(do_cell_matching=True)
-            _configure_accelerator(pipeline_options)
-            if force_ocr and ocr_options is not None:
-                pipeline_options.ocr_options = ocr_options
-            converter = DocumentConverter(
-                format_options={
-                    InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options),
-                }
-            )
-            return _pages(converter.convert(str(pdf_path)).document)
-        except Exception as exc:
-            last_error = exc
-            continue
-    if last_error is not None:
-        raise RuntimeError(f"docling failed for {pdf_path.name}: {last_error}") from last_error
-    raise RuntimeError(f"docling failed for {pdf_path.name}: no OCR options available")
+    options = PdfPipelineOptions()
+    options.do_ocr = do_ocr
+    options.do_table_structure = True
+    options.table_structure_options = TableStructureOptions(do_cell_matching=True)
+    _configure_accelerator(options)
+    if do_ocr and ocr_options is not None:
+        options.ocr_options = ocr_options
+    converter = DocumentConverter(
+        format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
+    )
+    return converter, options
 
 
 def _configure_accelerator(pipeline_options: Any) -> None:

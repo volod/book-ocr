@@ -52,7 +52,12 @@ def test_registry_rows_are_complete_and_consistent():
 
 def test_every_environment_pins_exactly_and_resolves_at_the_cutoff(tmp_path):
     for spec in ENVS.values():
-        assert all("==" in requirement for requirement in spec.requirements), spec.name
+        for requirement in spec.requirements:
+            if " @ https://" in requirement:
+                _, separator, digest = requirement.rpartition("#sha256=")
+                assert separator and len(digest) == 64 and len(bytes.fromhex(digest)) == 32
+            else:
+                assert "==" in requirement, spec.name
         argv = envs.install_command(spec, tmp_path / "python")
         assert argv[argv.index("--exclude-newer") + 1] == EXCLUDE_NEWER
         assert list(spec.requirements) == argv[-len(spec.requirements) :]

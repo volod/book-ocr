@@ -48,6 +48,15 @@ Recovery records use the `book-ocr` namespace and projected uncertainty uses
 If you have an extraction-era run, start a fresh run from the source PDF with the same profile
 and regenerate its vault and corpus. The namespace change invalidates all earlier stage keys.
 
+## Evaluate local PDF recognition
+
+`make book-pdf-evaluate` compares Docling, Unstructured, and MarkItDown with paired native,
+raster, and mixed PDF controls. It checks the frozen pilot checksum before running the OCR lanes
+and saves raw readings, geometry, engine settings, and resource measurements under `DATA_DIR`.
+On the 25-page handbook pilot, no new lane qualified for general page reading. The saved
+Docling RapidOCR readings support table scoring once the pilot reference is accepted.
+[Setup and commands](docs/guide/usage.md#local-pdf-recognition-evaluation)
+
 ## Development commands
 
 | Command | Purpose |
