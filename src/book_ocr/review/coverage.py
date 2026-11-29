@@ -20,6 +20,8 @@ from book_ocr.constants import READING_FILENAME
 from book_ocr.contracts.blocks import PageBlockLedger, Region
 from book_ocr.contracts.review import CoverageStatus
 from book_ocr.engines.protocol import read_reading
+from book_ocr.hybrid import AUDIT_VARIANTS, HYBRID_STAGE
+from book_ocr.hybrid.ink import ink as hybrid_ink
 
 # Ink below this share of the page, and no blocks, is a blank scan.
 BLANK_INK = 0.004
@@ -68,6 +70,8 @@ def account_page(
     if image is None:
         return PageAccount("read", ())
     grey = _grey(image)
+    if page_dir is not None and (page_dir / HYBRID_STAGE).is_dir():
+        return _hybrid_account(grey, ledger)
     ink = ink_mask(grey)
     if float(ink.mean()) < BLANK_INK and not ledger.blocks:
         return PageAccount("blank", ())
@@ -80,6 +84,23 @@ def account_page(
     regions = _regions(ledger.page_id, _dedupe(gaps), grey.shape)
     coverage: CoverageStatus = "omission" if regions else "read"
     return PageAccount(coverage, tuple(regions))
+
+
+def _hybrid_account(grey: np.ndarray, ledger: PageBlockLedger) -> PageAccount:
+    mask = hybrid_ink(grey)
+    visible, unread = [], []
+    for block in ledger.blocks:
+        if block.kind == "figure" or any(
+            item.text and item.variant not in AUDIT_VARIANTS for item in block.readings
+        ):
+            visible.append(block)
+        elif block.kind in {"unknown", "table"}:
+            unread.append(block)
+    if not visible and not unread and not np.any(mask):
+        return PageAccount("blank", ())
+    covered = _covered(mask.shape, [_corners(block.region) for block in [*visible, *unread]])
+    gaps = _regions(ledger.page_id, _dedupe(_column_gaps(mask, covered)), grey.shape)
+    return PageAccount("omission" if unread or gaps else "read", tuple(gaps))
 
 
 def _grey(image: np.ndarray) -> np.ndarray:

@@ -1,7 +1,7 @@
 # book-ocr
 
-Recover a scanned PDF book -- page photographs with no text layer -- into a reviewable Obsidian
-vault and a page-cited retrieval corpus. Every passage stays one click from the scanned page it
+Recover a scanned, born-digital, or mixed PDF book into a reviewable Obsidian vault and a
+page-cited retrieval corpus. Every passage stays one click from the scanned page it
 came from, every uncertain span is marked instead of guessed, and an interrupted run resumes
 without repeating a finished stage.
 
@@ -34,6 +34,12 @@ book-ocr render "$run_dir" --output ./vault
 book-ocr validate ./vault --run "$run_dir"
 book-ocr project "$run_dir" --out ./corpus --licence local-only
 ```
+
+For books with both embedded text and scanned regions, use the
+[hybrid PDF profile](samples/hybrid-pdf/recovery.yaml) as `--config`. It checks which native text
+is visible, sends raster and unresolved regions to the local Tesseract CLI, and publishes
+illustrations with captions and source links. Install Tesseract and the language data named by
+`ocr_language` to read raster regions. [Hybrid PDF usage](docs/guide/usage.md#hybrid-pdf-recovery)
 
 Set `run_dir` to the path printed by the second command. To continue an interrupted run, use
 `book-ocr run --resume "$run_dir"`. The checkout also provides Make targets for these commands.

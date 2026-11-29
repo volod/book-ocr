@@ -21,37 +21,8 @@ Stage 2 verifies loc-lm-bench against that release after its owner updates the c
 
 ### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
 
-Combine native and OCR readings in the vault and give release review its own command. The
-[human-assisted release gates](#human-assisted-tasks) select the profile and pin the verified
-artifacts.
-
-#### book-hybrid-pdf-recovery
-
-A single PDF can combine native paragraphs, scanned inserts, and visual assets. A document-wide
-OCR switch can lose a scanned region as soon as some native text is present.
-
-- Serves: `scanned-book-recovery` -- [Mixed PDF recovery and visual assets](../design/spec.md#mixed-pdf-recovery-and-visual-assets)
-- Agent status: CLEAR
-- Dependencies: The paired native, raster, and mixed fixtures and the region readings from the
-  [local PDF recognition evaluation](current/book-recovery/pdf-recognition.md). Use the existing
-  ledger, coordinate transforms, and vault asset paths as the integration points.
-- User-visible outcome: the same standalone command and API recover mixed PDFs into ordered,
-  reviewable text and visible illustrations with links to their source pages.
-- Scope boundary: route native text and OCR by page and region, reconcile duplicate and disputed
-  readings, and keep the original raster-only workflow covered. Publish native images and
-  source-region crops for scanned, vector, and composited visuals with captions and provenance.
-- Data and artifact paths: `src/book_ocr/inventory.py`, `src/book_ocr/stages/`,
-  `src/book_ocr/ledger/`, `src/book_ocr/render/`, and synthetic fixtures under `tests/recovery/`.
-- Execution path: run mixed pages through the normal API and CLI, interrupt and resume recovery,
-  publish the vault and corpus, and check the source links and coordinates.
-- Acceptance gates: `make ci` is green. Fixture text and order match ground truth, overlapping
-  native and OCR text appears once, hidden corrupt text cannot displace the visible reading,
-  and every page and unresolved region is accounted for. Captions and visual placements match
-  ground truth, including scanned, raster, vector, and rotated cases. Links, embeds, and
-  projection offsets validate, and publication after resume reproduces the clean outputs
-  under the same inputs.
-- Documentation target: [Pipeline and resume](current/book-recovery/pipeline-and-resume.md)
-  and [Structure and rendering](current/book-recovery/structure-and-rendering.md).
+Give release review its own command. The [human-assisted release gates](#human-assisted-tasks)
+select the profile and pin the verified artifacts.
 
 #### book-review-queue-worksheet
 
@@ -128,9 +99,9 @@ requires a source-backed view of the terms and relationships in the recovered PD
 
 - Serves: `pdf-source-ontology` -- [Source-grounded ontology](../design/spec.md#source-grounded-ontology)
 - Agent status: CLEAR
-- Requires: `book-hybrid-pdf-recovery`
-- Dependencies: Resolved ledger text, printed references and vault anchors, plus a synthetic
-  glossary and passages that plant terms, aliases, ambiguous uses, and explicit relationships.
+- Dependencies: Resolved [hybrid ledger text](current/book-recovery/pipeline-and-resume.md#hybrid-pdf-recovery),
+  printed references and vault anchors, plus a synthetic glossary and passages that plant terms,
+  aliases, ambiguous uses, and explicit relationships.
 - User-visible outcome: the standalone CLI and Python API publish a machine-readable ontology
   and an Obsidian view with links from each concept or relationship to its source evidence.
 - Scope boundary: recover terms, definitions, aliases, and explicit source relationships locally.

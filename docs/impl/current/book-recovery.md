@@ -1,8 +1,8 @@
 # Scanned Book Recovery
 
-Recovering a scanned technical book -- page photographs with no text layer -- into a page-and-block
-ledger that a reading vault and a corpus projection both render from. The contract, including its
-boundary, is [Scanned book recovery](../../design/spec.md#scanned-book-recovery); the capability is
+Recovering scanned, born-digital, and mixed PDFs into a page-and-block ledger that a reading
+vault and a corpus projection both render from. See the
+[Scanned book recovery specification](../../design/spec.md#scanned-book-recovery). The capability is
 `planned` in the [registry](../../design/spec.md#capability-registry), and its remaining work
 is in [the plan](../plan.md). It is a library and a standalone command; how another project
 installs it, mounts its commands, and reads its corpus is the
@@ -21,6 +21,8 @@ of stages page by page with a per-page, per-stage ledger and a content-addressed
 and resumes a finished stage instead of repeating it. `layout`, `ocr`, `formula`, and `table` run a
 configured engine on the original render or on a named variant. When `by_page_class` is set, the
 engine follows the page's class, and the pages of a batch that share an engine run together.
+The [hybrid PDF profile](book-recovery/pipeline-and-resume.md#hybrid-pdf-recovery) combines
+visible native text with local OCR and recovers source-linked visual placements.
 `blocks` merges them into `pages/<pNNNN>/blocks.json`
 ([block ledger](book-recovery/block-ledger.md)). An optional `correct` stage, off unless
 the run names it, may propose a substitution the crop supports; the guard refuses a rewrite

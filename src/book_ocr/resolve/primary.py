@@ -11,6 +11,7 @@ from typing import Any
 
 from book_ocr.contracts.blocks import Block, RawReading
 from book_ocr.contracts.resolve import ResolvedBlock
+from book_ocr.hybrid import AUDIT_VARIANTS
 
 
 @dataclass(frozen=True)
@@ -38,11 +39,13 @@ def choice_from_params(params: Mapping[str, Any]) -> PrimaryChoice:
 
 def select_reading(block: Block, choice: PrimaryChoice) -> tuple[RawReading, bool]:
     """The configured reading, or `(fallback, True)` when the block does not carry it."""
-    matches = [reading for reading in block.readings if _matches(reading, choice)]
+    eligible = [reading for reading in block.readings if reading.variant not in AUDIT_VARIANTS]
+    matches = [reading for reading in eligible if _matches(reading, choice)]
     if matches:
         return matches[0], False
     ordered = sorted(
-        block.readings, key=lambda reading: (reading.engine, reading.variant, reading.model or "")
+        eligible or block.readings,
+        key=lambda reading: (reading.engine, reading.variant, reading.model or ""),
     )
     return ordered[0], True
 

@@ -6,6 +6,8 @@ from typing import Any
 from book_ocr.constants import BLOCKS_FILENAME, READING_FILENAME
 from book_ocr.engines.image import png_size
 from book_ocr.engines.protocol import EngineRead, read_reading
+from book_ocr.hybrid import HYBRID_STAGE
+from book_ocr.hybrid.readings import read_streams
 from book_ocr.ledger.assemble import assemble
 from book_ocr.ledger.io import write_ledger
 from book_ocr.stages import StageContext, StageResult
@@ -40,15 +42,21 @@ class BlocksStage:
     ) -> tuple[str, ...]:
         del params
         selected = tuple(name for name in RECOGNITION_STAGES if name in configured_before)
+        if HYBRID_STAGE in configured_before:
+            return (RENDER_STAGE, HYBRID_STAGE)
         return (RENDER_STAGE, *selected)
 
     def validate_params(self, params: Mapping[str, Any]) -> list[str]:
         return [f"blocks: unknown parameter {key!r}" for key in params]
 
     def validate_configured(self, configured_before: Sequence[str]) -> list[str]:
+        if HYBRID_STAGE in configured_before:
+            if any(name in configured_before for name in RECOGNITION_STAGES):
+                return ["blocks: choose hybrid or the configured recognition stages"]
+            return []
         if any(name in configured_before for name in RECOGNITION_STAGES):
             return []
-        return ["stage 'blocks' needs a layout, ocr, formula, or table stage before it"]
+        return ["stage 'blocks' needs a layout, ocr, formula, or table stage before it (or hybrid)"]
 
     def effective_params(
         self, params: Mapping[str, Any], inventory: Any, document: Any, pdf_page: int
@@ -66,6 +74,8 @@ class BlocksStage:
 
 
 def _readings(ctx: StageContext) -> list[EngineRead]:
+    if HYBRID_STAGE in ctx.inputs:
+        return read_streams(ctx.inputs[HYBRID_STAGE])
     reads = []
     for name, directory in ctx.inputs.items():
         if name == RENDER_STAGE:

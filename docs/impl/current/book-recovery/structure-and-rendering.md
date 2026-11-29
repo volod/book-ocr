@@ -147,6 +147,16 @@ the caption association is reliable. The rules are in
 16-pixel padding. A line engine that labels every block `body` yields the anchors and no
 figure crops.
 
+**Hybrid PDF illustrations.** The [hybrid profile](pipeline-and-resume.md#hybrid-pdf-recovery)
+adds figure placements from embedded images and from visible non-text ink. The vault reuses
+decoded native image pixels when the complete placement matches the render pixel for pixel.
+Scanned, vector, clipped, and composited figures use a crop from the source render. The caption
+and PDF-page link sit
+with the embed, and `metadata/figure_assets.json` records each placement's original-frame
+region and the crop or `native-image` origin. If a boundary touches the page edge or nearby
+captions compete, the figure can carry a low-confidence marker and a review crop while the
+original image and the separate caption text remain visible.
+
 A formula uses the engine's LaTeX when the reading carried it, and the block text otherwise.
 The equation number is the engine's printed number, or else the inventory number, as a `\tag`.
 A formula below the validity or agreement bar keeps its crop. A table uses the native grid

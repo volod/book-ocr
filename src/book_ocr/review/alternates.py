@@ -9,6 +9,7 @@ from book_ocr.contracts.blocks import (
     UncertaintySpan,
 )
 from book_ocr.contracts.review import MarkerKind
+from book_ocr.hybrid import AUDIT_VARIANTS
 from book_ocr.review.constants import FORMULA_TABLE_KINDS, LOW_CONFIDENCE_BELOW
 
 
@@ -111,7 +112,9 @@ def other_reading(block: Block, primary: RawReading) -> str | None:
     others = [
         reading
         for reading in block.readings
-        if reading is not primary and reading.text != primary.text
+        if reading is not primary
+        and reading.text != primary.text
+        and reading.variant not in AUDIT_VARIANTS
     ]
     if not others:
         return None

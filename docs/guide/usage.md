@@ -101,6 +101,7 @@ CLI sets one without a file.
 | `fake-preprocess` | `render` | `variant.json` naming the original image | `fail_pages`, `note` |
 | `fake-ocr` | `render` | `text.txt`, a placeholder naming the page and image digest | `fail_pages`, `note` |
 | `layout`, `ocr`, `formula`, `table` | `render`, `variants` when a non-original `variant` is named, and `classes` when `by_page_class` is set and `classes` is configured earlier | `reading.json`, that engine's blocks mapped back onto the render before the merge | `engine` (required), `variant` (`original` by default), `page_class`, `by_page_class` |
+| `hybrid` | the source page and `render` | native, hidden, suspect, OCR, and visual readings, plus verified native images | `ocr_language` (default `eng`) |
 | `blocks` | `render` and every recognition stage configured before it | `blocks.json`, then the same file published at `pages/<pNNNN>/blocks.json` | none. The cache key also includes the PDF page, because the ledger records the page id |
 | `correct` | `render`, `blocks` | `corrections.json` in the stage directory, published at `pages/<pNNNN>/corrections.json`. Per-block replies are cached beside the stage | `primary` (required, same shape as `resolve`); `proposals`, read only for a `fake:` model. The stage is not in the default list. The model is required: `ollama:<tag>` or `fake:<name>` |
 | `resolve` | `blocks`, `correct` when that stage is configured before it, and `classes` when `by_page_class` is set | `overlay.json` and `resolved.json`, published at `pages/<pNNNN>/` | `primary` (required: `stage`, `engine`, `variant`, optional `model`); `by_page_class`; `page_class` |
@@ -151,6 +152,31 @@ profile in a fresh run directory. Old stage keys cannot be reused.
 
 Exit codes: `0` when the run finished (failed pages are reported, not fatal), `2` when it was
 refused before any stage ran, `130` on Ctrl-C.
+
+### Hybrid PDF recovery
+
+Select the [hybrid PDF profile](../../samples/hybrid-pdf/recovery.yaml) for born-digital,
+image-only, and mixed PDFs. It uses the local `tesseract` executable and language data
+(`eng` in the profile). Set `hybrid.params.ocr_language` to match the source, using
+Tesseract codes joined by `+` for multilingual material. `tesseract --list-langs` shows
+the installed data.
+
+```sh
+make book-ocr BOOK_PDF=./book.pdf BOOK_CONFIG=samples/hybrid-pdf/recovery.yaml
+make book-ocr-review-queue BOOK_RUN="$run_dir"
+make book-ocr-structure BOOK_RUN="$run_dir"
+make book-ocr-render BOOK_RUN="$run_dir" BOOK_PAGE_FALLBACK=1
+make book-ocr-project BOOK_RUN="$run_dir" BOOK_CORPUS="$run_dir/corpus" BOOK_LICENCE=local-only
+```
+
+Set `run_dir` to the path printed by the recovery command. Use `BOOK_PAGES` to select
+a subset or omit it to process every page. To use the same profile in Python, pass
+`**load_request_file(profile)` to `RunRequest` along with `source` and call
+`start_run` or `resume_run` as usual. The hybrid stage supplies the readings for `blocks`
+in this profile. `hybrid/stage.json` records the page route, OCR window, reading counts, and
+any OCR error. Native evidence remains available when Tesseract or a language pack is
+missing. The review queue carries the resulting ink gaps.
+[Routing and resume](../impl/current/book-recovery/pipeline-and-resume.md#hybrid-pdf-recovery)
 
 ### Provisional handbook run
 

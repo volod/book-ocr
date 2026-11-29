@@ -21,7 +21,7 @@ resume, reuse, and failure isolation run over a real book. Operator usage:
 | `src/book_ocr/ledger/` | The page manifest projected from the stage records (`manifest.py`); block assembly is the [block ledger](block-ledger.md) |
 | `src/book_ocr/report.py`, `logs.py` | The Markdown report and the JSON-lines event log |
 | `src/book_ocr/models.py` | Stage-model availability: `ollama:<tag>` against the daemon's served tags, `fake:<name>` |
-| `src/book_ocr/stages/` | The `Stage` protocol and registry, `render`, `signals`, `variants`, `classes`, `fake-preprocess`, `fake-ocr`, the recognition stages, `correct`, and `resolve` |
+| `src/book_ocr/stages/` | The `Stage` protocol and registry, `render`, `signals`, `variants`, `classes`, `fake-preprocess`, `fake-ocr`, `hybrid`, the configured recognition stages, `correct`, and `resolve` |
 | `src/book_ocr/cli/` | The `book-ocr` Typer app: `run`, `status`, `score`, `pilot-select`, `engines`, `review-queue`, `structure`, `render`, `validate`, and the rest ([library interface](library-interface.md#commands)) |
 | `src/book_ocr/contracts/` (`run.py`, `blocks.py`, `preprocess.py`, `classes.py`, `resolve.py`, `review.py`, `structure.py`, `catalog.py`) | The registered families and their schema exports |
 | `make/recovery.mk` | `make book-ocr`, `make book-ocr-status`, `make book-ocr-score`, `make book-ocr-pilot-select`, `make book-ocr-engines`, `make book-ocr-review-queue`, `make book-ocr-structure`, `make book-ocr-render`, `make book-ocr-validate` |
@@ -89,6 +89,36 @@ pixel rows through its placement matrix, not across the bounding box -- see the 
 why that matters. The placement rotation says nothing about whether the printed content reads
 upright; that measurement is the signals stage
 ([page signals and variants](page-preprocessing.md#what-is-measured)).
+
+## Hybrid PDF recovery
+
+The [hybrid profile](../../../../samples/hybrid-pdf/recovery.yaml) runs `render`, `hybrid`,
+`blocks`, and `resolve` through the same CLI and Python API. `hybrid` reads the page's PDF
+paint trace and the original render. It uses painted native text with visible contrast.
+Ignored, transparent, and fully covered text stays in the raw evidence. Suspect character maps
+and text under later images are sent through the visible OCR route. Trusted native lines are
+masked from OCR where they stand alone. In raster placements that also carry native text, OCR
+can independently read the same region.
+
+The stage runs local Tesseract on the remaining image window after background flattening and
+removal of recognized grid rules. OCR word boxes are translated out of the window and through
+any fallback rotation. Native boxes use the PDF crop and rotation and the exact render DPI.
+`blocks` matches overlapping text by geometry, retains both raw readings, and orders the
+merged regions by column and position. When they disagree on letters or technical characters,
+the affected text goes through the existing review overlay. Ignored or suspect native
+readings cannot become primary or register as agreement. Blank pages and unread regions keep
+the same source-linked representation in the vault and corpus.
+
+The stage commits five `reading.json` streams under `pages/<pNNNN>/hybrid/`: `native/`,
+`hidden/`, `suspect/`, `ocr/`, and `visuals/`. `stage.json` records the OCR window and
+error, if any. The cache keys include source identity, PDF page, render digest, DPI,
+PDF and image library versions, and the Tesseract version and trained-data digests when
+available. Missing OCR still yields native readings, and unrecovered visible regions carry
+review markers. The profile recognizes fully ruled rectangular grids. Other tables and weak
+or tightly composed visuals may require review of the original page.
+
+The [hybrid task record](../../records/0034-scanned-book-recovery-book-hybrid-pdf-recovery.md)
+documents the paired controls, interrupted publication, and the run on the frozen handbook pilot.
 
 ## Contracts
 

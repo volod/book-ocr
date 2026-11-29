@@ -18,10 +18,12 @@ from book_ocr.contracts.blocks import (
     UncertaintySlice,
     UncertaintySpan,
 )
+from book_ocr.hybrid import AUDIT_VARIANTS
 
 
 def agreed_mask(primary: RawReading, readings: Sequence[RawReading]) -> list[bool]:
     """True where every other reading equals the primary. One reading agrees with nothing."""
+    readings = [item for item in readings if item.variant not in AUDIT_VARIANTS]
     if len(readings) < 2:
         return [False] * len(primary.text)
     mask = [True] * len(primary.text)

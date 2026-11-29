@@ -55,5 +55,6 @@ that repository that stayed there point at its `main` branch.
 | 0031 | `book-ocr-library-extraction-audit` | [0031-scanned-book-recovery-book-ocr-library-extraction-audit](0031-scanned-book-recovery-book-ocr-library-extraction-audit.md) |
 | 0032 | `book-contract-namespace` | [0032-scanned-book-recovery-book-contract-namespace](0032-scanned-book-recovery-book-contract-namespace.md) |
 | 0033 | `book-local-pdf-recognition-evaluation` | [0033-scanned-book-recovery-book-local-pdf-recognition-evaluation](0033-scanned-book-recovery-book-local-pdf-recognition-evaluation.md) |
+| 0034 | `book-hybrid-pdf-recovery` | [0034-scanned-book-recovery-book-hybrid-pdf-recovery](0034-scanned-book-recovery-book-hybrid-pdf-recovery.md) |
 
-Next unused sequence is `0034`.
+Next unused sequence is `0035`.
