@@ -8,6 +8,7 @@ import typer
 
 from book_ocr.cli import book_app
 from book_ocr.cli.context import stage_registry
+from book_ocr.support.gpu import GpuRequirementError
 
 if TYPE_CHECKING:
     from book_ocr.config import Preflight, RunRequest
@@ -17,6 +18,8 @@ if TYPE_CHECKING:
 
 _LOG = logging.getLogger(__name__)
 _EXIT_REFUSED = 2
+# A run that needs the GPU stopped because the GPU became unusable; resume after fixing it.
+_EXIT_GPU = 3
 _EXIT_VALIDATE = 1
 
 
@@ -221,6 +224,9 @@ def run_cmd(
         for error in exc.errors:
             typer.echo(f"[error] {error}", err=True)
         raise typer.Exit(code=_EXIT_REFUSED) from exc
+    except GpuRequirementError as exc:
+        typer.echo(f"[error] {exc}", err=True)
+        raise typer.Exit(code=_EXIT_GPU) from exc
     except ValueError as exc:
         typer.echo(f"[error] {exc}", err=True)
         raise typer.Exit(code=_EXIT_REFUSED) from exc

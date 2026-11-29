@@ -107,6 +107,14 @@ def _metadata(
     return json.dumps(row, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
 
 
+def redeclare_licence(out_dir: Path, doc_id: str, licence: str) -> None:
+    """Record ``licence`` on an earlier document's metadata and change nothing else."""
+    path = out_dir / f"{doc_id}{SOURCE_METADATA_SUFFIX}"
+    row = json.loads(path.read_text(encoding="utf-8"))
+    row["licence"] = licence
+    _write(path, json.dumps(row, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+
+
 def _write(path: Path, content: str) -> None:
     if path.is_file() and path.read_text(encoding="utf-8") == content:
         return

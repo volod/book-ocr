@@ -22,7 +22,8 @@ and resumes a finished stage instead of repeating it. `layout`, `ocr`, `formula`
 configured engine on the original render or on a named variant. When `by_page_class` is set, the
 engine follows the page's class, and the pages of a batch that share an engine run together.
 The [hybrid PDF profile](book-recovery/pipeline-and-resume.md#hybrid-pdf-recovery) combines
-visible native text with local OCR and recovers source-linked visual placements.
+visible native text with local OCR and recovers source-linked visual placements. A profile that
+names a GPU engine [fails instead of falling back to the CPU](book-recovery/pipeline-and-resume.md#gpu-requirement).
 `blocks` merges them into `pages/<pNNNN>/blocks.json`
 ([block ledger](book-recovery/block-ledger.md)). An optional `correct` stage, off unless
 the run names it, may propose a substitution the crop supports; the guard refuses a rewrite
@@ -45,7 +46,10 @@ each citation the structure names uniquely, and `book-ocr validate` checks it
 vault publication, recovery from interruption, the export contracts, a reviewer revision, and
 the link from a projected block to the cited scan region
 ([full-run rehearsal](book-recovery/full-run-evidence.md)). Operator usage is
-the [book-ocr guide](../../guide/usage.md).
+the [book-ocr guide](../../guide/usage.md), and reading the vault in Obsidian is the
+[Obsidian review guide](../../guide/obsidian-review.md). The pre-release
+[implementation audit](../records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md)
+maps every property and registry clause of this capability to the tests that pin it.
 
 | Page | What it answers |
 | --- | --- |

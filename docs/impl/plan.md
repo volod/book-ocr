@@ -16,6 +16,10 @@ external and manual dependencies before starting.
 
 Stage 1 qualifies the standalone command and Python library and pins the accepted release.
 Stage 2 verifies loc-lm-bench against that release after its owner updates the consumer checkout.
+Stage 3 extends the source ontology into a book knowledge graph with domain-taxonomy proposals,
+publishes the knowledge package, and verifies KN Event Horizon's import against a later release.
+Prerequisites in another repository are named in `Dependencies`; the cross-project order is the
+[KN Event Horizon integration design](../design/kn-event-horizon.md#mutual-dependencies).
 
 ## Agent Implementation Tasks
 
@@ -24,6 +28,39 @@ Stage 2 verifies loc-lm-bench against that release after its owner updates the c
 The [human-assisted release gates](#human-assisted-tasks) select the profile, review the queue,
 and pin the verified artifacts.
 
+#### book-hybrid-scan-visual-precision (optional)
+
+On an image-only scan the hybrid profile publishes printed text that OCR did not cover -- dot
+leaders, missed index entries, neighbouring-page bleed, and page corners -- as figure candidates.
+On the full target scan it proposed 9,770 visuals on 1,057 of 1,067 pages, and an OCR omission
+reads as a picture instead of an unread-text marker. The
+[audit record](records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md)
+holds the measurement.
+
+- Serves: `scanned-book-recovery` -- [Mixed PDF recovery and visual assets](../design/spec.md#mixed-pdf-recovery-and-visual-assets)
+- Agent status: CLEAR
+- Dependencies: The hybrid visual detection in `src/book_ocr/hybrid/visuals.py` and `ink.py`,
+  the [missing-region accounting](current/book-recovery/uncertainty-and-review.md#blank-pages-unread-regions-and-failed-pages),
+  and the full hybrid run of the target scan under `$DATA_DIR` for the before-and-after count.
+- User-visible outcome: on a scanned page, a region of text-like ink that OCR missed becomes an
+  unread-region marker with its crop, and only regions that are illustrations become figure
+  assets; native and mixed PDFs keep their current visual recovery.
+- Scope boundary: in scope -- text-likeness tests for uncovered ink (line periodicity, glyph
+  size, dot leaders), page-edge and bleed exclusion, routing those regions to missing-region
+  markers, and synthetic regression pages. Out of scope -- a new OCR engine, layout models, and
+  changing the native-image reuse rules.
+- Data and artifact paths: `src/book_ocr/hybrid/`, synthetic fixtures in `src/book_ocr/testing/`
+  and `tests/recovery/`, and the re-run under `$DATA_DIR/book-ocr/<run-id>/`.
+- Execution path: plant an index page with dot leaders, an uncovered text line, a bleed strip, and
+  a real drawing; run the hybrid profile; then re-run the stage on the target scan with
+  `BOOK_REUSE_FROM` so render stays cached.
+- Acceptance gates: `make ci` green. On the planted page only the drawing is a figure and every
+  uncovered text region is an unread marker in the vault and queue. The mixed fixtures keep every
+  planted visual. On the target scan the figure count falls, every removed candidate is a marker
+  or OCR text, and the pilot's labelled graph keeps its crop.
+- Documentation target: [Pipeline and resume](current/book-recovery/pipeline-and-resume.md) and
+  [Structure and rendering](current/book-recovery/structure-and-rendering.md).
+
 #### scanned-book-recovery-implementation-audit (optional)
 
 The [closing audit](../guide/planning-workflow.md#closing-implementation-audit) of this
@@ -31,15 +68,20 @@ capability. The tasks in both lanes each prove their own stage, and the syntheti
 the chain once; what none of them can see is the whole against its spec -- a property two tasks
 each assumed the other owned, a stage that resolves a value from the page without returning it
 from `effective_params`, a seam whose fixture agreed with itself but not with what the full run,
-the Obsidian acceptance, and the queue review found.
+the Obsidian acceptance, and the queue review found. The pre-release pass in the
+[audit record](records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md)
+maps the properties to tests, reviews the seams, and fixes two of them. The pass also runs
+the hybrid profile over the whole target scan. What remains is the release-gate input: the
+limitations the queue review, the Obsidian checklist, and the release record find.
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: CLEAR
 - Requires: `book-ocr-first-release`
 - Dependencies: Agent support: fixtures and injected fakes; a finding that needs a GPU run becomes a
   task in this group. The prerequisite chain reaches every required task of this capability; the
-  limitations the full run, the Obsidian checklist, and the queue review recorded are this audit's
-  input.
+  limitations the Obsidian checklist, the queue review, and the release record find are this
+  audit's remaining input, measured against the pre-release map and the full hybrid run in the
+  audit record.
 - User-visible outcome: every load-bearing property of the spec section and every clause of the
   registry evaluation names the test that pins it; each limitation the real runs recorded is a
   regression fixture or a stated non-goal; the seams below are integration-tested.
@@ -77,7 +119,10 @@ requires a source-backed view of the terms and relationships in the recovered PD
   and an Obsidian view with links from each concept or relationship to its source evidence.
 - Scope boundary: recover terms, definitions, aliases, and explicit source relationships locally.
   Preserve ambiguity and route uncertain proposals to review. Treat unresolved OCR as
-  insufficient evidence and preserve the source text.
+  insufficient evidence and preserve the source text. Concept ids are stable functions of the
+  source checksum and the concept key, because the knowledge graph, the Obsidian profiles, and
+  the KN Event Horizon package below reuse them. Typed candidates, taxonomy mappings, and the
+  plugin profiles are the follow-up tasks of this group.
 - Data and artifact paths: the recovery and vault output under `$DATA_DIR`, a registered
   ontology record contract, regenerated schemas, and synthetic fixtures in `tests/recovery/`.
 - Execution path: publish the ontology from resolved recovery output, follow evidence anchors
@@ -87,6 +132,191 @@ requires a source-backed view of the terms and relationships in the recovered PD
   every accepted source span and link. Check byte stability after resume, and verify that
   evidence touched by corrections is rechecked before publication.
 - Documentation target: [Book recovery](current/book-recovery.md).
+
+#### book-term-candidates
+
+A concept view built from the glossary alone misses the book's acronyms, symbols, parameters,
+and named systems. The index, the acronym and symbol lists, headings, and defined-term patterns
+already print them, and nothing proposes them with their spans and types.
+
+- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
+- Agent status: CLEAR
+- Requires: `book-source-ontology`
+- Dependencies: The index-line parsing and printed-page mapping in
+  [structure](current/book-recovery/structure-and-rendering.md), the resolved ledger, and the
+  [term sources](../design/knowledge-graph.md#term-and-entity-candidates). An optional
+  named-entity proposer runs from an isolated environment under `$DATA_DIR/venvs/` and is never a
+  package dependency.
+- User-visible outcome: the ontology review shows typed term and entity candidates -- concept,
+  parameter, unit, symbol, acronym, organization, mission, spacecraft, system, standard -- each
+  with its PDF page, span, block, and method, and a candidate becomes a concept or alias only
+  through the `book-source-ontology` evidence rules.
+- Scope boundary: in scope -- index *see* and *see also* lines and sub-entries, glossary pairs,
+  acronym and symbol lists, headings, deterministic defined-term patterns, a configurable closed
+  type set, gazetteer matches against reference-scheme labels, and an optional proposer behind a
+  fake in CI. Out of scope -- person-name typing or linking, model-written definitions or types,
+  and taxonomy mapping.
+- Data and artifact paths: `src/book_ocr/ontology/`, a registered candidate record contract with
+  regenerated `schemas/`, the run directory under `$DATA_DIR/book-ocr/<run-id>/`, and synthetic
+  fixtures in `src/book_ocr/testing/` and `tests/recovery/`.
+- Execution path: extend the synthetic book with planted index, glossary, acronym, symbol, and
+  defined-term text; run the candidate step through the CLI and Python API; compare against the
+  planted gold; repeat after resume.
+- Acceptance gates: `make ci` green. Report precision and recall per type on planted terms. Every
+  candidate carries a span inside resolved text and no span over a marker. Person names stay
+  untyped. Output repeats byte for byte after resume. The optional proposer is adopted only if it
+  adds planted-term recall beyond the deterministic sources; otherwise its closure goes to the
+  closed-research register.
+- Documentation target: [Book recovery](current/book-recovery.md).
+
+#### book-reference-taxonomy-alignment
+
+A reader who already works in a domain taxonomy -- the ESA Generic Product Tree, the ESA
+Technology Tree, the NASA Technology Taxonomy, or a vertical scheme -- has no way to see where a
+book's concepts sit in it, and an automatic match would silently assert equivalences the book
+never makes.
+
+- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
+- Agent status: CLEAR
+- Requires: `book-term-candidates`
+- Dependencies: Operator-supplied reference schemes as SKOS Turtle or the documented table
+  profile, with publisher, edition, and checksum. KN Event Horizon's reviewed space schemes come
+  from its shipped SKOS export (`kn vocabulary export --format skos`); tests use a synthetic
+  Turtle file of the same shape and read no KN checkout. The
+  [alignment design](../design/knowledge-graph.md#domain-taxonomy-alignment).
+- User-visible outcome: each book concept shows proposed `exactMatch`, `closeMatch`,
+  `broadMatch`, `narrowMatch`, or `relatedMatch` mappings to reference concepts with method,
+  score, and evidence, and a reviewer accepts or rejects each one through the review queue.
+- Scope boundary: in scope -- the scheme reader and checksum check, label normalization with the
+  book's acronym expansions, lexical and context scoring, proposals, review decisions, and the
+  scheme's own verification state carried through. Out of scope -- adding concepts, definitions,
+  or relationships from a scheme, replacing printed terms with scheme labels, committing a scheme
+  whose licence forbids it, and any network lookup.
+- Data and artifact paths: `src/book_ocr/ontology/`, a registered mapping record contract with
+  regenerated `schemas/`, reference schemes under `$DATA_DIR/taxonomies/`, and synthetic schemes in
+  `src/book_ocr/testing/`.
+- Execution path: align the synthetic book against a planted scheme with exact, close, broad,
+  and no-match cases; decide proposals through the queue; republish; resume.
+- Acceptance gates: `make ci` green. Proposals match the planted gold, none is accepted without a
+  reviewer decision, and no planted non-match receives a proposal. A changed scheme checksum is
+  refused. Accepted mappings survive a resume and a re-alignment with the same inputs byte for
+  byte, and a rejected mapping is not proposed again for the same evidence.
+- Documentation target: [Book recovery](current/book-recovery.md).
+
+#### book-ontology-recognition-cross-check
+
+An index term that never appears on the page it cites, or a token one edit away from a term the
+book defines, is a probable OCR or page-mapping error that the queue cannot see today.
+
+- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
+- Agent status: CLEAR
+- Research: yes
+- Requires: `book-term-candidates`
+- Dependencies: The [cross-check design](../design/knowledge-graph.md#recognition-cross-check),
+  the review queue and worksheet, and the dangerous-substitution classes of the
+  [evidence-constrained correction](current/book-recovery/correction.md) guard.
+- User-visible outcome: the review queue carries lexicon flags -- an index locator whose page
+  lacks its term, a near-miss token, an inconsistent acronym or symbol -- each with its evidence,
+  crop, and page link, and the processing report counts flags raised, confirmed, and rejected.
+- Scope boundary: in scope -- the lexicon from the book apparatus and accepted reference labels,
+  the three flag kinds, queue entries and report counts, and an off switch in the profile. Out of
+  scope -- editing text, feeding the correction overlay without a reviewer decision, and
+  loosening the correction guard.
+- Data and artifact paths: `src/book_ocr/ontology/`, `src/book_ocr/review/`, the queue contract
+  with regenerated `schemas/`, and synthetic near-miss fixtures in `tests/recovery/`.
+- Execution path: plant misreadings and mapping gaps in the synthetic book; run the cross-check
+  through the CLI; decide flags in the worksheet; measure the confirmed rate on the reviewed
+  sample of the target scan under `$DATA_DIR`.
+- Acceptance gates: `make ci` green. Planted misreadings and gaps are flagged, no text changes,
+  and the ledger and overlay stay byte-identical without a decision. On the reviewed sample, when
+  fewer than one flag in ten is confirmed, the cross-check stays off by default and the result
+  goes to the closed-research register.
+- Documentation target: [Uncertainty and review](current/book-recovery/uncertainty-and-review.md).
+
+#### book-knowledge-graph-export
+
+A consumer, an agent, or an ontology tool needs the book's concepts, typed relations, and
+mappings in a machine-readable form that keeps source statements apart from navigation and
+co-mention.
+
+- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
+- Agent status: CLEAR
+- Requires: `book-reference-taxonomy-alignment`
+- Dependencies: The ontology, candidate, and mapping records above, and the
+  [graph design](../design/knowledge-graph.md#knowledge-graph-and-corpus-view). SKOS Turtle is
+  written with the standard library or the smallest justified dependency, added to `uv.lock`.
+- User-visible outcome: the CLI and API publish a node-and-edge graph record and SKOS Turtle
+  for the book: a `native` scheme in the `unverified` state, printed definitions, aliases,
+  broader and narrower links, notations, and accepted mappings, with every edge carrying its kind
+  and evidence.
+- Scope boundary: in scope -- the graph contract registered in `contracts/catalog.py`, edge kinds
+  `asserted`, `structural`, `mention`, and `mapped`, Turtle output, and byte stability. Out of
+  scope -- OWL reasoning, inferred edges, and proposals or rejected mappings in accepted output.
+- Data and artifact paths: `src/book_ocr/ontology/`, `src/book_ocr/contracts/`, regenerated
+  `schemas/`, and the export under the run directory.
+- Execution path: export the synthetic book, parse the Turtle in a test, and compare the graph
+  record against planted gold after a resume.
+- Acceptance gates: `make ci` green. The Turtle parses and round-trips labels and languages; every
+  edge names its kind and an evidence span that resolves to a vault anchor; no proposal or
+  rejected mapping appears; repeat export is byte-identical.
+- Documentation target: [Book recovery](current/book-recovery.md).
+
+#### book-ontology-obsidian-profiles
+
+Ontology plugins read different keys, and two give `type` incompatible meanings, so one hand-made
+vault convention cannot serve the core graph, Tag Ontology, Open Ontologies, and Ontomark at once.
+
+- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
+- Agent status: CLEAR
+- Requires: `book-knowledge-graph-export`
+- Dependencies: The [plugin facts and profile table](../design/knowledge-graph.md#metadata-profiles),
+  the vault renderer and validator, and the [Obsidian review guide](../guide/obsidian-review.md).
+- User-visible outcome: `book-ocr render --ontology-profile core|tag-ontology|open-ontologies|ontomark`
+  adds concept notes, taxonomy hubs, and review notes with that profile's keys, and the vault
+  check validates them.
+- Scope boundary: in scope -- concept and scheme notes, flat properties and quoted link lists,
+  nested tags, the Tag Ontology dictionary, Open Ontologies class notes and inline relation fields
+  with the Turtle file, Ontomark class and individual front matter, folder conventions the guide
+  names for exclusion, and validator checks per profile. Out of scope -- changing content note
+  text, anchors, or file names, installing or configuring plugins, and any plugin feature that
+  sends note text to a service.
+- Data and artifact paths: `src/book_ocr/render/`, `src/book_ocr/validate/`, and synthetic vault
+  fixtures in `tests/recovery/`.
+- Execution path: render the synthetic book in each profile, validate it, and compare the content
+  notes with the plain render.
+- Acceptance gates: `make ci` green. Each profile's YAML parses; Tag Ontology entries carry a
+  description, existing `broader` and `related` targets, and no cycles; Ontomark links are quoted
+  lists; the Turtle file parses; every concept note links to its evidence anchors; content notes
+  are byte-identical to the plain render; every profile repeats byte for byte.
+- Documentation target: [Structure and rendering](current/book-recovery/structure-and-rendering.md)
+  and the [Obsidian review guide](../guide/obsidian-review.md).
+
+#### book-corpus-knowledge-graph
+
+A reader working across several recovered books cannot see which books treat the same reference
+concept, and merging concepts by label would join different meanings.
+
+- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
+- Agent status: CLEAR
+- Requires: `book-ontology-obsidian-profiles`
+- Dependencies: Two or more processed book vaults with accepted mappings, and the
+  [corpus view design](../design/knowledge-graph.md#knowledge-graph-and-corpus-view).
+- User-visible outcome: a corpus vault holds each processed book as a folder plus hub notes for
+  shared reference concepts, and a corpus graph record lists which book concepts share a
+  reference concept, with evidence from each book.
+- Scope boundary: in scope -- books recovered by this library, grouping through accepted mappings
+  or recorded reviewer decisions, relative links that keep each book folder resolving, and the
+  corpus graph record. Out of scope -- merging concept ids, grouping by label alone, and books not
+  processed by this library.
+- Data and artifact paths: `src/book_ocr/ontology/`, `src/book_ocr/render/`, and the corpus vault
+  under a caller-supplied path or `$DATA_DIR/book-ocr/corpus/`.
+- Execution path: build the corpus from two synthetic books that share planted concepts and one
+  planted homonym; validate the corpus vault; rebuild after one book changes.
+- Acceptance gates: `make ci` green. Shared concepts group only through accepted mappings; the
+  homonym stays apart; every link in the corpus vault and in each nested book resolves; a rebuild
+  touches only hubs for the changed book; repeat build is byte-identical.
+- Documentation target: [Book recovery](current/book-recovery.md) and the
+  [Obsidian review guide](../guide/obsidian-review.md).
 
 ### Stage 2 loc-lm-bench integration -- `loc-lm-bench-integration`
 
@@ -111,6 +341,67 @@ has the newer consumer checkout. [Namespace record](records/0032-scanned-book-re
 - Acceptance gates: both CLIs produce identical artifacts from the same inputs apart from run
   identity and wall-clock fields. The consumer reads shared PDF citations and renamed references
   and markers. The fixture verifies page provenance and the consumer's gold-span and egress rules.
+- Documentation target: [Library interface](current/book-recovery/library-interface.md).
+
+### Stage 3 KN Event Horizon integration -- `kn-event-horizon-integration`
+
+#### book-kn-knowledge-package
+
+KN Event Horizon imports owner-supplied datasets as checksummed packages with a declared profile.
+A recovered book has a corpus, an ontology, mappings, and a graph, but nothing bundles them with
+the identity, rights, and digests KN's evidence model and snapshot identity need.
+
+- Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
+- Agent status: CLEAR
+- Requires: `book-knowledge-graph-export`
+- Dependencies: The [package contract](../design/kn-event-horizon.md#package-contract) and KN's
+  prefetched-dataset package profile as its specification states it (KN task
+  `prefetched-dataset-method`, open in that repository). No KN checkout is read.
+- User-visible outcome: `book-ocr package <run-dir> --out <path> --licence <class>` and the
+  Python API write one deterministic knowledge package with its manifest, and
+  `book_ocr.testing` publishes a fixture package a consumer tests its import against.
+- Scope boundary: in scope -- the manifest and package contract registered in
+  `contracts/catalog.py`, the corpus and ontology members, the review summary, deterministic ZIP
+  and directory forms, refusal of an unknown class, and the fixture. Out of scope -- KN's source
+  configuration, mapping, and reconciliation, and any upload or network transfer.
+- Data and artifact paths: `src/book_ocr/package/`, `src/book_ocr/contracts/`, regenerated
+  `schemas/`, `src/book_ocr/testing/`, and packages under `$DATA_DIR/book-ocr/packages/`.
+- Execution path: package the synthetic book, verify the manifest hashes, interrupt and resume,
+  republish, and read the package through its public models only.
+- Acceptance gates: `make ci` green. The package validates against its schema; every member
+  hash verifies; republishing and resuming give the same package SHA-256; a `local-only` package
+  records that class in the manifest and every document; markers stay marker tokens; the fixture
+  reads without private names.
+- Documentation target: [Library interface](current/book-recovery/library-interface.md).
+
+#### book-kn-consumer-acceptance
+
+The package contract is only proven when KN Event Horizon imports it through its own reviewed
+source path at a pinned release, and that check belongs to neither repository alone.
+
+- Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
+- Agent status: CLEAR
+- Requires: `book-kn-knowledge-package`, `book-ocr-knowledge-release`
+- Dependencies: The KN owner supplies a revision that pins the knowledge release in its lockfile
+  and lands the KN tasks proposed in the
+  [integration design](../design/kn-event-horizon.md#tasks-proposed-for-the-kn-event-horizon-plan):
+  `book-package-source`, `book-scheme-proposal-import`, and `book-evidence-locators`, with
+  `approve-book-source` recorded for any real book.
+- User-visible outcome: KN imports the fixture package and a recovered book package from the
+  pinned release with page-and-span evidence, classified concept and mapping proposals, and its
+  rights intact.
+- Scope boundary: in scope -- verifying the pin, the fixture import, the reconciliation report,
+  the rights exclusion, and the `not_modified` re-import, and recording the KN revision and
+  book-ocr tag. Out of scope -- KN's implementation, lockfile, review decisions, and any book
+  content in either repository.
+- Data and artifact paths: the knowledge release wheel, the fixture package, and the KN revision's
+  test results.
+- Execution path: run KN's package import tests against the pinned release and the fixture; import
+  a `local-only` package of the target scan on the owner's host; repeat the import.
+- Acceptance gates: every fixture document resolves to a PDF page and character span; every
+  proposed concept and mapping is classified with a reason; no `local-only` content reaches KN's
+  dashboards, Obsidian export, or interchange packages; the repeated import is `not_modified`. A
+  KN failure keeps this task open and leaves the Stage 1 verdicts on their own evidence.
 - Documentation target: [Library interface](current/book-recovery/library-interface.md).
 
 ## Human-Assisted Tasks
@@ -260,4 +551,65 @@ can install that build and reproduce the accepted workflow.
   independent API and CLI recovery, resume, vault validation, projection, and ontology publication
   on native, scanned, and mixed fixtures. Its schemas and public export readers agree. Every
   release acceptance names the same build, and the library interface documents how to install it.
+- Documentation target: `docs/impl/current/book-recovery/library-interface.md`.
+
+### Stage 1 PDF source ontology -- `pdf-source-ontology`
+
+#### book-ontology-vault-review
+
+Mechanical checks prove that the profiles parse and the links resolve. Only a person working in
+Obsidian with the plugins can judge whether the concept notes, taxonomy hubs, and graph help a
+reader understand the book's domain and move through it, and whether each accepted assertion
+says what its cited text says.
+
+- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
+- Agent status: HUMAN-GATED
+- Requires: `book-ontology-obsidian-profiles`, `book-ontology-recognition-cross-check`, `book-corpus-knowledge-graph`
+- Dependencies: Agent support: An agent renders the release vault of the target scan in each
+  profile, prepares a corpus vault with a second processed book, decides the cross-check
+  default from the measured flags, and draws a seeded checklist of concepts, mappings, and
+  flags. Human step that gates completion: the operator follows the
+  [Obsidian review guide](../guide/obsidian-review.md) with the recorded plugin versions and
+  records a verdict per checklist item.
+- User-visible outcome: a recorded verdict that the ontology views work as navigation and audit
+  tools in the operator's Obsidian, with each failed item turned into a fix under its owning task
+  or a new task in this group.
+- Scope boundary: in scope -- the sampled concepts and their evidence, accepted and proposed
+  mappings, cross-check flags, the corpus hubs, and the plugin views named in the guide. Out of
+  scope -- deciding the whole mapping queue, and any plugin feature that sends note text to a
+  service.
+- Data and artifact paths: the profile vaults and corpus vault under `$DATA_DIR`; the checklist,
+  plugin versions, and verdicts committed under `samples/<book-slug>/` without page content.
+- Execution path: the agent prepares the vaults and checklist; the operator works it in Obsidian.
+- Human step: open each profile vault, work the checklist, and record a verdict per item.
+- Acceptance gates: every item carries a verdict bound to the vault digests and plugin versions;
+  sampled accepted assertions match their cited spans; failures route to fixes and their checks
+  rerun.
+- Documentation target: [Book recovery](current/book-recovery.md) and the
+  [Obsidian review guide](../guide/obsidian-review.md).
+
+### Stage 3 KN Event Horizon integration -- `kn-event-horizon-integration`
+
+#### book-ocr-knowledge-release
+
+KN Event Horizon pins a tagged build. The knowledge package, the ontology extensions, and their
+contracts need a release that the ontology review and the package checks accepted together.
+
+- Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
+- Agent status: HUMAN-GATED
+- Requires: `book-ocr-first-release`, `book-ontology-vault-review`, `book-kn-knowledge-package`
+- Dependencies: Agent support: An agent prepares the changelog, the version bump, the release
+  checklist, and the clean-venv wheel run with the knowledge package. Human step that gates
+  completion: the owner reviews the checklist and tags the release on `main`.
+- User-visible outcome: a tagged version whose wheel, package schema, ontology contracts, and
+  fixture package KN can pin.
+- Scope boundary: the version in `pyproject.toml`, release notes, tag, and installation notes for
+  the package command. KN's adoption is `book-kn-consumer-acceptance`.
+- Data and artifact paths: `pyproject.toml`, the release notes, and the git tag.
+- Execution path: `make quality` and the clean-venv wheel run of recovery, ontology, profiles,
+  and packaging on the release commit, then the owner's tag.
+- Human step: approve and push the release tag.
+- Acceptance gates: `make quality` passes on the tagged commit; the wheel writes a fixture package
+  whose hashes verify and whose schema matches the committed one; every acceptance it relies on
+  names the same build.
 - Documentation target: `docs/impl/current/book-recovery/library-interface.md`.

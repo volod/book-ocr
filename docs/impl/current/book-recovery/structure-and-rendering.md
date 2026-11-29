@@ -102,7 +102,11 @@ The renderer stages the complete tree beside the destination and swaps directori
 where directory exchange is supported. On other filesystems, it keeps the previous vault as a
 rollback directory and restores it before a retry rebuilds the staging tree. A successful retry
 clears the staging and rollback directories. Replacing the vault drops files absent from the new
-tree. Exit code 2 covers a missing structure, a bad path, or a destination inside the scan's
+tree, except the top-level `.obsidian/` folder: the app's settings and installed plugins are the
+operator's state, so a re-render carries that folder over unchanged
+(`tests/recovery/test_audit_vault_settings.py`). Notes or files a plugin writes elsewhere in
+the vault are dropped, as the [Obsidian review guide](../../../guide/obsidian-review.md) warns.
+Exit code 2 covers a missing structure, a bad path, or a destination inside the scan's
 directory. After publication, render runs [vault validation](#vault-validation) and exits 1
 when a check fails.
 

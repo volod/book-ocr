@@ -70,6 +70,12 @@ class EngineStage:
         """Stop the server this batch opened. The next stage does not inherit it."""
         self._lease.close()
 
+    def gpu_users(self, spec: Any) -> tuple[str, ...]:
+        """The engines this stage may run on the GPU; a run naming any needs a usable GPU."""
+        from book_ocr.stages.gpu import engine_gpu_users
+
+        return engine_gpu_users(spec.params, self._adapters)
+
     def validate_params(self, params: Mapping[str, Any]) -> list[str]:
         errors = [
             f"{self.name}: unknown parameter {key!r}" for key in params if key not in _ENGINE_PARAMS
@@ -210,7 +216,7 @@ def _language(ctx: StageContext) -> str | None:
 def _shared(ctx: StageContext, engine: str, stage: str) -> tuple[EngineRead, str] | None:
     from book_ocr.stages.shared_reading import shared_reading
 
-    return shared_reading(ctx, engine, _variant(ctx.params), stage)
+    return shared_reading(ctx, engine, _variant(ctx.params), stage, TOOL_IDENTITY)
 
 
 def _read(stage: str, ctx: StageContext, adapter: Any, pdf: Any) -> EngineRead:

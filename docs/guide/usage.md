@@ -151,7 +151,23 @@ profile in a fresh run directory. Old stage keys cannot be reused.
 [Record contracts](../impl/current/book-recovery/library-interface.md#record-contracts)
 
 Exit codes: `0` when the run finished (failed pages are reported, not fatal), `2` when it was
-refused before any stage ran, `130` on Ctrl-C.
+refused before any stage ran, `3` when a GPU engine stopped the run because the GPU became
+unusable or an engine read on the CPU, `130` on Ctrl-C.
+
+### GPU engines
+
+Every shortlisted engine except `rapidocr` runs its model on the GPU, and so does a correction
+model on Ollama. A profile that names one needs a usable NVIDIA GPU. The dry run, the run, and
+resume refuse it with exit code `2` when `nvidia-smi` is missing, fails, or lists no GPU. They
+also refuse it when another process leaves less free memory than the profile's `vram_mb` budget.
+The error names the engine and the `nvidia-smi` message. The run checks the GPU again before
+each batch. After each engine call it confirms that one of the engine's processes held GPU memory,
+or that Ollama placed the model in VRAM. A call that read on the CPU stops the run with exit code
+`3` and a `stage_gpu_unusable` event in `logs/run.jsonl`. Committed stages are kept. Fix the
+driver, the engine's Vulkan or CUDA runtime, or the process holding the GPU, then use
+`make book-ocr BOOK_RESUME=<run-dir>`. A profile with only CPU engines, such as the hybrid
+profile, never probes the GPU.
+[GPU requirement](../impl/current/book-recovery/pipeline-and-resume.md#gpu-requirement)
 
 ### Hybrid PDF recovery
 
@@ -177,6 +193,10 @@ in this profile. `hybrid/stage.json` records the page route, OCR window, reading
 any OCR error. Native evidence remains available when Tesseract or a language pack is
 missing. The review queue carries the resulting ink gaps.
 [Routing and resume](../impl/current/book-recovery/pipeline-and-resume.md#hybrid-pdf-recovery)
+
+On an image-only scan, printed text that Tesseract misses -- dot leaders, index entries,
+neighbouring-page bleed -- can be published as a figure candidate instead of an unread-text
+marker. Check figure assets against the page until `book-hybrid-scan-visual-precision` lands.
 
 ### Provisional handbook run
 
@@ -314,6 +334,10 @@ A grammar file replaces the handbook cues entirely. What those cues match, and w
 scan showed, is in
 [cross-references](../impl/current/book-recovery/structure-and-rendering.md#cross-references).
 `render` then runs the vault check below. A failed check is exit code 1.
+
+To read and audit the vault in Obsidian, with the graph and ontology plugins, follow the
+[Obsidian review guide](obsidian-review.md). A re-render keeps the vault's `.obsidian/` settings
+folder and replaces every other file.
 
 After an interruption during publication, repeat `make book-ocr-render` with the same output
 path. The renderer recovers any displaced prior vault and removes abandoned staging before

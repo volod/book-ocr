@@ -156,3 +156,21 @@ def test_local_only_is_recorded_and_a_missing_licence_refuses(tmp_path: Path) ->
         project_corpus(run, tmp_path / "blank", "  ")
     with pytest.raises(ValueError, match="unknown redistribution class"):
         project_corpus(run, tmp_path / "other", "public-domain")
+
+
+def test_a_changed_class_reaches_every_earlier_revision(tmp_path: Path) -> None:
+    """Audit regression: a downgrade must not leave an old revision redistributable."""
+    run = sample_run(tmp_path)
+    out = tmp_path / "corpus"
+    project_corpus(run, out, "redistributable", language="en")
+    admit_page_two(run)
+    assert project_corpus(run, out, "redistributable", language="en").revisions == 1
+    before = {path.name: path.read_bytes() for path in _docs(out)}
+    project_corpus(run, out, "local-only", language="en")
+    classes = {
+        path.name: json.loads(path.with_name(path.name + ".metadata.json").read_text())["licence"]
+        for path in _docs(out)
+    }
+    assert len(classes) == len(before) > 1
+    assert set(classes.values()) == {"local-only"}
+    assert {path.name: path.read_bytes() for path in _docs(out)} == before

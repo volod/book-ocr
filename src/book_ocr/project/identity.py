@@ -21,6 +21,7 @@ class PriorDocument:
     logical_key: str
     text_sha256: str
     revision_of: str | None
+    licence: str | None = None
 
 
 def logical_key(source_sha256: str, node_id: str, part_index: int) -> str:
@@ -101,9 +102,25 @@ def _prior(out_dir: Path, path: Path) -> PriorDocument | None:
     if not text_path.is_file():
         return None
     revision = payload.get("revision_of")
+    licence = payload.get("licence")
     return PriorDocument(
         doc_id=doc_id,
         logical_key=key,
         text_sha256=hashlib.sha256(text_path.read_bytes()).hexdigest(),
         revision_of=revision if isinstance(revision, str) and revision else None,
+        licence=licence if isinstance(licence, str) else None,
     )
+
+
+def redeclared(priors: list[PriorDocument], source_sha256: str, licence: str) -> list[str]:
+    """Earlier documents of this source whose recorded class differs from the declared one.
+
+    The class belongs to the source, so the latest declaration governs every revision a
+    consumer can still read, including the ones this projection did not rewrite.
+    """
+    prefix = f"{source_sha256}:"
+    return [
+        prior.doc_id
+        for prior in priors
+        if prior.logical_key.startswith(prefix) and prior.licence != licence
+    ]

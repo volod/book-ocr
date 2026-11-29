@@ -15,6 +15,7 @@ from book_ocr.project.identity import (
     load_priors,
     logical_key,
     part_indexes,
+    redeclared,
     revision_of,
     text_sha256,
 )
@@ -22,7 +23,7 @@ from book_ocr.project.language import detect_language
 from book_ocr.project.references import reference_sidecars
 from book_ocr.project.technical import technical_identities
 from book_ocr.project.text import render_content
-from book_ocr.project.write import ProjectedDocument, write_document
+from book_ocr.project.write import ProjectedDocument, redeclare_licence, write_document
 from book_ocr.render.catalog import build_catalog
 from book_ocr.render.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP
 from book_ocr.render.documents import layout_files
@@ -102,6 +103,11 @@ def project_corpus(
             references=sidecar,
         )
         written.append(doc_id)
+    earlier = [doc for doc in redeclared(priors, digest, chosen) if doc not in written]
+    for doc_id in earlier:
+        redeclare_licence(out_dir, doc_id, chosen)
+    if earlier:
+        _LOG.info("[book-ocr] project %s earlier revision(s) now %s", len(earlier), chosen)
     _LOG.info(
         "[book-ocr] project %s document(s), %s revision(s) -> %s",
         len(written),

@@ -45,12 +45,36 @@ is visible, sends raster and unresolved regions to the local Tesseract CLI, and 
 illustrations with captions and source links. Install Tesseract and the language data named by
 `ocr_language` to read raster regions. [Hybrid PDF usage](docs/guide/usage.md#hybrid-pdf-recovery)
 
+A profile that names a GPU engine -- every shortlisted engine except RapidOCR -- needs a usable
+NVIDIA GPU. The run is refused, or stops with exit code 3, rather than reading on the CPU, and
+resume continues once the GPU is fixed. [GPU engines](docs/guide/usage.md#gpu-engines)
+
 Set `run_dir` to the path printed by the second command. To continue an interrupted run, use
 `book-ocr run --resume "$run_dir"`. The checkout also provides Make targets for these commands.
 
 Open the loopback URL printed by `review-queue open` to check uncertain readings against the
 scan. Use `--sample <entry-ids.txt>` to review a fixed subset.
 [Review queue usage](docs/guide/usage.md#review-queue)
+
+## Review the book in Obsidian
+
+Open the rendered vault in Obsidian to read the book against its scan: every note links its PDF
+page, every uncertain span is a marker with a crop, and printed cross-references are links. The
+[Obsidian review guide](docs/guide/obsidian-review.md) covers installing Obsidian and the graph
+and ontology plugins (Knowledge Graph Analysis, Tag Ontology, Open Ontologies, Ontomark), what to
+check, and which plugin features send note text to a service and must stay off for a
+`local-only` book. A re-render keeps the vault's `.obsidian/` settings folder.
+
+## Knowledge graph and KN Event Horizon (planned)
+
+The [plan](docs/impl/plan.md) extends the source-grounded ontology into a book knowledge graph:
+typed term candidates from the book's index, glossary, and acronym lists, proposed mappings to
+domain taxonomies such as the ESA and NASA space schemes, a recognition cross-check that flags
+probable OCR errors for review, and Obsidian metadata profiles for the plugins above. A
+deterministic knowledge package then carries the corpus, ontology, and mappings into
+[KN Event Horizon](https://github.com/volod/kn-event-horizon). The
+[knowledge graph design](docs/design/knowledge-graph.md) and the
+[integration design](docs/design/kn-event-horizon.md) describe both.
 
 Runs land under `$DATA_DIR/book-ocr/<run-id>/` (default `.data/`). The full operator workflow --
 stages, resume, pilots, scoring, the tool survey -- is the [usage guide](docs/guide/usage.md); the

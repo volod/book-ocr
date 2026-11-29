@@ -12,6 +12,10 @@ This directory separates product intent, forward work, current behavior, and con
   what would reopen each.
 - [Planning workflow](guide/planning-workflow.md) explains task lanes and the capability lifecycle.
 - [Usage guide](guide/usage.md) covers operating the `book-ocr` commands.
+- [Obsidian review guide](guide/obsidian-review.md) covers installing Obsidian and its graph and
+  ontology plugins and reviewing a recovered book.
+- [Design pages](design/README.md) hold the analysis behind the knowledge graph and the KN Event
+  Horizon integration.
 - [Development guide](guide/development.md) covers setup, quality workflows, record contracts, and
   the checks and agent adapters.
 - [Project rules](../AGENTS.md) govern agent and contributor behavior.

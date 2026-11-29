@@ -114,6 +114,14 @@ misread of display lettering; correcting it is a later stage.
 ledger is `pages/<pNNNN>/blocks.json`, copied from the committed `blocks` stage only after that
 stage succeeds. The one-page PDF an engine reads is a working file and is not kept.
 
+A whole-page engine returns layout, lines, formulas, and tables in one call, so a later stage
+naming the same engine copies a sibling stage's `reading.json` and records `shared_from`. The
+copy is outside the copying stage's cache key, so it is taken only when the sibling's committed
+record has the same tool, model, effective parameters (engine, variant, `ocr_language`, box-map
+recipe), and input digests, and its outputs still hash to that record. Otherwise the engine
+reads the page again. `tests/recovery/test_audit_shared_reading.py` covers a sibling read in
+another language and a sibling file changed after its commit.
+
 ## How to run
 
 ```yaml

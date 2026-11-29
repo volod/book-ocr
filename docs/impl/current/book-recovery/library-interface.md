@@ -46,6 +46,12 @@ in the repository and are also generated at runtime by `contracts.catalog.schema
 | `validate_book(vault, run_dir)` | `book_ocr.validate.check` | The mechanical vault check and the processing report |
 | `project_corpus(run_dir, out, licence, ...)` | `book_ocr.project.build` | The retrieval corpus and its sidecars |
 
+`start_run`, `check_request`, and `resume_run` refuse a profile with a GPU engine on a host whose
+NVIDIA GPU is unusable, as `BookRunError`. A run stopped during execution raises
+`book_ocr.support.gpu.GpuRequirementError`, whose message names the run directory to resume.
+An unattended consumer treats it as a host fault, not a book fault.
+[GPU requirement](pipeline-and-resume.md#gpu-requirement)
+
 The action strings are exported from `book_ocr.review.constants` as `ACCEPT_RAW`,
 `ACCEPT_CANDIDATE`, `ENTER_TEXT`, `MARK_ILLEGIBLE`, and `CLEAR_DECISION`. Pass typed text as
 `f"{ENTER_TEXT}:{replacement}"`. `DECISION_TOKENS` lists the four recorded verdicts. Clearing a

@@ -139,6 +139,13 @@ The class is an argument, and it is recorded as `licence` in every document's me
 The projection makes no licence determination and enforces no egress: a consumer's egress gate
 reads the recorded class. Projection refuses an unknown class before writing any file.
 
+The class belongs to the source, not to one text. A projection into a corpus that already holds
+earlier revisions of the same source records the newly declared class on those revisions too,
+and changes nothing else in their files. A downgrade from `redistributable` to `local-only`
+therefore leaves no readable revision of that book marked `redistributable`. The command logs
+how many earlier revisions it changed. `test_a_changed_class_reaches_every_earlier_revision`
+in `tests/recovery/test_project.py` covers this.
+
 ## Evidence
 
 **What ran.** On 2026-11-24, on the RTX PRO 3000 Blackwell laptop host (12 GB), CPU only.

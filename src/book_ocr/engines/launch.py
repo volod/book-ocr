@@ -7,9 +7,12 @@ back to a weaker mode, is `EngineRejected` -- a segfault after a complete output
 
 import re
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
+from typing import TextIO
 
 from book_ocr.engines.protocol import EngineRejected, EngineUnavailable
+from book_ocr.support.gpu import GpuRequirementError, GpuUseWatch
 from book_ocr.survey.candidates import Candidate
 from book_ocr.survey.envs import tool_environment
 from book_ocr.survey.ollama_smoke import read_page
@@ -31,6 +34,14 @@ def require_available(candidate: Candidate, data_dir: Path) -> dict[str, str]:
     return resolved
 
 
+@dataclass(frozen=True)
+class CommandOutcome:
+    """The engine's exit code and, when it was watched, whether it held GPU memory."""
+
+    returncode: int
+    gpu_used: bool | None = None
+
+
 def run_command(
     engine: str,
     argv: tuple[str, ...],
@@ -40,28 +51,57 @@ def run_command(
     timeout_s: float,
     extra_env: tuple[tuple[str, str], ...],
     fail_on: str | None,
-) -> int:
-    """Run the engine. Return its exit code when it wrote something, else refuse."""
+    *,
+    watch_gpu: bool = False,
+) -> CommandOutcome:
+    """Run the engine and report its exit code; a timeout or a logged fallback is refused."""
     command = [part.format(**values) for part in argv]
     bin_dir = Path(values["bin"]) if values.get("bin") else None
     env = tool_environment(data_dir, bin_dir)
     env.update({key: template.format(**values) for key, template in extra_env})
     log_path = work_dir / LOG_NAME
-    try:
-        with log_path.open("w", encoding="utf-8") as log:
-            completed = subprocess.run(
-                command,
-                cwd=work_dir,
-                env=env,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                timeout=timeout_s,
-                check=False,
-            )
-    except subprocess.TimeoutExpired:
-        raise EngineRejected(engine, f"timed out after {timeout_s:.0f}s") from None
+    with log_path.open("w", encoding="utf-8") as log:
+        if watch_gpu:
+            returncode, used = _run_watched(engine, command, work_dir, env, log, timeout_s)
+        else:
+            try:
+                completed = subprocess.run(
+                    command,
+                    cwd=work_dir,
+                    env=env,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    timeout=timeout_s,
+                    check=False,
+                )
+            except subprocess.TimeoutExpired:
+                raise EngineRejected(engine, f"timed out after {timeout_s:.0f}s") from None
+            returncode, used = completed.returncode, None
     _refuse_fallback(engine, log_path, fail_on)
-    return completed.returncode
+    return CommandOutcome(returncode, used)
+
+
+def _run_watched(
+    engine: str,
+    command: list[str],
+    work_dir: Path,
+    env: dict[str, str],
+    log: TextIO,
+    timeout_s: float,
+) -> tuple[int, bool]:
+    """Run the engine while watching its process tree for GPU memory."""
+    process = subprocess.Popen(command, cwd=work_dir, env=env, stdout=log, stderr=subprocess.STDOUT)
+    try:
+        with GpuUseWatch(process.pid) as watch:
+            try:
+                returncode = process.wait(timeout=timeout_s)
+            except subprocess.TimeoutExpired:
+                raise EngineRejected(engine, f"timed out after {timeout_s:.0f}s") from None
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+    return returncode, watch.used
 
 
 def read_served(candidate: Candidate, base: str, image: Path) -> str:
@@ -77,14 +117,21 @@ def read_served(candidate: Candidate, base: str, image: Path) -> str:
         raise EngineRejected(candidate.id, str(exc)) from None
 
 
-def read_ollama(candidate: Candidate, image: Path) -> str:
-    """One Ollama page read. An empty or failed reading is a rejection, not a blank page."""
+def read_ollama(candidate: Candidate, image: Path, *, require_gpu: bool = False) -> str:
+    """One Ollama page read. An empty or failed reading is a rejection, not a blank page.
+
+    With `require_gpu`, a model Ollama placed without any VRAM stops the run: it read on the CPU.
+    """
     smoke = candidate.smoke
     if smoke is None or not smoke.model or not smoke.prompt:
         raise EngineRejected(candidate.id, "ollama engine has no model or prompt")
     reading = read_page(smoke.model, smoke.prompt, image, smoke.timeout_s, None)
     if reading.error or not reading.text.strip():
         raise EngineRejected(candidate.id, reading.error or "empty response")
+    if require_gpu and not (reading.vram_resident_mb or 0) > 0:
+        raise GpuRequirementError(
+            f"engine {candidate.id} ran without the GPU: Ollama placed {smoke.model} with no VRAM"
+        )
     return reading.text
 
 

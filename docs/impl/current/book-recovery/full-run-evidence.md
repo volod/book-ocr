@@ -194,6 +194,47 @@ for any of the 18,044 block readings. The queue is a count of issues detected by
 signals. Accuracy and the inferred chapter and printed-page mappings await
 [release review](../../plan.md#human-assisted-tasks).
 
+### Full run on an 8 GB laptop GPU
+
+On 2026-11-29 the same profile ran over all 1,067 pages under the current library on the ASUS V16
+V3607VH with a GeForce RTX 5050 Laptop GPU (8,151 MiB). All 6,402 page stages completed in
+3.67 hours. MinerU held up to 3,044 MiB and read every page on the GPU, averaging 11.70 s per
+call. The run produced the same 18,044 readings, 1,218 content notes, 42 structure conflicts, and
+650 fallback folios as the run above, with every reference count within 0.9%. It published 700
+figure assets, 534 of them captioned. The `local-only` corpus of 1,216 documents cites all 1,067
+pages. A cache-only resume under the
+[GPU guards](pipeline-and-resume.md#gpu-requirement) reused all 6,402 stages. A repeat render and
+projection reproduced 3,171 vault files and 4,864 corpus files byte for byte. The
+[audit record](../../records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md#full-mineru-gpu-run-on-the-target-scan)
+has the table.
+
+## Full hybrid CPU run
+
+On 2026-11-29, on the ASUS V16 V3607VH with the Intel Core 5 210H, the
+[hybrid profile](pipeline-and-resume.md#hybrid-pdf-recovery) ran over all 1,067 pages of the
+same scan. Native 150 dpi RGB renders went through PyMuPDF 1.28.2, OpenCV 5.1.0, and Tesseract
+5.5.0 with English data. The profile reads on the CPU only, so the host's RTX 5050 Laptop GPU
+stayed idle. A `SIGKILL` 414 seconds in, during PDF page 203's `hybrid` stage, left
+827 committed stage records. Resume discarded the partial attempt and reused all 827 with their
+digests unchanged. It ran the remaining 3,441 in 1,704 seconds. The two invocations totalled
+35.3 minutes of wall time at 552 MB peak RSS. `hybrid` took 1.75 seconds per page. All 4,268
+page stages completed with no OCR errors, and every page took the OCR route.
+
+The vault has 1,621 content notes, 3,805 figure assets, and 66,873 review crops. Validation
+reported zero findings and four warnings: 699 structure conflicts, 862 fallback folio mappings,
+1,844 ambiguous printed references, and 107 references in a mapping gap. The 2,945 resolved
+references became links. The `local-only` corpus has 1,611 documents. Their citations cover all
+1,067 pages and 8,057,994 characters. The 559 queue entries absent from the corpus all sit on
+running headers or folios. A cache-only resume reused all 4,268 stages. A second render and
+projection reproduced all 73,375 vault files and 6,444 corpus files byte for byte.
+
+Recognition is weak on this scan. 58.6% of OCR lines fell below the confidence bar, giving
+66,834 low-confidence queue entries. The stage also proposed 9,770 visuals on 1,057 pages,
+mostly printed text that OCR missed, especially on the index pages. The
+[audit record](../../records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md#full-hybrid-run-on-the-target-scan)
+has the full table. `book-hybrid-scan-visual-precision` in the [plan](../../plan.md) owns the
+figure false positives, and the release profile still waits on the pilot reference.
+
 ## How to run
 
 The generated books run in `make ci` using CPU fixtures. The

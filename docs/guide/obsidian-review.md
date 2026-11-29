@@ -1,0 +1,216 @@
+# Reviewing a Recovered Book in Obsidian
+
+This guide shows an operator how to install Obsidian and the graph and ontology plugins, then how
+to read and audit a vault that `book-ocr render` produced. It covers what works today -- the
+reading vault, its page links, markers, cross-references, and the core graph -- and the ontology
+views that the planned [`pdf-source-ontology` tasks](../impl/plan.md#book-ontology-obsidian-profiles)
+add. The design behind those views is [the knowledge graph design](../design/knowledge-graph.md).
+
+## Before you start
+
+- A run with a document structure, rendered and validated. The commands are in the
+  [usage guide](usage.md#reading-vault).
+- A desktop computer. Every ontology and graph plugin named here is desktop-only.
+- The book's redistribution class. For a `local-only` or copyrighted book, use no plugin feature
+  that sends note text to a service. Each such feature is marked **Network** below. Recovery
+  stays local, and the review must stay local too.
+
+Never edit content notes to fix the book. The next render replaces them. Record text fixes as
+review decisions in the [review queue worksheet](usage.md#review-queue), then resume and
+re-render.
+
+## 1. Install Obsidian
+
+Download the installer for your system from the official site, <https://obsidian.md/download>.
+
+| System | Route | Notes |
+| --- | --- | --- |
+| Linux | AppImage: `chmod +x Obsidian-*.AppImage` and run it | Reads files anywhere you can read them |
+| Linux | `.deb` package: `sudo apt install ./obsidian_*_amd64.deb` | Same file access as the AppImage |
+| Linux | Flatpak: `flatpak install flathub md.obsidian.Obsidian` | Sandboxed. A `symlink` source PDF outside the vault may not open; render with `BOOK_SOURCE_POLICY=copy` |
+| Linux | Snap: `sudo snap install obsidian --classic` | Same caution as Flatpak |
+| macOS | Disk image from the download page | Drag the app to Applications |
+| Windows | Installer from the download page | Use a vault path without a reserved name |
+
+Start Obsidian and note its version from **Settings > General**. The vault records the version
+its page-link form was checked against as `obsidian_version` in `metadata/render.json`. Your
+review verdicts must name the version you used.
+
+## 2. Prepare a review vault
+
+Render a vault whose PDF the app can always open, with a page image beside every PDF link:
+
+```sh
+make book-ocr-render BOOK_RUN=<run-dir> BOOK_SOURCE_POLICY=copy BOOK_PAGE_FALLBACK=1
+make book-ocr-validate BOOK_DIR=<run-dir>/book/<book-slug>
+```
+
+The vault is `<run-dir>/book/<book-slug>/` unless you pass `BOOK_OUTPUT`. Validation must
+report zero findings before review.
+
+A re-render replaces every generated file. It keeps the top-level `.obsidian/` folder, which
+holds your app settings and installed plugins, and drops every other file it did not write. If
+you keep your own query notes or bases, review a synced copy and keep them in a folder the sync
+leaves alone:
+
+```sh
+rsync -a --delete --exclude '.obsidian/' --exclude '_workbench/' \
+  <run-dir>/book/<book-slug>/ <review-dir>/
+```
+
+Repeat the `rsync` after each re-render. Your notes live in `<review-dir>/_workbench/`.
+
+## 3. Open the vault and set the core options
+
+1. **Open folder as vault** and choose the vault or the review copy.
+2. **Settings > Files and links**: set **New link format** to *Relative path to file*, so any
+   link you add matches the vault's relative links.
+3. **Settings > Core plugins**: turn on Graph view, Backlinks, Outgoing links, Outline, Tags
+   view, Page preview, Properties view, and Bases.
+4. **Settings > Editor**: leave Markdown and math rendering at their defaults. Formulas render
+   with the built-in MathJax.
+
+## 4. Read and audit the book
+
+These checks work on every vault today and form the
+[Obsidian acceptance](../impl/plan.md#book-vault-obsidian-acceptance) checklist.
+
+| What to open | What to check |
+| --- | --- |
+| `00_Table_of_Contents.md` and the figure, table, and equation lists | Every entry opens its note; the hierarchy matches the printed contents |
+| The links at the top and bottom of each note | Contents, previous, and next are reciprocal; the PDF link opens the built-in viewer at the cited page |
+| The page-image link beside each PDF link | Opens `source/pages/<page-id>.png` when the `#page=` link does not reach the right page |
+| Paragraphs | Text continues across columns and pages in source order; no column is missing |
+| Formulas | Display and inline math render; equation numbers appear as tags and match the scan |
+| Tables | Markdown and HTML tables render; caption, cells, and spans match the scan |
+| Figures | The embed shows the region the page shows, with the printed caption |
+| Cross-references | A cited figure, table, equation, section, or page opens its anchor, such as `^fig-1-1` or `^p0007`; an unresolved citation stays plain text |
+| Markers | `[!unreadable]`, `[!low-confidence]`, and `[!formula-table]` are links to the PDF page, followed by an embedded crop from `review/` where one is kept; decide them in the worksheet, not in the note |
+| `metadata/processing_report.md` | Page status, warnings, queue counts, and confidence buckets agree with what you saw |
+
+Front matter carries `book`, `node_id`, `pdf_start`, `pdf_end`, `printed_start`, `printed_end`,
+and `review_count`. **Properties view** shows them per note. To list the notes with open review
+markers, create a base in your workbench with a filter on `review_count` greater than zero. With
+the optional Dataview plugin, the same list is:
+
+````markdown
+```dataview
+TABLE pdf_start, printed_start, review_count
+FROM "content"
+WHERE review_count > 0
+SORT review_count DESC
+```
+````
+
+## 5. Use the graph
+
+Open **Graph view**. Type this filter so the graph shows notes, not files:
+
+```text
+-path:assets -path:review -path:metadata -path:source
+```
+
+Today the graph shows the contents hub, the previous and next chain, and printed
+cross-references, which reveal the sections a chapter cites most. Open a note's **local graph**
+from its menu and raise the depth to see its neighbours. With the planned ontology profiles,
+concept notes and taxonomy hubs appear here as well, and *Groups* colour by folder:
+`concepts/`, `taxonomy/`, `content/`.
+
+## 6. Install community plugins
+
+**Settings > Community plugins > Turn on community plugins**, then **Browse**, search for the
+plugin, **Install**, and **Enable**. Each plugin below was checked against the version named.
+Re-check its directory page before you rely on a setting.
+
+### Knowledge Graph Analysis
+
+Id `knowledge-graph-analysis`, version 0.6.7, Obsidian 1.7.2 or later, desktop, MIT.
+
+- **Use it for** local centrality: degree, betweenness, closeness, and eigenvector. Large nodes
+  are hub sections, and high betweenness marks sections that bridge parts of the book.
+- **Settings**: put `assets, review, metadata, source` in *Exclude Folders*.
+- **Network**: the Vault Analysis tabs send note text to Google Gemini once you enter an API key.
+  Leave *Gemini API Key* empty for a `local-only` or copyrighted book.
+- **Do not** apply its suggested connections to the vault. They write links into notes that the
+  next render removes. The plugin's README states it is not benchmarked above 1,000 notes, and a
+  full handbook vault holds more, so expect slow first passes.
+
+### Tag Ontology
+
+Id `tag-ontology`, version 0.14.5, Obsidian 1.7.2 or later, desktop, MIT. No network use.
+
+- **Use it for** the taxonomy as nested tags in the graph, with a dictionary of descriptions,
+  aliases, broader, and related tags.
+- **Needs** the core Graph view with its tag filter. It reads `tow/tag-dictionary.json`, which the
+  planned `tag-ontology` profile generates. A vault rendered today has no taxonomy tags.
+- **Check** a dictionary with its command-line tool, which npm downloads:
+  `npx tag-ontology check --root <vault> --json`.
+- The plugin uses undocumented graph internals and may break after an Obsidian update.
+
+### Open Ontologies
+
+Id `open-ontologies`, version 0.1.4, Obsidian 1.7.2 or later, desktop, MIT. Not yet in the
+community store, so install it through BRAT:
+
+1. Install and enable **BRAT** from the community browser.
+2. Run the command **BRAT: Add a beta plugin for testing** and enter
+   `fabio-rovai/obsidian-open-ontologies`.
+3. Enable **Open Ontologies**.
+
+- **Use it for** validating `ontology/book.ttl`, browsing the ontology tree, and SPARQL
+  queries over a vault rendered with the planned `open-ontologies` profile.
+- **Network**: on first run it downloads its engine for your platform and verifies its checksum.
+  It then serves the vault graph on `127.0.0.1` with a bearer token that grants read and write
+  access. Do not share the token, and regenerate it after use with an agent.
+- Inferred connections are the reasoner's view. They are not statements the book prints, and they
+  are not evidence for review verdicts.
+
+### Ontomark
+
+Id `ontomark`, version 0.6.0, Obsidian 1.7.2 or later, desktop, MIT or Apache-2.0.
+
+- **Use it for** class and individual browsing, stated and inferred parents, and SPARQL in a vault
+  rendered with the planned `ontomark` profile. It reads front matter only.
+- **Network**: assisted ingest and *Extract facts from this note* send note text to an endpoint
+  you configure. Leave every endpoint unset for a `local-only` or copyrighted book.
+- Its reviewed edits write front matter. Do not apply them to a published vault, because the next
+  render replaces them.
+
+### Plugins you do not need
+
+- **Ontology Workspace** (`roam-workspace`) is a journal and page-stream workspace, not an
+  ontology tool. Its licence restricts commercial use. No book-ocr view targets it.
+- **Dataview** is optional. Bases covers the same property lists without a plugin.
+
+## 7. Choose a metadata profile
+
+Two plugins read the `type` key in incompatible ways, so a vault carries one profile. When
+`book-ontology-obsidian-profiles` is available, render one vault per profile you want to use:
+
+| Profile | Works with | What it adds |
+| --- | --- | --- |
+| `core` | Core graph, Bases, Properties, Dataview, Knowledge Graph Analysis | Concept notes with aliases, broader, narrower, related, accepted mappings, and evidence links |
+| `tag-ontology` | Tag Ontology | Nested taxonomy tags and `tow/tag-dictionary.json` |
+| `open-ontologies` | Open Ontologies | Class notes, typed relation fields, and `ontology/book.ttl` |
+| `ontomark` | Ontomark | Class, individual, and property front matter with quoted link lists |
+
+On each concept note, check that the definition is the printed text, that every evidence link
+opens the cited span, that proposed mappings sit under `review/ontology/` until accepted, and
+that no relationship appears without a cited source.
+
+## 8. Record the review
+
+The review record lives under `samples/<book-slug>/` and holds no page content. For each
+checklist item record the verdict, the vault's `metadata/render.json` checksum, the Obsidian
+version, and each plugin's version. A failed item names the file and anchor, and the fix goes to
+the task that owns that behavior.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| The PDF link opens page 1 or nothing | Use the page-image link. Under Flatpak or Snap, re-render with `BOOK_SOURCE_POLICY=copy` |
+| Plugins disappeared after a re-render | The vault was published before `.obsidian/` was carried over, or the folder was moved. Re-install, or use a review copy |
+| My notes disappeared after a re-render | Keep them in `_workbench/` of a review copy, as in step 2 |
+| The graph is unreadable | Apply the path filter in step 5, or open the local graph of one note |
+| A formula shows raw LaTeX | Check the marker beside it. An unparsed formula keeps its crop for review |

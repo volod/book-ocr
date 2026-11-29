@@ -119,6 +119,46 @@ or tightly composed visuals may require review of the original page.
 
 The [hybrid task record](../../records/0034-scanned-book-recovery-book-hybrid-pdf-recovery.md)
 documents the paired controls, interrupted publication, and the run on the frozen handbook pilot.
+The [full hybrid run](full-run-evidence.md#full-hybrid-cpu-run) covers all 1,067 pages of the
+handbook with a kill and resume. On an image-only scan, ink that OCR leaves uncovered -- dot
+leaders, missed words, neighbouring-page bleed -- can become a figure candidate rather than an
+unread-region marker. `book-hybrid-scan-visual-precision` in the plan owns that limitation.
+
+## GPU requirement
+
+A GPU engine fails loudly instead of reading on the CPU, as the
+[specification](../../../design/spec.md#scanned-book-recovery) requires.
+
+| Module | Owns |
+| --- | --- |
+| `src/book_ocr/support/gpu.py` | `probe_gpus` (the `nvidia-smi` answer or its problem), `require_gpu`, `GpuRequirementError`, and `GpuUseWatch`, which samples `nvidia-smi --query-compute-apps` while an engine runs and walks `/proc` parents to the engine's process |
+| `src/book_ocr/stages/gpu.py` | Which configured stages need the GPU, the declared VRAM budget, and the preflight refusal |
+| `src/book_ocr/engines/shortlist.py` | `CPU_ENGINES`: `rapidocr` reads on the CPU, and every other shortlisted adapter carries `gpu=True` |
+| `src/book_ocr/engines/launch.py`, `engines/candidate.py` | The watched engine call and the stop on a CPU fallback, including an Ollama model placed without VRAM |
+
+A stage declares GPU users through `gpu_users(spec)`. An engine stage names each selectable
+engine flagged as a GPU engine or given a positive `vram_mb` budget. The correction stage names
+an `ollama:` model. Preflight -- dry run, start, and resume -- refuses with
+`GpuRequirementError: <users>: requires a usable NVIDIA GPU, but <problem>`. It does so when
+`nvidia-smi` is missing, exits non-zero (its first message line is quoted), times out, or lists
+no GPU, and when free memory is below the largest declared budget that fits the device. A caller
+that passes `host_vram_mb` declares the host's GPU as well, which is how tests simulate one.
+
+The runner repeats the availability check before every batch of a GPU stage. After a process engine
+exits with output, the call must show at least one process of its tree holding GPU memory. Where the
+driver lists no process at all, a device-memory rise of at least 256 MB counts instead. A served
+vLLM engine cannot start without the GPU, and its container needs the NVIDIA runtime, which the
+engine check already requires. A `GpuRequirementError` from a stage is not retried and is not
+recorded as a failed page. The runner logs `stage_gpu_unusable` and `run_stopped`, publishes the
+manifest, and re-raises with the run directory. The CLI exits `3`. The interrupted attempt is
+discarded on resume. A fully cached resume of a GPU profile still needs the GPU, because the check
+runs before cache lookup.
+
+`tests/recovery/test_gpu_requirement.py` covers the probe messages, process-tree attribution and
+the device-rise fallback, the engine flags, preflight refusal including a busy GPU, a GPU lost
+between batches, a CPU fallback mid-run with resume, and the CLI exit code. With each guard
+removed, its tests fail. The whole suite also passes with the probe forced to report no GPU,
+which is how a CI runner without one behaves.
 
 ## Contracts
 

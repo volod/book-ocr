@@ -12,6 +12,21 @@ and the engine beside it -- never a sub-7B smoke model unless the operator asks 
 12-16 GiB GPU that is the 12B-14B class, not a 24B+ quantization that barely fits and swaps. CI
 fixtures and injected fakes are exempt.
 
+## GPU runs
+
+Every development host has an NVIDIA GPU, and a recovery profile that names a GPU engine relies
+on it. `book-ocr run` refuses such a profile before any page when `nvidia-smi` cannot report a
+usable GPU, or when another process leaves less free memory than the profile's `vram_mb` budget.
+It repeats the check before each batch. It stops the run, exit code 3, when an engine call held
+no GPU memory -- a silent CPU fallback. Fix the cause and resume the same run directory:
+committed stages are kept. Do not work around the stop by switching to a CPU engine inside a GPU
+profile. That is a different profile and gets its own run.
+
+Before a long GPU run, check `nvidia-smi` for resident models and stop them, for example
+`ollama stop <model>`. Sample `nvidia-smi --query-compute-apps=pid,used_memory` during the run
+when its evidence will cite VRAM. A CPU profile, such as the hybrid Tesseract route, says so in
+its evidence even on a GPU host, so no reader takes an idle GPU for an absent one.
+
 ## Citing a measured result
 
 Evidence must stay checkable on a machine that never held the run, so a page cites neither a

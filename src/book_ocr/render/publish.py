@@ -20,6 +20,9 @@ from book_ocr.render.constants import (
 from book_ocr.render.swap import install_tree, recover_tree
 
 _READ_ONLY = stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH
+# The Obsidian app keeps its settings and installed plugins here. It is the operator's state,
+# not a rendering of the ledger, so a re-render carries it over instead of deleting it.
+OBSIDIAN_SETTINGS_DIRNAME = ".obsidian"
 _DIRECTORIES = (
     CONTENT_DIRNAME,
     ASSETS_DIRNAME,
@@ -49,12 +52,19 @@ def publish(dest: Path, files: dict[str, Asset], links: dict[str, Path]) -> None
         fcntl.flock(parent, fcntl.LOCK_EX)
         recover_tree(temp, dest, previous)
         _write_tree(temp, files, links)
+        _keep_settings(dest, temp)
         install_tree(parent, temp, dest, previous)
     except Exception:
         shutil.rmtree(temp, ignore_errors=True)
         raise
     finally:
         os.close(parent)
+
+
+def _keep_settings(dest: Path, temp: Path) -> None:
+    settings = dest / OBSIDIAN_SETTINGS_DIRNAME
+    if settings.is_dir() and not settings.is_symlink():
+        shutil.copytree(settings, temp / OBSIDIAN_SETTINGS_DIRNAME, symlinks=True)
 
 
 def _write_tree(temp: Path, files: dict[str, Asset], links: dict[str, Path]) -> None:
