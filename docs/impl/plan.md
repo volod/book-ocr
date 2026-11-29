@@ -21,37 +21,8 @@ Stage 2 verifies loc-lm-bench against that release after its owner updates the c
 
 ### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
 
-Give release review its own command. The [human-assisted release gates](#human-assisted-tasks)
-select the profile and pin the verified artifacts.
-
-#### book-review-queue-worksheet
-
-A release reviewer decides queue entries -- accept the raw reading, accept the candidate, enter the
-text, or mark it illegible -- against the crop and the scanned page. The library writes those
-decisions (`apply_review_decision`) but ships no screen to make them on, so standalone release
-review depends on a consumer's workbench.
-
-- Serves: `scanned-book-recovery` -- [Reusable library and release gates](../design/spec.md#reusable-library-and-release-gates)
-- Agent status: CLEAR
-- Dependencies: Agent support: A local worksheet driven from tests through its HTTP endpoints. The
-  queue and decision contracts in [uncertainty and
-  review](current/book-recovery/uncertainty-and-review.md); the pilot worksheet in
-  `src/book_ocr/pilot_review/` is the pattern to reuse.
-- User-visible outcome: `book-ocr review-queue open <run-dir>` serves a local worksheet that shows
-  each pending entry with its crop, its raw and candidate readings, and a link to its scanned page,
-  writes each decision through `apply_review_decision`, and reopens at the first pending entry.
-- Scope boundary: in scope -- the worksheet, its command and Make target, resuming at the first
-  pending entry, a sampled-subset mode for the release sample, and byte-for-byte agreement with
-  the decision writer. Out of scope -- editing the ledger, bulk acceptance, and any network
-  exposure beyond localhost.
-- Data and artifact paths: `src/book_ocr/review/`, `src/book_ocr/cli/review_queue.py`,
-  `make/recovery.mk`, and `review/decisions.json` inside a run.
-- Execution path: a planted run's queue driven through the worksheet endpoints in tests.
-- Acceptance gates: `make ci` green; a decision made in the worksheet writes the same queue and
-  decision bytes as `apply_review_decision`; reopening lands on the first pending entry; a stale
-  queue is refused.
-- Documentation target: `docs/impl/current/book-recovery/uncertainty-and-review.md` and the usage
-  guide `docs/guide/usage.md`.
+The [human-assisted release gates](#human-assisted-tasks) select the profile, review the queue,
+and pin the verified artifacts.
 
 #### scanned-book-recovery-implementation-audit (optional)
 
@@ -208,11 +179,12 @@ that a correction follows its source region and that remaining uncertainty stays
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: HUMAN-GATED
-- Requires: `book-pilot-reference-transcription`, `book-review-queue-worksheet`
-- Dependencies: Agent support: Every decision is a person reading the scan. Human step that gates
-  completion: review the seeded entries in the queue worksheet against their crops and source pages.
-  Sample chapter and page classes and include unresolved technical content and missing regions where
-  present.
+- Requires: `book-pilot-reference-transcription`
+- Dependencies: Agent support: Draw a seeded sample across chapters and page classes. Include
+  unresolved technical content and missing regions where present. Open the sample in the
+  [local worksheet](current/book-recovery/uncertainty-and-review.md#local-worksheet).
+  Recover a ledger anchor for a sampled missing region before saving its verdict.
+  Human step that gates completion: review the seeded entries against their crops and source pages.
 - User-visible outcome: an operator can resume decisions and see the reviewed text and remaining
   markers in the republished vault and corpus.
 - Scope boundary: resolve the release sample through the queue worksheet and republish from the

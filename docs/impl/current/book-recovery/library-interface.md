@@ -69,6 +69,10 @@ app.add_typer(book_app, name="book-ocr", callback=set_data_dir, help=book_app.in
 The production callback sets `DATA_DIR` to the consumer's data root. The checkout Make targets
 resolve `.env` and `DATA_DIR` before calling the command. [Usage guide](../../../guide/usage.md)
 
+`review-queue build` and the legacy `review-queue <run-dir>` build the queue.
+`review-queue open` serves the standalone browser worksheet.
+[Review queue usage](../../../guide/usage.md#review-queue)
+
 For a mounted CLI test, call `book_ocr.cli.context.set_stage_registry(ctx, registry)` in a parent
 or mount callback. The registry is scoped to that invocation and used by `run`, `run --resume`,
 their dry runs, and `status`. Pass the same registry to the Python API when mixing CLI and API in a

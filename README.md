@@ -29,6 +29,10 @@ After installing the engines named in your [recovery profile](docs/guide/usage.m
 book-ocr run ./scan.pdf --pages 1-40 --config ./profile.yaml --dry-run
 book-ocr run ./scan.pdf --pages 1-40 --config ./profile.yaml
 book-ocr review-queue "$run_dir"
+book-ocr review-queue open "$run_dir"
+# After saving decisions and stopping the worksheet:
+book-ocr run --resume "$run_dir"
+book-ocr review-queue "$run_dir"
 book-ocr structure "$run_dir"
 book-ocr render "$run_dir" --output ./vault
 book-ocr validate ./vault --run "$run_dir"
@@ -43,6 +47,10 @@ illustrations with captions and source links. Install Tesseract and the language
 
 Set `run_dir` to the path printed by the second command. To continue an interrupted run, use
 `book-ocr run --resume "$run_dir"`. The checkout also provides Make targets for these commands.
+
+Open the loopback URL printed by `review-queue open` to check uncertain readings against the
+scan. Use `--sample <entry-ids.txt>` to review a fixed subset.
+[Review queue usage](docs/guide/usage.md#review-queue)
 
 Runs land under `$DATA_DIR/book-ocr/<run-id>/` (default `.data/`). The full operator workflow --
 stages, resume, pilots, scoring, the tool survey -- is the [usage guide](docs/guide/usage.md); the

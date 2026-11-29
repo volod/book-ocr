@@ -10,7 +10,7 @@ installs it, mounts its commands, and reads its corpus is the
 
 What exists today is the run skeleton, page signals and variants, a class for every page and a
 seeded pilot drawn from those classes, the block ledger, the resolution of each block into one
-text with a correction overlay, the review queue that marks what that resolution could not read,
+text with a correction overlay, the review queue and local worksheet for uncertain readings,
 the quality harness, and the tool survey. `book-ocr` inventories a scanned PDF and renders
 each page at its native resolution, measures that render, and writes only the corrections the
 measurements call for

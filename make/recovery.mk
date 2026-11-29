@@ -2,7 +2,8 @@
 
 .PHONY: book-ocr book-ocr-status book-ocr-engines book-ocr-score book-ocr-compare \
 	book-ocr-pilot-select book-ocr-pilot-run \
-	book-ocr-review-queue book-ocr-structure book-ocr-render book-ocr-project book-ocr-validate \
+	book-ocr-review-queue book-ocr-review-queue-open book-ocr-structure book-ocr-render \
+	book-ocr-project book-ocr-validate \
 	book-survey-list book-survey-install book-survey-smoke book-survey-rescore book-pdf-evaluate
 
 book-ocr: ## Run (or BOOK_DRY_RUN=1 validate) a scanned-book recovery over BOOK_PDF (BOOK_PAGES=1-, BOOK_BATCH_PAGES=25, BOOK_STAGES=render, BOOK_CONFIG=yaml, BOOK_SOURCE_POLICY=symlink|copy|reference, BOOK_REUSE_FROM=run, BOOK_OUT_DIR=); BOOK_RESUME=<run-dir> continues a run
@@ -75,6 +76,13 @@ book-ocr-review-queue: ## Write uncertainty markers, crops, the quality manifest
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
 	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
 	@$(BOOK_OCR) review-queue "$(BOOK_RUN)"
+
+book-ocr-review-queue-open: ## Open the local worksheet for BOOK_RUN (BOOK_QUEUE_SAMPLE=, BOOK_QUEUE_PORT=8766)
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
+	@args=("$(BOOK_RUN)" --port "$(or $(BOOK_QUEUE_PORT),8766)"); \
+	if [ -n "$(BOOK_QUEUE_SAMPLE)" ]; then args+=(--sample "$(BOOK_QUEUE_SAMPLE)"); fi; \
+	$(BOOK_OCR) review-queue open "$${args[@]}"
 
 book-ocr-structure: ## Infer printed pages, hierarchy, and numbering inventory for BOOK_RUN
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }

@@ -10,8 +10,10 @@ from book_ocr.metrics.reference import digest_pages, load_reference, verify_refe
 from book_ocr.metrics.submission import HypBlock, PageSubmission
 from book_ocr.pilot_review.merge import merge_readings
 from book_ocr.pilot_review.prepare import write_json
+from book_ocr.pilot_review.server import WorksheetHandler
 from book_ocr.pilot_review.session import Review, SaveRequest, StaleRevision
 from book_ocr.source import sha256_file
+from tests.recovery.worksheet_http import worksheet_request
 
 
 def _block(block_id: str, text: str, box: Box, order: int) -> HypBlock:
@@ -114,41 +116,8 @@ def test_acceptance_requires_parseable_formulas_and_the_same_scan(review_root: P
     assert review.worksheet("p0001")["version"] == 0
 
 
-class _WorksheetConnection:
-    def __init__(self, request: bytes) -> None:
-        from io import BytesIO
-
-        self.request = BytesIO(request)
-        self.response = bytearray()
-
-    def makefile(self, _mode, _buffer_size):
-        return self.request
-
-    def sendall(self, response: bytes) -> None:
-        self.response.extend(response)
-
-
 def _worksheet_request(review: Review, method: str, path: str, body=None, **headers):
-    from types import SimpleNamespace
-
-    from book_ocr.pilot_review.server import WorksheetHandler
-
-    message = f"{method} {path} HTTP/1.1\r\n"
-    raw = json.dumps(body).encode() if body is not None else b""
-    header = {
-        "Host": "127.0.0.1:8765",
-        "Connection": "close",
-        "Content-Type": "application/json",
-        "Content-Length": str(len(raw)),
-        **headers,
-    }
-    message += "".join(f"{key}: {value}\r\n" for key, value in header.items())
-    connection = _WorksheetConnection(message.encode() + b"\r\n" + raw)
-    WorksheetHandler(
-        connection, ("127.0.0.1", 42), SimpleNamespace(server_port=8765, review=review)
-    )
-    head, _, payload = connection.response.partition(b"\r\n\r\n")
-    return int(head.split()[1]), head, payload
+    return worksheet_request(WorksheetHandler, {"review": review}, method, path, body, **headers)
 
 
 def test_worksheet_http_reads_assets_and_saves_revisions(review_root: Path) -> None:

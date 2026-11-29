@@ -1,14 +1,14 @@
 """Loopback-only HTTP interface for the page worksheet. No external assets or services."""
 
-import json
 import logging
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import HTTPServer
 from importlib.resources import files
 from urllib.parse import parse_qs, urlsplit
 
 from book_ocr.contracts.blocks import BLOCK_KINDS
 from book_ocr.pilot_review.session import Review, SaveRequest, StaleRevision
+from book_ocr.support.worksheet_http import LOOPBACK, LocalWorksheetHandler, serve_locally
 
 _ASSETS = {
     "/": ("worksheet.html", "text/html; charset=utf-8"),
@@ -21,10 +21,10 @@ _BODY_LIMIT = 8 * 1024 * 1024
 class _ReviewServer(HTTPServer):
     def __init__(self, review: Review, port: int) -> None:
         self.review = review
-        super().__init__(("127.0.0.1", port), WorksheetHandler)
+        super().__init__((LOOPBACK, port), WorksheetHandler)
 
 
-class WorksheetHandler(BaseHTTPRequestHandler):
+class WorksheetHandler(LocalWorksheetHandler):
     server: _ReviewServer
 
     def do_GET(self) -> None:
@@ -48,16 +48,6 @@ class WorksheetHandler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.NOT_FOUND, {"error": "Page or revision not found."})
         except ValueError as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
-
-    def _local_request(self) -> bool:
-        host = f"127.0.0.1:{self.server.server_port}"
-        if self.headers.get("Host") == host and self.headers.get("Origin") in (
-            None,
-            f"http://{host}",
-        ):
-            return True
-        self._json(HTTPStatus.FORBIDDEN, {"error": "Open the printed loopback URL."})
-        return False
 
     def _get(self) -> None:
         url = urlsplit(self.path)
@@ -91,28 +81,7 @@ class WorksheetHandler(BaseHTTPRequestHandler):
         request = SaveRequest.model_validate_json(self.rfile.read(length))
         self._json(HTTPStatus.OK, {"version": self.server.review.save(page, request)})
 
-    def _reply(self, status: HTTPStatus, media: str, content: bytes) -> None:
-        self.send_response(status)
-        self.send_header("Content-Type", media)
-        self.send_header("Content-Length", str(len(content)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header(
-            "Content-Security-Policy",
-            "default-src 'self'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'",
-        )
-        self.end_headers()
-        self.wfile.write(content)
-
-    def _json(self, status: HTTPStatus, content: object) -> None:
-        self._reply(status, "application/json", json.dumps(content).encode("utf-8"))
-
 
 def serve(review: Review, port: int) -> None:
     """Serve one review locally until interrupted."""
-    with _ReviewServer(review, port) as server:
-        logging.getLogger(__name__).warning(
-            "Open http://127.0.0.1:%d in a browser. Press Ctrl+C here to stop.",
-            server.server_port,
-        )
-        server.serve_forever()
+    serve_locally(_ReviewServer(review, port), logging.getLogger(__name__))

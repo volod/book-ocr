@@ -21,11 +21,13 @@ from book_ocr.contracts.review import (
     ReviewQueue,
     ReviewQueueEntry,
 )
+from book_ocr.contracts.run import BookOcrRunConfig
 from book_ocr.ranges import page_id
+from book_ocr.resolve.anchor import block_anchor
 from book_ocr.resolve.constants import REVIEW_DIRNAME
 from book_ocr.review.classify import page_marks
 from book_ocr.review.coverage import account_page
-from book_ocr.review.crops import crop_filename, write_block_crop
+from book_ocr.review.crops import crop_filename, review_crop
 from book_ocr.review.files import (
     drop_stale_crops,
     load_page,
@@ -42,7 +44,7 @@ from book_ocr.review.marks import SpanMark
 from book_ocr.review.settled import failure_reason, terminal_failure
 
 _LOG = logging.getLogger(__name__)
-_Prepared = tuple[SpanMark, str, str | None, str]
+_Prepared = tuple[SpanMark, str, str | None]
 
 
 def build_review_queue(run_dir: Path) -> tuple[ReviewQueue, QualityManifest]:
@@ -52,11 +54,27 @@ def build_review_queue(run_dir: Path) -> tuple[ReviewQueue, QualityManifest]:
     that has not finished is refused. A blank scan is recorded and not queued.
     """
     config = read_config(run_dir)
+    queue, manifest = _collect(run_dir, config, write_crops=True)
+    drop_stale_crops(run_dir, {entry.crop for entry in queue.entries if entry.crop})
+    write_queue(queue_path(run_dir), queue)
+    write_manifest(manifest_path(run_dir), manifest)
+    _LOG.info("[book-review] %s entries across %s pages", len(queue.entries), len(manifest.pages))
+    return queue, manifest
+
+
+def current_review_queue(run_dir: Path, config: BookOcrRunConfig) -> ReviewQueue:
+    """Derive the queue from the run without writing crops or review records."""
+    queue, _manifest = _collect(run_dir, config, write_crops=False)
+    return queue
+
+
+def _collect(
+    run_dir: Path, config: BookOcrRunConfig, *, write_crops: bool
+) -> tuple[ReviewQueue, QualityManifest]:
     edits = reviewer_edits(run_dir)
     link = pdf_target(config.source.stored_path, run_dir)
     pages: list[QualityPage] = []
     entries: list[ReviewQueueEntry] = []
-    crops: set[str] = set()
     missing: list[str] = []
     for pdf_page in config.pages:
         pid = page_id(pdf_page, config.source.page_count)
@@ -66,24 +84,31 @@ def build_review_queue(run_dir: Path) -> tuple[ReviewQueue, QualityManifest]:
             if not terminal_failure(run_dir, pid):
                 missing.append(pid)
                 continue
-            failure = failure_entry(pid, pdf_page, pdf_link, failure_reason(run_dir, pid), run_dir)
+            failure = failure_entry(
+                pid,
+                pdf_page,
+                pdf_link,
+                failure_reason(run_dir, pid),
+                run_dir,
+                write_crop=write_crops,
+            )
             entries.append(failure)
-            if failure.crop:
-                crops.add(failure.crop)
             pages.append(_quality(pid, pdf_page, "failed", [failure]))
             continue
-        page_entries, page_crops, coverage = _accounted(*loaded, edits, pdf_link, run_dir, pid)
+        if not write_crops:
+            _check_anchors(*loaded[:2], pid)
+        page_entries, coverage = _accounted(*loaded, edits, pdf_link, run_dir, write_crops)
         entries.extend(page_entries)
-        crops.update(page_crops)
         pages.append(_quality(pid, pdf_page, coverage, page_entries))
     if missing:
         raise ValueError(f"resolve has not finished for {missing_pages(missing)}")
-    drop_stale_crops(run_dir, crops)
-    queue, manifest = queue_documents(config.source.sha256, entries, pages)
-    write_queue(queue_path(run_dir), queue)
-    write_manifest(manifest_path(run_dir), manifest)
-    _LOG.info("[book-review] %s entries across %s pages", len(entries), len(pages))
-    return queue, manifest
+    return queue_documents(config.source.sha256, entries, pages)
+
+
+def _check_anchors(ledger: PageBlockLedger, resolved: PageResolvedText, pid: str) -> None:
+    anchors = {block.block_id: block_anchor(block) for block in ledger.blocks}
+    if anchors != {block.block_id: block.anchor for block in resolved.blocks}:
+        raise ValueError(f"{pid} has a ledger newer than its resolution. Resume the run first.")
 
 
 def _quality(
@@ -105,10 +130,11 @@ def _accounted(
     edits: list[CorrectionEdit],
     pdf_link: str,
     run_dir: Path,
-    pid: str,
-) -> tuple[list[ReviewQueueEntry], set[str], CoverageStatus]:
+    write_crops: bool,
+) -> tuple[list[ReviewQueueEntry], CoverageStatus]:
+    pid = ledger.page_id
     account = account_page(image, ledger, page_dir(run_dir, pid))
-    page_entries, page_crops = _page_entries(
+    page_entries = _page_entries(
         ledger,
         resolved,
         overlay,
@@ -117,8 +143,9 @@ def _accounted(
         pdf_link,
         run_dir,
         omission_marks(account, pid, ledger.pdf_page),
+        write_crops,
     )
-    return page_entries, page_crops, account.coverage
+    return page_entries, account.coverage
 
 
 def _page_entries(
@@ -130,17 +157,18 @@ def _page_entries(
     pdf_link: str,
     run_dir: Path,
     extra: list[SpanMark],
-) -> tuple[list[ReviewQueueEntry], set[str]]:
+    write_crops: bool,
+) -> list[ReviewQueueEntry]:
     blocks = {block.block_id: block for block in ledger.blocks}
     marks = page_marks(ledger.page_id, blocks, resolved, overlay, edits)
     marks.extend(extra)
-    prepared = [_prepare(mark, blocks, image, pdf_link, run_dir) for mark in marks]
+    crop_dir = run_dir / REVIEW_DIRNAME if write_crops else None
+    prepared = [_prepare(mark, blocks, image, pdf_link, crop_dir) for mark in marks]
     passages = _passages(prepared, {block.block_id: block for block in resolved.blocks})
-    entries = [
+    return [
         _entry(mark, marker, crop, pdf_link, passages[mark.block_id])
-        for mark, marker, crop, _link in prepared
+        for mark, marker, crop in prepared
     ]
-    return entries, {crop for _mark, _marker, crop, _link in prepared if crop}
 
 
 def _prepare(
@@ -148,34 +176,26 @@ def _prepare(
     blocks: dict[str, Block],
     image: np.ndarray | None,
     pdf_link: str,
-    run_dir: Path,
+    crop_dir: Path | None,
 ) -> _Prepared:
-    crop = _crop(mark, blocks.get(mark.block_id), image, run_dir)
-    return (
-        mark,
-        render_marker(mark.kind, pdf_link, mark.block_id, mark.start, mark.end, crop),
-        crop,
-        pdf_link,
-    )
+    crop = _crop(mark, blocks.get(mark.block_id), image, crop_dir)
+    return mark, render_marker(mark.kind, pdf_link, mark.block_id, mark.start, mark.end, crop), crop
 
 
 def _crop(
-    mark: SpanMark, block: Block | None, image: np.ndarray | None, run_dir: Path
+    mark: SpanMark, block: Block | None, image: np.ndarray | None, crop_dir: Path | None
 ) -> str | None:
     region = mark.region
     if region is None and block is not None and mark.block_present:
         region = block.region
     if image is None or region is None:
         return None
-    name = crop_filename(mark.block_id, mark.start, mark.end)
-    if not write_block_crop(image, region, run_dir / REVIEW_DIRNAME / name):
-        return None
-    return f"{REVIEW_DIRNAME}/{name}"
+    return review_crop(image, region, crop_filename(mark.block_id, mark.start, mark.end), crop_dir)
 
 
 def _passages(prepared: list[_Prepared], resolved: dict[str, ResolvedBlock]) -> dict[str, str]:
     grouped: dict[str, list[tuple[SpanMark, str]]] = {}
-    for mark, marker, _crop, _link in prepared:
+    for mark, marker, _crop in prepared:
         grouped.setdefault(mark.block_id, []).append((mark, marker))
     passages: dict[str, str] = {}
     for block_id, items in grouped.items():

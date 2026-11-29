@@ -11,7 +11,7 @@ from book_ocr.contracts.review import ReviewQueueEntry
 from book_ocr.preprocess.images import read_pixels
 from book_ocr.resolve.constants import REVIEW_DIRNAME
 from book_ocr.review.coverage import PageAccount
-from book_ocr.review.crops import crop_filename, write_block_crop
+from book_ocr.review.crops import crop_filename, review_crop
 from book_ocr.review.marks import SpanMark
 from book_ocr.stages.render import PAGE_IMAGE_FILENAME, RENDER_STAGE
 
@@ -42,15 +42,25 @@ def omission_marks(account: PageAccount, page_id: str, pdf_page: int) -> list[Sp
 
 
 def failure_entry(
-    page_id: str, pdf_page: int, pdf_link: str, reason: str, run_dir: Path
+    page_id: str,
+    pdf_page: int,
+    pdf_link: str,
+    reason: str,
+    run_dir: Path,
+    *,
+    write_crop: bool = True,
 ) -> ReviewQueueEntry:
     """The queue row for a page that will not gain a resolved text."""
     block_id = f"{page_id}-r0000"
     marker = f'[!page-failed]({pdf_link} "{page_id} {reason}")'
     image, box = _page_box(run_dir, page_id)
-    crop = _crop(image, box, block_id, run_dir) if image is not None and box is not None else None
+    crop_dir = run_dir / REVIEW_DIRNAME if write_crop else None
+    name = crop_filename(block_id, 0, 0)
+    crop = (
+        review_crop(image, box, name, crop_dir) if image is not None and box is not None else None
+    )
     return ReviewQueueEntry(
-        entry_id=crop_filename(block_id, 0, 0).removesuffix(".png"),
+        entry_id=name.removesuffix(".png"),
         page_id=page_id,
         pdf_page=pdf_page,
         block_id=block_id,
@@ -78,13 +88,6 @@ def _page_box(run_dir: Path, page_id: str) -> tuple[np.ndarray | None, Region | 
     height, width = int(image.shape[0]), int(image.shape[1])
     region = Region(x0=0, y0=0, x1=float(width), y1=float(height), width=width, height=height)
     return image, region
-
-
-def _crop(image: np.ndarray, region: Region, block_id: str, run_dir: Path) -> str | None:
-    name = crop_filename(block_id, 0, 0)
-    if not write_block_crop(image, region, run_dir / REVIEW_DIRNAME / name):
-        return None
-    return f"{REVIEW_DIRNAME}/{name}"
 
 
 def _numbers(region: Region | None) -> list[float]:

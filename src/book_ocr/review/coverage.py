@@ -40,6 +40,7 @@ BAND_MERGE = 0.06
 MIN_BAND_PX = 24
 _RECOGNITION = ("ocr", "formula", "table")
 _LAYOUT = ("layout",)
+COVERAGE_STAGES = _RECOGNITION + _LAYOUT
 _Box = tuple[float, float, float, float]
 
 

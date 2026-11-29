@@ -241,16 +241,34 @@ and what a decision writes are
 
 ```sh
 make book-ocr-review-queue BOOK_RUN=<run-dir>
-# use a review UI that calls apply_review_decision
+make book-ocr-review-queue-open BOOK_RUN=<run-dir>
 ```
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `BOOK_RUN` | A finished book-ocr run. A terminal page failure is included | required |
+| `BOOK_QUEUE_PORT` | Loopback port for the worksheet. Set to `0` for a free port | `8766` |
+| `BOOK_QUEUE_SAMPLE` | File of sampled queue entry IDs | full queue |
 
-Exit code 2 is a path that is not a run, or a page that is still unfinished. The command prints
-kind counts and coverage counts. It does not print the recovered text. After a decision,
-resume the run so `resolve` applies it, then build the queue again.
+The build command prints kind counts and coverage counts. It exits with code 2 for an invalid
+run path or an unfinished page. The standalone forms are `book-ocr review-queue build <run-dir>`
+and `book-ocr review-queue <run-dir>`.
+
+Open the URL printed by the Make target or by `book-ocr review-queue open <run-dir>`. Compare
+the crop, scanned PDF page, raw reading, and candidate reading. Accept raw, accept the candidate
+when available, enter one line of replacement text, or mark the span illegible. Entries for a
+missing ledger block, an uncovered region, or a failed page remain visible with their source
+evidence and require recovery work before a verdict can attach.
+
+For a release sample, put each selected `entry_id` from `review/queue.json` on its own line in a
+text file. Pass it with `--sample <entry-ids.txt>` or `BOOK_QUEUE_SAMPLE`. Keep the file with the
+release review inputs. The worksheet follows queue order and opens at the first pending
+entry in that selection. Unknown or duplicate IDs cause the open command to fail.
+
+Stop the worksheet with Ctrl+C before resuming recovery. The open command refuses a stale queue.
+If prompted, resume recovery to update the resolution, rebuild the queue, and reopen. After
+reviewing, resume the run so `resolve` applies the saved decisions. Rebuild the queue, then
+republish and validate the vault and corpus.
 
 ## Structure
 

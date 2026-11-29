@@ -1,8 +1,8 @@
 # Uncertainty and review
 
-`resolve` chooses the one text both renderings will read for each block, and records every
-correction in an overlay over the raw ledger. The ledger is not rewritten. The review queue reads
-that overlay and writes reviewer decisions back into the same file. The optional `correct`
+`resolve` chooses the text both renderings will read for each block and records every
+correction in an overlay over the raw ledger. The review queue reads that overlay and records
+reviewer decisions in `review/decisions.json` for the next `resolve` pass. The optional `correct`
 stage writes the model edits this seam reads
 ([evidence-constrained correction](correction.md)). Operator usage is the
 [book-ocr guide](../../../guide/usage.md). The ledger they resolve is the
@@ -26,14 +26,16 @@ stage writes the model edits this seam reads
 | `src/book_ocr/contracts/resolve.py` | The four resolution families below |
 | `src/book_ocr/review/` | Markers, crops, the quality manifest, and the review queue |
 | `src/book_ocr/review/decide.py` | `apply_review_decision`: the one writer of a reviewer decision |
+| `src/book_ocr/review/worksheet.py` and `server.py` | Local queue navigation, source evidence, and individual decisions |
 | `src/book_ocr/cli/review_queue.py` | `book-ocr review-queue` |
 | `src/book_ocr/contracts/review.py` | The queue and the quality manifest |
 
 Tests: `tests/recovery/test_resolve.py`, `test_resolve_stage.py`, `test_ledger_reuse.py`,
 and `test_review_queue.py`. Model edits are `test_correct_guard.py` and `test_correct_stage.py`.
 Technical content is `test_technical_content_audit.py`, `test_technical_review_rebuild.py`, and
-`test_technical_seams.py`, over the planted scan in `technical_fixture.py`. A review UI calls
-`apply_review_decision`. See the queue reader and action strings in the
+`test_technical_seams.py`, over the planted scan in `technical_fixture.py`.
+`tests/recovery/test_queue_worksheet.py` exercises the worksheet through its HTTP endpoints.
+See the queue reader and action strings in the
 [library interface](library-interface.md#python-api).
 
 ## The resolution rule
@@ -214,18 +216,35 @@ coverage counts. It does not print the recovered text.
 
 ```sh
 make book-ocr-review-queue BOOK_RUN=<run-dir>
-# decide entries in a review UI that calls apply_review_decision
+make book-ocr-review-queue-open BOOK_RUN=<run-dir>
 make book-ocr BOOK_RESUME=<run-dir>
 make book-ocr-review-queue BOOK_RUN=<run-dir>
 ```
 
-This repository ships no queue UI of its own yet; the
-[plan](../../plan.md#book-review-queue-worksheet) holds that work.
+### Local worksheet
 
-A workbench decision becomes a reviewer edit. Accept raw writes the raw slice, so an unresolved
+`book-ocr review-queue open <run-dir>` binds to `127.0.0.1` and prints the URL. The page shows
+the reason, crop, raw and candidate readings, and any prior orphaned decisions. The source link
+serves the selected PDF page from the run's verified source. Previous, Next, and Next pending
+work in queue order. Opening starts at the first entry without a verdict. A frozen list of
+entry IDs passed to `--sample` narrows navigation and writes to those entries.
+
+Opening compares the saved queue with a read-only derivation from the run and checks resolved
+anchors against the current ledger. The worksheet rejects a save if another session or the run
+has changed the queue inputs. The save endpoint sends one decision to `apply_review_decision`.
+Read-only rows stay visible when there is no ledger block to anchor a correction.
+
+The endpoint tests compare the queue and decision bytes for all four actions with a direct
+library call. Three sampled crops and PDF pages from the scanned aerospace handbook matched the
+run's stored crops and original PDF page renders. [Worksheet verification](../../records/0035-scanned-book-recovery-book-review-queue-worksheet.md)
+
+### Reviewer edits
+
+A worksheet decision becomes a reviewer edit. Accept raw writes the raw slice, so an unresolved
 digit reappears. Accept candidate writes the other reading and refuses when there is none. Enter
 text writes one non-empty line. Mark illegible writes an `[!unreadable]` marker, so a passage
-nobody could read stays visible. Clear removes the edit. The edit id is `reviewer:<entry-id>`,
+nobody could read stays visible. The Python writer also supports clearing an edit. The edit id is
+`reviewer:<entry-id>`,
 the author is `reviewer`, and the evidence is the decision token. A decision on a missing block
 is refused. The raw ledger is not rewritten. The next `resolve` applies the edit, and a later
 queue build drops a span that edit covers. A decision already on disk but not yet in the overlay
@@ -272,7 +291,7 @@ that has no page manifest keeps a missing or drifted queue as a warning.
 
 The resolution families, each at `1.0.0` with no older form, live in
 `src/book_ocr/contracts/resolve.py`. The queue and the manifest live in
-`book_review.py`, also at `1.0.0`.
+`src/book_ocr/contracts/review.py`, also at `1.0.0`.
 
 | Family | File |
 | --- | --- |
