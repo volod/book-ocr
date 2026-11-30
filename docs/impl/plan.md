@@ -25,40 +25,6 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 
 ### Stage 1 PDF source ontology -- `pdf-source-ontology`
 
-#### book-reference-taxonomy-alignment
-
-A reader who already works in a domain taxonomy -- the ESA Generic Product Tree, the ESA
-Technology Tree, the NASA Technology Taxonomy, or a vertical scheme -- has no way to see where a
-book's concepts sit in it, and an automatic match would silently assert equivalences the book
-never makes.
-
-- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
-- Agent status: CLEAR
-- Dependencies: The [typed term inventory](current/book-recovery/source-ontology.md#term-and-entity-candidates).
-  Operator-supplied reference schemes as SKOS Turtle or the documented table
-  profile, with publisher, edition, and checksum. KN Event Horizon's reviewed space schemes come
-  from its shipped SKOS export (`kn vocabulary export --format skos`); tests use a synthetic
-  Turtle file of the same shape and read no KN checkout. The
-  [alignment design](../design/knowledge-graph.md#domain-taxonomy-alignment).
-- User-visible outcome: each book concept shows proposed `exactMatch`, `closeMatch`,
-  `broadMatch`, `narrowMatch`, or `relatedMatch` mappings to reference concepts with method,
-  score, and evidence, and a reviewer accepts or rejects each one through the review queue.
-- Scope boundary: in scope -- the scheme reader and checksum check, label normalization with the
-  book's acronym expansions, lexical and context scoring, proposals, review decisions, and the
-  scheme's own verification state carried through. Out of scope -- adding concepts, definitions,
-  or relationships from a scheme, replacing printed terms with scheme labels, committing a scheme
-  whose licence forbids it, and any network lookup.
-- Data and artifact paths: `src/book_ocr/ontology/`, a registered mapping record contract with
-  regenerated `schemas/`, reference schemes under `$DATA_DIR/taxonomies/`, and synthetic schemes in
-  `src/book_ocr/testing/`.
-- Execution path: align the synthetic book against a planted scheme with exact, close, broad,
-  and no-match cases; decide proposals through the queue; republish; resume.
-- Acceptance gates: `make ci` green. Proposals match the planted gold, none is accepted without a
-  reviewer decision, and no planted non-match receives a proposal. A changed scheme checksum is
-  refused. Accepted mappings survive a resume and a re-alignment with the same inputs byte for
-  byte, and a rejected mapping is not proposed again for the same evidence.
-- Documentation target: [Book recovery](current/book-recovery.md).
-
 #### book-ontology-recognition-cross-check
 
 An index term that never appears on the page it cites, or a token one edit away from a term the
@@ -69,6 +35,7 @@ book defines, is a probable OCR or page-mapping error that the queue cannot see 
 - Research: yes
 - Dependencies: The [typed term inventory](current/book-recovery/source-ontology.md#term-and-entity-candidates),
   the [cross-check design](../design/knowledge-graph.md#recognition-cross-check),
+  [accepted reference mappings](current/book-recovery/source-ontology.md#reference-taxonomy-alignment),
   the review queue and worksheet, and the dangerous-substitution classes of the
   [evidence-constrained correction](current/book-recovery/correction.md) guard.
 - User-visible outcome: the review queue carries lexicon flags -- an index locator whose page
@@ -97,9 +64,8 @@ co-mention.
 
 - Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
 - Agent status: CLEAR
-- Requires: `book-reference-taxonomy-alignment`
 - Dependencies: The ontology and [candidate records](current/book-recovery/source-ontology.md#term-and-entity-candidates),
-  the mapping record above, and the
+  the [mapping record](current/book-recovery/source-ontology.md#reference-taxonomy-alignment), and the
   [graph design](../design/knowledge-graph.md#knowledge-graph-and-corpus-view). SKOS Turtle is
   written with the standard library or the smallest justified dependency, added to `uv.lock`.
 - User-visible outcome: the CLI and API publish a node-and-edge graph record and SKOS Turtle

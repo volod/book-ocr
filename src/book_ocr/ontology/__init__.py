@@ -7,12 +7,15 @@ from book_ocr.ontology.candidate_build import (
     write_term_candidates,
 )
 from book_ocr.ontology.candidate_config import CandidateConfig
+from book_ocr.ontology.taxonomy_build import align_taxonomy, taxonomy_json
 
 __all__ = [
     "CandidateConfig",
+    "align_taxonomy",
     "build_ontology",
     "build_term_candidates",
     "ontology_json",
+    "taxonomy_json",
     "term_candidates_json",
     "write_ontology",
     "write_term_candidates",

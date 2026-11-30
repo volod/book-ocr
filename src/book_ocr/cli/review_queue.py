@@ -8,7 +8,7 @@ import typer
 from typer.core import TyperGroup
 
 from book_ocr.cli import book_app
-from book_ocr.contracts.review import COVERAGE_STATUSES
+from book_ocr.contracts.review import COVERAGE_STATUSES, TaxonomyReviewEntry
 from book_ocr.review.constants import MARKER_KIND_ORDER
 from book_ocr.review.io import manifest_path, queue_path
 
@@ -42,9 +42,8 @@ def review_queue_cmd(
         raise typer.Exit(code=2) from exc
     crops = sum(1 for entry in queue.entries if entry.crop)
     typer.echo(f"[book-ocr] review queue {len(queue.entries)} entries, {crops} crops")
-    counts: dict[str, int] = {}
-    for entry in queue.entries:
-        counts[entry.kind] = counts.get(entry.kind, 0) + 1
+    _show_mappings(queue.taxonomy)
+    counts = Counter(entry.kind for entry in queue.entries)
     for kind in MARKER_KIND_ORDER:
         if kind in counts:
             typer.echo(f"[book-ocr]   {kind}: {counts[kind]}")
@@ -56,11 +55,23 @@ def review_queue_cmd(
     typer.echo(f"[book-ocr] manifest -> {manifest_path(run_dir)}")
 
 
+def _show_mappings(rows: list[TaxonomyReviewEntry]) -> None:
+    if rows:
+        pending = sum(not row.verdict for row in rows)
+        crops = sum(bool(row.crop) for row in rows)
+        typer.echo(
+            f"[book-ocr]   taxonomy: {len(rows)} mappings ({pending} pending), {crops} crops"
+        )
+
+
 @queue_app.command("open")
 def open_cmd(
     run_dir: Path = typer.Argument(..., help="a finished run with a current review queue"),
     sample: Path | None = typer.Option(
         None, "--sample", help="text file containing one sampled queue entry ID per line"
+    ),
+    taxonomy: bool = typer.Option(
+        False, "--taxonomy", help="show only reference taxonomy mappings"
     ),
     port: int = typer.Option(
         8766, "--port", min=0, max=65535, help="local port (0 picks a free port)"
@@ -71,7 +82,7 @@ def open_cmd(
     from book_ocr.review.worksheet import QueueWorksheet
 
     try:
-        serve(QueueWorksheet(run_dir, sample), port)
+        serve(QueueWorksheet(run_dir, sample, taxonomy_only=taxonomy), port)
     except KeyboardInterrupt:
         return
     except (OSError, ValueError) as exc:

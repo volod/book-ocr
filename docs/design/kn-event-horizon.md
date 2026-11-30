@@ -60,7 +60,8 @@ KN's import of an unchanged package is `not_modified`.
 
 ## Reference schemes in the other direction
 
-book-ocr's taxonomy alignment can read KN's reviewed schemes as reference input through
+[Book-ocr taxonomy alignment](../impl/current/book-recovery/source-ontology.md#reference-taxonomy-alignment)
+reads KN's reviewed schemes as reference input through
 `kn vocabulary export --format skos --scheme <id>`, for example the ESA Generic Product Tree,
 the ESA Technology Tree, and the NASA Technology Taxonomy. The scheme's KN verification state
 travels with it. book-ocr tests use a synthetic Turtle file of the same shape. Neither CI reads
@@ -77,7 +78,7 @@ schema version reopens the consumer acceptance on both sides.
 book-ocr                                   KN Event Horizon
 book-source-ontology (shipped)
   -> book-term-candidates (shipped)
-  -> book-reference-taxonomy-alignment  <- KN SKOS export of reviewed schemes (available)
+  -> book-reference-taxonomy-alignment (shipped) <- KN SKOS export (available)
   -> book-knowledge-graph-export
   -> book-kn-knowledge-package          -> package schema + book_ocr.testing fixture
 book-ocr-knowledge-release (tag)        -> pin in KN uv.lock

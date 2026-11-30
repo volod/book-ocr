@@ -233,3 +233,70 @@ The [candidate task record](../../records/0043-pdf-source-ontology-book-term-can
 reports the per-type planted scores, publication checks, and full-scan evidence. The optional
 named-entity proposer is inactive after the
 [planted recall comparison](../../future-research.md#book-term-candidates----optional-named-entity-proposer).
+
+## Reference taxonomy alignment
+
+`book-ocr align-taxonomy <run-dir> --scheme <manifest.yaml>` proposes mappings from the
+book's accepted concepts to a taxonomy supplied locally. Repeat `--scheme` to pin a set of
+schemes. The command writes `ontology/taxonomy-mappings.json` in the run by default. Use
+`--out` for a different output path. A later call without `--scheme` reuses the pinned set.
+The pin records the checksum and input path relative to the run. A new explicit set replaces
+the pin after every checksum and scheme passes validation.
+
+Each YAML manifest names the file, scheme ID, publisher, edition, and SHA-256 of the file bytes.
+Keep manifests and reference files under `$DATA_DIR/taxonomies/`. Quote editions that look
+numeric.
+
+```yaml
+file: domains.csv
+scheme_id: example-systems
+publisher: Example Standards Group
+edition: "1.0"
+sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+verification: unverified
+```
+
+- For SKOS Turtle (`.ttl`), supply the absolute IRI of a `skos:ConceptScheme` as `scheme_id`.
+  The reader uses active, named concepts in that scheme, their preferred and alternative
+  labels, and their direct broader links. It also reads the inverse `skos:narrower` links.
+  English preferred labels take precedence for display, followed by untagged labels.
+  Counterparts in other schemes are outside the match set unless their schemes are also pinned
+  explicitly. The parser reads the supplied bytes locally.
+- The UTF-8 CSV profile uses the header `id,pref_label,alt_labels,broader`. IDs and preferred
+  labels are required. Use a pipe between alternative labels or broader IDs and leave an
+  optional field empty. A broader ID must refer to a different row in the same CSV. For example,
+  `sensor,Sensor,Detector,` and `sun,Sun sensor,Solar aspect sensor,sensor`.
+- `verification` is optional and defaults to `unverified`. A KN Turtle export carries its own
+  `kn:verificationState`. The reader preserves that state and refuses conflicting manifest
+  metadata. Scheme verification and a reviewer's verdict on a mapping are independent.
+
+Matching uses NFC, case folding, collapsed spaces, normalized punctuation, and a conservative
+trailing-plural rule. It compares printed book labels and aliases with scheme preferred and
+alternative labels, using unambiguous acronym expansions printed in the book. A preferred label
+agreement proposes `exactMatch`. A normalized singular, alias, acronym, or qualified label can
+propose `closeMatch`. An agreeing broader context raises the lexical score. A qualified label
+such as `Sensor: Sun sensor` needs confirmation from the book's printed parent and the scheme's
+broader label.
+
+With no lexical match in that scheme, a direct printed relationship to an independently matched
+book concept can propose `broadMatch`, `narrowMatch`, or `relatedMatch`. An index sub-entry
+supplies hierarchy context when its label ends with the parent term as a whole phrase. The
+mapping direction always starts at the book concept. Scores rank the heuristics and the evidence
+spans identify the printed support. Concepts without qualifying evidence remain unmapped.
+
+Build the [review queue](../../../guide/usage.md#review-queue), then open it with `--taxonomy`.
+Compare the book concept and scan evidence with the reference label, scheme metadata, mapping
+type, method, and score. **Accept mapping** or **Reject mapping** writes a verdict keyed to the
+scheme checksum and exact supporting text. The worksheet keeps the outcome visible and counts
+only proposed rows as pending. The verdict journal is `review/taxonomy-decisions.json`. It is
+independent of the OCR correction overlay.
+
+Republish with `align-taxonomy` and `render` after review. The vault links the alignment record
+from the Concepts hub and displays accepted mappings on the applicable concept notes. The
+source ontology keeps the book's printed labels and claims. Use matching render and projection
+options for citation offsets and vault paths. A changed scheme file is refused until explicitly
+repinned with a new checksum. Changed evidence or scheme metadata calls for a fresh decision,
+while a resume with the same inputs preserves both accepted and rejected verdicts.
+
+The [task record](../../records/0044-pdf-source-ontology-book-reference-taxonomy-alignment.md)
+gives the planted cases and measurements from the full handbook scan.

@@ -12,6 +12,7 @@ from pydantic import Field, model_validator
 from book_ocr.contracts.base import ArtifactContract, StrictRow
 from book_ocr.contracts.blocks import UncertaintyClass
 from book_ocr.contracts.resolve import OrphanReason
+from book_ocr.contracts.taxonomy import ReferenceScheme, TaxonomyMapping
 
 MarkerKind = Literal["unreadable", "low-confidence", "formula-table", "page-failed"]
 MARKER_KINDS: tuple[MarkerKind, ...] = (
@@ -104,6 +105,38 @@ class ReviewQueueEntry(StrictRow):
         return self
 
 
+class TaxonomyReviewEntry(StrictRow):
+    """One mapping and the primary page evidence shown in the worksheet."""
+
+    mapping: TaxonomyMapping
+    scheme: ReferenceScheme
+    pdf_link: str = Field(min_length=1)
+    crop: str | None = None
+
+    @property
+    def entry_id(self) -> str:
+        return self.mapping.mapping_id
+
+    @property
+    def verdict(self) -> str:
+        return "" if self.mapping.state == "proposed" else self.mapping.state
+
+    @property
+    def pdf_page(self) -> int:
+        return self.mapping.evidence[0].pdf_page
+
+    @model_validator(mode="after")
+    def _scheme_agrees(self) -> "TaxonomyReviewEntry":
+        if self.mapping.scheme_id != self.scheme.scheme_id:
+            raise ValueError("taxonomy review entry scheme does not match the mapping")
+        if not self.pdf_link.endswith(f"#page={self.pdf_page}"):
+            raise ValueError("taxonomy review entry must link its evidence page")
+        return self
+
+
+type ReviewItem = ReviewQueueEntry | TaxonomyReviewEntry
+
+
 class ReviewQueue(ArtifactContract):
     """`review/queue.json`: every open uncertainty, in reading order."""
 
@@ -112,6 +145,10 @@ class ReviewQueue(ArtifactContract):
     kind: Literal["book-ocr-review-queue"]
     source_sha256: str = Field(pattern=_ANCHOR)
     entries: list[ReviewQueueEntry] = Field(default_factory=list)
+    taxonomy: list[TaxonomyReviewEntry] = Field(default_factory=list)
+
+    def work_items(self) -> list[ReviewItem]:
+        return [*self.entries, *self.taxonomy]
 
 
 class QualityRow(StrictRow):

@@ -13,12 +13,14 @@ from book_ocr.ontology.candidate_build import CANDIDATES_RELATIVE, term_candidat
 from book_ocr.ontology.candidate_config import load_candidate_config
 from book_ocr.ontology.candidates import collect_candidates
 from book_ocr.ontology.source import book_source
-from book_ocr.ontology.vault import ontology_notes
+from book_ocr.ontology.taxonomy_build import MAPPINGS_RELATIVE, alignment_for_vault, taxonomy_json
+from book_ocr.ontology.vault import add_mapping_notes, ontology_notes
 from book_ocr.render.grammar import ReferenceGrammar
 from book_ocr.render.types import BookLoad, RenderContext
 
 
 def vault_ontology(
+    run_dir: Path,
     loaded: BookLoad,
     section_cap: int,
     ctx: RenderContext,
@@ -30,10 +32,13 @@ def vault_ontology(
     claims = apparatus_claims(source)
     record = ontology_from_source(source, claims)
     candidates = collect_candidates(source, config, claims)
-    return (
-        {
-            f"{ONTOLOGY_DIRNAME}/{ONTOLOGY_FILENAME}": ontology_json(record).encode("utf-8"),
-            CANDIDATES_RELATIVE: term_candidates_json(candidates).encode("ascii"),
-        },
-        ontology_notes(record, ctx.book, ctx.content_href, candidates),
-    )
+    assets = {
+        f"{ONTOLOGY_DIRNAME}/{ONTOLOGY_FILENAME}": ontology_json(record).encode("utf-8"),
+        CANDIDATES_RELATIVE: term_candidates_json(candidates).encode("ascii"),
+    }
+    notes = ontology_notes(record, ctx.book, ctx.content_href, candidates)
+    alignment = alignment_for_vault(run_dir, source, record, candidates)
+    if alignment is not None:
+        assets[MAPPINGS_RELATIVE] = taxonomy_json(alignment).encode("ascii")
+        add_mapping_notes(notes, record.concepts, alignment, MAPPINGS_RELATIVE)
+    return assets, notes

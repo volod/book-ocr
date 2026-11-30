@@ -22,6 +22,7 @@ from book_ocr.contracts.review import (
     QualityRow,
     ReviewQueue,
     ReviewQueueEntry,
+    TaxonomyReviewEntry,
 )
 from book_ocr.ledger.io import read_ledger
 from book_ocr.preprocess.images import read_pixels
@@ -50,7 +51,10 @@ def quality_row(entry: ReviewQueueEntry) -> QualityRow:
 
 
 def queue_documents(
-    source_sha256: str, entries: list[ReviewQueueEntry], pages: list[QualityPage]
+    source_sha256: str,
+    entries: list[ReviewQueueEntry],
+    pages: list[QualityPage],
+    taxonomy: list[TaxonomyReviewEntry],
 ) -> tuple[ReviewQueue, QualityManifest]:
     """The queue and the manifest, with counts that match the rows."""
     counts = {
@@ -64,6 +68,7 @@ def queue_documents(
         kind=QUEUE_KIND,
         source_sha256=source_sha256,
         entries=entries,
+        taxonomy=taxonomy,
     )
     manifest = QualityManifest(
         schema_id=MANIFEST_SCHEMA_ID,

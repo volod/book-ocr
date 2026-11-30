@@ -46,10 +46,12 @@ book's logical content flow, links each citation the structure names uniquely, a
 ([corpus projection](book-recovery/corpus-projection.md)). Every render, and `book-ocr ontology`,
 publishes the book's source-grounded concepts, aliases, and relationships from that corpus text,
 with a concept note per concept in the vault
-([source ontology](book-recovery/source-ontology.md); the `pdf-source-ontology` capability, whose
-taxonomy and graph work is still in [the plan](../plan.md)). `book-ocr term-candidates` and
+([source ontology](book-recovery/source-ontology.md)). `book-ocr term-candidates` and
 the vault expose [typed term proposals](book-recovery/source-ontology.md#term-and-entity-candidates)
-with the resolved span for each occurrence. The generated books in CI exercise
+with the resolved span for each occurrence. `book-ocr align-taxonomy` proposes mappings to
+checksum-pinned SKOS or CSV reference schemes for the worksheet and vault.
+[Reference taxonomy alignment](book-recovery/source-ontology.md#reference-taxonomy-alignment)
+The generated books in CI exercise
 vault publication, recovery from interruption, the export contracts, a reviewer revision, and
 the link from a projected block to the cited scan region
 ([full-run rehearsal](book-recovery/full-run-evidence.md)). Operator usage is
@@ -72,6 +74,6 @@ map is the baseline of the planned Stage 1 audit, which adds the source ontology
 | [Quality metrics](book-recovery/quality-metrics.md) | The reference format and the per-page, per-class score of a raw engine, the resolved pipeline, and the baseline PDF lane: character and word error, dangerous substitutions kept apart, abstentions, formula fidelity, tables, figures, captions, reading order, and the printed page |
 | [Structure and the reading vault](book-recovery/structure-and-rendering.md) | The printed-page mapping, the hierarchy, the running headers, the figure, table, and equation inventory, the Obsidian vault rendered from them, the cross-reference links, and the mechanical check of that vault |
 | [Formulas, tables, and figures](book-recovery/formulas-tables-figures.md) | Native formula and table structure on the ledger, LaTeX and equation numbers, Markdown / HTML / image tables, cell disputes, the crops kept beside an uncertain formula, and figure assets with their printed captions |
-| [Source ontology](book-recovery/source-ontology.md) | Concepts, aliases, relationships, and typed term proposals with their page, span, and vault anchor; the concept notes and target-scan evidence |
+| [Source ontology](book-recovery/source-ontology.md) | Concepts, aliases, relationships, typed term proposals, and reviewed reference mappings with their page, span, and vault anchor |
 | [Corpus projection](book-recovery/corpus-projection.md) | The retrieval rendering of the same ledger: content only, page citations, the printed references, stable document ids, append-only revisions, and the operator-declared redistribution class |
 | [Full-run rehearsal](book-recovery/full-run-evidence.md) | The generated book that walks every stage from the PDF through a validated vault, a projected corpus, a killed resume, and one reviewer revision, plus the provisional full run on the target scan |

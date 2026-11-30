@@ -102,7 +102,9 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
         planned.suppressed,
     )
     files = layout_files(spans, opts.section_cap, slug, ctx)
-    ontology, notes = vault_ontology(loaded, opts.section_cap, ctx, grammar, opts.candidate_config)
+    ontology, notes = vault_ontology(
+        run_dir, loaded, opts.section_cap, ctx, grammar, opts.candidate_config
+    )
     hubs = (("Concepts", next(iter(notes))),) if notes else ()
     docs, counts = render_markdown(files, loaded.structure, ctx, grammar, hubs)
     docs.update(notes)

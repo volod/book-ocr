@@ -12,6 +12,7 @@ from collections.abc import Callable
 
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.ontology import BookOntology, Concept, EvidenceSpan, Relationship
+from book_ocr.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.contracts.term_candidates import BookTermCandidates
 from book_ocr.render.names import ascii_slug
 
@@ -47,6 +48,31 @@ def ontology_notes(
     if candidates.candidates:
         notes[CANDIDATES_NOTE] = _candidates(candidates)
     return notes
+
+
+def add_mapping_notes(
+    notes: dict[str, str], concepts: list[Concept], record: BookTaxonomyMappings, path: str
+) -> None:
+    """Add reviewed reference mappings to concept notes and link the full alignment."""
+    names = note_names(concepts)
+    schemes = {scheme.scheme_id: scheme for scheme in record.schemes}
+    rows: dict[str, list[str]] = {}
+    for mapping in record.mappings:
+        if mapping.state != "accepted":
+            continue
+        scheme = schemes[mapping.scheme_id]
+        citation = _evidence(mapping.evidence)
+        label = _text(mapping.reference_label)
+        publication = _text(f"{scheme.publisher}, {scheme.edition}, {scheme.verification}")
+        line = f"- {mapping.kind} {label} ({publication}) -- {citation}"
+        rows.setdefault(mapping.concept_id, []).append(
+            line.encode("ascii", errors="xmlcharrefreplace").decode("ascii")
+        )
+    for concept_id, lines in rows.items():
+        note = f"{CONCEPTS_DIRNAME}/{names[concept_id]}.md"
+        notes[note] += "\n## Reference taxonomy mappings\n\n" + "\n".join(lines) + "\n"
+    if CONCEPTS_HUB in notes:
+        notes[CONCEPTS_HUB] += f"\n[Reference taxonomy mappings]({path})\n"
 
 
 def note_names(concepts: list[Concept]) -> dict[str, str]:

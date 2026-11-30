@@ -20,6 +20,7 @@ from book_ocr.contracts.review import (
     QualityPage,
     ReviewQueue,
     ReviewQueueEntry,
+    TaxonomyReviewEntry,
 )
 from book_ocr.contracts.run import BookOcrRunConfig
 from book_ocr.ranges import page_id
@@ -39,9 +40,11 @@ from book_ocr.review.files import (
 )
 from book_ocr.review.gaps import failure_entry, omission_marks
 from book_ocr.review.io import manifest_path, queue_path, write_manifest, write_queue
+from book_ocr.review.lock import review_lock
 from book_ocr.review.markers import render_marker, render_passage
 from book_ocr.review.marks import SpanMark
 from book_ocr.review.settled import failure_reason, terminal_failure
+from book_ocr.review.taxonomy import taxonomy_rows, with_mapping_crops
 
 _LOG = logging.getLogger(__name__)
 _Prepared = tuple[SpanMark, str, str | None]
@@ -54,10 +57,11 @@ def build_review_queue(run_dir: Path) -> tuple[ReviewQueue, QualityManifest]:
     that has not finished is refused. A blank scan is recorded and not queued.
     """
     config = read_config(run_dir)
-    queue, manifest = _collect(run_dir, config, write_crops=True)
-    drop_stale_crops(run_dir, {entry.crop for entry in queue.entries if entry.crop})
-    write_queue(queue_path(run_dir), queue)
-    write_manifest(manifest_path(run_dir), manifest)
+    with review_lock(run_dir):
+        queue, manifest = _collect(run_dir, config, write_crops=True)
+        drop_stale_crops(run_dir, {entry.crop for entry in queue.work_items() if entry.crop})
+        write_queue(queue_path(run_dir), queue)
+        write_manifest(manifest_path(run_dir), manifest)
     _LOG.info("[book-review] %s entries across %s pages", len(queue.entries), len(manifest.pages))
     return queue, manifest
 
@@ -75,6 +79,9 @@ def _collect(
     link = pdf_target(config.source.stored_path, run_dir)
     pages: list[QualityPage] = []
     entries: list[ReviewQueueEntry] = []
+    taxonomy: list[TaxonomyReviewEntry] = []
+    mappings = taxonomy_rows(run_dir, link)
+    crop_dir = run_dir / REVIEW_DIRNAME if write_crops else None
     missing: list[str] = []
     for pdf_page in config.pages:
         pid = page_id(pdf_page, config.source.page_count)
@@ -99,10 +106,13 @@ def _collect(
             _check_anchors(*loaded[:2], pid)
         page_entries, coverage = _accounted(*loaded, edits, pdf_link, run_dir, write_crops)
         entries.extend(page_entries)
+        taxonomy.extend(
+            with_mapping_crops(mappings.get(pdf_page, []), loaded[0], loaded[3], crop_dir)
+        )
         pages.append(_quality(pid, pdf_page, coverage, page_entries))
     if missing:
         raise ValueError(f"resolve has not finished for {missing_pages(missing)}")
-    return queue_documents(config.source.sha256, entries, pages)
+    return queue_documents(config.source.sha256, entries, pages, taxonomy)
 
 
 def _check_anchors(ledger: PageBlockLedger, resolved: PageResolvedText, pid: str) -> None:

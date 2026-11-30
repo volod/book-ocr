@@ -33,6 +33,7 @@ dependencies = [
   # Rasterizes pages; the binding version is part of the render cache key.
   "pymupdf>=1.24,<2",
   "pyyaml>=6.0",
+  "rdflib>=7.6,<8",
   "typer>=0.12",
 ]
 

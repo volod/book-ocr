@@ -65,5 +65,6 @@ that repository that stayed there point at its `main` branch.
 | 0041 | `book-pilot-agent-block-check` | [0041-scanned-book-recovery-book-pilot-agent-block-check](0041-scanned-book-recovery-book-pilot-agent-block-check.md) |
 | 0042 | `book-source-ontology` | [0042-pdf-source-ontology-book-source-ontology](0042-pdf-source-ontology-book-source-ontology.md) |
 | 0043 | `book-term-candidates` | [0043-pdf-source-ontology-book-term-candidates](0043-pdf-source-ontology-book-term-candidates.md) |
+| 0044 | `book-reference-taxonomy-alignment` | [0044-pdf-source-ontology-book-reference-taxonomy-alignment](0044-pdf-source-ontology-book-reference-taxonomy-alignment.md) |
 
-Next unused sequence is `0044`.
+Next unused sequence is `0045`.

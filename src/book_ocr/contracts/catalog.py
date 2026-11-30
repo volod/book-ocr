@@ -48,6 +48,7 @@ from book_ocr.contracts.review import (
 )
 from book_ocr.contracts.run import BookOcrRunConfig, BookPageManifest, BookStageRecord
 from book_ocr.contracts.structure import STRUCTURE_SCHEMA_ID, DocumentStructure
+from book_ocr.contracts.taxonomy import TAXONOMY_SCHEMA_ID, BookTaxonomyMappings
 from book_ocr.contracts.term_candidates import TERM_CANDIDATES_SCHEMA_ID, BookTermCandidates
 from book_ocr.quality.project_root import discover_project_root
 
@@ -153,7 +154,7 @@ FAMILIES: tuple[ContractFamily, ...] = (
     ),
     ContractFamily(
         QUEUE_SCHEMA_ID,
-        "Uncertain spans of a scanned book, opened by a review workbench.",
+        "Uncertain spans and reference mapping proposals opened by a review workbench.",
         ReviewQueue,
     ),
     ContractFamily(
@@ -170,6 +171,11 @@ FAMILIES: tuple[ContractFamily, ...] = (
         "book-ocr.stage-record",
         "One stage's outcome on one page and the cache key it was produced under.",
         BookStageRecord,
+    ),
+    ContractFamily(
+        TAXONOMY_SCHEMA_ID,
+        "Evidence-scoped SKOS mapping proposals and reviewer verdicts for one book.",
+        BookTaxonomyMappings,
     ),
     ContractFamily(
         TERM_CANDIDATES_SCHEMA_ID,

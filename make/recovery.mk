@@ -3,7 +3,7 @@
 .PHONY: book-ocr book-ocr-status book-ocr-engines book-ocr-score book-ocr-compare \
 	book-ocr-pilot-select book-ocr-pilot-run \
 	book-ocr-review-queue book-ocr-review-queue-open book-ocr-structure book-ocr-render \
-	book-ocr-ontology book-ocr-term-candidates book-ocr-project book-ocr-validate \
+	book-ocr-ontology book-ocr-term-candidates book-ocr-align-taxonomy book-ocr-project book-ocr-validate \
 	book-survey-list book-survey-install book-survey-smoke book-survey-rescore book-pdf-evaluate
 
 book-ocr: ## Run (or BOOK_DRY_RUN=1 validate) a scanned-book recovery over BOOK_PDF (BOOK_PAGES=1-, BOOK_BATCH_PAGES=25, BOOK_STAGES=render, BOOK_CONFIG=yaml, BOOK_SOURCE_POLICY=symlink|copy|reference, BOOK_REUSE_FROM=run, BOOK_OUT_DIR=); BOOK_RESUME=<run-dir> continues a run
@@ -77,11 +77,12 @@ book-ocr-review-queue: ## Write uncertainty markers, crops, the quality manifest
 	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
 	@$(BOOK_OCR) review-queue "$(BOOK_RUN)"
 
-book-ocr-review-queue-open: ## Open the local worksheet for BOOK_RUN (BOOK_QUEUE_SAMPLE=, BOOK_QUEUE_PORT=8766)
+book-ocr-review-queue-open: ## Open the local worksheet for BOOK_RUN (BOOK_QUEUE_SAMPLE=, BOOK_QUEUE_TAXONOMY=1, BOOK_QUEUE_PORT=8766)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
 	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
 	@args=("$(BOOK_RUN)" --port "$(or $(BOOK_QUEUE_PORT),8766)"); \
 	if [ -n "$(BOOK_QUEUE_SAMPLE)" ]; then args+=(--sample "$(BOOK_QUEUE_SAMPLE)"); fi; \
+	if [ -n "$(BOOK_QUEUE_TAXONOMY)" ]; then args+=(--taxonomy); fi; \
 	$(BOOK_OCR) review-queue open "$${args[@]}"
 
 book-ocr-structure: ## Infer printed pages, hierarchy, and numbering inventory for BOOK_RUN
@@ -121,6 +122,13 @@ book-ocr-term-candidates: ## Publish term proposals for BOOK_RUN (BOOK_TERM_CAND
 	if [ -n "$(BOOK_SLUG)" ]; then args+=(--slug "$(BOOK_SLUG)"); fi; \
 	if [ -n "$(BOOK_REFERENCE_GRAMMAR)" ]; then args+=(--reference-grammar "$(BOOK_REFERENCE_GRAMMAR)"); fi; \
 	$(BOOK_OCR) term-candidates "$${args[@]}"
+
+book-ocr-align-taxonomy: ## Align BOOK_RUN with BOOK_TAXONOMY=<scheme manifest> or reuse its pinned schemes
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
+	@args=("$(BOOK_RUN)"); \
+	if [ -n "$(BOOK_TAXONOMY)" ]; then args+=(--scheme "$(BOOK_TAXONOMY)"); fi; \
+	$(BOOK_OCR) align-taxonomy "$${args[@]}"
 
 book-ocr-project: ## Project BOOK_RUN into a retrieval corpus at BOOK_CORPUS (BOOK_LICENCE=redistributable|local-only required, BOOK_LANGUAGE=, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }

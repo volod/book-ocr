@@ -6,6 +6,10 @@ const actions = {
   "accept-candidate": "Accepted candidate",
   "enter-text": "Replacement saved",
   "mark-illegible": "Marked illegible",
+  "accept-mapping": "Accepted mapping",
+  "reject-mapping": "Rejected mapping",
+  accepted: "Accepted mapping",
+  rejected: "Rejected mapping",
 };
 const form = get("decision");
 const replacement = get("replacement");
@@ -32,10 +36,20 @@ function controls() {
   get("next").disabled = busy || position == null || position === state.total - 1;
   get("pending").disabled = busy || state?.next_pending == null;
   const entry = state?.entry;
-  get("actions").disabled = busy || !entry?.block_present || Boolean(entry.verdict);
+  get("actions").disabled = busy || !entry || entry.block_present === false || Boolean(entry.verdict);
 }
 
 function readings(entry) {
+  const isMapping = Boolean(entry.mapping);
+  get("raw-label").textContent = isMapping ? "Book concept" : "Raw reading";
+  get("candidate-label").textContent = isMapping ? "Reference concept" : "Candidate reading";
+  get("reading-actions").hidden = isMapping;
+  get("mapping-actions").hidden = !isMapping;
+  get("mapping-evidence").hidden = !isMapping;
+  if (isMapping) {
+    mappingReadings(entry);
+    return;
+  }
   get("raw").textContent = entry.raw_text || "(empty)";
   get("candidate").textContent = entry.candidate === null
     ? "(unavailable)"
@@ -51,6 +65,39 @@ function readings(entry) {
   get("priors").open = priors.length > 0;
 }
 
+function mappingReadings(entry) {
+  const {mapping, scheme} = entry;
+  get("priors").hidden = true;
+  get("raw").textContent = [
+    mapping.book_label,
+    mapping.book_match !== mapping.book_label ? `Matched text: ${mapping.book_match}` : "",
+    mapping.book_context ? `Context: ${mapping.book_context}` : "",
+  ].filter(Boolean).join("\n");
+  get("candidate").textContent = [
+    mapping.reference_label,
+    mapping.reference_match !== mapping.reference_label ? `Matched label: ${mapping.reference_match}` : "",
+    mapping.reference_context ? `Broader label: ${mapping.reference_context}` : "",
+    mapping.reference_id,
+    `${scheme.publisher} / ${scheme.edition} / ${scheme.verification}`,
+  ].filter(Boolean).join("\n");
+  const seen = new Set();
+  const rows = [];
+  mapping.evidence.forEach((span, index) => {
+    const label = `${span.role} / PDF page ${span.pdf_page}`;
+    if (seen.has(label)) return;
+    seen.add(label);
+    const row = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = `${entry.page_url}?evidence=${index}`;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = label;
+    row.append(link);
+    rows.push(row);
+  });
+  get("mapping-spans").replaceChildren(...rows);
+}
+
 function display(data, notice = "") {
   state = data;
   const entry = state.entry;
@@ -60,7 +107,9 @@ function display(data, notice = "") {
   message(notice || (entry ? "" : "The queue has no entries."));
   if (!entry) return;
   get("entry-title").textContent = `PDF page ${entry.pdf_page}`;
-  get("entry-detail").textContent = [entry.reason, ...entry.classes].join(" / ").replaceAll("-", " ");
+  get("entry-detail").textContent = entry.mapping
+    ? `${entry.mapping.kind} / ${entry.mapping.method} / score ${entry.mapping.score.toFixed(2)}`
+    : [entry.reason, ...entry.classes].join(" / ").replaceAll("-", " ");
   get("page-link").href = entry.page_url;
   const cropLink = get("crop-link");
   cropLink.hidden = !entry.crop_url;
@@ -73,7 +122,7 @@ function display(data, notice = "") {
   const status = get("entry-status");
   status.textContent = entry.verdict
     ? actions[entry.verdict]
-    : entry.block_present ? "" : "This entry has no ledger block. Resume recovery to address it.";
+    : entry.block_present === false ? "This entry has no ledger block. Resume recovery to address it." : "";
   status.hidden = !status.textContent;
   replacement.value = "";
 }

@@ -15,6 +15,7 @@ book_app = typer.Typer(
     help="Scanned-book recovery: a resumable per-page, per-stage run over a scanned PDF.",
 )
 
+import book_ocr.cli.align_taxonomy  # noqa: E402
 import book_ocr.cli.compare  # noqa: E402
 import book_ocr.cli.engines  # noqa: E402
 import book_ocr.cli.info  # noqa: E402

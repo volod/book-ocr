@@ -271,6 +271,7 @@ make book-ocr-review-queue-open BOOK_RUN=<run-dir>
 | `BOOK_RUN` | A finished book-ocr run. A terminal page failure is included | required |
 | `BOOK_QUEUE_PORT` | Loopback port for the worksheet. Set to `0` for a free port | `8766` |
 | `BOOK_QUEUE_SAMPLE` | File of sampled queue entry IDs | full queue |
+| `BOOK_QUEUE_TAXONOMY` | Set to `1` to browse reference taxonomy mappings | full queue |
 
 The build command prints kind counts and coverage counts. It exits with code 2 for an invalid
 run path or an unfinished page. The standalone forms are `book-ocr review-queue build <run-dir>`
@@ -389,6 +390,23 @@ The record goes to `ontology/term-candidates.json` inside the run. Set
 `BOOK_TERM_CANDIDATES` to choose another path. Set `BOOK_CANDIDATE_CONFIG` on this target
 and `book-ocr-render` to share a type filter and reference labels. See
 [the candidate configuration](../impl/current/book-recovery/source-ontology.md#term-and-entity-candidates).
+
+### Align with a reference taxonomy
+
+Pin and checksum the local scheme inputs using the
+[SKOS or CSV manifest profile](../impl/current/book-recovery/source-ontology.md#reference-taxonomy-alignment).
+Add `--scheme` once per manifest. The Make target accepts one manifest through `BOOK_TAXONOMY`.
+
+```sh
+book-ocr align-taxonomy <run-dir> --scheme <scheme.yaml>
+book-ocr review-queue build <run-dir>
+book-ocr review-queue open <run-dir> --taxonomy
+```
+
+Accept or reject the proposed mappings in the worksheet. To review a subset, use `--sample`
+with the mapping IDs in `review/queue.json`. Republish the run record using
+`book-ocr align-taxonomy <run-dir>` and render the vault to publish the reviewed mappings.
+Mapping decisions take effect on publication without a recovery resume.
 
 ## Corpus projection
 

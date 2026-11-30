@@ -73,13 +73,25 @@ and ontology plugins (Knowledge Graph Analysis, Tag Ontology, Open Ontologies, O
 check, and which plugin features send note text to a service and must stay off for a
 `local-only` book. A re-render keeps the vault's `.obsidian/` settings folder.
 
+## Align book concepts with a reference taxonomy
+
+The source ontology and typed term inventory use the book's glossary, index, and acronym lists.
+Add a checksum-pinned SKOS Turtle or CSV scheme to propose mappings with page evidence. Review
+each proposal in the worksheet. The next render publishes accepted mappings on concept notes.
+
+```sh
+book-ocr align-taxonomy <run-dir> --scheme <scheme.yaml>
+book-ocr review-queue build <run-dir>
+book-ocr review-queue open <run-dir> --taxonomy
+```
+
+[Scheme manifests and publication](docs/impl/current/book-recovery/source-ontology.md#reference-taxonomy-alignment)
+
 ## Knowledge graph and KN Event Horizon (planned)
 
-The [plan](docs/impl/plan.md) extends the source-grounded ontology into a book knowledge graph:
-typed term candidates from the book's index, glossary, and acronym lists, proposed mappings to
-domain taxonomies such as the ESA and NASA space schemes, a recognition cross-check that flags
-probable OCR errors for review, and Obsidian metadata profiles for the plugins above. A
-deterministic knowledge package then carries the corpus, ontology, and mappings into
+The [plan](docs/impl/plan.md) covers the graph export, the recognition cross-check for probable
+OCR errors, and Obsidian metadata profiles. A deterministic knowledge package will carry the
+corpus, ontology, and reviewed mappings into
 [KN Event Horizon](https://github.com/volod/kn-event-horizon). The
 [knowledge graph design](docs/design/knowledge-graph.md) and the
 [integration design](docs/design/kn-event-horizon.md) describe both.
