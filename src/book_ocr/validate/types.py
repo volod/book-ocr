@@ -34,6 +34,7 @@ class VaultDoc:
     path: Path
     matter: dict[str, str]
     body: str
+    text: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

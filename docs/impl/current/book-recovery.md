@@ -53,6 +53,9 @@ checksum-pinned SKOS or CSV reference schemes for the worksheet and vault.
 [Reference taxonomy alignment](book-recovery/source-ontology.md#reference-taxonomy-alignment)
 `book-ocr knowledge-graph` exports evidenced nodes and edges and a native SKOS scheme.
 [Knowledge graph export](book-recovery/source-ontology.md#knowledge-graph-export)
+`book-ocr corpus-graph` nests multiple reading vaults and links reviewed cross-book concepts to
+each book's evidence. `book-ocr validate-corpus` checks the graph, hubs, and nested vaults.
+[Cross-book corpus graph](book-recovery/source-ontology.md#cross-book-corpus-graph)
 The generated books in CI exercise
 vault publication, recovery from interruption, the export contracts, a reviewer revision, and
 the link from a projected block to the cited scan region
@@ -76,6 +79,6 @@ map is the baseline of the planned Stage 1 audit, which adds the source ontology
 | [Quality metrics](book-recovery/quality-metrics.md) | The reference format and the per-page, per-class score of a raw engine, the resolved pipeline, and the baseline PDF lane: character and word error, dangerous substitutions kept apart, abstentions, formula fidelity, tables, figures, captions, reading order, and the printed page |
 | [Structure and the reading vault](book-recovery/structure-and-rendering.md) | The printed-page mapping, the hierarchy, the running headers, the figure, table, and equation inventory, the Obsidian vault rendered from them, the cross-reference links, and the mechanical check of that vault |
 | [Formulas, tables, and figures](book-recovery/formulas-tables-figures.md) | Native formula and table structure on the ledger, LaTeX and equation numbers, Markdown / HTML / image tables, cell disputes, the crops kept beside an uncertain formula, and figure assets with their printed captions |
-| [Source ontology](book-recovery/source-ontology.md) | Concepts, aliases, relationships, typed term proposals, reviewed reference mappings, and the JSON and SKOS graph exports with evidence anchors |
+| [Source ontology](book-recovery/source-ontology.md) | Concepts, aliases, relationships, typed term proposals, reviewed reference mappings, and the JSON and SKOS graph exports, and cross-book hubs with evidence anchors |
 | [Corpus projection](book-recovery/corpus-projection.md) | The retrieval rendering of the same ledger: content only, page citations, the printed references, stable document ids, append-only revisions, and the operator-declared redistribution class |
 | [Full-run rehearsal](book-recovery/full-run-evidence.md) | The generated book that walks every stage from the PDF through a validated vault, a projected corpus, a killed resume, and one reviewer revision, plus the provisional full run on the target scan |

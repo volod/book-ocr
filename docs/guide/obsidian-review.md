@@ -223,6 +223,26 @@ opens the cited span, and each relationship agrees with its source. The
 [operator vault review](../impl/plan.md#book-ontology-vault-review) records plugin behavior in
 Obsidian alongside those verdicts.
 
+## Browse a cross-book corpus
+
+Render each book as a standalone vault. For the combined view, the `core` profile supplies
+the properties the built-in Graph and Bases views use. For plugin review, open the
+corresponding standalone profile vault.
+
+```sh
+book-ocr corpus-graph <first-vault> <second-vault> --out <corpus-vault>
+book-ocr validate-corpus <corpus-vault>
+```
+
+Open the corpus directory as an Obsidian vault, then open `index.md`. Under **Books**, open
+each contents note and follow a content, PDF, and concept link. Under **Shared concepts**,
+open each sampled hub, follow a member to its concept note, and open its cited evidence.
+For a reference hub, compare each member's relation with the accepted mapping in that book.
+For a reviewer hub, compare the displayed rationale and membership with the decision.
+When a book changes, re-render its standalone vault and pass the full set of book inputs
+again. The command preserves the corpus's top-level Obsidian settings.
+[Corpus graph options and decision fields](../impl/current/book-recovery/source-ontology.md#cross-book-corpus-graph)
+
 ## 8. Record the review
 
 The review record lives under `samples/<book-slug>/` and holds no page content. For each

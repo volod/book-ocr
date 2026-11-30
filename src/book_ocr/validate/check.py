@@ -17,8 +17,10 @@ from book_ocr.validate.types import BookContext, Finding, PageRow, RunFacts, Val
 _LOG = logging.getLogger(__name__)
 
 
-def validate_book(book_dir: Path, run_dir: Path | None = None) -> ValidationReport:
-    """Check the vault and write `metadata/processing_report.md` and `validation.json`.
+def validate_book(
+    book_dir: Path, run_dir: Path | None = None, *, write: bool = True
+) -> ValidationReport:
+    """Check the vault and optionally write `metadata/processing_report.md` and `validation.json`.
 
     A failed check is recorded and the function still returns. The caller chooses
     the exit code. Recovered text is not logged.
@@ -40,7 +42,8 @@ def validate_book(book_dir: Path, run_dir: Path | None = None) -> ValidationRepo
         facts=facts,
         context=context,
     )
-    write_report(report, open_marks)
+    if write:
+        write_report(report, open_marks)
     _LOG.info("[book-validate] %s finding(s), %s warning(s)", len(unique), len(warnings))
     return report
 

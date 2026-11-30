@@ -23,7 +23,7 @@ _SEQUENCE = "tag:yaml.org,2002:seq"
 
 def read_properties(doc: VaultDoc) -> Properties:
     """Keep duplicate, nested, and unquoted link values visible to the validator."""
-    return parse_properties(doc.path.read_text(encoding="utf-8"))
+    return parse_properties(doc.path.read_text(encoding="utf-8") if doc.text is None else doc.text)
 
 
 def parse_properties(text: str) -> Properties:

@@ -94,7 +94,9 @@ concept ids. Two books that print the same label for different meanings stay apa
 KN Event Horizon's rule that nothing merges by name alone.
 
 A corpus vault holds each book vault as a folder plus hub notes for the shared reference
-concepts. Book vault links are relative paths, so a book folder keeps resolving when it is nested.
+concepts. Relative Markdown links keep their targets inside the nested book. Vault-root wikilinks
+carry the nested book path, and PDF links that leave the vault resolve from the new location.
+[Cross-book corpus graph](../impl/current/book-recovery/source-ontology.md#cross-book-corpus-graph)
 
 ## Obsidian plugins
 

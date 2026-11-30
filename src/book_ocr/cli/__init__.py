@@ -17,6 +17,7 @@ book_app = typer.Typer(
 
 import book_ocr.cli.align_taxonomy  # noqa: E402
 import book_ocr.cli.compare  # noqa: E402
+import book_ocr.cli.corpus_graph  # noqa: E402
 import book_ocr.cli.engines  # noqa: E402
 import book_ocr.cli.info  # noqa: E402
 import book_ocr.cli.knowledge_graph  # noqa: E402
@@ -33,7 +34,8 @@ import book_ocr.cli.status  # noqa: E402
 import book_ocr.cli.structure  # noqa: E402
 import book_ocr.cli.survey  # noqa: E402
 import book_ocr.cli.term_candidates  # noqa: E402
-import book_ocr.cli.validate  # noqa: E402,F401
+import book_ocr.cli.validate  # noqa: E402
+import book_ocr.cli.validate_corpus  # noqa: E402,F401
 
 
 def main(argv: Sequence[str] | None = None) -> int:

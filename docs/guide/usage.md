@@ -424,6 +424,21 @@ whose evidence still matches a reviewer acceptance. Use the graph's evidence spa
 the recovered source.
 [Graph format and export options](../impl/current/book-recovery/source-ontology.md#knowledge-graph-export)
 
+## Build a cross-book corpus
+
+Use two or more standalone reading vaults. Render the affected book again after reviewing
+its mappings, then rebuild with the full input set.
+
+```sh
+make book-ocr-corpus-graph BOOK_VAULT=<first-vault> BOOK_OTHER_VAULT=<second-vault> \
+  BOOK_OUTPUT=<corpus-vault>
+make book-ocr-validate-corpus BOOK_DIR=<corpus-vault>
+```
+
+Open `index.md` in the corpus vault to browse each book and its shared reference concepts.
+Use `book-ocr corpus-graph` directly for more than two vaults.
+[Corpus graph format and reviewer decisions](../impl/current/book-recovery/source-ontology.md#cross-book-corpus-graph)
+
 ## Recognition cross-check
 
 Build the document structure and opt in to review flags derived from the book's lexicon.

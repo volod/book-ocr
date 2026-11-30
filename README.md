@@ -117,9 +117,23 @@ book-ocr knowledge-graph <run-dir> --language en
 Find `graph.json` and `book.ttl` in the run's `ontology/` directory.
 [Graph format and export options](docs/impl/current/book-recovery/source-ontology.md#knowledge-graph-export)
 
-The [plan](docs/impl/plan.md) covers a cross-book corpus graph and a deterministic knowledge
-package for [KN Event Horizon](https://github.com/volod/kn-event-horizon).
-[Knowledge graph design](docs/design/knowledge-graph.md)
+## Build a cross-book Obsidian vault
+
+Give the command two or more rendered book vaults. Each book keeps its concept IDs. Shared
+hubs link concepts that have accepted mappings to the same pinned reference, or that a
+reviewer explicitly grouped. Each hub links back to the evidence in each book.
+
+```sh
+book-ocr corpus-graph <first-vault> <second-vault> --out ./book-corpus
+book-ocr validate-corpus ./book-corpus
+```
+
+Open `book-corpus/index.md` in Obsidian. The machine-readable groupings are in
+`book-corpus/corpus-graph.json`.
+[Corpus graph and rebuild options](docs/impl/current/book-recovery/source-ontology.md#cross-book-corpus-graph)
+
+The [plan](docs/impl/plan.md) tracks the deterministic knowledge package for
+[KN Event Horizon](https://github.com/volod/kn-event-horizon).
 [KN Event Horizon integration design](docs/design/kn-event-horizon.md)
 
 Runs land under `$DATA_DIR/book-ocr/<run-id>/` (default `.data/`). The full operator workflow --

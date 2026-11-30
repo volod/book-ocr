@@ -4,6 +4,7 @@
 	book-ocr-pilot-select book-ocr-pilot-run \
 	book-ocr-review-queue book-ocr-review-queue-open book-ocr-structure book-ocr-render \
 	book-ocr-ontology book-ocr-knowledge-graph book-ocr-term-candidates book-ocr-align-taxonomy book-ocr-project book-ocr-validate \
+	book-ocr-corpus-graph book-ocr-validate-corpus \
 	book-survey-list book-survey-install book-survey-smoke book-survey-rescore book-pdf-evaluate
 
 book-ocr: ## Run (or BOOK_DRY_RUN=1 validate) a scanned-book recovery over BOOK_PDF (BOOK_PAGES=1-, BOOK_BATCH_PAGES=25, BOOK_STAGES=render, BOOK_CONFIG=yaml, BOOK_SOURCE_POLICY=symlink|copy|reference, BOOK_REUSE_FROM=run, BOOK_OUT_DIR=); BOOK_RESUME=<run-dir> continues a run
@@ -124,6 +125,19 @@ book-ocr-knowledge-graph: ## Publish the graph and SKOS of BOOK_RUN (BOOK_GRAPH_
 	if [ -n "$(BOOK_REFERENCE_GRAMMAR)" ]; then args+=(--reference-grammar "$(BOOK_REFERENCE_GRAMMAR)"); fi; \
 	if [ -n "$(BOOK_CANDIDATE_CONFIG)" ]; then args+=(--candidate-config "$(BOOK_CANDIDATE_CONFIG)"); fi; \
 	$(BOOK_OCR) knowledge-graph "$${args[@]}"
+
+book-ocr-corpus-graph: ## Build a corpus from BOOK_VAULT and BOOK_OTHER_VAULT (BOOK_OUTPUT=, BOOK_CORPUS_DECISIONS=)
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_VAULT)" -a -n "$(BOOK_OTHER_VAULT)" || { echo "ERROR: set BOOK_VAULT and BOOK_OTHER_VAULT"; exit 2; }
+	@args=("$(BOOK_VAULT)" "$(BOOK_OTHER_VAULT)"); \
+	if [ -n "$(BOOK_OUTPUT)" ]; then args+=(--out "$(BOOK_OUTPUT)"); fi; \
+	if [ -n "$(BOOK_CORPUS_DECISIONS)" ]; then args+=(--decisions "$(BOOK_CORPUS_DECISIONS)"); fi; \
+	$(BOOK_OCR) corpus-graph "$${args[@]}"
+
+book-ocr-validate-corpus: ## Check a corpus vault at BOOK_DIR without rewriting it
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_DIR)" || { echo "ERROR: set BOOK_DIR=<corpus-vault>"; exit 2; }
+	@$(BOOK_OCR) validate-corpus "$(BOOK_DIR)"
 
 book-ocr-term-candidates: ## Publish term proposals for BOOK_RUN (BOOK_TERM_CANDIDATES= output file, BOOK_CANDIDATE_CONFIG=, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }

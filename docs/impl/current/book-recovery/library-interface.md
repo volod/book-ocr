@@ -47,6 +47,8 @@ in the repository and are also generated at runtime by `contracts.catalog.schema
 | `project_corpus(run_dir, out, licence, ...)` | `book_ocr.project.build` | The retrieval corpus and its sidecars |
 | `build_ontology(run_dir, ...)`, `write_ontology(record, path)`, `ontology_json(record)` | `book_ocr.ontology` | The source-grounded ontology record ([source ontology](source-ontology.md)) |
 | `build_knowledge_graph(run_dir, ...)`, `write_knowledge_graph(record, directory)`, `graph_json(record)`, `skos_turtle(record)` | `book_ocr.ontology` | Build the [knowledge graph](source-ontology.md#knowledge-graph-export) and publish or serialize its JSON and Turtle. The writer returns the two paths in that order. |
+| `build_corpus(vaults, output, decisions=...)` | `book_ocr.render.corpus` | Publish the [cross-book Obsidian vault](source-ontology.md#cross-book-corpus-graph) and return its graph record |
+| `validate_corpus(root)` | `book_ocr.validate.corpus` | Check the groupings, hub notes, links, and nested reading vaults |
 | `align_taxonomy(run_dir, manifests=(), output=None)`, `taxonomy_json(record)` | `book_ocr.ontology` | Pin schemes and publish [reference taxonomy mappings](source-ontology.md#reference-taxonomy-alignment) with their review state |
 | `build_term_candidates(run_dir, ...)`, `CandidateConfig`, `write_term_candidates(record, path)`, `term_candidates_json(record)` | `book_ocr.ontology` | Typed review proposals from resolved text ([term and entity candidates](source-ontology.md#term-and-entity-candidates)) |
 
@@ -69,7 +71,8 @@ and resolves a relative value against the working directory. The package ships `
 
 `book-ocr` is one Typer application, `book_ocr.cli.book_app`: `run`, `status`, `engines`,
 `score`, `compare`, `pilot-select`, `pilot-run`, `pilot-review`, `review-queue`, `structure`,
-`render`, `ontology`, `term-candidates`, `align-taxonomy`, `knowledge-graph`, `validate`,
+`render`, `ontology`, `term-candidates`, `align-taxonomy`, `knowledge-graph`, `corpus-graph`,
+`validate`, `validate-corpus`,
 `project`, `survey`, and `info`.
 `python -m book_ocr` is the same command.
 `LOG_LEVEL=debug` shows per-stage events. A consumer mounts the same app under its own CLI:
@@ -114,8 +117,8 @@ record, page manifest, page signals, variant manifest, page classes, pilot selec
 ledger, correction overlay, resolved page, model corrections, reviewer decisions, review queue,
 quality manifest, document structure, the four pilot-review records (review manifest, page
 revision, agent check, and acceptance), the projected references, the book ontology,
-`BookTermCandidates`, `BookTaxonomyMappings`, and `BookKnowledgeGraph`
-(`book-ocr.knowledge-graph`). All 24
+`BookTermCandidates`, `BookTaxonomyMappings`, `BookKnowledgeGraph`
+(`book-ocr.knowledge-graph`), and `CorpusKnowledgeGraph` (`book-ocr.corpus-graph`). All 25
 families use IDs of the form `book-ocr.<family>`, at `1.0.0` except the pilot acceptance at
 `1.1.0`, which binds the agent check each page carried when it was accepted. Each schema has a
 URN of the form `urn:book-ocr:artifact-contract:<schema_id>:<version>`.

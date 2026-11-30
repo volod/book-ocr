@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from book_ocr.contracts.blocks import PageBlockLedger
 from book_ocr.contracts.classes import PageClassRecord, PilotSelection
+from book_ocr.contracts.corpus_graph import CORPUS_GRAPH_SCHEMA_ID, CorpusKnowledgeGraph
 from book_ocr.contracts.graph import GRAPH_SCHEMA_ID, BookKnowledgeGraph
 from book_ocr.contracts.ontology import ONTOLOGY_SCHEMA_ID, BookOntology
 from book_ocr.contracts.pilot_review import (
@@ -85,6 +86,11 @@ FAMILIES: tuple[ContractFamily, ...] = (
         "book-ocr.correction-overlay",
         "Edits applied to one scanned page, and edits a rebuilt ledger orphaned.",
         PageCorrectionOverlay,
+    ),
+    ContractFamily(
+        CORPUS_GRAPH_SCHEMA_ID,
+        "Shared reference and reviewer groups with evidence from recovered books.",
+        CorpusKnowledgeGraph,
     ),
     ContractFamily(
         STRUCTURE_SCHEMA_ID,

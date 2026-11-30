@@ -69,5 +69,6 @@ that repository that stayed there point at its `main` branch.
 | 0045 | `book-ontology-recognition-cross-check` | [0045-pdf-source-ontology-book-ontology-recognition-cross-check](0045-pdf-source-ontology-book-ontology-recognition-cross-check.md) |
 | 0046 | `book-knowledge-graph-export` | [0046-pdf-source-ontology-book-knowledge-graph-export](0046-pdf-source-ontology-book-knowledge-graph-export.md) |
 | 0047 | `book-ontology-obsidian-profiles` | [0047-pdf-source-ontology-book-ontology-obsidian-profiles](0047-pdf-source-ontology-book-ontology-obsidian-profiles.md) |
+| 0048 | `book-corpus-knowledge-graph` | [0048-pdf-source-ontology-book-corpus-knowledge-graph](0048-pdf-source-ontology-book-corpus-knowledge-graph.md) |
 
-Next unused sequence is `0048`.
+Next unused sequence is `0049`.
