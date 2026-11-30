@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from book_ocr.contracts.blocks import PageBlockLedger
 from book_ocr.contracts.classes import PageClassRecord, PilotSelection
+from book_ocr.contracts.ontology import ONTOLOGY_SCHEMA_ID, BookOntology
 from book_ocr.contracts.pilot_review import (
     PILOT_ACCEPTANCE_VERSION,
     PILOT_AGENT_CHECK,
@@ -91,6 +92,11 @@ FAMILIES: tuple[ContractFamily, ...] = (
         "book-ocr.model-corrections",
         "Model edits for one scanned page, read by resolution and not produced by it.",
         ModelCorrections,
+    ),
+    ContractFamily(
+        ONTOLOGY_SCHEMA_ID,
+        "Source-grounded concepts, aliases, relationships, and review proposals of one book.",
+        BookOntology,
     ),
     ContractFamily(
         "book-ocr.page-classes",

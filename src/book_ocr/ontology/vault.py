@@ -1,0 +1,218 @@
+"""The Obsidian view of the ontology: a concepts hub, one note per concept, and the proposals.
+
+Concept notes sit in ``concepts/`` and link every assertion to the vault anchor of its evidence,
+so a reader opens the passage the concept came from. Proposals sit in ``review/ontology/``.
+The view adds notes and never changes a content note. It writes no definition of its own: a
+definition is the printed text, and a concept the glossary does not define has none.
+"""
+
+import json
+import re
+from collections.abc import Callable
+
+from book_ocr.contracts.markers import MARKER
+from book_ocr.contracts.ontology import BookOntology, Concept, EvidenceSpan, Relationship
+from book_ocr.render.names import ascii_slug
+
+CONCEPTS_DIRNAME = "concepts"
+CONCEPTS_HUB = "04_Concepts.md"
+PROPOSALS_NOTE = "review/ontology/proposals.md"
+_TOC = "00_Table_of_Contents.md"
+# Outgoing and incoming wording of each relationship kind on a concept note.
+_WORDS: dict[str, tuple[str, str]] = {
+    "broader": ("Broader", "Narrower"),
+    "part-of": ("Part of", "Has part"),
+    "related": ("Related", "Related"),
+    "index-subentry": ("Index heading", "Index sub-entry"),
+}
+PageHref = Callable[[int], str]
+
+
+def ontology_notes(record: BookOntology, book: str, page_href: PageHref) -> dict[str, str]:
+    """Relative path to Markdown. Empty when the book prints no concept and no proposal."""
+    if not record.concepts and not record.proposals:
+        return {}
+    names = note_names(record.concepts)
+    notes = {CONCEPTS_HUB: _hub(record, names)}
+    by_id = {concept.concept_id: concept for concept in record.concepts}
+    for concept in record.concepts:
+        path = f"{CONCEPTS_DIRNAME}/{names[concept.concept_id]}.md"
+        notes[path] = _concept(concept, record.relationships, by_id, names, book, page_href)
+    if record.proposals:
+        notes[PROPOSALS_NOTE] = _proposals(record, names)
+    return notes
+
+
+def note_names(concepts: list[Concept]) -> dict[str, str]:
+    """Concept id to note name: the label's ASCII slug, the sense, then a counter."""
+    names: dict[str, str] = {}
+    used: set[str] = set()
+    for concept in concepts:
+        base = ascii_slug(concept.label) or "concept"
+        if concept.sense is not None:
+            base = f"{base}-{concept.sense}"
+        name, suffix = base, 2
+        while name in used:
+            name, suffix = f"{base}-{suffix}", suffix + 1
+        used.add(name)
+        names[concept.concept_id] = name
+    return names
+
+
+def display(concept: Concept) -> str:
+    return concept.label if concept.sense is None else f"{concept.label} ({concept.sense})"
+
+
+def _hub(record: BookOntology, names: dict[str, str]) -> str:
+    rows = [f"[Contents]({_TOC})", "", "# Concepts", ""]
+    if record.proposals:
+        rows += [f"[Proposals in review]({PROPOSALS_NOTE}): {len(record.proposals)}", ""]
+    ordered = sorted(record.concepts, key=lambda item: (display(item).casefold(), item.key))
+    rows += [
+        f"- [{_text(display(item))}]({CONCEPTS_DIRNAME}/{names[item.concept_id]}.md)"
+        for item in ordered
+    ] or ["None."]
+    return "\n".join(rows) + "\n"
+
+
+def _concept(
+    concept: Concept,
+    relationships: list[Relationship],
+    by_id: dict[str, Concept],
+    names: dict[str, str],
+    book: str,
+    page_href: PageHref,
+) -> str:
+    rows = [
+        *_front(concept, book),
+        "",
+        f"[Contents](../{_TOC}) | [Concepts](../{CONCEPTS_HUB})",
+        "",
+        f"# {_text(display(concept))}",
+        "",
+    ]
+    if concept.definition is not None:
+        rows += [
+            "## Definition",
+            "",
+            _quote(concept.definition),
+            "",
+            *_links(concept.evidence, "definition"),
+            "",
+        ]
+    if concept.aliases:
+        rows += ["## Aliases", ""]
+        rows += [
+            f"- {_text(alias.label)} -- {_evidence(alias.evidence)}" for alias in concept.aliases
+        ]
+        rows.append("")
+    related = _relations(concept, relationships, by_id, names)
+    if related:
+        rows += ["## Relationships", "", *related, ""]
+    if concept.locators:
+        rows += ["## Index", ""]
+        for locator in concept.locators:
+            where = (
+                f"[PDF {locator.pdf_page}]({page_href(locator.pdf_page)})"
+                if locator.pdf_page
+                else "unmapped"
+            )
+            label = ", ".join(_text(part) for part in (locator.heading, locator.subentry) if part)
+            evidence = _evidence([locator.evidence])
+            rows.append(f"- {label}: printed {locator.printed}, {where} -- {evidence}")
+        rows.append("")
+    rows += ["## Evidence", "", *_links(concept.evidence, None)]
+    return "\n".join(rows) + "\n"
+
+
+def _front(concept: Concept, book: str) -> list[str]:
+    aliases = [alias.label for alias in concept.aliases]
+    return [
+        "---",
+        "bocr_kind: concept",
+        f"bocr_concept_id: {json.dumps(concept.concept_id)}",
+        f"book: {json.dumps(book)}",
+        f"aliases: {json.dumps(aliases, ensure_ascii=False)}",
+        "---",
+    ]
+
+
+def _relations(
+    concept: Concept,
+    relationships: list[Relationship],
+    by_id: dict[str, Concept],
+    names: dict[str, str],
+) -> list[str]:
+    rows: list[str] = []
+    for relation in relationships:
+        if concept.concept_id not in (relation.subject, relation.object):
+            continue
+        outgoing = relation.subject == concept.concept_id
+        other = by_id[relation.object if outgoing else relation.subject]
+        word = _WORDS[relation.kind][0 if outgoing else 1]
+        link = f"[{_text(display(other))}]({names[other.concept_id]}.md)"
+        rows.append(f"- {word}: {link} ({relation.basis}) -- {_evidence(relation.evidence)}")
+    return rows
+
+
+def _links(evidence: list[EvidenceSpan], role: str | None) -> list[str]:
+    rows: list[str] = []
+    for item in evidence:
+        if role is not None and item.role != role:
+            continue
+        line = f"- {item.role}: {_evidence([item])}"
+        if line not in rows:
+            rows.append(line)
+    return rows
+
+
+def _evidence(evidence: list[EvidenceSpan], up: str = "../") -> str:
+    """Links to each evidence anchor, from a note ``up`` below the vault root."""
+    links: list[str] = []
+    for item in evidence:
+        link = f"[PDF {item.pdf_page}]({up}{item.vault_file}#^{item.vault_anchor})"
+        if link not in links:
+            links.append(link)
+    return ", ".join(links)
+
+
+def _proposals(record: BookOntology, names: dict[str, str]) -> str:
+    by_id = {concept.concept_id: concept for concept in record.concepts}
+    up = "../" * PROPOSALS_NOTE.count("/")
+    rows = [
+        f"[Contents]({up}{_TOC}) | [Concepts]({up}{CONCEPTS_HUB})",
+        "",
+        "# Ontology proposals",
+        "",
+    ]
+    for proposal in record.proposals:
+        rows.append(f"- {proposal.kind}, {proposal.reason}: {_text(_shown(proposal.label))}")
+        if proposal.relation:
+            rows.append(
+                f"  - {proposal.relation}: {_text(_shown(proposal.subject_label))} -> "
+                f"{_text(_shown(proposal.object_label))}"
+            )
+        elif proposal.object_label:
+            rows.append(f"  - names: {_text(_shown(proposal.object_label))}")
+        if proposal.candidates:
+            links = ", ".join(
+                f"[{_text(display(by_id[cid]))}]({up}{CONCEPTS_DIRNAME}/{names[cid]}.md)"
+                for cid in proposal.candidates
+            )
+            rows.append(f"  - candidates: {links}")
+        rows.append(f"  - evidence: {_evidence(proposal.evidence, up)}")
+    return "\n".join(rows) + "\n"
+
+
+def _shown(text: str) -> str:
+    """Printed text with each machine token shown as a plain flag; the passage keeps the marker."""
+    return MARKER.sub("[unresolved]", text)
+
+
+def _quote(text: str) -> str:
+    return f"> {_text(text)}"
+
+
+def _text(text: str) -> str:
+    """Printed words on one line, escaped so Obsidian reads no link, tag, or anchor in them."""
+    return re.sub(r"([\[\]#^|*_`<>])", r"\\\1", " ".join(text.split()))

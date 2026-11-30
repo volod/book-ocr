@@ -78,10 +78,14 @@ def render_markdown(
     structure: DocumentStructure,
     ctx: RenderContext,
     grammar: ReferenceGrammar,
+    hubs: tuple[tuple[str, str], ...] = (),
 ) -> tuple[dict[str, str], ReferenceCounts]:
-    """Relative path to Markdown, including the contents and the generated lists."""
+    """Relative path to Markdown, including the contents and the generated lists.
+
+    ``hubs`` are further ``(title, file)`` links the contents lists after the generated lists.
+    """
     counts, catalog = apply_references(files, structure, grammar)
-    docs = {TOC_FILENAME: _toc(files, structure, ctx)}
+    docs = {TOC_FILENAME: _toc(files, structure, ctx, hubs)}
     docs.update(render_lists(catalog))
     for index, file in enumerate(files):
         docs[f"{CONTENT_DIRNAME}/{file.stem}.md"] = _wrap(index, files, structure, ctx)
@@ -193,7 +197,12 @@ def _nav(
     return " | ".join(bits)
 
 
-def _toc(files: list[VaultFile], structure: DocumentStructure, ctx: RenderContext) -> str:
+def _toc(
+    files: list[VaultFile],
+    structure: DocumentStructure,
+    ctx: RenderContext,
+    hubs: tuple[tuple[str, str], ...],
+) -> str:
     start = structure.pages[0].pdf_page
     end = structure.pages[-1].pdf_page
     printed_start, printed_end = _printed(structure, start, end)
@@ -201,7 +210,8 @@ def _toc(files: list[VaultFile], structure: DocumentStructure, ctx: RenderContex
     nav = _toc_nav(files, ctx, start, end, structure)
     lines = _toc_lines(structure.hierarchy, _by_node(files))
     hierarchy = "\n".join(lines) if lines else "No sections were rendered."
-    body = "# Contents\n\n" + "\n".join(_list_links()) + "\n\n" + hierarchy
+    links = [*_list_links(), *(f"- [{title}]({filename})" for title, filename in hubs)]
+    body = "# Contents\n\n" + "\n".join(links) + "\n\n" + hierarchy
     return f"{matter}\n\n{nav}\n\n{body}\n\n{nav}\n"
 
 

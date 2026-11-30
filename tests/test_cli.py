@@ -22,7 +22,7 @@ def test_help_lists_the_recovery_commands() -> None:
     result = RUNNER.invoke(book_app, ["--help"])
 
     assert result.exit_code == 0
-    for command in ("run", "status", "render", "project", "validate", "review-queue", "survey"):
+    for command in ("run", "status", "render", "ontology", "project", "validate", "review-queue"):
         assert command in result.output
 
 

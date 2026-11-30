@@ -45,6 +45,7 @@ in the repository and are also generated at runtime by `contracts.catalog.schema
 | `build_vault(run_dir, RenderOptions(...))` | `book_ocr.render.build` | The Obsidian reading vault |
 | `validate_book(vault, run_dir)` | `book_ocr.validate.check` | The mechanical vault check and the processing report |
 | `project_corpus(run_dir, out, licence, ...)` | `book_ocr.project.build` | The retrieval corpus and its sidecars |
+| `build_ontology(run_dir, ...)`, `write_ontology(record, path)`, `ontology_json(record)` | `book_ocr.ontology` | The source-grounded ontology record ([source ontology](source-ontology.md)) |
 
 `start_run`, `check_request`, and `resume_run` refuse a profile with a GPU engine on a host whose
 NVIDIA GPU is unusable, as `BookRunError`. A run stopped during execution raises
@@ -65,7 +66,7 @@ and resolves a relative value against the working directory. The package ships `
 
 `book-ocr` is one Typer application, `book_ocr.cli.book_app`: `run`, `status`, `engines`,
 `score`, `compare`, `pilot-select`, `pilot-run`, `pilot-review`, `review-queue`, `structure`,
-`render`, `validate`, `project`, `survey`, and `info`. `python -m book_ocr` is the same command.
+`render`, `ontology`, `validate`, `project`, `survey`, and `info`. `python -m book_ocr` is the same command.
 `LOG_LEVEL=debug` shows per-stage events. A consumer mounts the same app under its own CLI:
 
 ```python
@@ -107,10 +108,10 @@ Every durable record a run writes is a strict, frozen pydantic model with a `sch
 record, page manifest, page signals, variant manifest, page classes, pilot selection, block
 ledger, correction overlay, resolved page, model corrections, reviewer decisions, review queue,
 quality manifest, document structure, the four pilot-review records (review manifest, page
-revision, agent check, and acceptance), and the projected references. All 20 families use IDs of
-the form `book-ocr.<family>`, at `1.0.0` except the pilot acceptance at `1.1.0`, which binds the
-agent check each page carried when it was accepted. Each schema has
-a URN of the form `urn:book-ocr:artifact-contract:<schema_id>:<version>`.
+revision, agent check, and acceptance), the projected references, and the book ontology. All 21
+families use IDs of the form `book-ocr.<family>`, at `1.0.0` except the pilot acceptance at
+`1.1.0`, which binds the agent check each page carried when it was accepted. Each schema has a
+URN of the form `urn:book-ocr:artifact-contract:<schema_id>:<version>`.
 `make check-contracts` (inside `make ci`) compares generated schemas byte for byte with
 `schemas/<schema_id>/<version>.schema.json`. `make generate-contracts` rewrites them after a
 deliberate change.
@@ -132,6 +133,7 @@ These installed fixtures generate synthetic data on the CPU.
 | `project_sample` | `sample_run` writes a finished three-page run for projection |
 | `projected` | `write_projected_document` writes Markdown with citation, reference, and metadata sidecars from `PageFragment` records that specify page, block ID, text, and preceding whitespace |
 | `flow_pilot` | `planted_run` reads the three planted flow pages with a layout engine, a line engine, or a layout engine with one planted split, join, or swap; `write_pilot` freezes them as a pilot and `write_truth` writes their true flow as a version 2 reference |
+| `ontology_pages` | `ontology_pdf`, `ontology_run`, and `ontology_registry` read a four-page planted book -- a chapter of relationship statements, a two-page glossary, and an index -- with three planted digit disputes; `CONCEPTS`, `ALIASES`, `RELATIONSHIPS`, `PROPOSALS`, and `DEFINITIONS` are its gold |
 | `review_run` | `write_run` writes a one-page run for queue building. `write_orphaned_queue` records a decision and rebuilds the page, then returns the queue path containing the orphaned decision |
 
 ## Where it lives

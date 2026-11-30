@@ -111,11 +111,19 @@ Open **Graph view**. Type this filter so the graph shows notes, not files:
 -path:assets -path:review -path:metadata -path:source
 ```
 
-Today the graph shows the contents hub, the previous and next chain, and printed
-cross-references, which reveal the sections a chapter cites most. Open a note's **local graph**
-from its menu and raise the depth to see its neighbours. With the planned ontology profiles,
-concept notes and taxonomy hubs appear here as well, and *Groups* colour by folder:
-`concepts/`, `taxonomy/`, `content/`.
+Today the graph shows the contents hub, the previous and next chain, printed
+cross-references, which reveal the sections a chapter cites most, and the concept notes under
+`concepts/`: each links the concepts the book relates it to and the passages that print it. Open
+a note's **local graph** from its menu and raise the depth to see its neighbours. The planned
+ontology profiles add taxonomy hubs; *Groups* colour by folder: `concepts/`, `taxonomy/`,
+`content/`.
+
+Open `04_Concepts.md` from the contents to browse by concept. A concept note quotes the
+definition the glossary prints, lists the aliases, relationships, and index locators, and links
+each one to the page anchor of the passage that prints it; the passage holds the exact words.
+`review/ontology/proposals.md` lists what the evidence did not settle -- an unresolved reading,
+an ambiguous term, a target the book never defines. Fix an unresolved reading in the review
+queue and render again; nothing in that list is an accepted assertion.
 
 ## 6. Install community plugins
 

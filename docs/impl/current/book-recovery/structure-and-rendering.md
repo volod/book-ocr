@@ -128,8 +128,10 @@ one-page cache. Figures and review crops retain the source render's colour chann
 ### What a reader opens
 
 The vault holds `00_Table_of_Contents.md`, the figure, table, and equation lists, `content/`,
-`assets/`, `review/`, `metadata/`, and `source/`. A content note is one structure node, or one
-page-range part when the node's resolved text passes 12,000 characters. The cut falls on a
+`assets/`, `review/`, `metadata/`, `source/`, and the ontology's `ontology/`, with
+`04_Concepts.md` and `concepts/` when the book prints a glossary or an index. A content note is
+one structure node, or one page-range part when the node's resolved text passes 12,000
+characters. The cut falls on a
 block boundary. A formula, a table, and a figure with its caption stay whole. A paragraph
 splits only when it alone passes the cap. Paragraphs with review markers or a word stitched
 across columns or pages stay whole. The length of the PDF link path does not affect the cut.
@@ -195,6 +197,11 @@ cap, the source policy, the page-fallback switch, `run_dir`, `obsidian_version` 
 Obsidian 0.10.8, released 2021-01-11, introduced
 `[[file.pdf#page=3]]`. The 1.15 help for PDF files and for embeds still documents that fragment.
 Opening the vault in the app is a later human task.
+
+Every render also writes the book's [source ontology](source-ontology.md): `ontology/ontology.json`,
+and, when the book prints a glossary or an index the ontology reads, the `04_Concepts.md` hub the
+contents links, one note per concept under `concepts/`, and `review/ontology/proposals.md`. Those
+notes link into the content notes and never change them.
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
@@ -422,8 +429,12 @@ ambiguous citations.
 
 An index note is one whose title matches an index title in the grammar. The handbook title is
 `index`. On those notes, a comma list or a dot leader at the end of a line cites a printed
-page. The same tails in any other note stay text. This 50-page slice has no index; the index
-rule is pinned by the fixture.
+page; a dot leader before a comma list (`Term ....289, 291`) cites every page of the list. A
+column a layout engine glued into Python cells is one line per cell, including a cell Python
+wrote in double quotes because its text holds an apostrophe. The same tails in any other note
+stay text. This 50-page slice has no index; the index rule is pinned by the fixture
+(`tests/recovery/test_index_terms.py`). The same index lines feed the
+[source ontology](source-ontology.md).
 
 The link keeps the cue and wraps the number. `Fig. 1-1` points at `note.md#^fig-1-1`,
 `Eq. (1-1)` points at `note.md#^eq-1-1`, and `p. 4` points at `note.md#^p0004`. From a

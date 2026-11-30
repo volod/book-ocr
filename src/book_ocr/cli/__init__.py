@@ -18,6 +18,7 @@ book_app = typer.Typer(
 import book_ocr.cli.compare  # noqa: E402
 import book_ocr.cli.engines  # noqa: E402
 import book_ocr.cli.info  # noqa: E402
+import book_ocr.cli.ontology  # noqa: E402
 import book_ocr.cli.pilot  # noqa: E402
 import book_ocr.cli.pilot_review  # noqa: E402
 import book_ocr.cli.pilot_run  # noqa: E402

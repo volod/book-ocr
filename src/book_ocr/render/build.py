@@ -100,8 +100,12 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
         planned.suppressed,
     )
     files = layout_files(spans, opts.section_cap, slug, ctx)
-    docs, counts = render_markdown(files, loaded.structure, ctx, grammar)
+    ontology, notes = _ontology(loaded, opts, slug, grammar, ctx)
+    hubs = (("Concepts", next(iter(notes))),) if notes else ()
+    docs, counts = render_markdown(files, loaded.structure, ctx, grammar, hubs)
+    docs.update(notes)
     blobs: dict[str, Asset] = {rel: text.encode("utf-8") for rel, text in docs.items()}
+    blobs.update(ontology)
     blobs[f"metadata/{RENDER_MANIFEST_FILENAME}"] = _manifest(loaded, slug, opts, files, run_dir)
     blobs[f"metadata/{REFERENCE_REPORT_FILENAME}"] = reference_json(counts)
     blobs[f"metadata/{FLOW_RECORD_FILENAME}"] = flow_record(files)
@@ -123,6 +127,30 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
         dest,
     )
     return dest
+
+
+def _ontology(
+    loaded: BookLoad,
+    opts: RenderOptions,
+    slug: str,
+    grammar: ReferenceGrammar,
+    ctx: RenderContext,
+) -> tuple[dict[str, Asset], dict[str, str]]:
+    """The ontology record, and its notes with the concepts hub first. Rebuilt on every render."""
+    # Imported here: the ontology reads the corpus projection, which imports the renderer.
+    from book_ocr.ontology.build import (
+        ONTOLOGY_DIRNAME,
+        ONTOLOGY_FILENAME,
+        ontology_json,
+        ontology_of,
+    )
+    from book_ocr.ontology.vault import ontology_notes
+
+    record = ontology_of(loaded, opts.section_cap, slug, grammar)
+    blob: dict[str, Asset] = {
+        f"{ONTOLOGY_DIRNAME}/{ONTOLOGY_FILENAME}": ontology_json(record).encode("utf-8")
+    }
+    return blob, ontology_notes(record, slug, ctx.content_href)
 
 
 def _check(opts: RenderOptions) -> None:

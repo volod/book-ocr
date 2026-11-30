@@ -63,5 +63,6 @@ that repository that stayed there point at its `main` branch.
 | 0039 | `book-logical-content-flow` | [0039-scanned-book-recovery-book-logical-content-flow](0039-scanned-book-recovery-book-logical-content-flow.md) |
 | 0040 | `book-pilot-flow-reference` | [0040-scanned-book-recovery-book-pilot-flow-reference](0040-scanned-book-recovery-book-pilot-flow-reference.md) |
 | 0041 | `book-pilot-agent-block-check` | [0041-scanned-book-recovery-book-pilot-agent-block-check](0041-scanned-book-recovery-book-pilot-agent-block-check.md) |
+| 0042 | `book-source-ontology` | [0042-pdf-source-ontology-book-source-ontology](0042-pdf-source-ontology-book-source-ontology.md) |
 
-Next unused sequence is `0042`.
+Next unused sequence is `0043`.

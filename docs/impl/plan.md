@@ -25,34 +25,6 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 
 ### Stage 1 PDF source ontology -- `pdf-source-ontology`
 
-#### book-source-ontology
-
-A vault reader can navigate the document hierarchy and printed references. Browsing by concept
-requires a source-backed view of the terms and relationships in the recovered PDF.
-
-- Serves: `pdf-source-ontology` -- [Source-grounded ontology](../design/spec.md#source-grounded-ontology)
-- Agent status: CLEAR
-- Dependencies: Resolved [hybrid ledger text](current/book-recovery/pipeline-and-resume.md#hybrid-pdf-recovery),
-  printed references and vault anchors, plus a synthetic glossary and passages that plant terms,
-  aliases, ambiguous uses, and explicit relationships.
-- User-visible outcome: the standalone CLI and Python API publish a machine-readable ontology
-  and an Obsidian view with links from each concept or relationship to its source evidence.
-- Scope boundary: recover terms, definitions, aliases, and explicit source relationships locally.
-  Preserve ambiguity and route uncertain proposals to review. Treat unresolved OCR as
-  insufficient evidence and preserve the source text. Concept ids are stable functions of the
-  source checksum and the concept key, because the knowledge graph, the Obsidian profiles, and
-  the KN Event Horizon package below reuse them. Typed candidates, taxonomy mappings, and the
-  plugin profiles are the follow-up tasks of this group.
-- Data and artifact paths: the recovery and vault output under `$DATA_DIR`, a registered
-  ontology record contract, regenerated schemas, and synthetic fixtures in `tests/recovery/`.
-- Execution path: publish the ontology from resolved recovery output, follow evidence anchors
-  from the Obsidian view, and compare repeat publication and the public machine-readable form.
-- Acceptance gates: `make ci` is green. Match planted concepts, definitions, aliases, and
-  relationships. Keep unsupported or ambiguous assertions out of accepted output and verify
-  every accepted source span and link. Check byte stability after resume, and verify that
-  evidence touched by corrections is rechecked before publication.
-- Documentation target: [Book recovery](current/book-recovery.md).
-
 #### book-term-candidates
 
 A concept view built from the glossary alone misses the book's acronyms, symbols, parameters,
@@ -61,21 +33,23 @@ already print them, and nothing proposes them with their spans and types.
 
 - Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
 - Agent status: CLEAR
-- Requires: `book-source-ontology`
-- Dependencies: The index-line parsing and printed-page mapping in
-  [structure](current/book-recovery/structure-and-rendering.md), the resolved ledger, and the
-  [term sources](../design/knowledge-graph.md#term-and-entity-candidates). An optional
+- Dependencies: The [source ontology](current/book-recovery/source-ontology.md) record, its
+  index and glossary readers, and its evidence rules; the index-line parsing and printed-page
+  mapping in [structure](current/book-recovery/structure-and-rendering.md), the resolved ledger,
+  and the [term sources](../design/knowledge-graph.md#term-and-entity-candidates). An optional
   named-entity proposer runs from an isolated environment under `$DATA_DIR/venvs/` and is never a
   package dependency.
 - User-visible outcome: the ontology review shows typed term and entity candidates -- concept,
   parameter, unit, symbol, acronym, organization, mission, spacecraft, system, standard -- each
   with its PDF page, span, block, and method, and a candidate becomes a concept or alias only
-  through the `book-source-ontology` evidence rules.
-- Scope boundary: in scope -- index *see* and *see also* lines and sub-entries, glossary pairs,
-  acronym and symbol lists, headings, deterministic defined-term patterns, a configurable closed
-  type set, gazetteer matches against reference-scheme labels, and an optional proposer behind a
-  fake in CI. Out of scope -- person-name typing or linking, model-written definitions or types,
-  and taxonomy mapping.
+  through the [source ontology](current/book-recovery/source-ontology.md) evidence rules.
+- Scope boundary: in scope -- typing the index headings, *see* and *see also* lines, sub-entries,
+  and glossary pairs the ontology already reads; acronym and symbol lists, headings,
+  deterministic defined-term patterns, a configurable closed type set, gazetteer matches against
+  reference-scheme labels, and an optional proposer behind a fake in CI. An index heading that
+  names a person (`Hohmann, Walter` on the target scan) leaves the accepted concepts. Out of
+  scope -- person-name typing or linking, model-written definitions or types, and taxonomy
+  mapping.
 - Data and artifact paths: `src/book_ocr/ontology/`, a registered candidate record contract with
   regenerated `schemas/`, the run directory under `$DATA_DIR/book-ocr/<run-id>/`, and synthetic
   fixtures in `src/book_ocr/testing/` and `tests/recovery/`.
@@ -529,7 +503,7 @@ Those are judgments about the deliverable itself, and they belong to the person 
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: HUMAN-GATED
-- Requires: `book-review-queue-resolution`, `book-source-ontology`
+- Requires: `book-review-queue-resolution`
 - Dependencies: Agent support: An agent publishes the vault, prepares a mixed-PDF sample with
   synthetic or operator-supplied source material, and draws the sample checklist. A person
   must open the vaults in the recorded Obsidian version and judge them. The operator works a

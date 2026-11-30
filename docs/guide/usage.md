@@ -350,6 +350,32 @@ After an interruption during publication, repeat `make book-ocr-render` with the
 path. The renderer recovers any displaced prior vault and removes abandoned staging before
 rebuilding. The fallback file is the original cached render for that PDF page.
 
+## Source ontology
+
+Every render also publishes the book's source-grounded ontology: `ontology/ontology.json`, a
+`04_Concepts.md` hub linked from the contents, one note per concept under `concepts/`, and
+`review/ontology.md` for the proposals the evidence did not settle. The concepts come from the
+book's glossary and index, and the relationships from glossary and index cross-references and
+plain statements such as "X is a type of Y". Each concept note links its definition, aliases,
+relationships, and index locators to the vault anchor of the passage that prints them. An
+unresolved reading never supports a concept: fix it in the review queue and render again. A book
+with neither a glossary nor an index gets no concept notes and an empty record.
+`make book-ocr-ontology` writes the same record without rendering. It prints counts and no
+recovered text. What it accepts and what the sample scan showed is the
+[source ontology](../impl/current/book-recovery/source-ontology.md).
+
+```sh
+make book-ocr-ontology BOOK_RUN=<run-dir>
+```
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `BOOK_RUN` | A book-ocr run that already has a document structure | required |
+| `BOOK_ONTOLOGY` | Record file to write | `ontology/ontology.json` inside the run |
+| `BOOK_SECTION_CAP` | The section cap of the vault and corpus, so evidence offsets agree | `12000` |
+| `BOOK_SLUG` | Lowercase ASCII vault name | the PDF file name |
+| `BOOK_REFERENCE_GRAMMAR` | The grammar the vault and corpus use | the handbook grammar |
+
 ## Corpus projection
 
 `book-ocr project` writes a retrieval corpus from a run that already has a document structure.

@@ -17,6 +17,18 @@ def test_a_glued_column_is_one_entry_per_cell() -> None:
     assert {_DUMP[page.start : page.end] for page in lines[1].pages} == {"4-6"}
 
 
+def test_a_cell_with_an_apostrophe_is_still_a_cell() -> None:
+    """Python writes a content holding an apostrophe in double quotes; that line is a cell too."""
+    dump = (
+        "[{'type': 'text', 'content': 'Kepler, 4'}]"
+        "[{'type': 'text', 'content': \"Kepler's laws ....200, 201\"}]\n"
+    )
+    lines = index_lines(dump)
+    assert [dump[line.term_start : line.term_end] for line in lines] == ["Kepler", "Kepler's laws"]
+    # A dot leader followed by a comma list prints every page of the list.
+    assert [page.printed for page in lines[1].pages] == ["200", "201"]
+
+
 def test_a_line_that_only_mentions_a_cell_stays_whole() -> None:
     text = "see [{'type': 'text', 'content': 'orbit, 4'}] below\n"
     lines = index_lines(text)

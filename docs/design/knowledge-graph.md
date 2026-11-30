@@ -14,7 +14,7 @@ pages map to PDF pages ([structure and the reading vault](../impl/current/book-r
 A reader can move by chapter, by printed reference, and by index term. Obsidian's core graph
 then shows mostly the chain of previous and next links and the contents hub. It cannot show
 which concepts a chapter treats, how the book's terms relate, or where a term sits in a domain
-taxonomy the reader already uses. [`book-source-ontology`](../impl/plan.md#book-source-ontology)
+taxonomy the reader already uses. The [source ontology](../impl/current/book-recovery/source-ontology.md)
 adds source-backed concepts, aliases, definitions, and explicit relationships. The extension
 adds typed term candidates, taxonomy alignment, a recognition cross-check, a typed graph, a
 corpus view across processed books, and plugin-specific metadata profiles.
@@ -39,9 +39,10 @@ Horizon exchanges no personal contact data, and a book's authors and cited peopl
 text. A model never supplies a definition, a relationship, or a type that the page does not
 support. Its output is a candidate on the same review path as a pattern match.
 
-Relationships come only from explicit source statements, under the `book-source-ontology`
-rules: "X is a Y", "X consists of Y", an index sub-entry, *see also*, a symbol definition
-after an equation, or a glossary cross-reference. Section membership and co-mention are
+Relationships come only from explicit source statements, under the
+[source ontology](../impl/current/book-recovery/source-ontology.md) rules: "X is a Y",
+"X consists of Y", an index sub-entry, *see also*, a symbol definition after an equation, or a
+glossary cross-reference. Section membership and co-mention are
 structural or mention edges. They are never published as domain statements.
 
 ## Domain taxonomy alignment

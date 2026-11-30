@@ -1,0 +1,193 @@
+# Source ontology
+
+The concepts, aliases, and relationships a recovered book prints, each with the page, the span,
+and the vault anchor of its evidence. See the
+[source-grounded ontology specification](../../../design/spec.md#source-grounded-ontology). It
+reads the same text the [corpus projection](corpus-projection.md) publishes, so an evidence
+offset is an offset a consumer can open, and an unresolved reading is a marker token that never
+counts as evidence.
+
+`book-ocr render` publishes the ontology with every vault. `book-ocr ontology` writes the same
+record without rendering. It is a command, not a stage. A missing structure, a source checksum
+that disagrees, or a page list that disagrees is exit code 2. The command prints counts and no
+recovered text.
+
+```sh
+make book-ocr-ontology BOOK_RUN=<run-dir>
+```
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `BOOK_RUN` | A book-ocr run that already has a document structure | required |
+| `BOOK_ONTOLOGY` | Record file to write | `ontology/ontology.json` inside the run |
+| `BOOK_SECTION_CAP` | The section cap of the vault and corpus, so evidence offsets agree | `12000` |
+| `BOOK_SLUG` | Lowercase ASCII vault name | the PDF file name |
+| `BOOK_REFERENCE_GRAMMAR` | The grammar the vault and corpus use | the handbook grammar |
+
+## Where it lives
+
+| Module | Role |
+| --- | --- |
+| `src/book_ocr/contracts/ontology.py` | The `book-ocr.ontology` 1.0.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
+| `src/book_ocr/ontology/source.py` | The projected documents of a run, the role each one plays (glossary, index, body), and the taint of each span |
+| `src/book_ocr/ontology/glossary.py`, `index.py`, `index_case.py`, `statements.py` | The readers: glossary entries, index lines, and plain statements in running text |
+| `src/book_ocr/ontology/assemble.py`, `aliases.py`, `relations.py`, `book.py` | What the evidence supports, and the proposals for the rest |
+| `src/book_ocr/ontology/terms.py` | Concept keys, label checks, and the stable ids |
+| `src/book_ocr/ontology/vault.py` | The concepts hub, concept notes, and the proposals note |
+| `src/book_ocr/ontology/build.py`, `src/book_ocr/cli/ontology.py` | `build_ontology`, `write_ontology`, and `book-ocr ontology` |
+| `src/book_ocr/testing/ontology_pages.py` | The planted book and its gold |
+
+Tests: `tests/recovery/test_source_ontology.py` runs the planted book through `run`,
+`structure`, the ontology, `render`, `validate`, `project`, a reviewer decision, and `resume`.
+`tests/recovery/test_ontology_readers.py` pins each reader rule on planted text. No page of a real
+book enters git.
+
+## Evidence
+
+The record reads the documents the corpus projection would write with the same section cap,
+slug, and grammar. A document whose structure-node title is `glossary`, `glossary of terms`,
+`terminology`, or `definitions` is a glossary. A document the grammar names an index is the
+index. Every other document is running text.
+
+An evidence span names its role (`term`, `definition`, `alias`, `statement`, `cross-reference`,
+or `index-entry`), the reader's method, the corpus `doc_id` and character offsets, the PDF page
+and ledger block that span cites, and the vault note and block anchor that open it. A span that
+crosses blocks is one row per block. The vault anchor is the one the projection's citation
+sidecar names for that block: the page anchor (`^p0002`) of the note that holds the block, or a
+numbered anchor. A reader lands at the start of that page in the note; the record keeps the exact
+span.
+
+A span is tainted when an unresolved token lies inside it, or when its block carries a block
+marker (low confidence, an orphaned edit, an empty or failed block). A tainted span supports
+nothing: what it would have supported is a proposal whose label keeps the printed text, marker
+token included.
+
+## What becomes a concept
+
+**Glossary entries.** An entry opens at the start of a block or a line as `Term: definition`,
+or with ` -- `, an en dash, or an em dash. A line that opens no entry continues the one above. The
+headword is at most eight words, holds at least two letters, and holds no sentence, bracket, or
+dot leader. `Low Earth orbit (LEO)` is the headword `Low Earth orbit` with the alias `LEO`. A
+definition that is only `See X.` makes the headword an alias of X. Trailing `Also called X.` and
+`See also X; Y.` sentences are aliases and cross-references, not definition. A definition that
+opens `1.` and goes on `2.` is two senses, and so is a headword the glossary prints twice with
+different definitions: each sense is its own concept, keyed `bus#1`, `bus#2`.
+
+**Index headings.** The index is read by the parser the vault linker and the reference sidecar
+use ([cross-references](structure-and-rendering.md#cross-references)), across all of its
+documents in order. A `see` or `see also` clause, at the end of a line or in parentheses, is
+blanked out first, keeping every offset; a heading ends where a parenthetical clause opens, at a
+dot leader, or before a bare page range. A sub-entry is read from the indent. When fewer than 5%
+of index lines kept an indent and at least 30% open with a capital, the index shows its levels by
+case: a lowercase line sits under the heading before it, and a capitalized line is a heading only
+when it lies on the longest alphabetical run of capitalized lines, because an index prints its
+headings in alphabetical order. A heading becomes a concept only when the index prints pages for
+it or its sub-entries, or a cross-reference. A line that ends in a hyphen or leaves a parenthesis
+unbalanced is a wrap and names no term. A sub-entry is a locator of its heading: printed page,
+the PDF page an observed folio maps it to (null in a mapping gap), the printed heading, and the
+sub-entry.
+
+An index heading joins the glossary concept with the same key, or the concept a glossary alias
+names; otherwise it is an index concept with no definition. A heading whose key two glossary
+senses share is an `ambiguous-term` proposal. A key is the printed label after NFC, case
+folding, one form of dash and apostrophe, and collapsed whitespace. A concept id is `c-` plus the
+first 16 hex digits of SHA-256 over the source checksum and the key, so it survives a resume, a
+re-render, and a correction elsewhere in the book.
+
+## Aliases and relationships
+
+An alias is accepted when its owner is one concept and no other concept claims the name or uses
+it as its own key. Two concepts that claim `ACS` both keep it out: every claim becomes an
+`ambiguous-alias` proposal. An alias whose owner the book never heads is an `ungrounded-endpoint`
+proposal. Sources: glossary parentheses, `Also called`, `See X`, an index `X, see Y` with no
+pages, and running text `X, also called Y,` or `X (also known as Y)` after a book term.
+
+| Kind | Basis | Printed as |
+| --- | --- | --- |
+| `broader` | asserted | `X is a Y`, `X is a type (kind, form, class, sort) of Y` in running text |
+| `part-of` | asserted | `X is part of Y`; `X consists of (comprises, is composed of, is made up of) A, B, and C` |
+| `related` | asserted | Glossary `See also`; index `see also` and `see` on a heading or a sub-entry |
+| `index-subentry` | structural | An index sub-entry that is itself a book term, under its heading |
+
+A relationship is accepted when both ends are one concept each. The object of `is a` is the
+longest book term the phrase opens with, followed by the end of the sentence or a restrictive
+clause. A negated, hedged, or modal sentence (`is not a`, `may be a`, `is usually a`) matches no
+pattern. A statement whose ends are both words the book never heads is dropped; one known end
+and one unknown end is an `ungrounded-endpoint` proposal; an end two senses share is
+`ambiguous-term`. A `see` targets one heading, which may be `Heading, sub-entry`; a `see also`
+lists several, split at semicolons when it has any and at commas otherwise. `structural` edges
+are the book's apparatus and are never domain statements.
+
+## Publication
+
+The ontology is rebuilt from the current ledger, overlay, and reviewer decisions every time it is
+published, so a correction that touches a term or a definition is re-read before anything is
+written. A reviewer who settles an unresolved headword makes it a concept on the next render; one
+who keeps a misreading leaves the relationship it would have supported a proposal. The record is
+canonical JSON with sorted keys; concepts sort by key, relationships by kind and ends, proposals
+by kind, reason, and label.
+
+The vault gains `ontology/ontology.json`. When the book prints a glossary or an index the record
+reads, it also gains `04_Concepts.md`, linked from the contents after the figure, table, and
+equation lists, one note per concept under `concepts/`, and `review/ontology/proposals.md`.
+A concept note's front matter holds `bocr_kind: concept`, `bocr_concept_id`, `book`, and
+`aliases`. The note quotes the printed definition and lists aliases, relationships (outgoing and
+incoming, with their basis), and index locators, each linked to its evidence anchors. The view
+writes no definition of its own and never changes a content note. The vault check resolves every
+link it adds ([vault validation](structure-and-rendering.md#vault-validation)).
+
+## Evidence on the target scan
+
+**What ran.** On 2026-11-30, on the GeForce RTX 5050 laptop host (Intel Core 5 210H, 12
+threads), CPU only: the ontology does no recognition and uses no GPU. The source is the
+1,067-page target scan, read through two finished full runs: MinerU Standard (layout only) and
+the hybrid profile with `signals`. Recognition was not repeated. `book-ocr ontology` took 59.5 s
+(291 MB peak) on the MinerU run and 75.0 s (859 MB) on the hybrid run. `book-ocr render` of the
+MinerU run, ontology included, took 2 min 31 s (324 MB) and was run twice to two directories.
+
+**What the book prints.** The scan has an index of 36 pages (PDF 1002-1037) and no section the
+glossary rule names, so every concept is an index heading with no definition, and body statements
+contribute only where both ends are index headings.
+
+| Run | Concepts | Aliases | Locators (mapped to a PDF page) | Relationships | Proposals |
+| --- | --- | --- | --- | --- | --- |
+| MinerU Standard | 1,303 | 74 | 6,070 (2,419) | 52 related, 124 index-subentry, 1 part-of | 346 |
+| Hybrid with `signals` | 42 | 0 | 35 (9) | 1 index-subentry | 287 |
+
+The MinerU index is a column of Python cells with no indent, so its levels are read by case and
+order. Its proposals are 207 `see` targets and 136 relationship ends the book never heads (most
+are `Heading, sub-entry` targets) and 3 contested aliases. The hybrid route's index lines are
+mostly low-confidence OCR, so its blocks are tainted and 212 of its 287 proposals are
+`unresolved-text`: the ontology accepts little rather than accepting noise. A printed page with
+no observed folio leaves the locator unmapped, as the reference sidecar does.
+
+**Checked against the scan.** On two seeded index pages, PDF 1010 and 1021, 41 of the 44 accepted
+headings are headings the page prints, with the printed label. The three errors are cells MinerU
+glued to the next line (`Modulation techniques`, `Modular processing Assembly, Integration and
+Test (AI&T)`) and one capitalized sub-entry that kept its bare page (`Mission Operations Center
+(MOC) 875`). Headings the scan prints with only web-article pages (`W29/10`) or a page range
+with neither leader nor comma are not accepted.
+
+**Repeat publication.** The two renders wrote byte-identical vaults apart from `run_dir` in
+`metadata/render.json` and the validation report; the vault record equals the `book-ocr ontology`
+record byte for byte. `book-ocr validate` reported 0 findings over the vault with its 1,303
+concept notes. Against a render of the same run from the previous release, only the contents
+link, the reference counts, and the 35 index notes changed, the last because the shared index
+parser now reads double-quoted cells and a leader before a comma list: index page citations it
+recognizes rose from 3,943 to 4,684, and resolved index links from 1,548 to 1,860.
+
+**What would overturn it.** An accepted concept whose evidence span holds a marker token or does
+not cite its block's page. A second publication of these runs that differs by a byte. A content
+note that the ontology changes. More than one wrong heading in ten on another seeded index page,
+which would mean case and order do not mark this index's levels.
+
+## Limits
+
+- The vault link opens the page anchor of the note that holds the evidence, not the exact
+  passage; the record keeps the exact span.
+- A glossary is found by its section title only.
+- Index headings are concepts with no type. Typing, person names (`Hohmann, Walter` is accepted
+  today), acronym and symbol lists, and defined-term patterns are
+  [`book-term-candidates`](../../plan.md#book-term-candidates).
+- An index sub-entry that names a book term is a `structural` link, not a domain statement
+  (`Ballistic coefficient` under `SkyLab`).

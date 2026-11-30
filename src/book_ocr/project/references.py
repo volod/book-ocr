@@ -43,7 +43,7 @@ def reference_sidecars(
 ) -> list[str]:
     """One JSON sidecar per document, in the same order as ``items``."""
     located = locate_blocks(items)
-    pages = _observed(structure, catalog, located)
+    pages = observed_pages(structure, catalog, located)
     places = _places(structure)
     return [
         _dump(_record(item, doc_id, catalog, grammar, located, pages, places, technical))
@@ -215,9 +215,10 @@ def _places(structure: DocumentStructure) -> dict[str, list[HierarchyPlace]]:
     return places
 
 
-def _observed(
+def observed_pages(
     structure: DocumentStructure, catalog: Catalog, located: ProjectionLocations
 ) -> dict[str, int]:
+    """Printed page label to PDF page, for the observed folios a vault link can open."""
     return {
         norm_printed(page.printed): page.pdf_page
         for page in structure.pages
