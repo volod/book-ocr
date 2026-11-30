@@ -113,6 +113,127 @@
       "title": "PriorDecision",
       "type": "object"
     },
+    "RecognitionReviewEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "confusion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confusion"
+        },
+        "crop": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crop"
+        },
+        "entry_id": {
+          "pattern": "^lex-[0-9a-f]{64}$",
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "expected": {
+          "minLength": 1,
+          "title": "Expected",
+          "type": "string"
+        },
+        "mapping_id": {
+          "anyOf": [
+            {
+              "pattern": "^m-[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mapping Id"
+        },
+        "observed": {
+          "minLength": 1,
+          "title": "Observed",
+          "type": "string"
+        },
+        "pdf_link": {
+          "minLength": 1,
+          "title": "Pdf Link",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "mapping-gap",
+            "index-term-absent",
+            "near-miss",
+            "acronym-expansion",
+            "symbol-unit"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "target_page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Page"
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "enum": [
+                "confirmed",
+                "rejected"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "",
+              "type": "string"
+            }
+          ],
+          "default": "",
+          "title": "Verdict"
+        }
+      },
+      "required": [
+        "entry_id",
+        "reason",
+        "observed",
+        "expected",
+        "evidence",
+        "pdf_link"
+      ],
+      "title": "RecognitionReviewEntry",
+      "type": "object"
+    },
     "ReferenceScheme": {
       "additionalProperties": false,
       "description": "Operator-supplied publication identity and the digest of the input file.",
@@ -494,6 +615,18 @@
       "const": "book-ocr-review-queue",
       "title": "Kind",
       "type": "string"
+    },
+    "recognition": {
+      "items": {
+        "$ref": "#/$defs/RecognitionReviewEntry"
+      },
+      "title": "Recognition",
+      "type": "array"
+    },
+    "recognition_cross_check": {
+      "default": false,
+      "title": "Recognition Cross Check",
+      "type": "boolean"
     },
     "schema_id": {
       "const": "book-ocr.review-queue",

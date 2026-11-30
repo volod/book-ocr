@@ -25,37 +25,6 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 
 ### Stage 1 PDF source ontology -- `pdf-source-ontology`
 
-#### book-ontology-recognition-cross-check
-
-An index term that never appears on the page it cites, or a token one edit away from a term the
-book defines, is a probable OCR or page-mapping error that the queue cannot see today.
-
-- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
-- Agent status: CLEAR
-- Research: yes
-- Dependencies: The [typed term inventory](current/book-recovery/source-ontology.md#term-and-entity-candidates),
-  the [cross-check design](../design/knowledge-graph.md#recognition-cross-check),
-  [accepted reference mappings](current/book-recovery/source-ontology.md#reference-taxonomy-alignment),
-  the review queue and worksheet, and the dangerous-substitution classes of the
-  [evidence-constrained correction](current/book-recovery/correction.md) guard.
-- User-visible outcome: the review queue carries lexicon flags -- an index locator whose page
-  lacks its term, a near-miss token, an inconsistent acronym or symbol -- each with its evidence,
-  crop, and page link, and the processing report counts flags raised, confirmed, and rejected.
-- Scope boundary: in scope -- the lexicon from the book apparatus and accepted reference labels,
-  the three flag kinds, queue entries and report counts, and an off switch in the profile. Out of
-  scope -- editing text, feeding the correction overlay without a reviewer decision, and
-  loosening the correction guard.
-- Data and artifact paths: `src/book_ocr/ontology/`, `src/book_ocr/review/`, the queue contract
-  with regenerated `schemas/`, and synthetic near-miss fixtures in `tests/recovery/`.
-- Execution path: plant misreadings and mapping gaps in the synthetic book; run the cross-check
-  through the CLI; decide flags in the worksheet; measure the confirmed rate on the reviewed
-  sample of the target scan under `$DATA_DIR`.
-- Acceptance gates: `make ci` green. Planted misreadings and gaps are flagged, no text changes,
-  and the ledger and overlay stay byte-identical without a decision. On the reviewed sample, when
-  fewer than one flag in ten is confirmed, the cross-check stays off by default and the result
-  goes to the closed-research register.
-- Documentation target: [Uncertainty and review](current/book-recovery/uncertainty-and-review.md).
-
 #### book-knowledge-graph-export
 
 A consumer, an agent, or an ontology tool needs the book's concepts, typed relations, and
@@ -497,11 +466,12 @@ says what its cited text says.
 
 - Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
 - Agent status: HUMAN-GATED
-- Requires: `book-ontology-obsidian-profiles`, `book-ontology-recognition-cross-check`, `book-corpus-knowledge-graph`
+- Requires: `book-ontology-obsidian-profiles`, `book-corpus-knowledge-graph`
 - Dependencies: Agent support: An agent renders the release vault of the target scan in each
-  profile, prepares a corpus vault with a second processed book, decides the cross-check
-  default from the measured flags, and draws a seeded checklist of concepts, mappings, and
-  flags. Human step that gates completion: the operator follows the
+  profile, prepares a corpus vault with a second processed book, enables the
+  [recognition cross-check](current/book-recovery/uncertainty-and-review.md#recognition-cross-check),
+  and draws a seeded checklist of concepts, mappings, and flags. Human step that gates
+  completion: the operator follows the
   [Obsidian review guide](../guide/obsidian-review.md) with the recorded plugin versions and
   records a verdict per checklist item.
 - User-visible outcome: a recorded verdict that the ontology views work as navigation and audit

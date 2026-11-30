@@ -122,6 +122,11 @@
       "title": "Pages Spec",
       "type": "string"
     },
+    "recognition_cross_check": {
+      "default": false,
+      "title": "Recognition Cross Check",
+      "type": "boolean"
+    },
     "reuse_from": {
       "anyOf": [
         {

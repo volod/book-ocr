@@ -6,6 +6,7 @@ import numpy as np
 
 from book_ocr.constants import BLOCKS_FILENAME, PAGES_DIRNAME
 from book_ocr.contracts.blocks import PageBlockLedger
+from book_ocr.contracts.recognition_review import RecognitionReviewEntry
 from book_ocr.contracts.resolve import (
     CorrectionEdit,
     PageCorrectionOverlay,
@@ -55,6 +56,8 @@ def queue_documents(
     entries: list[ReviewQueueEntry],
     pages: list[QualityPage],
     taxonomy: list[TaxonomyReviewEntry],
+    cross_check: bool,
+    recognition: list[RecognitionReviewEntry],
 ) -> tuple[ReviewQueue, QualityManifest]:
     """The queue and the manifest, with counts that match the rows."""
     counts = {
@@ -69,6 +72,8 @@ def queue_documents(
         source_sha256=source_sha256,
         entries=entries,
         taxonomy=taxonomy,
+        recognition_cross_check=cross_check,
+        recognition=recognition,
     )
     manifest = QualityManifest(
         schema_id=MANIFEST_SCHEMA_ID,

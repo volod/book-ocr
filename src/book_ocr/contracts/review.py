@@ -11,6 +11,7 @@ from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
 from book_ocr.contracts.blocks import UncertaintyClass
+from book_ocr.contracts.recognition_review import RecognitionReviewEntry
 from book_ocr.contracts.resolve import OrphanReason
 from book_ocr.contracts.taxonomy import ReferenceScheme, TaxonomyMapping
 
@@ -134,7 +135,7 @@ class TaxonomyReviewEntry(StrictRow):
         return self
 
 
-type ReviewItem = ReviewQueueEntry | TaxonomyReviewEntry
+type ReviewItem = ReviewQueueEntry | TaxonomyReviewEntry | RecognitionReviewEntry
 
 
 class ReviewQueue(ArtifactContract):
@@ -147,8 +148,11 @@ class ReviewQueue(ArtifactContract):
     entries: list[ReviewQueueEntry] = Field(default_factory=list)
     taxonomy: list[TaxonomyReviewEntry] = Field(default_factory=list)
 
+    recognition_cross_check: bool = False
+    recognition: list[RecognitionReviewEntry] = Field(default_factory=list)
+
     def work_items(self) -> list[ReviewItem]:
-        return [*self.entries, *self.taxonomy]
+        return [*self.entries, *self.taxonomy, *self.recognition]
 
 
 class QualityRow(StrictRow):

@@ -300,8 +300,8 @@ rules. It covers books recovered by this library only.
   -- plus accepted reference labels drive review flags: an index locator whose mapped PDF pages
   lack the term, a recovered token within a small edit distance of a lexicon term, an acronym
   the book defines but a page uses inconsistently, and a symbol or unit that disagrees with the
-  book's nomenclature. A flag is a review-queue entry with its evidence. It never edits text and
-  reaches the correction overlay only through a reviewer decision.
+  book's nomenclature. A flag is an advisory review-queue entry with its evidence. Confirm and
+  reject record the flag verdict. A text correction requires a separate reviewer edit.
 - **Knowledge graph.** Nodes are concepts, typed entities, structure nodes, and pages. Edges are
   typed and carry evidence. Source relationships, structural edges (hierarchy, printed
   cross-references, index locators), mention edges, and accepted taxonomy mappings stay

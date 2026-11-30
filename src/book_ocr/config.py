@@ -36,7 +36,14 @@ from book_ocr.stages import StageRegistry, resolved_inputs
 from book_ocr.support.fsutil import atomic_write_text
 from book_ocr.support.pdf import PdfDiagnostics
 
-_FILE_KEYS = ("pages", "batch_pages", "max_attempts", "source_policy", "stages")
+_FILE_KEYS = (
+    "pages",
+    "batch_pages",
+    "max_attempts",
+    "source_policy",
+    "stages",
+    "recognition_cross_check",
+)
 
 
 @dataclass(frozen=True)
@@ -50,6 +57,7 @@ class RunRequest:
     source_policy: str = DEFAULT_SOURCE_POLICY
     stages: tuple[BookStageSpec, ...] = tuple(BookStageSpec(name=n) for n in DEFAULT_STAGES)
     reuse_from: Path | None = None
+    recognition_cross_check: bool = False
 
 
 @dataclass(frozen=True)
@@ -89,6 +97,10 @@ def load_request_file(path: Path) -> dict[str, Any]:
     unknown = sorted(set(payload) - set(_FILE_KEYS))
     if unknown:
         raise ValueError(f"{path}: unknown keys {unknown}; allowed: {list(_FILE_KEYS)}")
+    if "recognition_cross_check" in payload and not isinstance(
+        payload["recognition_cross_check"], bool
+    ):
+        raise ValueError(f"{path}: recognition_cross_check must be a boolean")
     if "stages" in payload:
         payload["stages"] = stage_specs(payload["stages"])
     return payload
@@ -235,6 +247,7 @@ def build_config(
         max_attempts=request.max_attempts,
         stages=list(request.stages),
         reuse_from=str(request.reuse_from.resolve()) if request.reuse_from else None,
+        recognition_cross_check=request.recognition_cross_check,
     )
 
 

@@ -149,11 +149,18 @@ def _list_entry(line: Span) -> Iterator[Reading]:
         yield Reading(_group(line, table, "unit"), "unit", method)
 
 
-def _list_units(definition: Span) -> Iterator[Reading]:
-    yield from _matches(definition, _MEASURE, "unit", "symbol-list")
+def definition_units(definition: Span) -> Iterator[Span]:
+    """Explicit measured or bracketed units in a printed definition."""
+    for match in _MEASURE.finditer(definition.text):
+        yield _group(definition, match, "label")
     for match in _BRACKETED_UNIT.finditer(definition.text):
         group = "paren" if match["paren"] is not None else "bracket"
-        yield Reading(_group(definition, match, group), "unit", "symbol-list")
+        yield _group(definition, match, group)
+
+
+def _list_units(definition: Span) -> Iterator[Reading]:
+    for unit in definition_units(definition):
+        yield Reading(unit, "unit", "symbol-list")
 
 
 def _list_type(label: Span, definition: Span, *, math: bool) -> TermType | None:

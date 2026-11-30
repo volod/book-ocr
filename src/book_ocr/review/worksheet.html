@@ -43,9 +43,9 @@
           <section><h2 id="raw-label">Raw reading</h2><pre id="raw"></pre></section>
           <section><h2 id="candidate-label">Candidate reading</h2><pre id="candidate"></pre></section>
         </div>
-        <details id="mapping-evidence" hidden>
-          <summary>Mapping evidence</summary>
-          <ul id="mapping-spans"></ul>
+        <details id="source-evidence" hidden>
+          <summary>Source evidence</summary>
+          <ul id="source-spans"></ul>
         </details>
         <details id="priors" hidden>
           <summary>Prior decisions</summary>
@@ -63,6 +63,12 @@
                 <button type="submit" value="accept-candidate">Accept candidate</button>
                 <button type="submit" value="enter-text">Save replacement</button>
                 <button type="submit" value="mark-illegible">Mark illegible</button>
+              </div>
+            </div>
+            <div id="recognition-actions" hidden>
+              <div class="buttons">
+                <button type="submit" value="confirm-flag">Confirm error</button>
+                <button type="submit" value="reject-flag">Reject flag</button>
               </div>
             </div>
             <div id="mapping-actions" hidden>

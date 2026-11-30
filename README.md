@@ -87,11 +87,23 @@ book-ocr review-queue open <run-dir> --taxonomy
 
 [Scheme manifests and publication](docs/impl/current/book-recovery/source-ontology.md#reference-taxonomy-alignment)
 
+## Cross-check OCR against the book's lexicon
+
+After `book-ocr structure`, opt in to flags for missing index terms, printed-page mapping gaps,
+near-miss spellings, and inconsistent acronym expansions or symbol units.
+
+```sh
+book-ocr review-queue build <run-dir> --cross-check
+book-ocr review-queue open <run-dir> --recognition
+```
+
+Confirm or reject each flag against its scan evidence. The run report counts the verdicts.
+[Recognition cross-check](docs/impl/current/book-recovery/uncertainty-and-review.md#recognition-cross-check)
+
 ## Knowledge graph and KN Event Horizon (planned)
 
-The [plan](docs/impl/plan.md) covers the graph export, the recognition cross-check for probable
-OCR errors, and Obsidian metadata profiles. A deterministic knowledge package will carry the
-corpus, ontology, and reviewed mappings into
+The [plan](docs/impl/plan.md) covers the graph export and Obsidian metadata profiles. A deterministic
+knowledge package will carry the corpus, ontology, and reviewed mappings into
 [KN Event Horizon](https://github.com/volod/kn-event-horizon). The
 [knowledge graph design](docs/design/knowledge-graph.md) and the
 [integration design](docs/design/kn-event-horizon.md) describe both.

@@ -31,18 +31,24 @@ def review_queue_cmd(
         ...,
         help="a finished book-ocr run; a terminal page failure is included",
     ),
+    cross_check: bool | None = typer.Option(
+        None, "--cross-check/--no-cross-check", help="enable or disable advisory recognition flags"
+    ),
 ) -> None:
     """Write the queue for a finished run. An unfinished page is refused."""
     from book_ocr.review.build import build_review_queue
 
     try:
-        queue, manifest = build_review_queue(run_dir)
+        queue, manifest = build_review_queue(run_dir, cross_check=cross_check)
     except (OSError, ValueError) as exc:
         typer.echo(f"[error] {exc}", err=True)
         raise typer.Exit(code=2) from exc
     crops = sum(1 for entry in queue.entries if entry.crop)
     typer.echo(f"[book-ocr] review queue {len(queue.entries)} entries, {crops} crops")
     _show_mappings(queue.taxonomy)
+    if queue.recognition_cross_check:
+        pending = sum(not row.verdict for row in queue.recognition)
+        typer.echo(f"[book-ocr]   recognition: {len(queue.recognition)} flags ({pending} pending)")
     counts = Counter(entry.kind for entry in queue.entries)
     for kind in MARKER_KIND_ORDER:
         if kind in counts:
@@ -73,6 +79,7 @@ def open_cmd(
     taxonomy: bool = typer.Option(
         False, "--taxonomy", help="show only reference taxonomy mappings"
     ),
+    recognition: bool = typer.Option(False, "--recognition", help="show only recognition flags"),
     port: int = typer.Option(
         8766, "--port", min=0, max=65535, help="local port (0 picks a free port)"
     ),
@@ -82,7 +89,10 @@ def open_cmd(
     from book_ocr.review.worksheet import QueueWorksheet
 
     try:
-        serve(QueueWorksheet(run_dir, sample, taxonomy_only=taxonomy), port)
+        serve(
+            QueueWorksheet(run_dir, sample, taxonomy_only=taxonomy, recognition_only=recognition),
+            port,
+        )
     except KeyboardInterrupt:
         return
     except (OSError, ValueError) as exc:

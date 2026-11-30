@@ -66,5 +66,6 @@ that repository that stayed there point at its `main` branch.
 | 0042 | `book-source-ontology` | [0042-pdf-source-ontology-book-source-ontology](0042-pdf-source-ontology-book-source-ontology.md) |
 | 0043 | `book-term-candidates` | [0043-pdf-source-ontology-book-term-candidates](0043-pdf-source-ontology-book-term-candidates.md) |
 | 0044 | `book-reference-taxonomy-alignment` | [0044-pdf-source-ontology-book-reference-taxonomy-alignment](0044-pdf-source-ontology-book-reference-taxonomy-alignment.md) |
+| 0045 | `book-ontology-recognition-cross-check` | [0045-pdf-source-ontology-book-ontology-recognition-cross-check](0045-pdf-source-ontology-book-ontology-recognition-cross-check.md) |
 
-Next unused sequence is `0045`.
+Next unused sequence is `0046`.

@@ -17,6 +17,7 @@ from book_ocr.review.decide import reviewer_edit_id
 from book_ocr.review.files import reviewer_edits
 from book_ocr.review.taxonomy import taxonomy_review_inputs
 from book_ocr.stages.render import PAGE_IMAGE_FILENAME, RENDER_STAGE
+from book_ocr.structure.io import structure_path
 
 _REBUILD = "Close the worksheet and rebuild with book-ocr review-queue build."
 
@@ -27,7 +28,7 @@ class StaleQueue(ValueError):
 
 def require_current(run_dir: Path, config: BookOcrRunConfig, queue: ReviewQueue) -> None:
     try:
-        expected = current_review_queue(run_dir, config)
+        expected = current_review_queue(run_dir, config, queue.recognition_cross_check)
     except (OSError, ValueError) as exc:
         raise StaleQueue(f"Stale review queue. {exc} {_REBUILD}") from exc
     if queue.source_sha256 != expected.source_sha256 or not _matches(run_dir, queue, expected):
@@ -35,7 +36,11 @@ def require_current(run_dir: Path, config: BookOcrRunConfig, queue: ReviewQueue)
 
 
 def _matches(run_dir: Path, queue: ReviewQueue, expected: ReviewQueue) -> bool:
-    if queue.taxonomy != expected.taxonomy or len(queue.entries) != len(expected.entries):
+    if (
+        queue.taxonomy != expected.taxonomy
+        or queue.recognition != expected.recognition
+        or len(queue.entries) != len(expected.entries)
+    ):
         return False
     edits = {edit.edit_id: edit for edit in reviewer_edits(run_dir)}
     for saved, derived in zip(queue.entries, expected.entries, strict=True):
@@ -56,12 +61,16 @@ def _matches(run_dir: Path, queue: ReviewQueue, expected: ReviewQueue) -> bool:
     return True
 
 
-def review_inputs(run_dir: Path, config: BookOcrRunConfig, source: Path) -> Iterator[Path]:
+def review_inputs(
+    run_dir: Path, config: BookOcrRunConfig, source: Path, *, cross_check: bool
+) -> Iterator[Path]:
     """The files and stage presence that determine the current entries and crops."""
     yield run_dir / CONFIG_FILENAME
     yield manifest_path(run_dir)
     yield source
     yield from taxonomy_review_inputs(run_dir)
+    if cross_check:
+        yield structure_path(run_dir)
     for number in config.pages:
         base = page_dir(run_dir, page_id(number, config.source.page_count))
         yield base / BLOCKS_FILENAME

@@ -4,16 +4,21 @@ It is rendered from the page manifest and the config, never accumulated separate
 never disagree with the ledger. Sections no stage feeds yet say so instead of being omitted.
 """
 
+from contextlib import suppress
 from pathlib import Path
 
+from book_ocr.config import read_config
 from book_ocr.constants import (
     METADATA_DIRNAME,
     PAGE_STATUSES,
     PROCESSING_REPORT_FILENAME,
     STATUS_FAILED,
 )
+from book_ocr.contracts.review import ReviewQueue
 from book_ocr.contracts.run import BookOcrRunConfig, BookPageManifest
 from book_ocr.ledger import REUSED
+from book_ocr.ledger.manifest import read_manifest
+from book_ocr.review.io import queue_path, read_queue
 from book_ocr.support.fsutil import atomic_write_text
 
 _NOT_YET = "Not measured: no stage of this run produces it yet."
@@ -39,7 +44,26 @@ def _failures(manifest: BookPageManifest) -> list[str]:
     return rows or ["None."]
 
 
-def render_report(config: BookOcrRunConfig, manifest: BookPageManifest) -> str:
+def _review_summary(queue: ReviewQueue | None) -> list[str]:
+    if queue is None:
+        return [_NOT_YET]
+    lines = [f"- OCR review entries at last queue build: {len(queue.entries)}"]
+    if queue.recognition_cross_check:
+        confirmed = sum(item.verdict == "confirmed" for item in queue.recognition)
+        rejected = sum(item.verdict == "rejected" for item in queue.recognition)
+        raised = len(queue.recognition)
+        lines.append(
+            f"- Recognition cross-check: {raised} raised, {confirmed} confirmed, "
+            f"{rejected} rejected, {raised - confirmed - rejected} pending"
+        )
+    else:
+        lines.append("- Recognition cross-check: off")
+    return lines
+
+
+def render_report(
+    config: BookOcrRunConfig, manifest: BookPageManifest, queue: ReviewQueue | None = None
+) -> str:
     source = config.source
     stages = ", ".join(
         f"`{spec.name}`" + (f" ({spec.model})" if spec.model else "") for spec in config.stages
@@ -76,13 +100,30 @@ def render_report(config: BookOcrRunConfig, manifest: BookPageManifest) -> str:
         "",
         "## Review queue",
         "",
-        _NOT_YET,
+        *_review_summary(queue),
         "",
     ]
     return "\n".join(lines)
 
 
 def write_report(run_dir: Path, config: BookOcrRunConfig, manifest: BookPageManifest) -> Path:
+    # Recovery can resume even when the optional derived queue needs rebuilding.
+    queue = None
+    if queue_path(run_dir).is_file():
+        with suppress(ValueError):
+            queue = read_queue(queue_path(run_dir))
+    return _write(run_dir, config, manifest, queue)
+
+
+def refresh_review_report(run_dir: Path, queue: ReviewQueue) -> None:
+    manifest = read_manifest(run_dir)
+    if manifest is not None:
+        _write(run_dir, read_config(run_dir), manifest, queue)
+
+
+def _write(
+    run_dir: Path, config: BookOcrRunConfig, manifest: BookPageManifest, queue: ReviewQueue | None
+) -> Path:
     path = run_dir / METADATA_DIRNAME / PROCESSING_REPORT_FILENAME
-    atomic_write_text(path, render_report(config, manifest))
+    atomic_write_text(path, render_report(config, manifest, queue))
     return path

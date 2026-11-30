@@ -54,6 +54,7 @@ class BookOcrRunConfig(ArtifactContract):
     max_attempts: int = Field(ge=1)
     stages: list[BookStageSpec] = Field(min_length=1)
     reuse_from: str | None = None
+    recognition_cross_check: bool = False
 
 
 class StageOutputRecord(StrictRow):

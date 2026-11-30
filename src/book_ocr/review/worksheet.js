@@ -8,6 +8,9 @@ const actions = {
   "mark-illegible": "Marked illegible",
   "accept-mapping": "Accepted mapping",
   "reject-mapping": "Rejected mapping",
+  "confirm-flag": "Confirmed error",
+  "reject-flag": "Rejected flag",
+  confirmed: "Confirmed error",
   accepted: "Accepted mapping",
   rejected: "Rejected mapping",
 };
@@ -32,22 +35,35 @@ function message(text, error = false) {
 
 function controls() {
   const position = state?.position;
-  get("previous").disabled = busy || position == null || position === 0;
-  get("next").disabled = busy || position == null || position === state.total - 1;
-  get("pending").disabled = busy || state?.next_pending == null;
+  const unavailable = busy || state?.rebuild_required;
+  get("previous").disabled = unavailable || position == null || position === 0;
+  get("next").disabled = unavailable || position == null || position === state.total - 1;
+  get("pending").disabled = unavailable || state?.next_pending == null;
   const entry = state?.entry;
-  get("actions").disabled = busy || !entry || entry.block_present === false || Boolean(entry.verdict);
+  get("actions").disabled = unavailable || !entry || entry.block_present === false || Boolean(entry.verdict);
 }
 
 function readings(entry) {
   const isMapping = Boolean(entry.mapping);
-  get("raw-label").textContent = isMapping ? "Book concept" : "Raw reading";
-  get("candidate-label").textContent = isMapping ? "Reference concept" : "Candidate reading";
-  get("reading-actions").hidden = isMapping;
+  const isFlag = Boolean(entry.recognition);
+  get("raw-label").textContent = isMapping ? "Book concept" : isFlag ? "Observed" : "Raw reading";
+  get("candidate-label").textContent = isMapping
+    ? "Reference concept"
+    : isFlag ? "Expected" : "Candidate reading";
+  get("reading-actions").hidden = isMapping || isFlag;
   get("mapping-actions").hidden = !isMapping;
-  get("mapping-evidence").hidden = !isMapping;
-  if (isMapping) {
-    mappingReadings(entry);
+  get("recognition-actions").hidden = !isFlag;
+  get("source-evidence").hidden = !isMapping && !isFlag;
+  if (isMapping || isFlag) {
+    get("priors").hidden = true;
+    if (isMapping) {
+      mappingReadings(entry);
+      sourceLinks(entry, entry.mapping.evidence);
+    } else {
+      get("raw").textContent = entry.recognition.observed;
+      get("candidate").textContent = entry.recognition.expected;
+      sourceLinks(entry, entry.recognition.evidence);
+    }
     return;
   }
   get("raw").textContent = entry.raw_text || "(empty)";
@@ -67,7 +83,6 @@ function readings(entry) {
 
 function mappingReadings(entry) {
   const {mapping, scheme} = entry;
-  get("priors").hidden = true;
   get("raw").textContent = [
     mapping.book_label,
     mapping.book_match !== mapping.book_label ? `Matched text: ${mapping.book_match}` : "",
@@ -80,22 +95,32 @@ function mappingReadings(entry) {
     mapping.reference_id,
     `${scheme.publisher} / ${scheme.edition} / ${scheme.verification}`,
   ].filter(Boolean).join("\n");
+}
+
+function sourceLinks(entry, evidence) {
   const seen = new Set();
   const rows = [];
-  mapping.evidence.forEach((span, index) => {
+  evidence.forEach((span, index) => {
     const label = `${span.role} / PDF page ${span.pdf_page}`;
     if (seen.has(label)) return;
     seen.add(label);
-    const row = document.createElement("li");
-    const link = document.createElement("a");
-    link.href = `${entry.page_url}?evidence=${index}`;
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.textContent = label;
-    row.append(link);
-    rows.push(row);
+    rows.push(sourceLink(label, `${entry.page_url}?evidence=${index}`));
   });
-  get("mapping-spans").replaceChildren(...rows);
+  if (entry.target_url) {
+    rows.push(sourceLink(`Cited PDF page ${entry.recognition.target_page}`, entry.target_url));
+  }
+  get("source-spans").replaceChildren(...rows);
+}
+
+function sourceLink(label, href) {
+  const row = document.createElement("li");
+  const link = document.createElement("a");
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.textContent = label;
+  row.append(link);
+  return row;
 }
 
 function display(data, notice = "") {
@@ -104,12 +129,17 @@ function display(data, notice = "") {
   get("workspace").hidden = !entry;
   const counts = `${state.total - state.pending} of ${state.total} decided`;
   get("progress").textContent = entry ? `Entry ${state.position + 1} of ${state.total} | ${counts}` : "";
-  message(notice || (entry ? "" : "The queue has no entries."));
+  message(state.rebuild_required
+    ? "Mapping saved. Rebuild the review queue to refresh recognition flags."
+    : notice || (entry ? "" : "The queue has no entries."));
   if (!entry) return;
   get("entry-title").textContent = `PDF page ${entry.pdf_page}`;
   get("entry-detail").textContent = entry.mapping
     ? `${entry.mapping.kind} / ${entry.mapping.method} / score ${entry.mapping.score.toFixed(2)}`
-    : [entry.reason, ...entry.classes].join(" / ").replaceAll("-", " ");
+    : entry.recognition
+      ? [entry.recognition.reason.replaceAll("-", " "), entry.recognition.confusion]
+          .filter(Boolean).join(" / ")
+      : [entry.reason, ...entry.classes].join(" / ").replaceAll("-", " ");
   get("page-link").href = entry.page_url;
   const cropLink = get("crop-link");
   cropLink.hidden = !entry.crop_url;
@@ -121,7 +151,7 @@ function display(data, notice = "") {
   readings(entry);
   const status = get("entry-status");
   status.textContent = entry.verdict
-    ? actions[entry.verdict]
+    ? entry.recognition && entry.verdict === "rejected" ? "Rejected flag" : actions[entry.verdict]
     : entry.block_present === false ? "This entry has no ledger block. Resume recovery to address it." : "";
   status.hidden = !status.textContent;
   replacement.value = "";

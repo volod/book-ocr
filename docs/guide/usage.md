@@ -63,7 +63,7 @@ make book-ocr BOOK_PDF=<scan.pdf> BOOK_CONFIG=<book-ocr.yaml>
 | `BOOK_BATCH_PAGES` | Pages per batch; each stage runs over a whole batch before the next stage | `25` |
 | `BOOK_MAX_ATTEMPTS` | Attempts per page stage before it is recorded as failed | `2` |
 | `BOOK_STAGES` | Comma-separated stage names, in order (replaces the config file's list) | `render` |
-| `BOOK_CONFIG` | YAML or JSON with `pages`, `batch_pages`, `max_attempts`, `source_policy`, `stages` | none |
+| `BOOK_CONFIG` | YAML or JSON with `pages`, `batch_pages`, `max_attempts`, `source_policy`, `stages`, `recognition_cross_check` | none |
 | `BOOK_SOURCE_POLICY` | `symlink`, `copy` (read-only copy), or `reference` (absolute path only) | `symlink` |
 | `BOOK_REUSE_FROM` | An earlier run whose stages are taken wherever the cache key matches | none |
 | `BOOK_OUT_DIR` | Parent of the run directory | `$DATA_DIR/book-ocr` |
@@ -407,6 +407,22 @@ Accept or reject the proposed mappings in the worksheet. To review a subset, use
 with the mapping IDs in `review/queue.json`. Republish the run record using
 `book-ocr align-taxonomy <run-dir>` and render the vault to publish the reviewed mappings.
 Mapping decisions take effect on publication without a recovery resume.
+
+## Recognition cross-check
+
+Build the document structure and opt in to review flags derived from the book's lexicon.
+
+```sh
+book-ocr structure <run-dir>
+book-ocr review-queue build <run-dir> --cross-check
+book-ocr review-queue open <run-dir> --recognition
+```
+
+Use **Confirm error** or **Reject flag** after opening the scan evidence. Use
+`--sample <file>` to review a saved list of flag IDs from the queue. The verdicts are recorded
+in the run's processing report. To enable the first queue build through a profile, set
+`recognition_cross_check: true`. To disable an existing queue's flags, rebuild with
+`--no-cross-check`. See [flag meanings and evidence](../impl/current/book-recovery/uncertainty-and-review.md#recognition-cross-check).
 
 ## Corpus projection
 

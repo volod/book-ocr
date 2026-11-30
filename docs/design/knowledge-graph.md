@@ -76,8 +76,9 @@ The ontology feeds recognition review. It does not feed recognition output:
   whose unit disagrees with the book's list, is flagged.
 
 Each flag is a review-queue entry with its evidence and the same crop and page link as other
-entries. Its value is measured: flags raised, flags a reviewer confirms as recognition or mapping
-errors, and flags rejected. The specification sets the floor that keeps it off by default.
+entries. A reviewer records whether it is a recognition or mapping error. The run report counts
+flags raised, confirmed, rejected, and pending. The specification sets the evidence floor for
+enabling it by default.
 
 ## Knowledge graph and corpus view
 
