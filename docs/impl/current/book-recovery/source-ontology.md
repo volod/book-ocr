@@ -132,11 +132,14 @@ by kind, reason, and label.
 The vault gains `ontology/ontology.json`. When the book prints a glossary or an index the record
 reads, it also gains `04_Concepts.md`, linked from the contents after the figure, table, and
 equation lists, one note per concept under `concepts/`, and `review/ontology/proposals.md`.
-A concept note's front matter holds `bocr_kind: concept`, `bocr_concept_id`, `book`, and
-`aliases`. The note quotes the printed definition and lists aliases, relationships (outgoing and
-incoming, with their basis), and index locators, each linked to its evidence anchors. The view
+A plain render's concept note has `bocr_kind: concept`, `bocr_concept_id`, `book`, and
+`aliases` in front matter. The note quotes the printed definition and lists aliases,
+relationships (outgoing and incoming, with their basis), and index locators, each linked to
+its evidence anchors. The view
 writes no definition of its own and never changes a content note. The vault check resolves every
-link it adds ([vault validation](structure-and-rendering.md#vault-validation)).
+link it adds ([vault validation](structure-and-rendering.md#vault-validation)). Select an
+[Obsidian ontology profile](structure-and-rendering.md#obsidian-ontology-profiles) for flat
+properties, taxonomy hubs, and plugin-specific views.
 
 ## Evidence on the target scan
 

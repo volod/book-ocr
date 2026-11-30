@@ -68,6 +68,10 @@ one; on pages read as OCR lines the break is flagged for review instead of guess
 or figure follows the passage that cites it. The corpus reads the same flow and still cites
 every fragment's page and region.
 [Logical content flow](docs/impl/current/book-recovery/structure-and-rendering.md#logical-content-flow)
+
+Choose an ontology profile with `book-ocr render <run-dir> --ontology-profile core`.
+Use `tag-ontology`, `open-ontologies`, or `ontomark` for the corresponding plugin. Each
+profile adds concept metadata, taxonomy hubs, and review navigation to the same reading vault.
 The [Obsidian review guide](docs/guide/obsidian-review.md) covers installing Obsidian and the graph
 and ontology plugins (Knowledge Graph Analysis, Tag Ontology, Open Ontologies, Ontomark), what to
 check, and which plugin features send note text to a service and must stay off for a
@@ -113,7 +117,7 @@ book-ocr knowledge-graph <run-dir> --language en
 Find `graph.json` and `book.ttl` in the run's `ontology/` directory.
 [Graph format and export options](docs/impl/current/book-recovery/source-ontology.md#knowledge-graph-export)
 
-The [plan](docs/impl/plan.md) covers Obsidian metadata profiles and a deterministic knowledge
+The [plan](docs/impl/plan.md) covers a cross-book corpus graph and a deterministic knowledge
 package for [KN Event Horizon](https://github.com/volod/kn-event-horizon).
 [Knowledge graph design](docs/design/knowledge-graph.md)
 [KN Event Horizon integration design](docs/design/kn-event-horizon.md)

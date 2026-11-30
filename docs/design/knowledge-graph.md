@@ -130,22 +130,23 @@ could not be retrieved by the automated fetch and is not used as evidence.
 Every profile writes content notes unchanged. It adds concept notes under `concepts/`, scheme
 hubs under `taxonomy/<scheme>/`, proposals under `review/ontology/`, and exports under
 `ontology/`. Properties stay flat YAML so Bases and Dataview read them. Links in lists are
-quoted strings.
+quoted strings. The [render guide](../impl/current/book-recovery/structure-and-rendering.md#obsidian-ontology-profiles)
+documents the profile switch and vault checks.
 
 | Key | `core` | `tag-ontology` | `open-ontologies` | `ontomark` |
 | --- | --- | --- | --- | --- |
-| Kind of note | `bocr_kind: concept` | `bocr_kind: concept` | `type: "[[Concept]]"` | `type: class` |
+| Kind of note | `bocr_kind: concept` | `bocr_kind: concept` | `type: "[[ontology/classes/Concept]]"` | `type: class` |
 | Class membership | `tags: [bocr/kind/concept]` | `tags`, nested by taxonomy path | `type` link | a typed entity is `type: individual` with `instance-of` |
 | Aliases | `aliases` | `aliases` | `aliases` | `aliases` |
 | Broader and narrower | `broader`, `narrower` link lists | dictionary `broader` | `broader:: [[...]]` fields | `subclass-of` for asserted is-a only; other broader links stay annotations |
 | Related | `related` link list | dictionary `related` | `related:: [[...]]` fields | annotation only |
 | Accepted mapping | `mapped_exact`, `mapped_close`, ... | facet `taxonomy` | `closeMatch:: [[...]]` | annotation only |
 | Evidence | `evidence` list of vault anchors | same | same | same |
-| Book identity | `bocr_concept_id`, `book` | same | same | `iri: urn:book-ocr:...` |
+| Book identity | `bocr_concept_id`, `book` | same | same | same, plus `iri: urn:book-ocr:...` |
 
-The exact key list is fixed by `book-ontology-obsidian-profiles` and validated by fixture tests:
-YAML parses, dictionary rules hold, Ontomark links are quoted lists, and Turtle parses. Plugins
-remain optional. A vault opened with none of them still reads as a book.
+The planted fixture checks each profile's YAML, dictionary rules, quoted Ontomark links, and
+Turtle. It checks that only accepted mappings leave the review view as profile links. Plugins
+remain optional.
 
 ## Risks
 

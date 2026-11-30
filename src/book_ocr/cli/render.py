@@ -8,6 +8,7 @@ import typer
 from book_ocr.cli import book_app
 from book_ocr.constants import METADATA_DIRNAME, SOURCE_POLICY_SYMLINK
 from book_ocr.render.constants import REFERENCE_REPORT_FILENAME, SECTION_CHAR_CAP
+from book_ocr.render.ontology_metadata import OntologyProfile
 
 
 @book_app.command("render")
@@ -36,6 +37,9 @@ def render_cmd(
     candidate_config: Path | None = typer.Option(
         None, "--candidate-config", help="YAML of enabled term types and reference labels"
     ),
+    ontology_profile: OntologyProfile | None = typer.Option(
+        None, "--ontology-profile", help="add one Obsidian ontology metadata profile"
+    ),
 ) -> None:
     """Render the reading vault. Prints the vault path and no recovered text."""
     from book_ocr.render.build import RenderOptions, build_vault
@@ -51,6 +55,7 @@ def render_cmd(
                 slug=slug,
                 reference_grammar=reference_grammar,
                 candidate_config=candidate_config,
+                ontology_profile=ontology_profile,
             ),
         )
     except (OSError, ValueError) as exc:

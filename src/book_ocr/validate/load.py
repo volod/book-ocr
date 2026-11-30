@@ -34,6 +34,8 @@ def load_context(book_dir: Path, run_dir: Path | None = None) -> BookContext:
         toc=toc_doc(docs),
         content=content_docs(docs),
         links=[link for doc in noted for link in extract_links(doc, book)],
+        ontology_profile=manifest.get("ontology_profile"),
+        render_book=str(manifest.get("book", "")),
     )
 
 

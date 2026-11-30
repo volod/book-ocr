@@ -236,6 +236,42 @@ kind `figure` on this slice with no crop. A numbered anchor that changes when on
 ordinals change. An Obsidian release that drops `#page=`: the recorded version and the link
 form change together.
 
+## Obsidian ontology profiles
+
+Select one profile with `book-ocr render --ontology-profile` or set
+`BOOK_ONTOLOGY_PROFILE` on the Make target. Omit it for a plain reading vault.
+
+```sh
+make book-ocr-render BOOK_RUN=<run-dir> BOOK_OUTPUT=<vault-dir> BOOK_ONTOLOGY_PROFILE=core
+make book-ocr-validate BOOK_DIR=<vault-dir>
+```
+
+| Profile | Metadata and files |
+| --- | --- |
+| `core` | Flat properties for Bases and the core graph, including aliases, evidence, broader, narrower, related, and accepted mapping links |
+| `tag-ontology` | Nested native tags and accepted reference facets with `tow/tag-dictionary.json` |
+| `open-ontologies` | Linked class notes, inline relation fields, typed entities, and `ontology/book.ttl` |
+| `ontomark` | Class, individual, and property notes with quoted link lists and stable IRIs |
+
+The render manifest records the selected profile. All four profiles keep the reading notes in
+`content/` byte-identical to a plain render with the same options. The Concepts hub links to
+`taxonomy/native/index.md` and the pinned scheme hubs. Reference concept notes represent
+reviewer-accepted mapping targets. The mapping review note under `review/ontology/` keeps
+every decision state and its evidence together. For Tag Ontology, a concept with a printed
+definition uses it as the dictionary description. Other concepts use their printed labels.
+Edges that would introduce a broader cycle appear with evidence under `review/ontology/`.
+Ontomark's `subclass-of` uses source-asserted broader relations. Index sub-entries, part-whole
+relations, and accepted mappings appear as annotations.
+
+The vault check reads the profile from `metadata/render.json`. It checks flat YAML, ontology
+properties and inline relations, quoted links and evidence anchors, the tag dictionary's
+references and broader hierarchy, and the Open Ontologies Turtle labels. The planted fixture
+checks accepted, rejected and proposed mappings, metadata failure cases, and byte stability
+across a ledger resume and re-render. See the
+[task record](../../records/0047-pdf-source-ontology-book-ontology-obsidian-profiles.md)
+for the full-scan check and the [review guide](../../../guide/obsidian-review.md#7-choose-a-metadata-profile)
+for use in Obsidian.
+
 ## Logical content flow
 
 Recognized blocks arrive in page geometry: line micro-blocks, column fragments, and paragraphs

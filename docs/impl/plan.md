@@ -25,36 +25,6 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 
 ### Stage 1 PDF source ontology -- `pdf-source-ontology`
 
-#### book-ontology-obsidian-profiles
-
-Ontology plugins read different keys, and two give `type` incompatible meanings, so one hand-made
-vault convention cannot serve the core graph, Tag Ontology, Open Ontologies, and Ontomark at once.
-
-- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
-- Agent status: CLEAR
-- Dependencies: The [per-book graph and Turtle exports](current/book-recovery/source-ontology.md#knowledge-graph-export),
-  the [plugin facts and profile table](../design/knowledge-graph.md#metadata-profiles),
-  the vault renderer and validator, and the [Obsidian review guide](../guide/obsidian-review.md).
-- User-visible outcome: `book-ocr render --ontology-profile core|tag-ontology|open-ontologies|ontomark`
-  adds concept notes, taxonomy hubs, and review notes with that profile's keys, and the vault
-  check validates them.
-- Scope boundary: in scope -- concept and scheme notes, flat properties and quoted link lists,
-  nested tags, the Tag Ontology dictionary, Open Ontologies class notes and inline relation fields
-  with the Turtle file, Ontomark class and individual front matter, folder conventions the guide
-  names for exclusion, and validator checks per profile. Out of scope -- changing content note
-  text, anchors, or file names, installing or configuring plugins, and any plugin feature that
-  sends note text to a service.
-- Data and artifact paths: `src/book_ocr/render/`, `src/book_ocr/validate/`, and synthetic vault
-  fixtures in `tests/recovery/`.
-- Execution path: render the synthetic book in each profile, validate it, and compare the content
-  notes with the plain render.
-- Acceptance gates: `make ci` green. Each profile's YAML parses; Tag Ontology entries carry a
-  description, existing `broader` and `related` targets, and no cycles; Ontomark links are quoted
-  lists; the Turtle file parses; every concept note links to its evidence anchors; content notes
-  are byte-identical to the plain render; every profile repeats byte for byte.
-- Documentation target: [Structure and rendering](current/book-recovery/structure-and-rendering.md)
-  and the [Obsidian review guide](../guide/obsidian-review.md).
-
 #### book-corpus-knowledge-graph
 
 A reader working across several recovered books cannot see which books treat the same reference
@@ -62,9 +32,9 @@ concept, and merging concepts by label would join different meanings.
 
 - Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
 - Agent status: CLEAR
-- Requires: `book-ontology-obsidian-profiles`
-- Dependencies: Two or more processed book vaults with accepted mappings, and the
-  [corpus view design](../design/knowledge-graph.md#knowledge-graph-and-corpus-view).
+- Dependencies: Two or more processed book vaults with accepted mappings, the
+  [Obsidian ontology profiles](current/book-recovery/structure-and-rendering.md#obsidian-ontology-profiles),
+  and the [corpus view design](../design/knowledge-graph.md#knowledge-graph-and-corpus-view).
 - User-visible outcome: a corpus vault holds each processed book as a folder plus hub notes for
   shared reference concepts, and a corpus graph record lists which book concepts share a
   reference concept, with evidence from each book.
@@ -438,9 +408,10 @@ says what its cited text says.
 
 - Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
 - Agent status: HUMAN-GATED
-- Requires: `book-ontology-obsidian-profiles`, `book-corpus-knowledge-graph`
+- Requires: `book-corpus-knowledge-graph`
 - Dependencies: Agent support: An agent renders the release vault of the target scan in each
-  profile, prepares a corpus vault with a second processed book, enables the
+  [ontology profile](current/book-recovery/structure-and-rendering.md#obsidian-ontology-profiles),
+  prepares a corpus vault with a second processed book, enables the
   [recognition cross-check](current/book-recovery/uncertainty-and-review.md#recognition-cross-check),
   and draws a seeded checklist of concepts, mappings, and flags. Human step that gates
   completion: the operator follows the

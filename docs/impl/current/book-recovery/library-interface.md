@@ -42,7 +42,7 @@ in the repository and are also generated at runtime by `contracts.catalog.schema
 | `queue_path(run_dir)`, `read_queue(path)` | `book_ocr.review.io` | Locate and read the validated queue |
 | `apply_review_decision(queue_path, index, action)` | `book_ocr.review.decide` | Write and return the updated queue and persist the reviewer edit |
 | `build_structure(run_dir)` | `book_ocr.structure.build` | Printed pages, hierarchy, and the numbering inventory |
-| `build_vault(run_dir, RenderOptions(...))` | `book_ocr.render.build` | The Obsidian reading vault |
+| `build_vault(run_dir, RenderOptions(...))` | `book_ocr.render` | The Obsidian reading vault. Set `ontology_profile=OntologyProfile.CORE` or another [profile](structure-and-rendering.md#obsidian-ontology-profiles) to add metadata. |
 | `validate_book(vault, run_dir)` | `book_ocr.validate.check` | The mechanical vault check and the processing report |
 | `project_corpus(run_dir, out, licence, ...)` | `book_ocr.project.build` | The retrieval corpus and its sidecars |
 | `build_ontology(run_dir, ...)`, `write_ontology(record, path)`, `ontology_json(record)` | `book_ocr.ontology` | The source-grounded ontology record ([source ontology](source-ontology.md)) |

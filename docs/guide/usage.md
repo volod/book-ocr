@@ -336,6 +336,7 @@ make book-ocr-render BOOK_RUN=<run-dir>
 | `BOOK_SECTION_CAP` | Resolved characters in one note. The floor is 200 | `12000` |
 | `BOOK_SLUG` | Lowercase ASCII vault name | the PDF file name |
 | `BOOK_REFERENCE_GRAMMAR` | YAML grammar that replaces the handbook cues | the handbook grammar |
+| `BOOK_ONTOLOGY_PROFILE` | Obsidian metadata profile, also available as `--ontology-profile` | plain vault |
 
 The command also prints how many citations resolved, stayed ambiguous, or stayed unresolved.
 A grammar file replaces the handbook cues entirely. What those cues match, and what the sample
@@ -343,9 +344,9 @@ scan showed, is in
 [cross-references](../impl/current/book-recovery/structure-and-rendering.md#cross-references).
 `render` then runs the vault check below. A failed check is exit code 1.
 
-To read and audit the vault in Obsidian, with the graph and ontology plugins, follow the
-[Obsidian review guide](obsidian-review.md). A re-render keeps the vault's `.obsidian/` settings
-folder and replaces every other file.
+The [Obsidian review guide](obsidian-review.md) covers opening the vault and
+[choosing a profile](obsidian-review.md#7-choose-a-metadata-profile). A re-render keeps the
+vault's `.obsidian/` settings folder and replaces every other file.
 
 After an interruption during publication, repeat `make book-ocr-render` with the same output
 path. The renderer recovers any displaced prior vault and removes abandoned staging before

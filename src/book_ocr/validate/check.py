@@ -8,6 +8,7 @@ from book_ocr.validate.links import anchor_index, link_findings, repeated_anchor
 from book_ocr.validate.load import load_context
 from book_ocr.validate.markers import marker_check
 from book_ocr.validate.nav import nav_findings
+from book_ocr.validate.ontology import ontology_findings
 from book_ocr.validate.pages import page_findings
 from book_ocr.validate.references import reference_warnings
 from book_ocr.validate.report import write_report
@@ -48,7 +49,9 @@ def _collect(context: BookContext, facts: RunFacts) -> tuple[list[PageRow], list
     noted = [doc for doc in context.docs if not doc.rel.startswith("metadata/")]
     findings = list(facts.findings)
     findings.extend(repeated_anchor_findings(noted))
-    findings.extend(link_findings(context, anchor_index(noted)))
+    anchors = anchor_index(noted)
+    findings.extend(link_findings(context, anchors))
+    findings.extend(ontology_findings(context, anchors))
     findings.extend(nav_findings(context))
     pages, page_problems = page_findings(context)
     findings.extend(page_problems)

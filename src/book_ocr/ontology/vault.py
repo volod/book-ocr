@@ -62,8 +62,8 @@ def add_mapping_notes(
             continue
         scheme = schemes[mapping.scheme_id]
         citation = _evidence(mapping.evidence)
-        label = _text(mapping.reference_label)
-        publication = _text(f"{scheme.publisher}, {scheme.edition}, {scheme.verification}")
+        label = note_text(mapping.reference_label)
+        publication = note_text(f"{scheme.publisher}, {scheme.edition}, {scheme.verification}")
         line = f"- {mapping.kind} {label} ({publication}) -- {citation}"
         rows.setdefault(mapping.concept_id, []).append(
             line.encode("ascii", errors="xmlcharrefreplace").decode("ascii")
@@ -103,7 +103,7 @@ def _hub(record: BookOntology, names: dict[str, str], candidates: BookTermCandid
         rows += [f"[Term candidates]({CANDIDATES_NOTE}): {len(candidates.candidates)}", ""]
     ordered = sorted(record.concepts, key=lambda item: (display(item).casefold(), item.key))
     rows += [
-        f"- [{_text(display(item))}]({CONCEPTS_DIRNAME}/{names[item.concept_id]}.md)"
+        f"- [{note_text(display(item))}]({CONCEPTS_DIRNAME}/{names[item.concept_id]}.md)"
         for item in ordered
     ] or ["None."]
     return "\n".join(rows) + "\n"
@@ -122,7 +122,7 @@ def _concept(
         "",
         f"[Contents](../{_TOC}) | [Concepts](../{CONCEPTS_HUB})",
         "",
-        f"# {_text(display(concept))}",
+        f"# {note_text(display(concept))}",
         "",
     ]
     if concept.definition is not None:
@@ -137,7 +137,8 @@ def _concept(
     if concept.aliases:
         rows += ["## Aliases", ""]
         rows += [
-            f"- {_text(alias.label)} -- {_evidence(alias.evidence)}" for alias in concept.aliases
+            f"- {note_text(alias.label)} -- {_evidence(alias.evidence)}"
+            for alias in concept.aliases
         ]
         rows.append("")
     related = _relations(concept, relationships, by_id, names)
@@ -151,7 +152,9 @@ def _concept(
                 if locator.pdf_page
                 else "unmapped"
             )
-            label = ", ".join(_text(part) for part in (locator.heading, locator.subentry) if part)
+            label = ", ".join(
+                note_text(part) for part in (locator.heading, locator.subentry) if part
+            )
             evidence = _evidence([locator.evidence])
             rows.append(f"- {label}: printed {locator.printed}, {where} -- {evidence}")
         rows.append("")
@@ -184,7 +187,7 @@ def _relations(
         outgoing = relation.subject == concept.concept_id
         other = by_id[relation.object if outgoing else relation.subject]
         word = _WORDS[relation.kind][0 if outgoing else 1]
-        link = f"[{_text(display(other))}]({names[other.concept_id]}.md)"
+        link = f"[{note_text(display(other))}]({names[other.concept_id]}.md)"
         rows.append(f"- {word}: {link} ({relation.basis}) -- {_evidence(relation.evidence)}")
     return rows
 
@@ -220,17 +223,17 @@ def _proposals(record: BookOntology, names: dict[str, str]) -> str:
         "",
     ]
     for proposal in record.proposals:
-        rows.append(f"- {proposal.kind}, {proposal.reason}: {_text(_shown(proposal.label))}")
+        rows.append(f"- {proposal.kind}, {proposal.reason}: {note_text(_shown(proposal.label))}")
         if proposal.relation:
             rows.append(
-                f"  - {proposal.relation}: {_text(_shown(proposal.subject_label))} -> "
-                f"{_text(_shown(proposal.object_label))}"
+                f"  - {proposal.relation}: {note_text(_shown(proposal.subject_label))} -> "
+                f"{note_text(_shown(proposal.object_label))}"
             )
         elif proposal.object_label:
-            rows.append(f"  - names: {_text(_shown(proposal.object_label))}")
+            rows.append(f"  - names: {note_text(_shown(proposal.object_label))}")
         if proposal.candidates:
             links = ", ".join(
-                f"[{_text(display(by_id[cid]))}]({up}{CONCEPTS_DIRNAME}/{names[cid]}.md)"
+                f"[{note_text(display(by_id[cid]))}]({up}{CONCEPTS_DIRNAME}/{names[cid]}.md)"
                 for cid in proposal.candidates
             )
             rows.append(f"  - candidates: {links}")
@@ -251,7 +254,9 @@ def _candidates(record: BookTermCandidates) -> str:
         if candidate.term_type != current:
             current = candidate.term_type
             rows.extend(("", f"## {current.title()}", ""))
-        label = _text(candidate.label).encode("ascii", errors="xmlcharrefreplace").decode("ascii")
+        label = (
+            note_text(candidate.label).encode("ascii", errors="xmlcharrefreplace").decode("ascii")
+        )
         rows.append(
             f"- {label} ({candidate.evidence.method}) {_evidence([candidate.evidence], up)}"
         )
@@ -261,9 +266,9 @@ def _candidates(record: BookTermCandidates) -> str:
 
 
 def _quote(text: str) -> str:
-    return f"> {_text(text)}"
+    return f"> {note_text(text)}"
 
 
-def _text(text: str) -> str:
+def note_text(text: str) -> str:
     """Printed words on one line, escaped so Obsidian reads no link, tag, or anchor in them."""
     return re.sub(r"([\[\]#^|*_`<>])", r"\\\1", " ".join(text.split()))

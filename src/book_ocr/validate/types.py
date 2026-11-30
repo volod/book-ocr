@@ -117,6 +117,8 @@ class BookContext:
     toc: VaultDoc | None
     content: list[VaultDoc]
     links: list[VaultLink]
+    ontology_profile: object = None
+    render_book: str = ""
 
 
 @dataclass

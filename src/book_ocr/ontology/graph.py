@@ -3,14 +3,7 @@
 import json
 from pathlib import Path
 
-from book_ocr.contracts.graph import (
-    BookKnowledgeGraph,
-    ConceptNode,
-    GraphEdge,
-    NativeScheme,
-    ReferenceConcept,
-)
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
+from book_ocr.contracts.graph import BookKnowledgeGraph, EntityNode, NativeScheme
 from book_ocr.ontology.apparatus import apparatus_claims
 from book_ocr.ontology.build import ONTOLOGY_DIRNAME, ontology_from_source, write_record
 from book_ocr.ontology.candidate_config import load_candidate_config
@@ -22,11 +15,11 @@ from book_ocr.ontology.graph_structure import (
     index_edges,
     structure_nodes,
 )
-from book_ocr.ontology.graph_terms import entity_edges, entity_nodes, graph_id, mention_edges
+from book_ocr.ontology.graph_terms import entity_edges, mention_edges
+from book_ocr.ontology.native_graph import edge_order, term_graph
 from book_ocr.ontology.skos import skos_turtle
 from book_ocr.ontology.source import source_projection
 from book_ocr.ontology.taxonomy_build import alignment_for_vault
-from book_ocr.project.language import detect_language
 from book_ocr.render.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP
 from book_ocr.render.grammar import load_grammar
 from book_ocr.render.load import load_book
@@ -62,82 +55,23 @@ def build_knowledge_graph(
     candidates = collect_candidates(source, settings, claims)
     alignment = alignment_for_vault(run_dir, source, ontology, candidates)
 
-    concepts = [ConceptNode(node_id=row.concept_id, concept=row) for row in ontology.concepts]
-    entities = list(entity_nodes(source, candidates))
-    targets, mappings = _mapped(alignment)
-    edges = [
-        GraphEdge(
-            kind=row.basis,
-            relation=row.kind,
-            subject=row.subject,
-            object=row.object,
-            evidence=row.evidence,
-        )
-        for row in ontology.relationships
-    ]
+    terms = term_graph(source, ontology, candidates, alignment, native)
+    entities = [node for node in terms.nodes if isinstance(node, EntityNode)]
+    edges = list(terms.edges)
     for concept in ontology.concepts:
         edges.extend(index_edges(concept))
     edges.extend(hierarchy_edges(loaded.structure, projection, sections))
     edges.extend(cross_reference_edges(projection, grammar, sections))
     edges.extend(mention_edges(source, ontology.concepts, sections.by_doc))
     edges.extend(entity_edges(entities, sections.by_doc))
-    edges.extend(mappings)
     return BookKnowledgeGraph(
         source_sha256=source.source_sha256,
-        scheme=native
-        or NativeScheme(language=detect_language("\n".join(doc.text for doc in source.docs))),
+        scheme=terms.scheme,
         nodes=sorted(
-            [*concepts, *entities, *structure_nodes(loaded.structure, sections), *targets],
+            [*terms.nodes, *structure_nodes(loaded.structure, sections)],
             key=lambda node: node.node_id,
         ),
-        edges=sorted(edges, key=_edge_order),
-    )
-
-
-def _mapped(
-    alignment: BookTaxonomyMappings | None,
-) -> tuple[list[ConceptNode], list[GraphEdge]]:
-    if alignment is None:
-        return [], []
-    schemes = {scheme.scheme_id: scheme for scheme in alignment.schemes}
-    targets: dict[str, ConceptNode] = {}
-    edges: list[GraphEdge] = []
-    for row in alignment.mappings:
-        if row.state != "accepted":
-            continue
-        node_id = graph_id("reference", row.scheme_id, row.reference_id)
-        targets[node_id] = ConceptNode(
-            node_id=node_id,
-            concept=ReferenceConcept(
-                scheme=schemes[row.scheme_id],
-                reference_id=row.reference_id,
-                label=row.reference_label,
-            ),
-        )
-        edges.append(
-            GraphEdge(
-                kind="mapped",
-                relation=row.kind,
-                subject=row.concept_id,
-                object=node_id,
-                evidence=row.evidence,
-                mapping_id=row.mapping_id,
-            )
-        )
-    return list(targets.values()), edges
-
-
-def _edge_order(edge: GraphEdge) -> tuple[str, str, str, str, str, int, int, str]:
-    first = edge.evidence[0]
-    return (
-        edge.kind,
-        edge.relation,
-        edge.subject,
-        edge.object,
-        first.doc_id,
-        first.char_start,
-        first.char_end,
-        edge.mapping_id or "",
+        edges=sorted(edges, key=edge_order),
     )
 
 

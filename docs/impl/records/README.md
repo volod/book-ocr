@@ -68,5 +68,6 @@ that repository that stayed there point at its `main` branch.
 | 0044 | `book-reference-taxonomy-alignment` | [0044-pdf-source-ontology-book-reference-taxonomy-alignment](0044-pdf-source-ontology-book-reference-taxonomy-alignment.md) |
 | 0045 | `book-ontology-recognition-cross-check` | [0045-pdf-source-ontology-book-ontology-recognition-cross-check](0045-pdf-source-ontology-book-ontology-recognition-cross-check.md) |
 | 0046 | `book-knowledge-graph-export` | [0046-pdf-source-ontology-book-knowledge-graph-export](0046-pdf-source-ontology-book-knowledge-graph-export.md) |
+| 0047 | `book-ontology-obsidian-profiles` | [0047-pdf-source-ontology-book-ontology-obsidian-profiles](0047-pdf-source-ontology-book-ontology-obsidian-profiles.md) |
 
-Next unused sequence is `0047`.
+Next unused sequence is `0048`.

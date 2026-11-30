@@ -43,6 +43,7 @@ from book_ocr.render.names import (
     heading_levels,
     source_filename,
 )
+from book_ocr.render.ontology_metadata import OntologyProfile
 from book_ocr.render.publish import Asset, Crop, publish
 from book_ocr.render.references import reference_json, reference_line
 from book_ocr.render.segment import Span, prepare, section_spans
@@ -68,6 +69,7 @@ class RenderOptions:
     slug: str | None = None
     reference_grammar: Path | None = None
     candidate_config: Path | None = None
+    ontology_profile: OntologyProfile | None = None
 
 
 def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
@@ -82,6 +84,7 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
     spans = section_spans(blocks, loaded.structure)
     # Imported here so asset code can import the renderer without a cycle.
     from book_ocr.assets.extract import figure_assets
+    from book_ocr.ontology.vault import CONCEPTS_HUB
     from book_ocr.ontology.vault_publication import vault_ontology
 
     planned = figure_assets(spans, loaded, slug, run_dir)
@@ -103,9 +106,15 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
     )
     files = layout_files(spans, opts.section_cap, slug, ctx)
     ontology, notes = vault_ontology(
-        run_dir, loaded, opts.section_cap, ctx, grammar, opts.candidate_config
+        run_dir,
+        loaded,
+        opts.section_cap,
+        ctx,
+        grammar,
+        opts.candidate_config,
+        opts.ontology_profile,
     )
-    hubs = (("Concepts", next(iter(notes))),) if notes else ()
+    hubs = (("Concepts", CONCEPTS_HUB),) if CONCEPTS_HUB in notes else ()
     docs, counts = render_markdown(files, loaded.structure, ctx, grammar, hubs)
     docs.update(notes)
     blobs: dict[str, Asset] = {rel: text.encode("utf-8") for rel, text in docs.items()}
@@ -134,6 +143,8 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
 
 
 def _check(opts: RenderOptions) -> None:
+    if opts.ontology_profile is not None:
+        OntologyProfile(opts.ontology_profile)
     if opts.source_policy not in SOURCE_POLICIES:
         raise ValueError(f"unknown source policy {opts.source_policy}")
     if opts.section_cap < SECTION_CAP_FLOOR:
@@ -256,7 +267,7 @@ def _reference(dest: Path, pdf: Path) -> bytes:
 def _manifest(
     loaded: BookLoad, slug: str, opts: RenderOptions, files: list[VaultFile], run_dir: Path
 ) -> bytes:
-    payload = {
+    payload: dict[str, object] = {
         "book": slug,
         "content_files": [f"content/{file.stem}.md" for file in files],
         "obsidian_version": OBSIDIAN_VERSION,
@@ -267,6 +278,8 @@ def _manifest(
         "source_policy": opts.source_policy,
         "source_sha256": loaded.config.source.sha256,
     }
+    if opts.ontology_profile is not None:
+        payload["ontology_profile"] = opts.ontology_profile
     text = json.dumps(payload, ensure_ascii=True, indent=2, sort_keys=True) + "\n"
     return text.encode("ascii")
 
