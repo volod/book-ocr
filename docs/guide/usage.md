@@ -101,6 +101,7 @@ CLI sets one without a file.
 | `fake-preprocess` | `render` | `variant.json` naming the original image | `fail_pages`, `note` |
 | `fake-ocr` | `render` | `text.txt`, a placeholder naming the page and image digest | `fail_pages`, `note` |
 | `layout`, `ocr`, `formula`, `table` | `render`, `variants` when a non-original `variant` is named, and `classes` when `by_page_class` is set and `classes` is configured earlier | `reading.json`, that engine's blocks mapped back onto the render before the merge | `engine` (required), `variant` (`original` by default), `page_class`, `by_page_class` |
+| `hybrid` | the source page and `render` | native, hidden, suspect, OCR, and visual readings, plus verified native images | `ocr_language` (default `eng`) |
 | `blocks` | `render` and every recognition stage configured before it | `blocks.json`, then the same file published at `pages/<pNNNN>/blocks.json` | none. The cache key also includes the PDF page, because the ledger records the page id |
 | `correct` | `render`, `blocks` | `corrections.json` in the stage directory, published at `pages/<pNNNN>/corrections.json`. Per-block replies are cached beside the stage | `primary` (required, same shape as `resolve`); `proposals`, read only for a `fake:` model. The stage is not in the default list. The model is required: `ollama:<tag>` or `fake:<name>` |
 | `resolve` | `blocks`, `correct` when that stage is configured before it, and `classes` when `by_page_class` is set | `overlay.json` and `resolved.json`, published at `pages/<pNNNN>/` | `primary` (required: `stage`, `engine`, `variant`, optional `model`); `by_page_class`; `page_class` |
@@ -145,8 +146,59 @@ VRAM budget in the recorded config. Completed stages whose outputs still hash
 to their record are skipped, the interrupted attempt is discarded and re-run, and failed stages are
 retried. `status` reads the stage records on disk, so it is accurate even right after a kill.
 
+For a run from before the `book-ocr` contract namespace, start again with its source PDF and
+profile in a fresh run directory. Old stage keys cannot be reused.
+[Record contracts](../impl/current/book-recovery/library-interface.md#record-contracts)
+
 Exit codes: `0` when the run finished (failed pages are reported, not fatal), `2` when it was
-refused before any stage ran, `130` on Ctrl-C.
+refused before any stage ran, `3` when a GPU engine stopped the run because the GPU became
+unusable or an engine read on the CPU, `130` on Ctrl-C.
+
+### GPU engines
+
+Every shortlisted engine except `rapidocr` runs its model on the GPU, and so does a correction
+model on Ollama. A profile that names one needs a usable NVIDIA GPU. The dry run, the run, and
+resume refuse it with exit code `2` when `nvidia-smi` is missing, fails, or lists no GPU. They
+also refuse it when another process leaves less free memory than the profile's `vram_mb` budget.
+The error names the engine and the `nvidia-smi` message. The run checks the GPU again before
+each batch. After each engine call it confirms that one of the engine's processes held GPU memory,
+or that Ollama placed the model in VRAM. A call that read on the CPU stops the run with exit code
+`3` and a `stage_gpu_unusable` event in `logs/run.jsonl`. Committed stages are kept. Fix the
+driver, the engine's Vulkan or CUDA runtime, or the process holding the GPU, then use
+`make book-ocr BOOK_RESUME=<run-dir>`. A profile with only CPU engines, such as the hybrid
+profile, never probes the GPU.
+[GPU requirement](../impl/current/book-recovery/pipeline-and-resume.md#gpu-requirement)
+
+### Hybrid PDF recovery
+
+Select the [hybrid PDF profile](../../samples/hybrid-pdf/recovery.yaml) for born-digital,
+image-only, and mixed PDFs. It runs `signals` before `hybrid`, so the vault knows which pages
+were scanned upside down. It uses the local `tesseract` executable and language data
+(`eng` in the profile). Set `hybrid.params.ocr_language` to match the source, using
+Tesseract codes joined by `+` for multilingual material. `tesseract --list-langs` shows
+the installed data.
+
+```sh
+make book-ocr BOOK_PDF=./book.pdf BOOK_CONFIG=samples/hybrid-pdf/recovery.yaml
+make book-ocr-review-queue BOOK_RUN="$run_dir"
+make book-ocr-structure BOOK_RUN="$run_dir"
+make book-ocr-render BOOK_RUN="$run_dir" BOOK_PAGE_FALLBACK=1
+make book-ocr-project BOOK_RUN="$run_dir" BOOK_CORPUS="$run_dir/corpus" BOOK_LICENCE=local-only
+```
+
+Set `run_dir` to the path printed by the recovery command. Use `BOOK_PAGES` to select
+a subset or omit it to process every page. To use the same profile in Python, pass
+`**load_request_file(profile)` to `RunRequest` along with `source` and call
+`start_run` or `resume_run` as usual. The hybrid stage supplies the readings for `blocks`
+in this profile. `hybrid/stage.json` records the page route, OCR window, reading counts, and
+any OCR error. Native evidence remains available when Tesseract or a language pack is
+missing. The review queue carries the resulting ink gaps.
+[Routing and resume](../impl/current/book-recovery/pipeline-and-resume.md#hybrid-pdf-recovery)
+
+On a page backed by a single dominant scan image, the hybrid stage checks uncovered ink for
+printed lines, dot leaders, and scan-edge artifacts. These regions get unreadable markers and
+source crops in the vault and review queue. Start a new run with `BOOK_REUSE_FROM="$earlier_run"`
+to reuse the renders from an earlier run of the same PDF and rebuild its hybrid results.
 
 ### Provisional handbook run
 
@@ -177,23 +229,23 @@ records the profile, review load, and acceptance checks.
 
 ```text
 $DATA_DIR/book-ocr/<run_timestamp>/
-  config.json                    what the run is (llb.book-ocr-run-config)
+  config.json                    what the run is (book-ocr.run-config)
   source/<name>.pdf              the source, under the copy or symlink policy
   pages/<pNNNN>/<stage>/         one committed stage: outputs and stage.json
-  pages/<pNNNN>/signals.json     the measured signal vector (llb.book-ocr-page-signals)
-  pages/<pNNNN>/classes.json     the classes the page matches (llb.book-ocr-page-classes)
-  pages/<pNNNN>/variants/        manifest and kept corrections (llb.book-ocr-variant-manifest)
-  pages/<pNNNN>/blocks.json      the page block ledger (llb.book-ocr-block-ledger)
+  pages/<pNNNN>/signals.json     the measured signal vector (book-ocr.page-signals)
+  pages/<pNNNN>/classes.json     the classes the page matches (book-ocr.page-classes)
+  pages/<pNNNN>/variants/        manifest and kept corrections (book-ocr.variant-manifest)
+  pages/<pNNNN>/blocks.json      the page block ledger (book-ocr.block-ledger)
   pages/<pNNNN>/corrections.json admitted and refused model edits
-  pages/<pNNNN>/overlay.json     applied and orphaned corrections (llb.book-ocr-correction-overlay)
-  pages/<pNNNN>/resolved.json    the resolved text (llb.book-ocr-resolved-page)
-  review/decisions.json          reviewer edits (llb.book-ocr-reviewer-decisions)
-  review/queue.json              uncertain spans for the workbench (llb.book-ocr-review-queue)
+  pages/<pNNNN>/overlay.json     applied and orphaned corrections (book-ocr.correction-overlay)
+  pages/<pNNNN>/resolved.json    the resolved text (book-ocr.resolved-page)
+  review/decisions.json          reviewer edits (book-ocr.reviewer-decisions)
+  review/queue.json              uncertain spans for the workbench (book-ocr.review-queue)
   review/<block>-s<start>-<end>.png   a padded crop of one uncertain block
-  pilot/selection.json           the seeded pilot (llb.book-ocr-pilot-selection)
-  metadata/page_manifest.json    per-page, per-stage ledger (llb.book-ocr-page-manifest)
-  metadata/document_structure.json  printed pages, hierarchy, numbering (llb.book-ocr-document-structure)
-  metadata/quality_manifest.json one row per uncertain span (llb.book-ocr-quality-manifest)
+  pilot/selection.json           the seeded pilot (book-ocr.pilot-selection)
+  metadata/page_manifest.json    per-page, per-stage ledger (book-ocr.page-manifest)
+  metadata/document_structure.json  printed pages, hierarchy, numbering (book-ocr.document-structure)
+  metadata/quality_manifest.json one row per uncertain span (book-ocr.quality-manifest)
   metadata/processing_report.md  run summary: stages and failed pages
   logs/run.jsonl                 one JSON event per line, appended by every invocation
 ```
@@ -211,16 +263,34 @@ and what a decision writes are
 
 ```sh
 make book-ocr-review-queue BOOK_RUN=<run-dir>
-# decide the entries in a review UI; loc-lm-bench: make review-workbench REVIEW_PATH=<run-dir>/review/queue.json
+make book-ocr-review-queue-open BOOK_RUN=<run-dir>
 ```
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `BOOK_RUN` | A finished book-ocr run. A terminal page failure is included | required |
+| `BOOK_QUEUE_PORT` | Loopback port for the worksheet. Set to `0` for a free port | `8766` |
+| `BOOK_QUEUE_SAMPLE` | File of sampled queue entry IDs | full queue |
 
-Exit code 2 is a path that is not a run, or a page that is still unfinished. The command prints
-kind counts and coverage counts. It does not print the recovered text. After a decision,
-resume the run so `resolve` applies it, then build the queue again.
+The build command prints kind counts and coverage counts. It exits with code 2 for an invalid
+run path or an unfinished page. The standalone forms are `book-ocr review-queue build <run-dir>`
+and `book-ocr review-queue <run-dir>`.
+
+Open the URL printed by the Make target or by `book-ocr review-queue open <run-dir>`. Compare
+the crop, scanned PDF page, raw reading, and candidate reading. Accept raw, accept the candidate
+when available, enter one line of replacement text, or mark the span illegible. Entries for a
+missing ledger block, an uncovered region, or a failed page remain visible with their source
+evidence and require recovery work before a verdict can attach.
+
+For a release sample, put each selected `entry_id` from `review/queue.json` on its own line in a
+text file. Pass it with `--sample <entry-ids.txt>` or `BOOK_QUEUE_SAMPLE`. Keep the file with the
+release review inputs. The worksheet follows queue order and opens at the first pending
+entry in that selection. Unknown or duplicate IDs cause the open command to fail.
+
+Stop the worksheet with Ctrl+C before resuming recovery. The open command refuses a stale queue.
+If prompted, resume recovery to update the resolution, rebuild the queue, and reopen. After
+reviewing, resume the run so `resolve` applies the saved decisions. Rebuild the queue, then
+republish and validate the vault and corpus.
 
 ## Structure
 
@@ -246,6 +316,11 @@ is not a stage. The default directory is `book/<book-slug>/` inside the run. A m
 is exit code 2. The command prints the vault path and does not print the recovered text. The
 layout, the page links, and what the sample scan showed are in
 [the reading vault](../impl/current/book-recovery/structure-and-rendering.md#reading-vault).
+Notes follow the book's
+[logical content flow](../impl/current/book-recovery/structure-and-rendering.md#logical-content-flow):
+a paragraph of paragraph regions broken by a column, a page, or a figure reads as one, a turn
+on pages read as OCR lines is flagged instead, and a cited table or figure follows its citing
+passage. `metadata/flow.json` lists every item's fragments and flags.
 
 ```sh
 make book-ocr-render BOOK_RUN=<run-dir>
@@ -267,6 +342,10 @@ scan showed, is in
 [cross-references](../impl/current/book-recovery/structure-and-rendering.md#cross-references).
 `render` then runs the vault check below. A failed check is exit code 1.
 
+To read and audit the vault in Obsidian, with the graph and ontology plugins, follow the
+[Obsidian review guide](obsidian-review.md). A re-render keeps the vault's `.obsidian/` settings
+folder and replaces every other file.
+
 After an interruption during publication, repeat `make book-ocr-render` with the same output
 path. The renderer recovers any displaced prior vault and removes abandoned staging before
 rebuilding. The fallback file is the original cached render for that PDF page.
@@ -284,7 +363,7 @@ sample scan showed, is [corpus projection](../impl/current/book-recovery/corpus-
 
 ```sh
 make book-ocr-project BOOK_RUN=<run-dir> BOOK_CORPUS=<corpus-dir> BOOK_LICENCE=local-only
-# then ingest <corpus-dir> in the consuming project; loc-lm-bench: make ingest-corpus CORPUS_ROOT=<corpus-dir>
+# ingest the output with your consuming project
 ```
 
 | Variable | Meaning | Default |
@@ -392,8 +471,11 @@ The decision rule is
 Use two different shortlisted recognition runs on the frozen pilot, such as two complete lanes
 from the [pilot campaign](#pilot-reading). Pass the run with layout and structured blocks as
 `BOOK_PRIMARY` and a second reading as `BOOK_ALTERNATE`. Each run needs a completed render and
-block ledger for every pilot page. Set `BOOK_ALTERNATE_OVERRIDE` to a subset read by the second
-engine on a better variant, such as pages that needed a half-turn.
+block ledger for every pilot page, and both runs must hold the same page renders. Set
+`BOOK_ALTERNATE_OVERRIDE` to a subset read by the second engine on a better variant, such as
+pages that needed a half-turn. When a ledger holds more than one engine, such as a hybrid run's
+`tesseract` lines beside its `pdf-visual` figure boxes, name the one to read with
+`BOOK_PRIMARY_ENGINE` or `BOOK_ALTERNATE_ENGINE`.
 
 ```sh
 make book-ocr-pilot-prepare BOOK_PDF=<scan.pdf> BOOK_PILOT=<frozen-pilot.json> \
@@ -401,8 +483,28 @@ make book-ocr-pilot-prepare BOOK_PDF=<scan.pdf> BOOK_PILOT=<frozen-pilot.json> \
 make book-ocr-pilot-review BOOK_REVIEW=<layout-run>/pilot/reference-review
 ```
 
-Open the printed loopback URL. The worksheet shows the source pixels next to the editable
-transcription, with disagreements and unpaired readings indicated on the block list. Use the page
+The pre-draft of each page is a [version 2 reference
+page](../impl/current/book-recovery/quality-metrics.md#version-2-the-pages-flow): its content as
+the ordered items a reader meets, a passage the flow builder joins being one item.
+
+Open the printed loopback URL. **Flow view** shows the whole pilot as one continuous document,
+page after page with a break between them. Read it against the scan: each item's **Scan** button
+opens the crop of every fragment it joins (a figure shows its crop at once). **Up** and **Down**
+move an item, **Join next** joins the following item into it, **Split here** between two
+fragments starts a new item, the kind selector changes what the item is, and each fragment's text,
+LaTeX, or table rows are edited in place. Items the pre-draft flagged list their notes, and the
+agent check's verdicts show beside each item. Expand a correction to see its exact scan region.
+Expand the page's removed or joined items to inspect their flow corrections.
+Enter your name in the bar, then use **Save page** or **Accept page** on each page; accepting asks
+you to confirm you read the whole page against its scan. **Open page view** opens that page in
+the side-by-side page view. Edits left unsaved in the flow view are discarded when you leave it,
+after a confirmation.
+
+**Page view** shows the source pixels next to the editable transcription, with disagreements and
+unpaired readings indicated on the block list. Use it for block-level fixes: kinds, regions,
+text, formulas, tables, and caption links. On a flow page the block order is the flow's, and
+order, splits, and joins are edited in the flow view; a block given a formula, table, or figure
+kind moves into an item of its own, and an added block opens a new item at the page's end. Use the page
 selector, Previous, Next, and Next pending to move through the frozen set. Click a region or select
 a block to compare it. Use Zoom, Rotate, and Draw region to inspect or correct geometry. Region
 coordinates stay in the original scan frame when you rotate the view.
@@ -414,27 +516,45 @@ a one-cell entry and `{"text": "header", "colspan": 2}` spans two columns. Add o
 where the scan requires it. Enter your name, confirm the full-page check, and choose **Accept page**.
 
 **Save draft** saves a revision. Changing pages also saves pending edits, including unfinished
-table JSON. Reopen the same bundle to resume, or load the pre-draft or an earlier saved revision
-as an editable draft. An edit to an accepted page needs a new acceptance. Copy the entire review
-bundle when moving computers. Its `scans/`, `predraft/`, and `history/` directories preserve
-the scans, starting draft, and progress alongside `review.json`.
+table JSON. Reopen the same bundle to resume, or load the pre-draft, the agent check, or an
+earlier saved revision as an editable draft. An edit to an accepted page needs a new acceptance.
+Copy the entire review bundle when moving computers. Its `scans/`, `predraft/`, `agent-check/`, and `history/`
+directories preserve the scans, the blind draft, the agent's checks, and the reviewer's progress
+alongside `review.json`, each apart from the others.
+
+An agent's check of a page against its scan is recorded with
+`book-ocr pilot-review agent-check <review-bundle> <check.json>`, where the file is a
+`book-ocr.pilot-agent-check` record: the page id, the SHA-256 of the pre-draft page file it
+checked, the checker and time, the checked page with its corrections, and one verdict per item
+field -- `confirmed`, `corrected` with the scan region that shows the value, or `unsure` with
+its reason. When a join or removal retires an item ID, give that ID a corrected `flow` verdict
+and evidence. Confirmed and corrected LaTeX must parse. Each check is appended under
+`agent-check/<page>/`, and the latest one starts the reviewer's draft until the reviewer saves.
+
+Before the handoff, run the verifier with the exact frozen selection. It validates the scans,
+pre-drafts, and every check revision. The JSON output gives coverage by field and page class,
+plus the page and field IDs still unchecked. The default exit code is 2 if any field is
+unchecked or validation fails. Use `--allow-incomplete` to report a work in progress.
 
 ```sh
+book-ocr pilot-review verify-agent-checks <review-bundle> --pilot <frozen-pilot.json>
 make book-ocr-pilot-review-status BOOK_REVIEW=<review-bundle>
 make book-ocr-pilot-finalize BOOK_REVIEW=<review-bundle>
 make book-ocr-score BOOK_RUN=<recognition-run> BOOK_REFERENCE=<finalized-reference> \
   BOOK_ACCEPTANCE=<finalized-reference>/acceptance.json
 ```
 
-Finalization checks every page has a current acceptance and validates scan checksums, the
-pre-draft digest, reference structure, and LaTeX. The printed output path is an immutable
-snapshot with `pages/` for scoring and an `acceptance.json` record with page decisions and
-digests. Keep the review bundle and reference under `DATA_DIR`. Place only the acceptance
-record beside the frozen `pilot_pages.json` for the repository handoff. Pass that copy as
-`BOOK_ACCEPTANCE` when scoring to check that the file bytes and source match the recorded
-reference. When generating the comparison manifest with `make book-ocr-pilot-run`, set
-`BOOK_ACCEPTS` to an `accepts.json` with the `source_sha256` and one row per page containing
-`pdf_page`, `reviewer`, and `accepted: true`.
+Finalization checks every page has a current acceptance and validates scan checksums, the pre-draft
+digest, each agent check against the pre-draft it names, reference structure, and LaTeX. The printed
+output path is an immutable snapshot with `pages/` for scoring and an `acceptance.json` record with
+page decisions and digests: each page's acceptance names its scan, its exact page bytes, its
+revision, and the agent check it carried, and the record names the source, the frozen pilot, the
+pre-draft, the reference, and every agent-check file. Keep the review bundle and reference under
+`DATA_DIR`. Place only the acceptance record beside the frozen `pilot_pages.json` for the repository
+handoff. Pass that copy as `BOOK_ACCEPTANCE` when scoring to check that the file bytes and source
+match the recorded reference. When generating the comparison manifest with `make
+book-ocr-pilot-run`, set `BOOK_ACCEPTS` to an `accepts.json` with the `source_sha256` and one row
+per page containing `pdf_page`, `reviewer`, and `accepted: true`.
 
 ## Score
 
@@ -492,13 +612,13 @@ make book-survey-smoke BOOK_SURVEY_CANDIDATES=tesseract,paddleocr-vl \
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `BOOK_SURVEY_STAGE` | `preprocess`, `layout`, `ocr`, `formula`, `table`, `convert`, or `correct` (the survey category, not the `correct` pipeline stage) | all |
-| `BOOK_SURVEY_ENVS` | Comma-separated survey environments (`light`, `mineru`, `docling`, `marker`, `paddle`, `paddle-fw`) | `all` |
+| `BOOK_SURVEY_ENVS` | Comma-separated survey environments, including `pdf-docling`, `pdf-unstructured`, and `pdf-markitdown` | `all` |
 | `BOOK_SURVEY_CANDIDATES` | Comma-separated candidate ids from `make book-survey-list` | `all` |
 | `BOOK_SURVEY_PAGES` | Space-separated pages: `synthetic` and/or `<pdf>:<page>` (a 1-based PDF page of a real scan) | `synthetic` |
 
 **Install.** Each environment is a uv virtualenv under `$DATA_DIR/venvs/book-<env>/`, resolved
 from exact top-level pins as of the survey cutoff (`--exclude-newer`), with its full resolution
-frozen to `llb-freeze.txt` beside it. The shipped `.venv` is never touched. uv's download cache
+frozen to `book-ocr-freeze.txt` beside it. The shipped `.venv` is never touched. uv's download cache
 defaults to `$DATA_DIR/cache/uv` (an explicit `UV_CACHE_DIR` wins), so the several CUDA torch
 stacks land on the data volume rather than the home directory. Ollama candidates need their tag
 pulled (`ollama pull <tag>`); Tesseract comes from the system package manager
@@ -524,3 +644,58 @@ The survey writes `$DATA_DIR/book-ocr/<run_timestamp>/survey/` with `host.json` 
 budget, cutoff), `pages/` (the smoke pages; a real page is rendered at its native resolution and
 never leaves the run directory), one directory per page and candidate, and `survey.json` /
 `survey.md`. These summaries are diagnostic outputs that nothing reads back.
+
+## Local PDF recognition evaluation
+
+Install system Poppler and Tesseract with English and orientation language data. Install the
+isolated engines and fetch their weights before opening the scan. In a checkout, enable the
+telemetry extra for sampled process-tree peak RSS.
+
+```sh
+source scripts/shared/common.sh
+bocr_load_env
+uv sync --locked --extra dev --extra telemetry
+make book-survey-install BOOK_SURVEY_ENVS=pdf-docling,pdf-unstructured,pdf-markitdown,mineru
+
+cache="$DATA_DIR/cache/book-survey"
+export HF_HOME="$cache/huggingface" HF_HUB_DISABLE_TELEMETRY=1 HF_HUB_DISABLE_XET=1
+export MINERU_HOME="$cache/mineru" MINERU_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
+"$DATA_DIR/venvs/book-pdf-docling/bin/docling-tools" models download layout tableformer rapidocr \
+  --rapidocr-backend-lang onnxruntime:en --rapidocr-model-size medium \
+  -o "$cache/pdf-docling-models"
+hf="$DATA_DIR/venvs/book-pdf-unstructured/bin/hf"
+"$hf" download unstructuredio/yolo_x_layout yolox_l0.05.onnx
+"$hf" download microsoft/table-transformer-structure-recognition \
+  config.json preprocessor_config.json model.safetensors pytorch_model.bin
+"$DATA_DIR/venvs/book-mineru/bin/mineru-models-download" --tier standard --source huggingface
+```
+
+Point the command at the source PDF, its frozen selection, and the standalone recovery profile.
+Use a new output directory. With `BOOK_OUT_DIR` omitted, the command creates a run under
+`$DATA_DIR/book-ocr/`. Specify `BOOK_PDF_LANES` for a comma-separated subset of lane IDs.
+
+```sh
+make book-pdf-evaluate \
+  BOOK_PDF="$DATA_DIR/books/space-mission-engineering-the-new-smad-2011-james-wertz-scan.pdf" \
+  BOOK_PILOT=samples/aerospace-engineering/pilot_pages.json \
+  BOOK_CONFIG=samples/aerospace-engineering/provisional-mineru-standard.yaml \
+  BOOK_OUT_DIR="$DATA_DIR/book-ocr/pdf-evaluation-example"
+```
+
+`pdf-evaluation.json` indexes per-page coverage, coordinates, effective settings, and runtime
+measurements. Look beside it for the copied pilot selection, environment freezes, raw JSON, and
+worker logs. The MarkItDown text-layer control and Docling region probe run on the paired
+synthetic PDFs. The other OCR configurations also run on the frozen pilot. The standalone
+profile runs through `book-ocr run` and records the result of its normal hardware preflight.
+Keep the evaluation directory local because it contains scanned pages and recovered content.
+[Lane IDs and measured results](../impl/current/book-recovery/pdf-recognition.md)
+
+After the pilot review is finalized, score the saved readings with the exact accepted reference.
+The report includes paired per-class margins for metrics both the candidate and baseline emit.
+If you reran the controls separately, point `--controls-from` at their evaluation directory.
+The scorer checks that the source digest, frozen pilot bytes, and page frames match.
+
+```sh
+.venv/bin/book-ocr survey pdf-score "$evaluation" --reference "$reference" \
+  --acceptance "$reference/acceptance.json" --out "$evaluation/pilot-scores.json"
+```

@@ -126,7 +126,7 @@ def _content_fields(content: object) -> dict[str, object]:
 
 def _page(number: int, classes: list[str], **signals: object) -> PageClassRecord:
     return PageClassRecord(
-        schema_id="llb.book-ocr-page-classes",
+        schema_id="book-ocr.page-classes",
         schema_version="1.0.0",
         kind="book-ocr-page-classes",
         page_id=f"p{number:04d}",

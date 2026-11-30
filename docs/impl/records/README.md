@@ -52,5 +52,16 @@ that repository that stayed there point at its `main` branch.
 | 0028 | `book-publication-and-resume-audit` | [0028-scanned-book-recovery-book-publication-and-resume-audit](0028-scanned-book-recovery-book-publication-and-resume-audit.md) |
 | 0029 | `book-full-run-on-the-target-scan` | [0029-scanned-book-recovery-book-full-run-on-the-target-scan](0029-scanned-book-recovery-book-full-run-on-the-target-scan.md) |
 | 0030 | `book-recovery-library-extraction` | [0030-scanned-book-recovery-book-recovery-library-extraction](0030-scanned-book-recovery-book-recovery-library-extraction.md) |
+| 0031 | `book-ocr-library-extraction-audit` | [0031-scanned-book-recovery-book-ocr-library-extraction-audit](0031-scanned-book-recovery-book-ocr-library-extraction-audit.md) |
+| 0032 | `book-contract-namespace` | [0032-scanned-book-recovery-book-contract-namespace](0032-scanned-book-recovery-book-contract-namespace.md) |
+| 0033 | `book-local-pdf-recognition-evaluation` | [0033-scanned-book-recovery-book-local-pdf-recognition-evaluation](0033-scanned-book-recovery-book-local-pdf-recognition-evaluation.md) |
+| 0034 | `book-hybrid-pdf-recovery` | [0034-scanned-book-recovery-book-hybrid-pdf-recovery](0034-scanned-book-recovery-book-hybrid-pdf-recovery.md) |
+| 0035 | `book-review-queue-worksheet` | [0035-scanned-book-recovery-book-review-queue-worksheet](0035-scanned-book-recovery-book-review-queue-worksheet.md) |
+| 0036 | `scanned-book-recovery-implementation-audit` | [0036-scanned-book-recovery-scanned-book-recovery-implementation-audit](0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md) |
+| 0037 | `gpu-run-requirement` | [0037-adhoc-gpu-run-requirement](0037-adhoc-gpu-run-requirement.md) |
+| 0038 | `book-hybrid-scan-visual-precision` | [0038-scanned-book-recovery-book-hybrid-scan-visual-precision](0038-scanned-book-recovery-book-hybrid-scan-visual-precision.md) |
+| 0039 | `book-logical-content-flow` | [0039-scanned-book-recovery-book-logical-content-flow](0039-scanned-book-recovery-book-logical-content-flow.md) |
+| 0040 | `book-pilot-flow-reference` | [0040-scanned-book-recovery-book-pilot-flow-reference](0040-scanned-book-recovery-book-pilot-flow-reference.md) |
+| 0041 | `book-pilot-agent-block-check` | [0041-scanned-book-recovery-book-pilot-agent-block-check](0041-scanned-book-recovery-book-pilot-agent-block-check.md) |
 
-Next unused sequence is `0031`.
+Next unused sequence is `0042`.

@@ -72,6 +72,10 @@ class PageScore(StrictRow):
     printed_page_accuracy: MetricValue
     submitted: bool
     abstentions: dict[str, int]
+    # Version 2 references only; see ``flow_score``. None where the flow was not measured.
+    flow_order_agreement: MetricValue = Field(default_factory=not_applicable)
+    wrongly_split_passages: int | None = Field(default=None, ge=0)
+    wrongly_joined_passages: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def _every_class(self) -> "PageScore":
@@ -103,6 +107,9 @@ class ClassScore(StrictRow):
     missing_submissions: int = Field(ge=0)
     unscorable_fields: dict[str, int]
     abstentions: dict[str, int]
+    flow_order_agreement: MetricValue = Field(default_factory=not_applicable)
+    wrongly_split_passages: int | None = Field(default=None, ge=0)
+    wrongly_joined_passages: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def _abstentions_cover_every_class(self) -> "ClassScore":
@@ -169,7 +176,15 @@ def _class_score(name: str, pages: list[PageScore]) -> ClassScore:
         missing_submissions=missing,
         unscorable_fields=unscorable,
         abstentions=abstentions,
+        flow_order_agreement=_mean([page.flow_order_agreement for page in pages]),
+        wrongly_split_passages=_total([page.wrongly_split_passages for page in pages]),
+        wrongly_joined_passages=_total([page.wrongly_joined_passages for page in pages]),
     )
+
+
+def _total(counts: list[int | None]) -> int | None:
+    measured = [count for count in counts if count is not None]
+    return sum(measured) if measured else None
 
 
 def field_coverage(pages: list[PageScore]) -> tuple[int, dict[str, int], dict[str, int]]:

@@ -17,6 +17,7 @@ from book_ocr.contracts.resolve import (
     ResolvedSpan,
 )
 from book_ocr.contracts.review import QueueReason, ReviewVerdict
+from book_ocr.hybrid import PDF_VISUAL
 from book_ocr.resolve.primary import resolved_reading
 from book_ocr.review.alternates import (
     candidate_text,
@@ -53,6 +54,8 @@ def _block_marks(page_id: str, block: Block, resolved: ResolvedBlock) -> list[Sp
     unresolved = [span for span in resolved.spans if span.provenance == "unresolved"]
     if unresolved:
         return [_from_span(page_id, block, resolved, span) for span in unresolved]
+    if block.kind == "figure" and primary is not None and primary.engine == PDF_VISUAL:
+        return _visual_mark(page_id, block, resolved, primary.confidence)
     if block.kind not in REVIEW_TEXT_KINDS:
         return []
     if not resolved.primary_text.strip():
@@ -60,6 +63,15 @@ def _block_marks(page_id: str, block: Block, resolved: ResolvedBlock) -> list[Sp
     if primary is not None and is_low_confidence(primary):
         return [_whole(page_id, block, resolved, "low-confidence")]
     return []
+
+
+def _visual_mark(
+    page_id: str, block: Block, resolved: ResolvedBlock, confidence: float | None
+) -> list[SpanMark]:
+    if confidence is None or confidence > 0.0:
+        return []
+    mark = _whole(page_id, block, resolved, "low-confidence")
+    return [replace(mark, kind="low-confidence")]
 
 
 def _from_span(page_id: str, block: Block, resolved: ResolvedBlock, span: ResolvedSpan) -> SpanMark:

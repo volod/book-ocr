@@ -24,13 +24,15 @@ SIGN_CHARACTERS = frozenset("-+\u2212\u2013\u2014")
 _COMMA_DECIMAL = re.compile(r"\d,\d")
 
 
-def reconcile(readings: Sequence[RawReading]) -> list[UncertaintySpan]:
+def reconcile(
+    readings: Sequence[RawReading], *, include_letters: bool = False
+) -> list[UncertaintySpan]:
     """Spans for every dangerous pairwise disagreement, in reading order of the pairs."""
     ordered = [item for _, item in sorted(enumerate(readings), key=_sort_key)]
     spans: list[UncertaintySpan] = []
     seen: set[tuple[object, ...]] = set()
     for left, right in combinations(ordered, 2):
-        for span in _pair(left, right):
+        for span in _pair(left, right, include_letters):
             key = _identity(span)
             if key not in seen:
                 seen.add(key)
@@ -43,13 +45,16 @@ def _sort_key(item: tuple[int, RawReading]) -> tuple[str, str, int]:
     return (reading.engine, reading.variant, index)
 
 
-def _pair(left: RawReading, right: RawReading) -> list[UncertaintySpan]:
+def _pair(left: RawReading, right: RawReading, include_letters: bool) -> list[UncertaintySpan]:
     matcher = SequenceMatcher(a=left.text, b=right.text, autojunk=False)
     spans = []
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         if tag == "equal":
             continue
-        classes = mismatch_classes(left.text[i1:i2], right.text[j1:j2])
+        before, after = left.text[i1:i2], right.text[j1:j2]
+        classes = mismatch_classes(before, after)
+        if include_letters and not classes and any(char.isalpha() for char in before + after):
+            classes = ["symbol"]
         if not classes:
             continue
         spans.append(

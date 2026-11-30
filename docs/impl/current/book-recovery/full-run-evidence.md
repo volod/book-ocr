@@ -77,8 +77,8 @@ agrees with the vault: a resolved citation's anchor is in the vault, an unresolv
 why, and the index line for `transfer` is printed 11 on PDF page 4. Every citation sidecar,
 reference sidecar, and metadata sidecar parses by the export contracts alone, and every marker
 offset is a marker token. Ingesting this book, page provenance on every chunk, and refusing a gold
-span over the unresolved marker are consumer behavior; loc-lm-bench runs this same synthetic book
-through its own ingest and gold gate.
+span over the unresolved marker are tested at the consumer boundary.
+[Extraction record](../../records/0030-scanned-book-recovery-book-recovery-library-extraction.md)
 
 The reviewer enters the disputed digit. Resume, re-render, and re-validate change one content
 file, the section that holds that page, and that page's review crop. The re-projection writes one
@@ -123,9 +123,10 @@ pages and 1,063 outside the selection, with zero findings and one structure-conf
 The queue held three low-confidence entries. The vault linked ten printed references and left six
 unresolved.
 
-Ingested by loc-lm-bench, the local-only projection admitted all three documents, with scan
-provenance on all 60 fixed 180-character chunks. All 296 citation rows led to existing vault
-anchors after the repair.
+In the recorded consumer ingestion check, the local-only projection yielded 60 fixed
+180-character chunks from three documents, each with scan provenance. All 296 citation rows
+led to existing vault anchors after the repair.
+[Publication audit record](../../records/0028-scanned-book-recovery-book-publication-and-resume-audit.md)
 Previously, 54 rows from PDF page 30 pointed at a missing anchor in its second note. At caps of
 200, 500, 1,000, and 12,000 characters, the vault and corpus selected the same 60, 26, 13, and 3
 note paths respectively. At the smallest cap, the pre-fix layouts selected 66 and 64 paths.
@@ -192,6 +193,70 @@ outside-chapter groups. The primary-class counts were 38 dense formulas, 56 grey
 for any of the 18,044 block readings. The queue is a count of issues detected by the available
 signals. Accuracy and the inferred chapter and printed-page mappings await
 [release review](../../plan.md#human-assisted-tasks).
+
+### Full run on an 8 GB laptop GPU
+
+On 2026-11-29 the same profile ran over all 1,067 pages under the current library on the ASUS V16
+V3607VH with a GeForce RTX 5050 Laptop GPU (8,151 MiB). All 6,402 page stages completed in
+3.67 hours. MinerU held up to 3,044 MiB and read every page on the GPU, averaging 11.70 s per
+call. The run produced the same 18,044 readings, 1,218 content notes, 42 structure conflicts, and
+650 fallback folios as the run above, with every reference count within 0.9%. It published 700
+figure assets, 534 of them captioned. The `local-only` corpus of 1,216 documents cites all 1,067
+pages. A cache-only resume under the
+[GPU guards](pipeline-and-resume.md#gpu-requirement) reused all 6,402 stages. A repeat render and
+projection reproduced 3,171 vault files and 4,864 corpus files byte for byte. The
+[audit record](../../records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md#full-mineru-gpu-run-on-the-target-scan)
+has the table.
+
+## Full hybrid CPU run
+
+On 2026-11-29, on the ASUS V16 V3607VH with the Intel Core 5 210H, the
+[hybrid profile](pipeline-and-resume.md#hybrid-pdf-recovery) at stage version 4 ran over all
+1,067 pages of the same scan. Native 150 dpi RGB renders went through PyMuPDF 1.28.2, OpenCV
+5.1.0, and Tesseract 5.5.0 with English data. The profile reads on the CPU only, so the host's
+RTX 5050 Laptop GPU stayed idle. A `SIGKILL` 414 seconds in, during PDF page 203's `hybrid` stage, left
+827 committed stage records. Resume discarded the partial attempt and reused all 827 with their
+digests unchanged. It ran the remaining 3,441 in 1,704 seconds. The two invocations totalled
+35.3 minutes of wall time at 552 MB peak RSS. `hybrid` took 1.75 seconds per page. All 4,268
+page stages completed with no OCR errors, and every page took the OCR route.
+
+The baseline vault had 1,621 content notes, 3,805 figure assets, and 66,873 review crops. Validation
+reported zero findings and four warnings: 699 structure conflicts, 862 fallback folio mappings,
+1,844 ambiguous printed references, and 107 references in a mapping gap. The 2,945 resolved
+references became links. The `local-only` corpus has 1,611 documents. Their citations cover all
+1,067 pages and 8,057,994 characters. The 559 queue entries absent from the corpus all sit on
+running headers or folios. A cache-only resume reused all 4,268 stages. A second render and
+projection reproduced all 73,375 vault files and 6,444 corpus files byte for byte.
+
+In the baseline, 58.6% of OCR lines fell below the confidence bar, giving 66,834 low-confidence
+queue entries. The stage proposed 9,770 visuals on 1,057 pages, including missed print on the
+index pages. The
+[audit record](../../records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md#full-hybrid-run-on-the-target-scan)
+has the baseline measurements.
+
+The version 5 rerun on 2026-11-29 reused all 1,067 renders on the same CPU host and used the
+same engine and language data. Figure proposals fell to 2,295 on 845 pages, a 76.5% drop.
+Published figure assets fell from 3,805 to 1,612. The labelled graph on PDF page 350 kept a
+byte-identical crop. The 113,964 proposals carrying OCR text matched the baseline exactly.
+The review queue has 9,637 unreadable entries with crops. All 7,475 removed figure proposals
+have an exact-coordinate match to a marker and crop in the vault and queue. Vault validation
+reported zero findings. Curved table rules and joined print can still produce false positives,
+as on PDF page 633. The
+[visual precision record](../../records/0038-scanned-book-recovery-book-hybrid-scan-visual-precision.md)
+holds the page-level checks. The release profile still waits on the pilot reference.
+
+The second audit pass on 2026-11-29 took the version 5 run through publication on the same CPU,
+with the GPU idle. The `local-only` corpus has 1,659 documents citing all 1,067 pages and
+8,340,290 characters. It carries 73,387 marker tokens, 9,673 of them for unread regions. Of the
+73,946 queue entries, the 559 without a corpus marker all sit on running headers or folios. A
+cache-only resume reused all 4,268 stages with unchanged records, although the run's
+`reuse_from` directory was gone. A power loss during a re-render left a staging tree beside the
+vault and no published file changed. The next render reproduced all 152,246 vault, metadata, and
+review files byte for byte, and the re-projection reproduced all 6,636 corpus files. A fresh run of
+56 pages, including the graph, curved-table, and index pages, was killed and resumed. It matched
+the whole-book readings, ledgers, and resolved text byte for byte. The
+[audit record](../../records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md#second-pre-release-pass-hybrid-stage-version-5)
+has the table.
 
 ## How to run
 

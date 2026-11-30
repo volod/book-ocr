@@ -20,9 +20,13 @@ from pydantic import BaseModel
 from book_ocr.contracts.blocks import PageBlockLedger
 from book_ocr.contracts.classes import PageClassRecord, PilotSelection
 from book_ocr.contracts.pilot_review import (
+    PILOT_ACCEPTANCE_VERSION,
+    PILOT_AGENT_CHECK,
+    PILOT_AGENT_CHECK_VERSION,
     PILOT_PAGE_REVISION,
     PILOT_REFERENCE_ACCEPTANCE,
     PILOT_REVIEW_MANIFEST,
+    PilotAgentCheck,
     PilotPageRevision,
     PilotReferenceAcceptance,
     PilotReviewManifest,
@@ -49,7 +53,7 @@ _LOG = logging.getLogger(__name__)
 
 CURRENT_VERSION = "1.0.0"
 SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
-SCHEMA_URN_PREFIX = "urn:llb:artifact-contract"
+SCHEMA_URN_PREFIX = "urn:book-ocr:artifact-contract"
 SCHEMA_DIRNAME = "schemas"
 
 
@@ -69,12 +73,12 @@ class ContractFamily:
 
 FAMILIES: tuple[ContractFamily, ...] = (
     ContractFamily(
-        "llb.book-ocr-block-ledger",
+        "book-ocr.block-ledger",
         "One scanned page's blocks, raw engine readings, and uncertainty spans.",
         PageBlockLedger,
     ),
     ContractFamily(
-        "llb.book-ocr-correction-overlay",
+        "book-ocr.correction-overlay",
         "Edits applied to one scanned page, and edits a rebuilt ledger orphaned.",
         PageCorrectionOverlay,
     ),
@@ -84,22 +88,22 @@ FAMILIES: tuple[ContractFamily, ...] = (
         DocumentStructure,
     ),
     ContractFamily(
-        "llb.book-ocr-model-corrections",
+        "book-ocr.model-corrections",
         "Model edits for one scanned page, read by resolution and not produced by it.",
         ModelCorrections,
     ),
     ContractFamily(
-        "llb.book-ocr-page-classes",
+        "book-ocr.page-classes",
         "Every class one scanned page matches, and the class an engine stage routes on.",
         PageClassRecord,
     ),
     ContractFamily(
-        "llb.book-ocr-page-manifest",
+        "book-ocr.page-manifest",
         "Per-page, per-stage ledger of one scanned-book recovery run.",
         BookPageManifest,
     ),
     ContractFamily(
-        "llb.book-ocr-page-signals",
+        "book-ocr.page-signals",
         "One scanned page's measured signal vector.",
         PageSignals,
     ),
@@ -107,6 +111,13 @@ FAMILIES: tuple[ContractFamily, ...] = (
         PILOT_REFERENCE_ACCEPTANCE,
         "Checksums and reviewer acceptances for a finalized pilot reference.",
         PilotReferenceAcceptance,
+        PILOT_ACCEPTANCE_VERSION,
+    ),
+    ContractFamily(
+        PILOT_AGENT_CHECK,
+        "The agent's check of one pilot pre-draft page against its scan, field by field.",
+        PilotAgentCheck,
+        PILOT_AGENT_CHECK_VERSION,
     ),
     ContractFamily(
         PILOT_REVIEW_MANIFEST,
@@ -119,7 +130,7 @@ FAMILIES: tuple[ContractFamily, ...] = (
         PilotPageRevision,
     ),
     ContractFamily(
-        "llb.book-ocr-pilot-selection",
+        "book-ocr.pilot-selection",
         "The seeded pilot pages, the class each one represents, and the signals that placed it.",
         PilotSelection,
     ),
@@ -129,7 +140,7 @@ FAMILIES: tuple[ContractFamily, ...] = (
         QualityManifest,
     ),
     ContractFamily(
-        "llb.book-ocr-resolved-page",
+        "book-ocr.resolved-page",
         "One scanned page's resolved text, with the provenance of every span.",
         PageResolvedText,
     ),
@@ -139,22 +150,22 @@ FAMILIES: tuple[ContractFamily, ...] = (
         ReviewQueue,
     ),
     ContractFamily(
-        "llb.book-ocr-reviewer-decisions",
+        "book-ocr.reviewer-decisions",
         "Reviewer edits for a scanned-book run, kept outside the stage cache.",
         ReviewerDecisions,
     ),
     ContractFamily(
-        "llb.book-ocr-run-config",
+        "book-ocr.run-config",
         "What one scanned-book recovery run is: source, pages, stages, models.",
         BookOcrRunConfig,
     ),
     ContractFamily(
-        "llb.book-ocr-stage-record",
+        "book-ocr.stage-record",
         "One stage's outcome on one page and the cache key it was produced under.",
         BookStageRecord,
     ),
     ContractFamily(
-        "llb.book-ocr-variant-manifest",
+        "book-ocr.variant-manifest",
         "The image variants generated for one scanned page, and the maps back.",
         VariantManifest,
     ),

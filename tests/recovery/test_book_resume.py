@@ -1,10 +1,12 @@
 """Resume, failure isolation, cache-key changes, and the source checksum on resume."""
 
+import json
 import shutil
 from pathlib import Path
 
 import pytest
 
+from book_ocr.cache import digest_json, stage_key
 from book_ocr.config import RunRequest, read_config
 from book_ocr.contracts.run import BookStageSpec
 from book_ocr.runner import BookRunError, resume_run, start_run
@@ -127,6 +129,55 @@ def test_a_resume_against_a_changed_source_refuses(tmp_path, out_root):
     shutil.copyfile(other, scan)  # the referenced original itself changed under the symlink
     with pytest.raises(SourceError, match="refusing to mix pages of two documents"):
         resume_run(run, registry=registry)
+
+
+def test_stage_keys_include_the_stage_record_family() -> None:
+    inputs = {"source": "source-digest"}
+    old_key = digest_json(
+        {
+            "stage": "render",
+            "stage_version": "1",
+            "tool": "pymupdf",
+            "model": None,
+            "params_digest": "params-digest",
+            "inputs": inputs,
+        }
+    )
+    assert (
+        stage_key(
+            stage="render",
+            stage_version="1",
+            tool="pymupdf",
+            model=None,
+            params_digest="params-digest",
+            input_digests=inputs,
+        )
+        != old_key
+    )
+
+
+def test_extraction_era_run_cannot_resume_or_seed_reuse(scan_pdf: Path, out_root: Path) -> None:
+    _, _, registry = _setup()
+    request = RunRequest(source=scan_pdf, pages="1", stages=_stages("render"))
+    earlier = start_run(request, out_root, registry)
+    for path, old_id in (
+        (earlier.run_dir / "config.json", "llb.book-ocr-run-config"),
+        (earlier.run_dir / "pages/p0001/render/stage.json", "llb.book-ocr-stage-record"),
+    ):
+        record = json.loads(path.read_text())
+        record["schema_id"] = old_id
+        path.write_text(json.dumps(record))
+
+    with pytest.raises(ValueError, match="not a readable book-ocr run config"):
+        resume_run(earlier.run_dir, registry=registry)
+    fresh = start_run(
+        RunRequest(
+            source=scan_pdf, pages="1", stages=_stages("render"), reuse_from=earlier.run_dir
+        ),
+        out_root,
+        registry,
+    )
+    assert fresh.outcomes == {"ran": 1}
 
 
 def test_resume_rechecks_the_recorded_vram_budget(scan_pdf, out_root, monkeypatch):

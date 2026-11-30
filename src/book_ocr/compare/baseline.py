@@ -11,18 +11,27 @@ import json
 import subprocess
 from pathlib import Path
 
-from book_ocr.contracts.projection import PdfCitations, PdfPageCitationRecord
+from book_ocr.contracts.projection import (
+    CITATION_SUFFIX,
+    CITATIONS_SCHEMA_ID,
+    CITATIONS_SCHEMA_VERSION,
+    PdfCitations,
+    PdfPageCitationRecord,
+)
 from book_ocr.engines.protocol import EngineUnavailable
 from book_ocr.support.fsutil import atomic_write_text
 from book_ocr.support.paths import resolve_data_dir
+from book_ocr.support.pdf import write_pdf_pages
 from book_ocr.survey.envs import installed_env, tool_environment
 
 _BASELINE_TIMEOUT_S = 7200
 _RUNNER = Path(__file__).resolve().parents[1] / "engines" / "runners" / "baseline_docling.py"
 _LOG_TAIL = 2000
 
+_INSTALL_HINT = "install book-ocr[docling] or run `book-ocr survey install --envs docling`"
+
 _DOC_NAME = "baseline.md"
-_SIDECAR = "baseline.citations.json"
+_SIDECAR = str(Path(_DOC_NAME).with_suffix(CITATION_SUFFIX))
 
 
 def citations_from_pages(
@@ -55,8 +64,8 @@ def citations_from_pages(
         )
     markdown = "".join(chunks)
     citations = PdfCitations(
-        schema_id="llb.pdf-citations",
-        schema_version="1.0.0",
+        schema_id=CITATIONS_SCHEMA_ID,
+        schema_version=CITATIONS_SCHEMA_VERSION,
         kind="pdf-citations",
         source=source,
         doc_id=_DOC_NAME,
@@ -107,7 +116,7 @@ def extract_baseline(pdf: Path, pages: list[int], language: str, dest: Path) -> 
     if not language:
         raise ValueError("baseline OCR language is empty")
     if not docling_available() and installed_env(resolve_data_dir(), "docling") is None:
-        raise EngineUnavailable("docling", "missing docling dependency")
+        raise EngineUnavailable("docling", _INSTALL_HINT)
     subset = dest / "subset.pdf"
     dest.mkdir(parents=True, exist_ok=True)
     _write_subset(pdf, pages, subset)
@@ -127,7 +136,7 @@ def _read_subset(subset: Path, language: str, dest: Path) -> dict[int, str]:
 def _read_subset_in_env(subset: Path, language: str, dest: Path) -> dict[int, str]:
     env_info = installed_env(resolve_data_dir(), "docling")
     if env_info is None:
-        raise EngineUnavailable("docling", "missing docling dependency")
+        raise EngineUnavailable("docling", _INSTALL_HINT)
     from book_ocr.support.pdf import clean_pdf_text, inspect_pdf, is_image_only_pdf
 
     force = "1" if is_image_only_pdf(inspect_pdf(subset)) else "0"
@@ -171,19 +180,10 @@ def _tail(path: Path) -> str:
 
 
 def _write_subset(pdf: Path, pages: list[int], dest: Path) -> None:
-    import fitz
+    import pymupdf
 
-    source = fitz.open(pdf)
-    try:
-        output = fitz.open()
-        try:
-            for page in pages:
-                output.insert_pdf(source, from_page=page - 1, to_page=page - 1)
-            output.save(dest)
-        finally:
-            output.close()
-    finally:
-        source.close()
+    with pymupdf.open(pdf) as source:
+        write_pdf_pages(source, pages, dest)
 
 
 __all__ = [

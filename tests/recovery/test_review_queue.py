@@ -183,12 +183,12 @@ def test_rebuild_is_byte_identical_and_drops_a_stale_crop(tmp_path: Path) -> Non
 def test_review_queue_command(tmp_path: Path) -> None:
     from typer.testing import CliRunner
 
-    from book_ocr.cli import app
+    from book_ocr.cli import book_app
 
     run = write_run(tmp_path, _body(""))
-    result = CliRunner().invoke(app, ["review-queue", str(run)])
+    result = CliRunner().invoke(book_app, ["review-queue", str(run)])
     assert result.exit_code == 0, result.output
     assert "unreadable: 1" in result.output
     assert read_manifest(run / "metadata" / "quality_manifest.json").counts["unreadable"] == 1
-    refused = CliRunner().invoke(app, ["review-queue", str(tmp_path / "missing")])
+    refused = CliRunner().invoke(book_app, ["review-queue", str(tmp_path / "missing")])
     assert refused.exit_code == 2

@@ -121,7 +121,7 @@ def test_lane_timing_averages_one_call_and_names_a_missing_ledger(tmp_path: Path
     page.mkdir(parents=True)
     (page / "blocks.json").write_text("{}", encoding="utf-8")
     manifest = BookPageManifest(
-        schema_id="llb.book-ocr-page-manifest",
+        schema_id="book-ocr.page-manifest",
         schema_version="1.0.0",
         kind="book-ocr-page-manifest",
         run_id="run",

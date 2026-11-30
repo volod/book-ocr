@@ -51,6 +51,6 @@ def guard_identity() -> str:
     """The tool string a page cache key digests, including the frozen limits."""
     classes = ",".join(ADMITTED_CLASSES)
     return (
-        f"llb-book-correct {CORRECT_VERSION} budget={EDIT_BUDGET} "
+        f"book-ocr-correct {CORRECT_VERSION} budget={EDIT_BUDGET} "
         f"changes={MAX_CHANGES_PER_EDIT} classes={classes}"
     )

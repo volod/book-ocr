@@ -39,4 +39,29 @@ Every `##` section below this header is one closed question and follows these ru
 The [planning workflow](../guide/planning-workflow.md#closed-research) covers adding, reopening,
 and removing sections. `make lint-spec-plan` checks section structure and task references.
 
-No closed questions yet.
+## `book-local-pdf-recognition-evaluation` -- a general-purpose local PDF lane
+
+### Question
+
+Can an explicit Docling OCR configuration or either local Unstructured strategy qualify for
+general PDF page reading on the frozen handbook pilot?
+
+### Answer
+
+None of the tested configurations cleared the synthetic reading-order and source-geometry checks
+together with nonempty grounded readings on the full pilot. Docling RapidOCR remains a candidate
+for table scoring against the human-verified reference. The PDF-aware region reading informs
+mixed PDF recovery. [Evaluation findings](current/book-recovery/pdf-recognition.md)
+[Task record](records/0033-scanned-book-recovery-book-local-pdf-recognition-evaluation.md)
+
+### Reopening condition
+
+An updated configuration recovers and maps all four raster-control lines in column order
+and returns grounded text on all 25 frozen pages, including PDF page 4. A mixed-page layout lane
+also keeps both native and both raster prose lines with their source geometry and the table grid.
+
+### Do not re-run
+
+- The unchanged explicit Docling Tesseract and Unstructured configurations miss the title page.
+- The unchanged Docling RapidOCR settings reverse a pair of raster-control lines.
+- MarkItDown's built-in text-layer converter returns no raster text.

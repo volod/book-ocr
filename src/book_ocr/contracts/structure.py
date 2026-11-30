@@ -59,7 +59,7 @@ ITEM_KINDS: tuple[ItemKind, ...] = ("figure", "table", "equation")
 ItemEvidence = Literal["caption", "page-footer", "display-number"]
 ITEM_EVIDENCE: tuple[ItemEvidence, ...] = ("caption", "page-footer", "display-number")
 
-STRUCTURE_SCHEMA_ID: Final = "llb.book-ocr-document-structure"
+STRUCTURE_SCHEMA_ID: Final = "book-ocr.document-structure"
 STRUCTURE_KIND: Final = "book-ocr-document-structure"
 STRUCTURE_SCHEMA_VERSION: Final = "1.0.0"
 _SHA = r"^[0-9a-f]{64}$"
@@ -141,7 +141,7 @@ class StructureNode(StrictRow):
 class DocumentStructure(ArtifactContract):
     """`metadata/document_structure.json`: printed pages, hierarchy, and numbering."""
 
-    schema_id: Literal["llb.book-ocr-document-structure"]
+    schema_id: Literal["book-ocr.document-structure"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-document-structure"]
     source_sha256: str = Field(pattern=_SHA)

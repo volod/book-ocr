@@ -5,7 +5,7 @@ from typing import Final
 RESOLVE_STAGE: Final = "resolve"
 CORRECT_STAGE: Final = "correct"
 RESOLVE_VERSION: Final = "2"
-RESOLVE_TOOL: Final = "llb-book-resolve 2"
+RESOLVE_TOOL: Final = "book-ocr-resolve 2"
 
 OVERLAY_FILENAME: Final = "overlay.json"
 RESOLVED_FILENAME: Final = "resolved.json"
@@ -13,10 +13,10 @@ CORRECTIONS_FILENAME: Final = "corrections.json"
 DECISIONS_FILENAME: Final = "decisions.json"
 REVIEW_DIRNAME: Final = "review"
 
-OVERLAY_SCHEMA_ID: Final = "llb.book-ocr-correction-overlay"
-RESOLVED_SCHEMA_ID: Final = "llb.book-ocr-resolved-page"
-MODEL_SCHEMA_ID: Final = "llb.book-ocr-model-corrections"
-REVIEWER_SCHEMA_ID: Final = "llb.book-ocr-reviewer-decisions"
+OVERLAY_SCHEMA_ID: Final = "book-ocr.correction-overlay"
+RESOLVED_SCHEMA_ID: Final = "book-ocr.resolved-page"
+MODEL_SCHEMA_ID: Final = "book-ocr.model-corrections"
+REVIEWER_SCHEMA_ID: Final = "book-ocr.reviewer-decisions"
 SCHEMA_VERSION: Final = "1.0.0"
 
 OVERLAY_KIND: Final = "book-ocr-correction-overlay"

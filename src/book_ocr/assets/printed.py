@@ -12,6 +12,7 @@ from book_ocr.assets.boxes import edge_gap, from_region
 from book_ocr.assets.constants import CAPTION_GAP_MAX_PX
 from book_ocr.assets.types import Piece
 from book_ocr.contracts.structure import NumberedItem
+from book_ocr.hybrid import PDF_VISUAL
 from book_ocr.render.catalog import canonical
 from book_ocr.render.types import RenderBlock, numbered_text
 from book_ocr.structure.inventory import caption_figure_number
@@ -135,11 +136,21 @@ def _closest(pieces: list[Piece], caption: RenderBlock, used: set[str]) -> Piece
     free = [
         piece
         for piece in pieces
-        if piece.block.block_id not in used and not piece.number and piece.block.region is not None
+        if piece.block.block_id not in used
+        and not piece.number
+        and piece.block.region is not None
+        and _caption_allowed(piece)
     ]
     if not free:
         return None
     return min(free, key=lambda piece: _caption_key(piece, caption))
+
+
+def _caption_allowed(piece: Piece) -> bool:
+    resolved = piece.block.resolved
+    if resolved is None or resolved.engine != PDF_VISUAL:
+        return True
+    return not any(mark.reason == "low-confidence" for mark in piece.block.marks)
 
 
 def _caption_key(piece: Piece, caption: RenderBlock) -> tuple[float, str]:

@@ -1,4 +1,4 @@
-"""Stable project identity used by the starter API and CLI."""
+"""Stable project identity used by the library and CLI."""
 
 from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version

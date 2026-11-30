@@ -21,9 +21,9 @@ _INK = 30
 
 def test_an_omission_a_failed_page_and_a_blank_are_distinct_markers() -> None:
     tokens = {
-        "omission": "{{llb-marker:omission:p0003-r0000:0-0}}",
-        "page-failed": "{{llb-marker:page-failed:p0005:0-0}}",
-        "blank": "{{llb-marker:blank:p0004:0-0}}",
+        "omission": "{{book-ocr-marker:omission:p0003-r0000:0-0}}",
+        "page-failed": "{{book-ocr-marker:page-failed:p0005:0-0}}",
+        "blank": "{{book-ocr-marker:blank:p0004:0-0}}",
     }
     for reason, token in tokens.items():
         matched = MARKER.fullmatch(token)

@@ -10,12 +10,13 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from book_ocr.cli import app
+from book_ocr.cli import book_app
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.projection import PdfCitations
 from book_ocr.contracts.references import BookReferences
 from book_ocr.project.build import project_corpus
-from book_ocr.testing.project_sample import _CHAPTER, _sha, admit_page_two, sample_run
+from book_ocr.support.fsutil import sha256_file
+from book_ocr.testing.project_sample import CHAPTER_TEXT, admit_page_two, sample_run
 
 RUNNER = CliRunner()
 
@@ -40,7 +41,7 @@ def test_projection_is_content_with_exact_page_spans(tmp_path: Path) -> None:
     run = sample_run(tmp_path)
     out = tmp_path / "corpus"
     result = RUNNER.invoke(
-        app,
+        book_app,
         [
             "project",
             str(run),
@@ -63,8 +64,8 @@ def test_projection_is_content_with_exact_page_spans(tmp_path: Path) -> None:
     assert "[!" not in body
     assert "$$" in body and r"\tag{1-1}" in body
     assert "| a | b |" in body
-    assert "{{llb-marker:unresolved:" in body
-    assert _CHAPTER in body and "TOK-BODY-SEC" in body
+    assert "{{book-ocr-marker:unresolved:" in body
+    assert CHAPTER_TEXT in body and "TOK-BODY-SEC" in body
     for path in _docs(out):
         text = path.read_text(encoding="utf-8")
         assert not text.startswith("---")
@@ -74,7 +75,7 @@ def test_projection_is_content_with_exact_page_spans(tmp_path: Path) -> None:
         assert meta["language"] == "en"
         assert meta["source_system"] == "book-ocr"
         assert meta["licence"] == "redistributable"
-        assert meta["payload_digest"] == _sha(run / "source" / "book.pdf")
+        assert meta["payload_digest"] == sha256_file(run / "source" / "book.pdf")
         assert "revision_of" not in meta
 
 
@@ -82,6 +83,7 @@ def _assert_sidecar(path: Path, text: str) -> None:
     raw = path.with_suffix(".citations.json").read_text(encoding="utf-8")
     PdfCitations.model_validate_json(raw)
     payload = json.loads(raw)
+    assert payload["schema_id"] == "llb.pdf-citations"
     covered = ""
     cursor = 0
     assert payload["doc_id"] == path.name
@@ -122,7 +124,9 @@ def test_reprojection_is_identical_and_a_correction_revises(tmp_path: Path) -> N
     again = project_corpus(run, out, "redistributable", language="en")
     assert again.revisions == 0
     assert _snapshot(out) == first
-    marked = next(path for path in _docs(out) if "{{llb-marker:unresolved:" in path.read_text())
+    marked = next(
+        path for path in _docs(out) if "{{book-ocr-marker:unresolved:" in path.read_text()
+    )
     kept = marked.read_bytes()
     admit_page_two(run)
     revised = project_corpus(run, out, "redistributable", language="en")
@@ -135,7 +139,7 @@ def test_reprojection_is_identical_and_a_correction_revises(tmp_path: Path) -> N
     revised_text = added[0].read_text(encoding="utf-8")
     assert "ALPHA 1 BETA" in revised_text
     assert "p0002-b0001" not in revised_text
-    assert "{{llb-marker:page-failed:p0003:" in revised_text
+    assert "{{book-ocr-marker:page-failed:p0003:" in revised_text
 
 
 def test_local_only_is_recorded_and_a_missing_licence_refuses(tmp_path: Path) -> None:
@@ -146,9 +150,27 @@ def test_local_only_is_recorded_and_a_missing_licence_refuses(tmp_path: Path) ->
         meta = json.loads(path.with_name(path.name + ".metadata.json").read_text())
         assert meta["licence"] == "local-only"
         assert path.with_name(path.name + ".references.json").is_file()
-    missing = RUNNER.invoke(app, ["project", str(run), "--out", str(tmp_path / "none")])
+    missing = RUNNER.invoke(book_app, ["project", str(run), "--out", str(tmp_path / "none")])
     assert missing.exit_code == 2
     with pytest.raises(ValueError, match="required"):
         project_corpus(run, tmp_path / "blank", "  ")
     with pytest.raises(ValueError, match="unknown redistribution class"):
         project_corpus(run, tmp_path / "other", "public-domain")
+
+
+def test_a_changed_class_reaches_every_earlier_revision(tmp_path: Path) -> None:
+    """Audit regression: a downgrade must not leave an old revision redistributable."""
+    run = sample_run(tmp_path)
+    out = tmp_path / "corpus"
+    project_corpus(run, out, "redistributable", language="en")
+    admit_page_two(run)
+    assert project_corpus(run, out, "redistributable", language="en").revisions == 1
+    before = {path.name: path.read_bytes() for path in _docs(out)}
+    project_corpus(run, out, "local-only", language="en")
+    classes = {
+        path.name: json.loads(path.with_name(path.name + ".metadata.json").read_text())["licence"]
+        for path in _docs(out)
+    }
+    assert len(classes) == len(before) > 1
+    assert set(classes.values()) == {"local-only"}
+    assert {path.name: path.read_bytes() for path in _docs(out)} == before

@@ -145,7 +145,13 @@ def stage_errors(
             continue
         errors.extend(_one_stage_errors(spec, registry, seen, ollama_lister))
         seen.append(spec.name)
-    return errors + _vram_errors(specs, host_vram_mb)
+    from book_ocr.stages.gpu import gpu_errors
+    from book_ocr.support.gpu import declared_probe
+
+    # A caller that declares the host's VRAM declares its GPU too; otherwise probe the host.
+    declared = host_vram_mb if isinstance(host_vram_mb, int) or host_vram_mb is None else None
+    probe = None if host_vram_mb is _USE_HOST else (lambda: declared_probe(declared))
+    return errors + _vram_errors(specs, host_vram_mb) + gpu_errors(specs, registry, probe)
 
 
 def _vram_errors(stages: Sequence[BookStageSpec], host_vram_mb: int | object | None) -> list[str]:

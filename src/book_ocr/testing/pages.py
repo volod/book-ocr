@@ -18,12 +18,12 @@ HEIGHT = 540
 
 def image_pdf(path: Path, image: np.ndarray) -> Path:
     """Store one grey scan, with a 72 dpi native render that preserves every pixel."""
-    import fitz
+    import pymupdf
 
     height, width = image.shape
-    with fitz.open() as document:
+    with pymupdf.open() as document:
         page = document.new_page(width=width, height=height)
-        pixels = fitz.Pixmap(fitz.csGRAY, width, height, image.tobytes(), False)
+        pixels = pymupdf.Pixmap(pymupdf.csGRAY, width, height, image.tobytes(), False)
         page.insert_image(page.rect, pixmap=pixels)
         document.save(path, garbage=3, deflate=True, no_new_id=True)
     return path

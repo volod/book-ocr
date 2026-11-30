@@ -16,8 +16,10 @@ from book_ocr.assets.constants import FIGURE_RECORD_FILENAME
 from book_ocr.constants import SOURCE_POLICIES, SOURCE_POLICY_REFERENCE, SOURCE_POLICY_SYMLINK
 from book_ocr.contracts.blocks import Region
 from book_ocr.engines.image import png_size
+from book_ocr.flow.types import FlowRules
 from book_ocr.ranges import page_id
 from book_ocr.render.constants import (
+    FLOW_RECORD_FILENAME,
     OBSIDIAN_VERSION,
     PDF_PAGE_FRAGMENT,
     REFERENCE_FILENAME,
@@ -30,7 +32,9 @@ from book_ocr.render.constants import (
     VAULT_DIRNAME,
 )
 from book_ocr.render.documents import layout_files, render_markdown
-from book_ocr.render.grammar import load_grammar
+from book_ocr.render.flow_record import flow_line, flow_record, flow_totals
+from book_ocr.render.flow_units import citation_reader, flow_numbers
+from book_ocr.render.grammar import ReferenceGrammar, load_grammar
 from book_ocr.render.load import load_book
 from book_ocr.render.names import (
     anchor_map,
@@ -81,11 +85,13 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
     planned = figure_assets(spans, loaded, slug, run_dir)
     _mark_ornaments(spans, planned.ornaments)
     formula_crops, table_images, table_evidence, technical = technical_assets(spans, loaded, slug)
+    grammar = load_grammar(opts.reference_grammar)
     ctx = _context(
         loaded,
         dest,
         slug,
         opts,
+        grammar,
         planned.paths,
         formula_crops,
         table_images,
@@ -94,11 +100,11 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
         planned.suppressed,
     )
     files = layout_files(spans, opts.section_cap, slug, ctx)
-    grammar = load_grammar(opts.reference_grammar)
     docs, counts = render_markdown(files, loaded.structure, ctx, grammar)
     blobs: dict[str, Asset] = {rel: text.encode("utf-8") for rel, text in docs.items()}
     blobs[f"metadata/{RENDER_MANIFEST_FILENAME}"] = _manifest(loaded, slug, opts, files, run_dir)
     blobs[f"metadata/{REFERENCE_REPORT_FILENAME}"] = reference_json(counts)
+    blobs[f"metadata/{FLOW_RECORD_FILENAME}"] = flow_record(files)
     blobs["metadata/document_structure.json"] = structure_path(run_dir).read_bytes()
     blobs[f"metadata/{FIGURE_RECORD_FILENAME}"] = planned.record
     blobs.update(planned.blobs)
@@ -109,10 +115,11 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
     publish(dest, blobs, links)
     failed = sum(1 for block in blocks if block.failed)
     _LOG.info(
-        "[book-render] %s content files, %s failed pages, %s -> %s",
+        "[book-render] %s content files, %s failed pages, %s, %s -> %s",
         len(files),
         failed,
         reference_line(counts),
+        flow_line(flow_totals(files)),
         dest,
     )
     return dest
@@ -140,6 +147,7 @@ def _context(
     dest: Path,
     slug: str,
     opts: RenderOptions,
+    grammar: ReferenceGrammar,
     assets: dict[str, str],
     formula_crops: dict[str, str],
     table_images: dict[str, str],
@@ -163,6 +171,9 @@ def _context(
         table_evidence=table_evidence,
         figure_captions=figure_captions,
         suppressed=suppressed,
+        flow_rules=FlowRules(citation_reader(grammar), turned=loaded.turned),
+        flow_numbers=flow_numbers(loaded.structure),
+        index_titles=grammar.index_titles,
     )
 
 

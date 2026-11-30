@@ -13,11 +13,15 @@ engine per stage ([block ledger](block-ledger.md)).
 
 Operator usage: [book-ocr guide, recovery-tool survey](../../../guide/usage.md#recovery-tool-survey).
 
+The [local PDF recognition evaluation](pdf-recognition.md) compares the explicit Docling and
+Unstructured configurations with the PDF text-layer control on paired synthetic inputs and the
+frozen handbook pilot.
+
 ## Where it lives
 
 | Module | Owns |
 | --- | --- |
-| `src/book_ocr/survey/candidates.py` | The registry: every candidate's stages, version, licence, locality, install route, claimed page classes, smoke command, and, for one not installed, the blocker and what would reopen it; the six survey environments and their exact pins |
+| `src/book_ocr/survey/candidates.py` | Candidate registry and isolated environment pins, including the PDF evaluation environments |
 | `src/book_ocr/survey/envs.py` | Environment install (`uv venv` plus `uv pip install --exclude-newer`), the freeze file, and the process environment a smoke runs in (every model cache under `$DATA_DIR/cache/book-survey/`, telemetry off) |
 | `src/book_ocr/survey/page_content.py`, `fixture.py` | The synthetic smoke page: content and transcription, then the seeded degradation into a 150 dpi greyscale JPEG in an image-only PDF; a real page rendered at native resolution |
 | `src/book_ocr/survey/measure.py` | One measured run: wall time, peak RSS of the process tree, peak VRAM held by the tree's PIDs and the device-wide rise over the pre-run baseline; the wait for VRAM to come back |
@@ -38,12 +42,13 @@ runs out of KV cache).
 ## How a candidate is installed
 
 Every candidate that pins its own torch, ONNX Runtime, or PaddlePaddle build installs into an
-isolated uv virtualenv under `$DATA_DIR/venvs/book-<env>/`, never into `.venv` and never as a
-`pyproject.toml` extra -- they would fight over one environment, which is the `pdf-quality` /
-Marker precedent. Each environment resolves exact top-level pins with `--exclude-newer
+isolated uv virtualenv under `$DATA_DIR/venvs/book-<env>/` to keep their pinned stacks
+independent. Each environment resolves exact top-level pins with `--exclude-newer
 2026-11-19T00:00:00Z`, so a rerun installs the same set, and freezes its full resolution to
-`llb-freeze.txt`. Ollama candidates are model tags; Tesseract is the system package; models that
-ship only for vLLM are served from the pinned `vllm/vllm-openai:v0.25.1` image (below).
+`book-ocr-freeze.txt`. Rerun `book-ocr survey install` for an existing environment to write the
+freeze record under that name. Ollama candidates are model tags. Tesseract is the system package.
+Models that ship only for vLLM are served from the pinned `vllm/vllm-openai:v0.25.1` image in a
+container with the `book-ocr-survey-` prefix.
 
 | Environment | Pins | Holds |
 | --- | --- | --- |
@@ -400,7 +405,7 @@ is one region per entry rather than one region per column.
 
 A full run routes an engine by the class of the page in front of it, and the pilot is a seeded
 sample of those classes. The `classes` stage reads `render` and `signals` and writes one
-`classes.json` per page (`llb.book-ocr-page-classes` 1.0.0), published at
+`classes.json` per page (`book-ocr.page-classes` 1.0.0), published at
 `pages/<pNNNN>/classes.json`. The first class a page matches is its primary, and that is what
 `by_page_class` sees. A page can carry several classes; the pilot may select it for a later one.
 `normal` is written only when nothing else matched.
@@ -424,7 +429,7 @@ leaves the render and the signal files alone.
 | 10 | `normal` | Nothing above matched |
 
 `make book-ocr-pilot-select` reads a finished `classes` stage and writes
-`<run-dir>/pilot/selection.json` (`llb.book-ocr-pilot-selection` 1.0.0). The default is 25 pages
+`<run-dir>/pilot/selection.json` (`book-ocr.pilot-selection` 1.0.0). The default is 25 pages
 at seed 0. A smaller size is accepted, so a test can ask for one page. Quotas are equal across
 the classes that have a member, and the remainder goes to the earlier classes. Inside a class
 the strongest pages form a head four times the quota, and the seed draws from that head. A
@@ -488,13 +493,96 @@ The task record is
 ## Pilot reference review
 
 The [pilot worksheet](../../../guide/usage.md#review-the-frozen-pilot) uses the
-frozen selection and two saved recognition runs. It preserves a blind pre-draft, compares each
-page against its original scan, and exports a reference only after the reviewer records all
-page acceptances. Line readings are placed in the region that owns them
+frozen selection and two saved recognition runs over the same page renders. It preserves a blind
+pre-draft, compares each page against its original scan, and exports a reference only after the
+reviewer records all page acceptances. Line readings are placed in the region that owns them
 ([reading order](block-ledger.md#reading-order-and-paragraph-boundaries)): an unmatched line
-keeps its crop, and a line two regions claim equally lists both regions on the note. The
-[reference format](quality-metrics.md#reference-transcription) is the same format consumed by
-the comparison scorer.
+keeps its crop, and a line two regions claim equally lists both regions on the note. The region
+groups then keep the layout engine's own reading order, with each unowned line behind the
+region the ledger's geometry placed it after; the ledger's two-column order reads a third
+column's middle as a span and would split its passages.
+
+The pre-draft is a [version 2 reference page](quality-metrics.md#version-2-the-pages-flow):
+the page's [logical content flow](structure-and-rendering.md#logical-content-flow), built by
+the flow builder the vault reads, as ordered items, so a passage the builder joins is one item
+holding its fragments. A cited table, figure, or formula follows its citing passage with the note
+"Moved after the passage that cites it.", and a join or a move the builder could not settle is a
+note for the reviewer. Joins stop at the page edge, because each pilot page is drafted on its own.
+The worksheet's flow view shows the whole pilot as one document with page breaks, each item
+opening its scan crops, with move, split, join, edit, and per-page accept; the side-by-side page
+view stays for block-level fixes. The scorer reads the same format and adds
+[flow-order agreement and split and join counts](quality-metrics.md#flow-order-splits-and-joins).
+
+Three layers stay apart in the bundle: `predraft/` (immutable, digest in `review.json`),
+`agent-check/<page>/` (append-only `book-ocr.pilot-agent-check` records: the checked page and
+one verdict per item field -- text, LaTeX, table, figure box, caption link, flow, and the page's
+printed number -- of `confirmed`, `corrected` with its scan evidence region, or `unsure` with its
+reason), and `history/<page>/` (the reviewer's revisions). A check must name the exact pre-draft
+file it read by SHA-256 and a field that applies to the item: flow on every item, text on every
+item but a bare formula, table, figure, or marker, LaTeX on a formula, the cell grid on a table,
+and the box and caption link on a figure. Edits to these fields require an evidence-backed
+correction. A join or removal also keeps a corrected flow verdict on the retired ID, with a
+scan crop available in the worksheet. Confirmed and corrected LaTeX must parse. The latest
+check starts the reviewer's draft until the reviewer saves. Finalization revalidates the latest
+check per page and writes the `1.1.0` acceptance record, which binds the page acceptances and
+the published reference to their source, frozen pilot, pre-draft, and saved agent checks.
+
+`pilot-review verify-agent-checks <bundle> --pilot <selection>` checks the frozen selection,
+pre-draft digest, scan digests and dimensions, and every agent revision. It emits metadata-only
+JSON with the latest verdict counts per field and page class and lists unchecked field IDs.
+The strict command requires full field coverage. `--allow-incomplete` reports progress and still
+validates the artifacts.
+
+The pre-draft's flow is built over the layout regions alone, as the vault reads a layout run.
+A line no region owns (a stray mark at the scan's edge, a figure label, a line the layout reading
+missed) is its own item behind the region the merge placed it after, its kind read beside the
+page's figures and tables, so it stays visible without entering the column foot and head tests
+that decide a join. A page the frozen pilot records as turned takes no join or move, as in the
+vault.
+
+**Target-scan bundle.** On 2026-11-29, on the GeForce RTX 5050 laptop host (8 GB, driver
+595.99.02), MinerU Standard 4.2.3 read the 25 frozen pilot pages (`layout` on the GPU under the
+per-call GPU watch, 5 min 14 s wall, 1.2 GB peak RSS; `classes` and `blocks` on the CPU), reusing
+the current hybrid run's RGB `render` and `signals`, so both readings share the page renders.
+`pilot-review prepare` merged it with that hybrid run's `tesseract` lines on the CPU in 3.2 s. The
+pre-draft holds 1,092 items over 1,119 blocks: 453 passages, 274 asides, 218 furniture, 71
+formulas, 22 headings, 17 figures, 13 captions, 12 lists, 10 tables, and 2 footnotes. Five
+passages join across a column turn; every seam ends mid-sentence and continues in lowercase. Two
+assets moved after their citing passage, 3 joins and 3 placements are flagged, 13 formulas still
+need a parseable LaTeX reading, and 649 lines no region owns are flagged items. Scored as a
+diagnostic against this unreviewed pre-draft, MinerU read alone through the same builder splits
+none of its items and keeps flow order 1.0 on all 25 pages; it joins 13: 5 on PDF 977 and 979,
+where the scan shows a parenthetical note and a bold lead-in kept apart before a formula, as the
+pre-draft has them, and 8 on the upside-down PDF 131, where MinerU cut paragraphs into
+line-sized regions that the pre-draft leaves as separate items for the check to join. Building
+the bundle found three defects, fixed with tests: the merge's two-column order split three-column
+pages, unowned Tesseract lines blocked 5 column turns, and a hyphen on a turned page carried a run
+into an unrelated block. **What would overturn it:** a pre-draft join or move the scan
+contradicts, or a passage the scan shows as one that the flow builder joins on the layout
+regions but the pre-draft keeps apart.
+
+On 2026-11-30, a new blind bundle paired the committed MinerU Standard GPU reading with
+RapidOCR 3.10.0 (PP-OCRv6 small on ONNX Runtime 1.32.0, CPU) on all 25 identical RGB renders.
+The strict verifier passed with 1,344 field verdicts across all 25 pages, including 782
+corrections and 5 unsure readings. The checks rebuilt three upside-down pages, removed
+facing-page fragments, restored table spans and equation labels, and corrected 10 folios.
+All 63 retained formulas parse. The reviewer has to measure the accuracy of the confirmed
+fields while reading and accepting the draft. [Record 0041](../../records/0041-scanned-book-recovery-book-pilot-agent-block-check.md)
+
+Tests: `tests/recovery/test_pilot_flow_reference.py` prepares the
+[synthetic flow pilot](../../../../src/book_ocr/testing/flow_pilot.py) from a planted layout engine
+and a planted line engine, and checks that every page's pre-draft holds the planted true flow,
+item for item; it records an agent check and refuses one on another draft, on a field that does
+not apply, with evidence outside the scan, or with a correction missing its evidence or an unsure
+verdict missing its reason; it saves a moved item and an acceptance through the worksheet
+server, finalizes, and reads back the pre-draft, the check, and both revisions apart; it pins a
+stray unowned line leaving a column turn joined, a turned page joining nothing in the draft or the
+score, and a lone caption line beside a table staying a caption.
+`tests/recovery/test_pilot_agent_report.py` covers corrections and retirements, parseable LaTeX,
+strict and in-progress coverage reports, and artifact tampering.
+`tests/recovery/test_paragraph_pipeline.py` drafts a two-column planted page from runs and
+`tests/recovery/test_pilot_review.py` pins the merge notes, the revision history, and the HTTP
+surface.
 
 ## Not installed, and why
 

@@ -94,13 +94,23 @@ def _page_line(page: PageScore) -> str:
     return (
         f"[book-ocr]   pdf {page.pdf_page} class {page.page_class} "
         f"cer {_fmt(page.character_error_rate.value)} {detail}{suffix}"
+        f"{_flow(page.wrongly_split_passages, page.wrongly_joined_passages, page)}"
     )
+
+
+def _flow(splits: int | None, joins: int | None, score: PageScore | ClassScore) -> str:
+    """The flow part of a line, only when the reference records a flow."""
+    if splits is None or joins is None:
+        return ""
+    order = _fmt(score.flow_order_agreement.value)
+    return f" flow-order {order} split {splits} joined {joins}"
 
 
 def _class_line(name: str, rollup_score: ClassScore) -> str:
     return (
         f"[book-ocr]   class {name}: {rollup_score.pages} page(s) "
         f"cer {_fmt(rollup_score.character_error_rate.value)}{_class_extra(rollup_score)}"
+        f"{_flow(rollup_score.wrongly_split_passages, rollup_score.wrongly_joined_passages, rollup_score)}"
     )
 
 

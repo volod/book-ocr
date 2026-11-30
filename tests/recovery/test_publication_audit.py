@@ -4,9 +4,10 @@ import json
 import shutil
 from pathlib import Path
 
-import fitz
 import numpy as np
+import pymupdf
 import pytest
+import typer
 
 from book_ocr.contracts.references import BookReferences
 from book_ocr.preprocess import images
@@ -17,11 +18,8 @@ from book_ocr.review.decide import apply_review_decision
 from book_ocr.review.io import queue_path, read_queue, write_queue
 from book_ocr.structure.io import read_structure, structure_path
 from book_ocr.testing.stages import SimulatedKill
-from book_ocr.testing.synthetic_book import (
-    DISPUTE,
-    FAILED_PAGE,
-    write_scan,
-)
+from book_ocr.testing.synthetic_book import write_scan
+from book_ocr.testing.synthetic_pages import DISPUTE, FAILED_PAGE
 from book_ocr.validate.constants import MARKER_MISMATCH, QUEUE_STALE
 from tests.recovery.publication_fixture import (
     _END,
@@ -36,15 +34,15 @@ from tests.recovery.publication_fixture import (
 )
 from tests.recovery.synthetic_publish import _snapshot, _vault_text
 
-_UNRESOLVED = "{{llb-marker:unresolved:"
+_UNRESOLVED = "{{book-ocr-marker:unresolved:"
 
 
 def test_publication_and_resume_on_a_long_book(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    short = _run(write_scan(tmp_path / "library/control.pdf"), tmp_path / "short", monkeypatch)
+    short, _ = _run(write_scan(tmp_path / "library/control.pdf"), tmp_path / "short")
     control = _measured_render(short, tmp_path / "control", monkeypatch)
     scan = write_scan(tmp_path / "library/scan.pdf", page_count=_LONG, color_page=_LONG)
-    clean = _run(scan, tmp_path / "clean-run", monkeypatch)
-    resumed = _run(scan, tmp_path / "resumed-run", monkeypatch, kill=True)
+    clean, _ = _run(scan, tmp_path / "clean-run")
+    resumed, mounted = _run(scan, tmp_path / "resumed-run", kill=True)
     clean_vault = tmp_path / "clean-vault"
     vault = tmp_path / "vault"
     long = _measured_render(clean, clean_vault, monkeypatch)
@@ -62,7 +60,7 @@ def test_publication_and_resume_on_a_long_book(tmp_path: Path, monkeypatch: pyte
     _ambiguous(resumed, vault, corpus)
     _source_block(corpus, vault, scan.name)
     marked = next(doc for doc in sorted(corpus.glob("book-*.md")) if _UNRESOLVED in doc.read_text())
-    _review_revision(resumed, corpus, marked.name)
+    _review_revision(resumed, corpus, marked.name, mounted)
 
 
 def _retry_publication(run: Path, vault: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -121,15 +119,15 @@ def _retry_projection(run: Path, corpus: Path, monkeypatch: pytest.MonkeyPatch) 
 
 
 def _fallback_pixels(scan: Path, run: Path, vault: Path) -> None:
-    with fitz.open(scan) as document:
+    with pymupdf.open(scan) as document:
         for page in range(1, _LONG + 1):
             pid = f"p{page:04d}"
             fallback = vault / "source" / "pages" / f"{pid}.png"
             assert fallback.read_bytes() == (run / "pages" / pid / "render/page.png").read_bytes()
             if page in (FAILED_PAGE, _REPEATED_FOLIO_PAGE, _LONG):
-                color = fitz.csRGB if page == _LONG else fitz.csGRAY
+                color = pymupdf.csRGB if page == _LONG else pymupdf.csGRAY
                 direct = document[page - 1].get_pixmap(dpi=72, colorspace=color)
-                assert fitz.Pixmap(fallback).samples == direct.samples
+                assert pymupdf.Pixmap(fallback).samples == direct.samples
     assert len(list((vault / "source/pages").glob("*.png"))) == _LONG
     assert (vault / "source" / scan.name).read_bytes() == scan.read_bytes()
 
@@ -179,7 +177,7 @@ def _source_block(corpus: Path, vault: Path, source_name: str) -> None:
     assert np.any(np.all(crop == (175, 94, 8), axis=2))
 
 
-def _review_revision(run: Path, corpus: Path, prior_doc: str) -> None:
+def _review_revision(run: Path, corpus: Path, prior_doc: str, mounted: typer.Typer) -> None:
     before = _snapshot(corpus)
     path = queue_path(run)
     queue = read_queue(path)
@@ -189,7 +187,7 @@ def _review_revision(run: Path, corpus: Path, prior_doc: str) -> None:
         if entry.pdf_page == DISPUTE and entry.reason == "unresolved"
     )
     apply_review_decision(path, index, f"{ENTER_TEXT}:2")
-    _book("run", "--resume", run)
+    _book("book", "run", "--resume", run, app=mounted)
     _settle(run)
     assert "1 revision(s)" in _project(run, corpus)
     after = _snapshot(corpus)

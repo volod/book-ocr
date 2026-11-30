@@ -21,7 +21,7 @@ second run over the same ledgers writes the same bytes.
 | Module | Role |
 | --- | --- |
 | `src/book_ocr/structure/` | The inference: lines, page numbers, running headers, contents, headings, reconciliation, inventory |
-| `src/book_ocr/contracts/structure.py` | The `llb.book-ocr-document-structure` 1.0.0 model |
+| `src/book_ocr/contracts/structure.py` | The `book-ocr.document-structure` 1.0.0 model |
 | `src/book_ocr/cli/structure.py` | `book-ocr structure` |
 | `make/recovery.mk` | `make book-ocr-structure` |
 
@@ -102,7 +102,11 @@ The renderer stages the complete tree beside the destination and swaps directori
 where directory exchange is supported. On other filesystems, it keeps the previous vault as a
 rollback directory and restores it before a retry rebuilds the staging tree. A successful retry
 clears the staging and rollback directories. Replacing the vault drops files absent from the new
-tree. Exit code 2 covers a missing structure, a bad path, or a destination inside the scan's
+tree, except the top-level `.obsidian/` folder: the app's settings and installed plugins are the
+operator's state, so a re-render carries that folder over unchanged
+(`tests/recovery/test_audit_vault_settings.py`). Notes or files a plugin writes elsewhere in
+the vault are dropped, as the [Obsidian review guide](../../../guide/obsidian-review.md) warns.
+Exit code 2 covers a missing structure, a bad path, or a destination inside the scan's
 directory. After publication, render runs [vault validation](#vault-validation) and exits 1
 when a check fails.
 
@@ -147,6 +151,21 @@ the caption association is reliable. The rules are in
 16-pixel padding. A line engine that labels every block `body` yields the anchors and no
 figure crops.
 
+**Hybrid PDF illustrations.** The [hybrid profile](pipeline-and-resume.md#hybrid-pdf-recovery)
+adds figure placements from embedded images and from visible non-text ink. The vault reuses
+decoded native image pixels when the complete placement matches the render pixel for pixel.
+Scanned, vector, clipped, and composited figures use a crop from the source render. The caption
+and PDF-page link sit
+with the embed, and `metadata/figure_assets.json` records each placement's original-frame
+region and the crop or `native-image` origin. If a boundary touches the page edge or nearby
+captions compete, the figure can carry a low-confidence marker and a review crop while the
+original image and the separate caption text remain visible.
+
+On a page-sized scan, residual print and scan-edge artifacts produce `[!unreadable]` markers
+with source crops in both the vault and the review queue. The
+[full scan comparison](full-run-evidence.md#full-hybrid-cpu-run) checks those replacements
+against the earlier figure proposals and verifies the retained graph crop.
+
 A formula uses the engine's LaTeX when the reading carried it, and the block text otherwise.
 The equation number is the engine's printed number, or else the inventory number, as a `\tag`.
 A formula below the validity or agreement bar keeps its crop. A table uses the native grid
@@ -158,14 +177,9 @@ formula math is LaTeX, not a relative link. An image or a wikilink in the same m
 link. An unresolved span keeps its review marker. A running header or a printed page number
 that structure identified stays in the note, labelled.
 
-Consecutive body lines in one column join into a paragraph. A block whose ledger `paragraph`
-flag is true joins the next body block only when its text ends in a hyphen. A footnote, a
-column break, an indent after a sentence, and the column's `Table ... Fig. ... Eq. ...` index
-line each start a new paragraph. A word split by a hyphen at the column edge is joined, and so
-is a hyphen whose tail is the first unit of the next page in the same column. The rest of the
-right column stays in reading order, after the left column's footnote and index line. The
-corpus keeps one fragment per block, so the joined word is in the vault and the block that
-held the tail still cites the remainder.
+The note's order is the span's [logical content flow](#logical-content-flow), not page
+geometry: a passage broken by a column, a page, a figure, a table, or an aside is one
+paragraph, and a cited table or figure follows the passage that first cites it.
 
 `source/` follows the run's three policies. `symlink` is the default. `copy` writes a read-only
 PDF. `reference` writes `source/reference.txt` and points the page links at the PDF where it
@@ -205,13 +219,176 @@ the line engine labeled every block `body` and a crop is written only for kind `
 inventory numbers are anchors on the lines structure named. Section 1.1 is one note, PDF 18-20,
 printed 1-3. The untitled front matter is one span in five parts under the 12,000-character cap.
 On PDF 19 the column break inside "necessary" is one word again, and the footnote and the
-Table/Fig/Eq index line are their own paragraphs. A second render of the same ledgers matched
+Table/Fig/Eq index line are their own paragraphs. That was the word stitch of this line-engine
+render; the [logical content flow](#logical-content-flow) now keeps a line-engine turn apart and
+flags it. A second render of the same ledgers matched
 the first byte for byte, symlink target included.
 
 **What would overturn it.** A second render of these ledgers that differs by a byte. A block of
 kind `figure` on this slice with no crop. A numbered anchor that changes when only the block
 ordinals change. An Obsidian release that drops `#page=`: the recorded version and the link
 form change together.
+
+## Logical content flow
+
+Recognized blocks arrive in page geometry: line micro-blocks, column fragments, and paragraphs
+that a figure, a table, or a boxed aside cuts in two. One flow builder turns a section span's
+resolved blocks into the items a reader meets -- passages, headings, lists, formulas, tables,
+and figures with their captions -- and the vault, the corpus, and the pilot pre-draft all read
+it. No text is rewritten: an item only names the blocks it is made of, in order.
+
+| Module | Role |
+| --- | --- |
+| `src/book_ocr/flow/lines.py` | Consecutive body lines of one column as one run; the footnote, bullet, and index-line cues |
+| `src/book_ocr/flow/items.py` | Each run's item kind, and a figure or table bound to its neighbouring caption |
+| `src/book_ocr/flow/joins.py` | A passage that stops mid-sentence joined to the passage that finishes it |
+| `src/book_ocr/flow/geometry.py` | The column foot and head test, and what sits between two fragments |
+| `src/book_ocr/flow/place.py` | A cited table, figure, or numbered formula moved after its first citing passage |
+| `src/book_ocr/render/flow_units.py` | The vault and corpus adapter: units, the citation reader, the number each block prints |
+| `src/book_ocr/render/flow_record.py` | `metadata/flow.json` and the render log's flow counts |
+| `src/book_ocr/flow/page.py` | One page's flow on its own, for the pilot pre-draft and the scorer's flow metrics |
+| `src/book_ocr/pilot_review/flow_order.py` | The pilot pre-draft as version 2 reference items, with a note per move and flag |
+
+**Runs.** Consecutive body lines of one column join into a run. A block whose ledger
+`paragraph` flag is true joins the next body line only when its text ends in a hyphen. A
+layout engine that returns whole paragraphs sets no such flag when no line engine ran beside
+it, so the builder reads it from the page: a block's text length times half its height over
+its width is near 1 for one line and grows as the square of the line count. A page whose
+median body block scores above 3 is a page of paragraph regions, and every body block on it is
+finished; so is any block scoring above 8 that ends a sentence. On the target scan 0 of 1,067
+pages of the line-engine run and 1,013 of 1,040 pages of the layout-engine run are region pages.
+A footnote (a line opening with `*`), a printed bullet (`-` and en dash included), a column
+break, an indent after a sentence, a vertical step of more than 1.25 line heights, and the
+column's `Table ... Fig. ... Eq. ...` index line (an OCR `'able` or `Bq.` included) each start a
+new run. A run is a passage, unless it opens as a footnote, an index line (an aside), or a
+bullet; consecutive bullet runs are one list. A body block touching the page's side edge is a
+scan speck and passes as furniture. A body line the structure inventory numbers as a figure or
+table caption, or one that opens like a caption (`Fig. 22-8.`, `Table 9-1:`), is a caption,
+because a line engine labels captions body; caption lines also count as text in the column
+foot and head tests. A body line whose
+centre lies inside a figure, a table, or a boxed region is a label (an aside), not running
+text. A figure and a caption that are neighbours on one page are
+one item, and so are a table and a neighbouring caption that names a table.
+
+**Joins.** A passage is open when its last block does not end in `.`, `?`, `!`, or `:`
+(closing quotes and brackets ignored); a trailing hyphen is open. Only a passage starts a join:
+a list entry often ends without a full stop. From an open passage the
+builder looks at the next passage, passing page furniture, figures, tables, asides, and
+footnotes, and stopping at a heading, a formula, a list, or a marker. Both seam lines must read
+as prose: three or more words, at least 60 percent letters and spaces. The join is one of:
+
+- a **column** turn: the left edge jumps by more than 15 percent of the page and the top does
+  not drop, and the head is the foot of its column (no body text below it there) and the tail
+  the head of the next (no body text above it there), lining up within 5 percent of the page
+  width with the body lines below it in that column;
+- a **page** turn: the tail is on the next PDF page, with the same foot and head test;
+- an **interruption**: a figure, table, aside, or footnote sits between the fragments on the
+  page -- below the head in its column, above the tail in its column, or both in one column.
+
+A join needs paragraph regions on both sides: a block the ledger marks `paragraph`, or a block
+on a region page. On a page of OCR lines a figure's labels, a table's cells, and a garbled
+column head read like text, and a seeded check of the line-engine run found that geometry and
+wording could not tell them from a continuation. There the evidence does not support the join,
+so both passages stay apart and the open one is flagged `join-unclear` for the reviewer.
+
+A word broken by a hyphen whose lowercase tail opens the next fragment on the next page, or at
+least ten line heights up the next column, skips only the foot test: on PDF 19 the left
+column's `neces-` sits above a footnote. The other
+column's line on the same row never continues a sentence. The tail must open with a lowercase
+letter, or a number running into a lowercase word (`715.2 days`, not the heading `105 Parking`),
+and not with a numbered entry (`4.`, `(2)`) or a lone letter other than `a`, which is a word the
+scan's edge cut (`n invention` for `An invention`). Any other
+opening leaves both passages apart and flags the open one
+`join-unclear`, and so does a lone caption between them. Unread ink (an empty unknown block)
+between the fragments stops the join, because it may hold the joining words, and so does a
+footnote between two lines of one column, which is a misread line (OCR reads a bullet or a
+letter as `*`): a footnote prints at a column's foot. Two passages in
+one column with only a vertical gap between them never join: that gap is the printed paragraph
+break. An index note never joins, because its entries end without a full stop. A page whose
+`signals` record an orientation other than upright never joins or moves: its boxes are in the
+turned frame, so the engine's own order stands. A finished region there also ends its run at a
+trailing hyphen, because the block below it in the scan's frame is not where its word goes on.
+The interrupting items follow the joined passage in their printed order.
+
+**Placement.** A table, a figure, or a numbered formula with a known number moves to follow the
+first passage that cites it under the [reference grammar](#cross-references), when that
+passage holds text on the asset's PDF page or the page before. A running index line a layout
+engine folded into a passage is not a citation. An asset no passage there cites stays beside
+the passage it was printed with, and one that already follows its citing passage does not
+move. A number two assets of the span share moves neither, and a cited one is flagged
+`placement-unclear`. A formula that a passage leads into -- one that has not ended its
+sentence, `is:` included -- or that a lowercase passage continues is part of its sentence and
+stays. The numbers come from the structure inventory's captions and display numbers, or from a
+formula's own equation number.
+
+**Where it shows.** The flow is built per section span, so it never crosses a heading. A joined
+passage is one vault paragraph and one corpus paragraph, and it is splittable at the section
+cap like any paragraph. The note's `^pNNNN` anchor still marks the first unit from each page. The
+corpus keeps one citation fragment per block, so a passage across a page break cites both
+pages. `metadata/flow.json` lists every item in reading order with its kind, its note, its
+joins (`column`, `page`, `interruption`), whether it moved, its flags, and each fragment's
+block id, PDF page, and region; it holds no recovered text. The render log adds
+`flow <items> items, <joins> joins, <moved> moved, <flags> flagged`.
+
+Tests: `tests/recovery/test_logical_flow.py` pins each rule on hand-placed blocks: three
+columns and a page in one passage, an interrupting figure and aside, a flagged capital, a
+paragraph gap, an index, a table cited before and after it is printed, a citation out of
+reach, a bound formula, a shared number, a list, paragraph regions, and each defect named in
+the evidence below. `tests/recovery/test_render.py` pins a column turn of OCR lines staying
+apart. `tests/recovery/test_logical_flow_run.py` runs the
+[planted flow pages](../../../../src/book_ocr/testing/flow_pages.py) -- two columns, three
+columns, and one -- through `run`, `structure`, `render`, `project`, and `resume`. Every planted
+passage is one paragraph, both cited tables follow their citing passage, the uncited figure
+stays between its passages, the ambiguous join stays a flagged separate item, every fragment
+keeps its page anchor and region in the vault record and the citation sidecar, the corpus page
+spans partition every document, and a re-render after resume is byte-identical. A second
+case marks page 2 upside down in its signals record and checks that no join or move touches
+it.
+
+### Evidence
+
+**What ran.** On 2026-11-29, on the GeForce RTX 5050 laptop host (8 GB), `render` and
+`project` read two full runs of the 1,067-page target scan: the
+[MinerU Standard run](full-run-evidence.md#provisional-mineru-profile) (MinerU 4.2.3, layout
+only, with `signals`) and a new hybrid run made with the current
+[hybrid profile](pipeline-and-resume.md#hybrid-pdf-recovery), which now includes `signals`.
+That run reused all 1,067 render, hybrid, blocks, and resolve results of the
+[earlier hybrid run](full-run-evidence.md#full-hybrid-cpu-run) and measured `signals` fresh in
+9 min 30 s wall time (361 MB peak RSS); both runs record the same 18 upside-down pages, PDF
+126-143. Render and projection use the CPU only; no stage used the GPU.
+
+| Run | Notes | Flow items | Joins: column / page / interruption | Moved | `join-unclear` | Render | Projection |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| MinerU | 1,212 | 15,813 | 382 / 222 / 77 | 262 (214 figures, 46 tables, 2 formulas) | 106 | 2:23, 288 MB | 1,210 documents, 1:11, 267 MB |
+| Hybrid | 1,660 | 55,200 | 0 / 0 / 0 | 21 figures | 181 | 5:16, 921 MB | 1,659 documents, 1:11, 849 MB |
+
+No `placement-unclear` item occurred. Both vaults validated with 0 findings and 4 warnings. A
+second MinerU render into another directory wrote the same `flow.json` byte for byte and the
+same content notes. A re-render the same day, after a finished region on a turned page stopped
+carrying a run across its trailing hyphen
+([record 0040](../../records/0040-scanned-book-recovery-book-pilot-flow-reference.md)), gives
+the MinerU vault 15,822 items -- 9 hyphen runs on the upside-down pages now stand apart --
+with the same 681 joins, 262 moves, and 106 flags, and 0 findings and 4 warnings; the hybrid
+vault is unchanged. Region pages: 1,013 of the MinerU run's 1,040 pages with body text, and 0 of
+the hybrid run's 1,067, so every hybrid turn is a `join-unclear` flag for the reviewer.
+
+**The scan check.** Seeded samples of 10 joins and 10 moves per run were checked against the
+page renders, reading each seam and viewing the fragment crops. Every sample before the last
+found something the scan contradicts, and each finding became a rule and a test: a numbered
+entry, a colon-led formula, unread ink, diagram labels, table text, the folded footer index, an
+upside-down page, a footer echo read as a citation, margin specks, the other column's line on
+the same row, a word cut at the scan's edge, a misread footnote, a bullet head, a heading
+number, and captions read as body lines. On the hybrid run the line OCR kept producing
+continuations out of figure and table text, so joins there now need paragraph regions. On the
+final sample (seed 20261207), drawn after the last rule change, the MinerU run agrees with the
+scan on 10 of 10 joins and 10 of 10 moves, and the hybrid run, which makes no joins, on 10 of
+10 moves. The rounds are in
+[record 0039](../../records/0039-scanned-book-recovery-book-logical-content-flow.md).
+
+**What would overturn it.** A join or move on a fresh seeded sample of either run that the scan
+contradicts. A planted page whose passage the builder leaves split or joins wrongly. A second
+render of these runs whose `flow.json` differs by a byte. A corpus document whose page spans do
+not partition its text.
 
 ## Cross-references
 

@@ -123,3 +123,57 @@ def rescore_cmd(
     results = rescore_survey(survey_dir)
     typer.echo(f"[survey] rescored {sum(1 for r in results if r.score)} reading(s)")
     typer.echo(f"[survey] summary: {survey_dir / SUMMARY_MD}")
+
+
+@survey_app.command("pdf-evaluate")
+def pdf_evaluate_cmd(
+    source: Path = typer.Argument(..., help="the PDF named by the frozen pilot"),
+    pilot: Path = typer.Option(..., "--pilot", help="frozen pilot selection JSON"),
+    profile: Path = typer.Option(..., "--profile", help="standalone recovery profile YAML"),
+    out: Path | None = typer.Option(None, "--out", help="new evaluation directory"),
+    lanes: str | None = typer.Option(None, "--lanes", help="comma-separated lane IDs"),
+) -> None:
+    """Compare local PDF converters on paired controls and the frozen pilot."""
+    from book_ocr.constants import METHOD_DIRNAME
+    from book_ocr.runner import new_run_dir
+    from book_ocr.support.paths import resolve_data_dir
+    from book_ocr.survey.pdf_eval import LANES, run_pdf_evaluation
+
+    data_dir = resolve_data_dir()
+    directory = out or new_run_dir(data_dir / METHOD_DIRNAME)[1]
+    try:
+        report = run_pdf_evaluation(
+            source,
+            pilot,
+            profile,
+            directory,
+            data_dir,
+            lanes=tuple(_split(lanes)) if lanes is not None else tuple(LANES),
+        )
+    except (OSError, ValueError) as exc:
+        typer.echo(f"[error] {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(f"[survey] PDF evaluation -> {report}")
+
+
+@survey_app.command("pdf-score")
+def pdf_score_cmd(
+    evaluation: Path = typer.Argument(..., help="a PDF evaluation directory"),
+    reference: Path = typer.Option(..., "--reference", help="accepted reference directory"),
+    acceptance: Path = typer.Option(..., "--acceptance", help="finalized reference acceptance"),
+    controls: Path | None = typer.Option(
+        None, "--controls-from", help="separate evaluation with the same pilot and control lanes"
+    ),
+    out: Path = typer.Option(..., "--out", help="destination for score and paired margins JSON"),
+) -> None:
+    """Score the saved PDF readings on the exact human-accepted pilot reference."""
+    from book_ocr.survey.pdf_eval_inputs import write_json
+    from book_ocr.survey.pdf_eval_score import score_pdf_evaluation
+
+    try:
+        report, margins = score_pdf_evaluation(evaluation, reference, acceptance, controls)
+        write_json(out, {"scores": report.model_dump(mode="json"), "paired_margins": margins})
+    except (OSError, ValueError) as exc:
+        typer.echo(f"[error] {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(f"[survey] PDF scores -> {out}")

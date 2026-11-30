@@ -14,7 +14,7 @@ from book_ocr.inventory import page_is_grey, render_dpi, render_page_png
 from book_ocr.stages import StageContext, StageResult
 
 if TYPE_CHECKING:
-    import fitz
+    import pymupdf
 
 PAGE_IMAGE_FILENAME = "page.png"
 RENDER_STAGE = "render"
@@ -33,9 +33,9 @@ class RenderStage:
     model_required = False
 
     def tool_identity(self) -> str:
-        import fitz
+        import pymupdf
 
-        return f"pymupdf {fitz.VersionBind}"
+        return f"pymupdf {pymupdf.VersionBind}"
 
     def validate_params(self, params: Mapping[str, Any]) -> list[str]:
         errors = [f"render: unknown parameter {key!r}" for key in params if key not in _PARAMS]
@@ -53,7 +53,7 @@ class RenderStage:
         self,
         params: Mapping[str, Any],
         inventory: PageInventoryRecord,
-        document: "fitz.Document",
+        document: "pymupdf.Document",
         pdf_page: int,
     ) -> dict[str, Any]:
         colorspace = params.get("colorspace", COLORSPACE_AUTO)

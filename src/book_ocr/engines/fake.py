@@ -3,7 +3,7 @@
 from book_ocr.engines.protocol import EngineRead, EngineRequest, Proposed
 
 FAKE_ENGINE = "fake"
-FAKE_MODEL = "llb-fake-1"
+FAKE_MODEL = "book-ocr-fake-1"
 _STAGES = ("layout", "ocr", "formula", "table")
 # Vertical bands, as fractions of the page, top to bottom.
 _BANDS = (

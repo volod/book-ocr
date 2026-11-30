@@ -6,6 +6,7 @@ from pathlib import Path
 import typer
 
 from book_ocr.cli import book_app
+from book_ocr.cli.context import stage_registry
 from book_ocr.contracts.run import PageStageState
 
 
@@ -20,6 +21,7 @@ def _cell(state: PageStageState) -> str:
 
 @book_app.command("status")
 def status_cmd(
+    ctx: typer.Context,
     run_dir: Path = typer.Argument(..., help="a book-ocr run directory"),
     pages_only: str = typer.Option(
         "all", "--show", help="which pages to list: all | open (any stage not done) | none"
@@ -33,7 +35,7 @@ def status_cmd(
 
     try:
         config = read_config(run_dir)
-        manifest = refresh_manifest(run_dir, default_registry(), config)
+        manifest = refresh_manifest(run_dir, stage_registry(ctx) or default_registry(), config)
     except ValueError as exc:
         typer.echo(f"[error] {exc}", err=True)
         raise typer.Exit(code=2) from exc

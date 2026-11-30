@@ -7,7 +7,6 @@ wraps those regions is not itself a paragraph.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 
 from book_ocr.constants import BLOCK_LEDGER_SCHEMA_ID, CONTRACT_VERSION
 from book_ocr.contracts.blocks import (
@@ -21,7 +20,11 @@ from book_ocr.contracts.blocks import (
     TableReading,
 )
 from book_ocr.engines.protocol import EngineRead, Proposed
+from book_ocr.hybrid import AUDIT_VARIANTS, HYBRID_STAGE
 from book_ocr.ledger.cells import cell_disputes
+from book_ocr.ledger.group import Assembly as _Assembly
+from book_ocr.ledger.group import Tagged as _Tagged
+from book_ocr.ledger.hybrid import hybrid_assemblies
 from book_ocr.ledger.ids import block_id
 from book_ocr.ledger.reading import STRUCTURAL_STAGES, recover
 from book_ocr.ledger.reconcile import reconcile
@@ -46,22 +49,6 @@ KIND_RANK: dict[str, int] = {
     "body": 5,
     "unknown": 0,
 }
-
-
-@dataclass(frozen=True)
-class _Tagged:
-    stage: str
-    engine: str
-    model: str | None
-    variant: str
-    proposed: Proposed
-
-
-@dataclass(frozen=True)
-class _Assembly:
-    members: tuple[_Tagged, ...]
-    paragraph: bool
-    kind: str | None
 
 
 def assemble(
@@ -99,6 +86,8 @@ def assemble(
 
 
 def _assemblies(tagged: Sequence[_Tagged], height: int) -> list[_Assembly]:
+    if any(item.stage == HYBRID_STAGE for item in tagged):
+        return hybrid_assemblies(tagged, height)
     if not _mixed(tagged):
         ordered = sorted(cluster(tagged), key=_cluster_key)
         return [_Assembly(tuple(group), False, None) for group in ordered]
@@ -203,6 +192,8 @@ def _fit(box: tuple[float, float, float, float], width: int, height: int) -> Reg
 
 
 def _box_of(group: Sequence[_Tagged]) -> tuple[float, float, float, float]:
+    if group[0].stage == HYBRID_STAGE:
+        return _union(group[:1])
     structural = [item for item in group if item.stage in STRUCTURAL_STAGES]
     return _union(structural or group)
 
@@ -217,7 +208,10 @@ def _block(page_id: str, pdf_page: int, ordinal: int, item: _Assembly, region: R
         region=region,
         reading_order=ordinal,
         readings=readings,
-        uncertainty=reconcile(readings),
+        uncertainty=reconcile(
+            [item for item in readings if item.variant not in AUDIT_VARIANTS],
+            include_letters=item.members[0].stage == HYBRID_STAGE,
+        ),
         cell_disputes=cell_disputes(readings),
         paragraph=item.paragraph,
     )

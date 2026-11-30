@@ -8,6 +8,7 @@ import numpy as np
 
 from book_ocr.contracts.blocks import Region
 from book_ocr.preprocess.images import write_png
+from book_ocr.resolve.constants import REVIEW_DIRNAME
 from book_ocr.review.constants import CROP_PADDING_PX
 
 CROP_NAME = re.compile(r"^p\d+-[br]\d+-s\d+-\d+\.png$")
@@ -18,15 +19,22 @@ def crop_filename(block_id: str, start: int, end: int) -> str:
     return f"{block_id}-s{start:04d}-{end:04d}.png"
 
 
+def review_crop(image: np.ndarray, region: Region, name: str, folder: Path | None) -> str | None:
+    """Name a nonempty review crop, and save it when building the queue."""
+    dest = folder / name if folder is not None else None
+    return f"{REVIEW_DIRNAME}/{name}" if write_block_crop(image, region, dest) else None
+
+
 def write_block_crop(
-    image: np.ndarray, region: Region, dest: Path, padding: int = CROP_PADDING_PX
+    image: np.ndarray, region: Region, dest: Path | None, padding: int = CROP_PADDING_PX
 ) -> bool:
-    """Write the region plus `padding` pixels, clipped to the page. False when the box is empty."""
+    """Check for a nonempty padded crop and write it when a destination is supplied."""
     box = padded_box(region, image.shape, padding)
     if box is None:
         return False
     x0, y0, x1, y1 = box
-    write_png(dest, image[y0:y1, x0:x1])
+    if dest is not None:
+        write_png(dest, image[y0:y1, x0:x1])
     return True
 
 

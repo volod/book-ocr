@@ -42,7 +42,7 @@ source PDF. A second projection of an unchanged ledger writes the same bytes.
 | `src/book_ocr/project/locations.py` | Printed block offsets and vault target resolution |
 | `src/book_ocr/project/build.py` | `project_corpus` |
 | `src/book_ocr/render/index_segments.py` | One printed line per cell of a glued index column |
-| `src/book_ocr/contracts/references.py` | The `llb.book-references` contract |
+| `src/book_ocr/contracts/references.py` | The `book-ocr.references` contract |
 | `src/book_ocr/contracts/projection.py` | The sidecar names, the citation record, and the redistribution classes |
 | `src/book_ocr/contracts/markers.py` | The marker token and its reasons |
 | `src/book_ocr/cli/project.py` | `book-ocr project` |
@@ -52,7 +52,7 @@ Tests: `tests/recovery/test_project.py`, `tests/recovery/test_reference_links.py
 and `tests/recovery/test_index_terms.py`, on synthetic books. No page of a real book
 enters git. What a consumer does with the files -- ingest, chunk page metadata, refusing a gold
 span over a marker, refusing egress of a `local-only` document -- is that consumer's contract
-test; loc-lm-bench keeps its own beside its ingest.
+test, with ingestion covered by the consumer.
 
 ## What a document contains
 
@@ -69,10 +69,10 @@ An unresolved span, an empty block, a blank page, an unread region, a failed pag
 low-confidence or orphaned reading are a machine token, not a callout:
 
 ```text
-{{llb-marker:<reason>:<block-id>:<start>-<end>}}
+{{book-ocr-marker:<reason>:<block-id>:<start>-<end>}}
 ```
 
-`unresolved`, `empty`, `omission`, and `page-failed` are the reasons `validate-goldset` refuses.
+The consuming project defines which marker reasons exclude a passage from its gold set.
 A span that overlaps one of those tokens is not evidence. `blank`, `low-confidence`, and
 `orphaned` stay visible and do not refuse a span. A blank page's token names the page. An
 omission token names the unread region. A failed page's token names the page.
@@ -91,7 +91,7 @@ the operator's value or the detected language. `licence` is the class the operat
 ## Printed references
 
 `book-ocr project` writes `<document>.md.references.json` beside each document, under
-the `llb.book-references` contract at version `1.0.0`. The scan is the vault's catalog and
+the `book-ocr.references` contract at version `1.0.0`. The scan is the vault's catalog and
 resolvers, and `BOOK_REFERENCE_GRAMMAR` replaces the handbook cues for both. A resolved
 citation records the cited token's offsets in this document and the target block's offsets
 in the document that holds that block. An ambiguous key, a mapping gap, and a number with
@@ -110,18 +110,16 @@ node's id, level, number, title, and any printed heading block ID. Technical ent
 the precise caption, equation label, or body span and identify the corresponding definition.
 Each mapped index page identifies the exact printed token or range that names it.
 
-A consumer's ingest is expected to carry the sidecar with its document and drop it when the
-document goes stale; loc-lm-bench's does, folds the sidecar into the document fingerprint, lists it
-as a corpus bundle member, and refuses a `local-only` document on export before it writes
-anything.
+A consumer that indexes references carries the sidecar with its document and includes it in the
+document fingerprint so a changed sidecar can refresh stored references.
 
 ## Identity and revisions
 
 The logical key is the source checksum, the structure node, and the part index of that node
 inside the layout. The document id is `book-` plus the first 16 hex characters of the key's
 SHA-256, plus the first 16 hex characters of the text's SHA-256. An unchanged text keeps its
-filename. `refresh-index` fingerprints the document and its sidecars, so it can refresh changed
-provenance or references under the same document ID.
+filename. A consumer can fingerprint the document and its sidecars to refresh provenance or references
+under the same document ID.
 
 A changed text -- a resolved marker, or an admitted correction -- is a new file. `revision_of`
 names the previous file, which stays on disk. A gold span accepted against the earlier text
@@ -135,12 +133,26 @@ its text and ID. Both outputs share section boundaries and the corpus records th
 when a cited page continues in a second note. A split paragraph contributes its part to each
 document once, with character offsets local to that document.
 
+The corpus reads the same [logical content flow](structure-and-rendering.md#logical-content-flow)
+as the vault. A passage joined across a column, a page, or an interruption is one paragraph of
+document text, and each of its fragments is its own entry in the citation sidecar, with that
+fragment's PDF page, block id, region, and character range. A passage that crosses a page break
+therefore cites both pages, and a cited table that moved after its citing passage still cites
+the page it was printed on. `tests/recovery/test_logical_flow_run.py` checks that the page
+spans of every planted document partition its text and that every fragment keeps its region.
+
 ## Redistribution
 
 The class is an argument, and it is recorded as `licence` in every document's metadata sidecar.
 The projection makes no licence determination and enforces no egress: a consumer's egress gate
-reads the recorded class (in loc-lm-bench, the fine-tune export refuses a `local-only` document
-and names it). An unknown class is refused at projection time, before any file is written.
+reads the recorded class. Projection refuses an unknown class before writing any file.
+
+The class belongs to the source, not to one text. A projection into a corpus that already holds
+earlier revisions of the same source records the newly declared class on those revisions too,
+and changes nothing else in their files. A downgrade from `redistributable` to `local-only`
+therefore leaves no readable revision of that book marked `redistributable`. The command logs
+how many earlier revisions it changed. `test_a_changed_class_reaches_every_earlier_revision`
+in `tests/recovery/test_project.py` covers this.
 
 ## Evidence
 

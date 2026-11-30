@@ -1,18 +1,18 @@
 # book-ocr
 
-Recover a scanned PDF book -- page photographs with no text layer -- into a reviewable Obsidian
-vault and a page-cited retrieval corpus. Every passage stays one click from the scanned page it
+Recover a scanned, born-digital, or mixed PDF book into a reviewable Obsidian vault and a
+page-cited retrieval corpus. Every passage stays one click from the scanned page it
 came from, every uncertain span is marked instead of guessed, and an interrupted run resumes
 without repeating a finished stage.
 
 book-ocr is a Python library and a standalone command. A retrieval project installs it, mounts its
-commands under its own CLI, and ingests the projected corpus through published contracts;
-[loc-lm-bench](https://github.com/volod/loc-lm-bench) is the first such consumer.
+commands under its own CLI, and ingests the projected corpus through published contracts.
+The library originated in [loc-lm-bench](https://github.com/volod/loc-lm-bench).
 
 ## Install
 
 ```bash
-uv pip install "book-ocr @ git+https://github.com/volod/book-ocr"
+uv tool install "book-ocr @ git+https://github.com/volod/book-ocr"
 book-ocr --help
 ```
 
@@ -23,23 +23,85 @@ RAM and VRAM.
 
 ## Recover a book
 
-From a checkout, with Git, Make, and uv installed:
+After installing the engines named in your [recovery profile](docs/guide/usage.md), run:
 
 ```bash
-make bootstrap
-make book-ocr BOOK_PDF=<scan.pdf> BOOK_PAGES=1-40 BOOK_DRY_RUN=1
-make book-ocr BOOK_PDF=<scan.pdf> BOOK_PAGES=1-40 BOOK_CONFIG=<profile.yaml>
-make book-ocr-review-queue BOOK_RUN=<run-dir>
-make book-ocr-structure BOOK_RUN=<run-dir>
-make book-ocr-render BOOK_RUN=<run-dir> BOOK_OUTPUT=<vault-dir>
-make book-ocr-validate BOOK_DIR=<vault-dir> BOOK_RUN=<run-dir>
-make book-ocr-project BOOK_RUN=<run-dir> BOOK_CORPUS=<corpus-dir> BOOK_LICENCE=local-only
+book-ocr run ./scan.pdf --pages 1-40 --config ./profile.yaml --dry-run
+book-ocr run ./scan.pdf --pages 1-40 --config ./profile.yaml
+book-ocr review-queue "$run_dir"
+book-ocr review-queue open "$run_dir"
+# After saving decisions and stopping the worksheet:
+book-ocr run --resume "$run_dir"
+book-ocr review-queue "$run_dir"
+book-ocr structure "$run_dir"
+book-ocr render "$run_dir" --output ./vault
+book-ocr validate ./vault --run "$run_dir"
+book-ocr project "$run_dir" --out ./corpus --licence local-only
 ```
+
+Use the [hybrid PDF profile](samples/hybrid-pdf/recovery.yaml) as `--config` for born-digital,
+scanned, and mixed PDFs. It checks which native text is visible and uses the local Tesseract CLI
+for raster and unresolved regions. It publishes illustrations with captions and source links.
+On page-sized scans, missed text such as index entries and dot leaders can appear as unreadable
+markers with source crops in the vault and review queue, and as marker tokens in the corpus.
+An interrupted render leaves the previously published vault unchanged. Install Tesseract and the
+language data named by `ocr_language`. [Hybrid PDF usage](docs/guide/usage.md#hybrid-pdf-recovery)
+
+A profile that names a GPU engine -- every shortlisted engine except RapidOCR -- needs a usable
+NVIDIA GPU. The run is refused, or stops with exit code 3, rather than reading on the CPU, and
+resume continues once the GPU is fixed. [GPU engines](docs/guide/usage.md#gpu-engines)
+
+Set `run_dir` to the path printed by the second command. To continue an interrupted run, use
+`book-ocr run --resume "$run_dir"`. The checkout also provides Make targets for these commands.
+
+Open the loopback URL printed by `review-queue open` to check uncertain readings against the
+scan. Use `--sample <entry-ids.txt>` to review a fixed subset.
+[Review queue usage](docs/guide/usage.md#review-queue)
+
+## Review the book in Obsidian
+
+Open the rendered vault in Obsidian to read the book against its scan: every note links its PDF
+page, every uncertain span is a marker with a crop, and printed cross-references are links.
+Notes follow the book's logical flow rather than page geometry: where recognition returns
+paragraph regions, a paragraph broken by a column, a page, a figure, or a boxed aside reads as
+one; on pages read as OCR lines the break is flagged for review instead of guessed. A cited table
+or figure follows the passage that cites it. The corpus reads the same flow and still cites
+every fragment's page and region.
+[Logical content flow](docs/impl/current/book-recovery/structure-and-rendering.md#logical-content-flow)
+The [Obsidian review guide](docs/guide/obsidian-review.md) covers installing Obsidian and the graph
+and ontology plugins (Knowledge Graph Analysis, Tag Ontology, Open Ontologies, Ontomark), what to
+check, and which plugin features send note text to a service and must stay off for a
+`local-only` book. A re-render keeps the vault's `.obsidian/` settings folder.
+
+## Knowledge graph and KN Event Horizon (planned)
+
+The [plan](docs/impl/plan.md) extends the source-grounded ontology into a book knowledge graph:
+typed term candidates from the book's index, glossary, and acronym lists, proposed mappings to
+domain taxonomies such as the ESA and NASA space schemes, a recognition cross-check that flags
+probable OCR errors for review, and Obsidian metadata profiles for the plugins above. A
+deterministic knowledge package then carries the corpus, ontology, and mappings into
+[KN Event Horizon](https://github.com/volod/kn-event-horizon). The
+[knowledge graph design](docs/design/knowledge-graph.md) and the
+[integration design](docs/design/kn-event-horizon.md) describe both.
 
 Runs land under `$DATA_DIR/book-ocr/<run-id>/` (default `.data/`). The full operator workflow --
 stages, resume, pilots, scoring, the tool survey -- is the [usage guide](docs/guide/usage.md); the
 Python API, the mountable command, and the export contracts are the
 [library interface](docs/impl/current/book-recovery/library-interface.md).
+
+Recovery records use the `book-ocr` namespace and projected uncertainty uses
+`{{book-ocr-marker:...}}`. The page-citation sidecar uses the shared `llb.pdf-citations` format.
+If you have an extraction-era run, start a fresh run from the source PDF with the same profile
+and regenerate its vault and corpus. The namespace change invalidates all earlier stage keys.
+
+## Evaluate local PDF recognition
+
+`make book-pdf-evaluate` compares Docling, Unstructured, and MarkItDown with paired native,
+raster, and mixed PDF controls. It checks the frozen pilot checksum before running the OCR lanes
+and saves raw readings, geometry, engine settings, and resource measurements under `DATA_DIR`.
+On the 25-page handbook pilot, no new lane qualified for general page reading. The saved
+Docling RapidOCR readings support table scoring once the pilot reference is accepted.
+[Setup and commands](docs/guide/usage.md#local-pdf-recognition-evaluation)
 
 ## Development commands
 
@@ -48,6 +110,7 @@ Python API, the mountable command, and the export contracts are the
 | `make help` | List supported workflows |
 | `make bootstrap` | Create or update the locked development environment |
 | `make run` | Show the installed identity (`book-ocr info`) |
+| `make build` | Build the wheel and source distribution |
 | `make test` | Run the unit test suite |
 | `make format` | Apply Ruff formatting |
 | `make ci` | Run required local and CI checks, including the record-contract drift check |

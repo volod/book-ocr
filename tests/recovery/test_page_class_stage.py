@@ -8,7 +8,7 @@ from typer.testing import CliRunner
 from book_ocr.cache import list_outputs, read_record, stage_dir
 from book_ocr.classes.assign import matching_classes
 from book_ocr.classes.records import read_classes, read_selection, write_classes
-from book_ocr.cli import app
+from book_ocr.cli import book_app
 from book_ocr.config import RunRequest
 from book_ocr.constants import STAGE_RECORD_FILENAME
 from book_ocr.contracts.classes import PAGE_CLASS_IDS
@@ -212,14 +212,14 @@ def test_pilot_select_writes_the_checksum_and_names_empty_classes(scan_pdf: Path
         registry,
     )
     result = RUNNER.invoke(
-        app, ["pilot-select", str(outcome.run_dir), "--size", "2", "--seed", "0"]
+        book_app, ["pilot-select", str(outcome.run_dir), "--size", "2", "--seed", "0"]
     )
     assert result.exit_code == 0, result.output
     selection = read_selection(outcome.run_dir / "pilot" / "selection.json")
     assert selection.seed == 0 and len(selection.pages) == 2
     assert len(selection.source_sha256) == 64
     assert "severe curvature" in result.output or "landscape" in result.output
-    missing = RUNNER.invoke(app, ["pilot-select", str(out_root)])
+    missing = RUNNER.invoke(book_app, ["pilot-select", str(out_root)])
     assert missing.exit_code == 2
 
 

@@ -42,7 +42,7 @@ class BookStageSpec(StrictRow):
 class BookOcrRunConfig(ArtifactContract):
     """`config.json`: what one `book-ocr` run is. A resume reads it instead of the command line."""
 
-    schema_id: Literal["llb.book-ocr-run-config"]
+    schema_id: Literal["book-ocr.run-config"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-run-config"]
     run_id: str = Field(min_length=1)
@@ -71,7 +71,7 @@ class BookStageRecord(ArtifactContract):
     records share a key rather than trusting the digest alone.
     """
 
-    schema_id: Literal["llb.book-ocr-stage-record"]
+    schema_id: Literal["book-ocr.stage-record"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-stage-record"]
     page_id: str = Field(min_length=1)
@@ -135,7 +135,7 @@ class PageLedgerRecord(StrictRow):
 class BookPageManifest(ArtifactContract):
     """`metadata/page_manifest.json`: every selected page and the state of every stage on it."""
 
-    schema_id: Literal["llb.book-ocr-page-manifest"]
+    schema_id: Literal["book-ocr.page-manifest"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-page-manifest"]
     run_id: str = Field(min_length=1)

@@ -2,14 +2,24 @@
 
 import logging
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import typer
 
 from book_ocr.cli import book_app
+from book_ocr.cli.context import stage_registry
+from book_ocr.support.gpu import GpuRequirementError
+
+if TYPE_CHECKING:
+    from book_ocr.config import Preflight, RunRequest
+    from book_ocr.contracts.run import BookStageSpec
+    from book_ocr.runner import RunOutcome
+    from book_ocr.stages import StageRegistry
 
 _LOG = logging.getLogger(__name__)
 _EXIT_REFUSED = 2
+# A run that needs the GPU stopped because the GPU became unusable; resume after fixing it.
+_EXIT_GPU = 3
 _EXIT_VALIDATE = 1
 
 
@@ -41,7 +51,9 @@ def _validate_vaults(run_dir: Path) -> None:
         raise typer.Exit(code=_EXIT_VALIDATE)
 
 
-def _stage_overrides(raw: str | None, models: list[str], file_stages: Any) -> Any:
+def _stage_overrides(
+    raw: str | None, models: list[str], file_stages: tuple["BookStageSpec", ...] | None
+) -> tuple["BookStageSpec", ...] | None:
     """Stage specs from `--stages` (else the config file), with `--stage-model` applied."""
     from book_ocr.config import stage_specs
     from book_ocr.contracts.run import BookStageSpec
@@ -60,7 +72,9 @@ def _stage_overrides(raw: str | None, models: list[str], file_stages: Any) -> An
     return tuple(specs) if specs else None
 
 
-def _request(pdf: Path, config: Path | None, cli: dict[str, Any], models: list[str]) -> Any:
+def _request(
+    pdf: Path, config: Path | None, cli: dict[str, Any], models: list[str]
+) -> "RunRequest":
     from book_ocr.config import RunRequest, load_request_file
 
     values: dict[str, Any] = load_request_file(config) if config else {}
@@ -71,7 +85,7 @@ def _request(pdf: Path, config: Path | None, cli: dict[str, Any], models: list[s
     return RunRequest(source=pdf, **values)
 
 
-def _report_preflight(plan: Any) -> None:
+def _report_preflight(plan: "Preflight") -> None:
     if plan.sha256:
         typer.echo(f"[book-ocr] source sha256 {plan.sha256}, {plan.page_count} PDF pages")
     if plan.diagnostics is not None:
@@ -88,7 +102,13 @@ def _report_preflight(plan: Any) -> None:
         typer.echo(f"[error] {error}", err=True)
 
 
-def _resume(run_dir: Path, pdf: Path | None, dry_run: bool, shaping: dict[str, Any]) -> None:
+def _resume(
+    run_dir: Path,
+    pdf: Path | None,
+    dry_run: bool,
+    shaping: dict[str, Any],
+    registry: "StageRegistry | None",
+) -> None:
     from book_ocr.config import read_config, stage_errors
     from book_ocr.runner import resume_run
     from book_ocr.source import verify_source
@@ -102,17 +122,17 @@ def _resume(run_dir: Path, pdf: Path | None, dry_run: bool, shaping: dict[str, A
     if dry_run:
         config = read_config(run_dir)
         verify_source(run_dir, config.source, pdf)
-        errors = stage_errors(config.stages, default_registry(), None)
+        errors = stage_errors(config.stages, registry or default_registry(), None)
         for error in errors:
             typer.echo(f"[error] {error}", err=True)
         typer.echo(f"[book-ocr] dry run: resume of {run_dir} {'refused' if errors else 'ok'}")
         if errors:
             raise typer.Exit(code=_EXIT_REFUSED)
         return
-    _summarize(resume_run(run_dir, pdf))
+    _summarize(resume_run(run_dir, pdf, registry=registry))
 
 
-def _summarize(outcome: Any) -> None:
+def _summarize(outcome: "RunOutcome") -> None:
     counts = ", ".join(f"{key} {value}" for key, value in sorted(outcome.outcomes.items()))
     typer.echo(f"[book-ocr] stage outcomes: {counts or 'nothing to do'}")
     for name, summary in outcome.manifest.summary.items():
@@ -126,6 +146,7 @@ def _summarize(outcome: Any) -> None:
 
 @book_app.command("run")
 def run_cmd(
+    ctx: typer.Context,
     pdf: Path | None = typer.Argument(
         None,
         help="scanned source PDF (optional with --resume, where it must match the recorded one)",
@@ -165,6 +186,7 @@ def run_cmd(
     from book_ocr.runner import BookRunError, check_request, start_run
     from book_ocr.support.paths import resolve_data_dir
 
+    registry = stage_registry(ctx)
     shaping = {
         "pages": pages, "batch_pages": batch_pages, "max_attempts": max_attempts, "stages": stages,
         "stage_model": stage_model, "config": config, "source_policy": source_policy,
@@ -172,7 +194,7 @@ def run_cmd(
     }  # fmt: skip
     try:
         if resume is not None:
-            _resume(resume, pdf, dry_run, shaping)
+            _resume(resume, pdf, dry_run, shaping, registry)
             return
         if pdf is None:
             raise ValueError("a source PDF is required unless --resume names a run")
@@ -189,17 +211,22 @@ def run_cmd(
         }
         request = _request(pdf, config, cli, stage_model)
         if dry_run:
-            plan = check_request(request)
+            plan = check_request(request, registry=registry)
             _report_preflight(plan)
             typer.echo(f"[book-ocr] dry run {'ok' if plan.ok else 'refused'}; nothing was written")
             if not plan.ok:
                 raise typer.Exit(code=_EXIT_REFUSED)
             return
-        _summarize(start_run(request, out_dir or resolve_data_dir() / METHOD_DIRNAME))
+        _summarize(
+            start_run(request, out_dir or resolve_data_dir() / METHOD_DIRNAME, registry=registry)
+        )
     except BookRunError as exc:
         for error in exc.errors:
             typer.echo(f"[error] {error}", err=True)
         raise typer.Exit(code=_EXIT_REFUSED) from exc
+    except GpuRequirementError as exc:
+        typer.echo(f"[error] {exc}", err=True)
+        raise typer.Exit(code=_EXIT_GPU) from exc
     except ValueError as exc:
         typer.echo(f"[error] {exc}", err=True)
         raise typer.Exit(code=_EXIT_REFUSED) from exc

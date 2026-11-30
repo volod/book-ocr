@@ -145,7 +145,8 @@ def test_a_disputed_cell_is_a_marker_in_the_grid_and_a_merge_is_not_a_dispute(bo
         for line in book.vault_text.splitlines()
     )
     assert (
-        f"| Valve | {{{{llb-marker:unresolved:{disputed.block_id}:37-39}}}} |" in book.corpus_text
+        f"| Valve | {{{{book-ocr-marker:unresolved:{disputed.block_id}:37-39}}}} |"
+        in book.corpus_text
     )
     for value in ("| 35 |", "| 36 |", "Valve | 35", "Valve | 36"):
         assert value not in book.vault_text and value not in book.corpus_text

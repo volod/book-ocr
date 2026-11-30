@@ -78,8 +78,15 @@ _SPECS: tuple[tuple[str, str, tuple[str, ...] | None], ...] = (
 )
 
 
+# Engines that read on the CPU. Every other shortlisted engine runs its model on the GPU --
+# llama.cpp on Vulkan, ONNX on WebGPU, Torch on CUDA, vLLM, or Ollama -- and a run that names
+# one fails when the GPU is unusable instead of reading on the CPU.
+CPU_ENGINES = frozenset({"rapidocr"})
+
+
 def shortlist_adapters() -> tuple[CandidateAdapter, ...]:
     """One adapter per shortlisted engine, in survey order."""
     return tuple(
-        CandidateAdapter(AdapterSpec(engine_id, parser, argv)) for engine_id, parser, argv in _SPECS
+        CandidateAdapter(AdapterSpec(engine_id, parser, argv, gpu=engine_id not in CPU_ENGINES))
+        for engine_id, parser, argv in _SPECS
     )

@@ -16,7 +16,8 @@ from book_ocr.review.build import build_review_queue
 from book_ocr.review.settled import terminal_failure
 from book_ocr.runner import resume_run
 from book_ocr.structure.build import build_structure
-from book_ocr.testing.synthetic_book import (
+from book_ocr.testing.synthetic_book import begin, make_registry, write_scan
+from book_ocr.testing.synthetic_pages import (
     CHAPTER,
     COLUMNS,
     CONTENTS,
@@ -31,9 +32,6 @@ from book_ocr.testing.synthetic_book import (
     RIGHT_COLUMN,
     TABLE_PAGE,
     UPSIDE_PAGE,
-    begin,
-    make_registry,
-    write_scan,
 )
 from tests.recovery.synthetic_publish import _clean, _registry, _run, publish_steps
 

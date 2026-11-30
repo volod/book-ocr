@@ -10,12 +10,14 @@ from typing import Any
 
 from book_ocr.classes.constants import CLASSES_FILENAME, CLASSES_STAGE
 from book_ocr.classes.records import read_classes
+from book_ocr.hybrid import HYBRID_STAGE
 from book_ocr.resolve.constants import CORRECT_STAGE
 from book_ocr.stages.recognize import BLOCKS_STAGE, RECOGNITION_STAGES
 
 _PARAMS = ("primary", "by_page_class", "page_class")
 _CHOICE_KEYS = ("stage", "engine", "variant", "model")
-_STAGES = ", ".join(RECOGNITION_STAGES)
+_READING_STAGES = (*RECOGNITION_STAGES, HYBRID_STAGE)
+_STAGES = ", ".join(_READING_STAGES)
 
 
 def validate_resolve_params(params: Mapping[str, Any]) -> list[str]:
@@ -47,7 +49,7 @@ def order_errors(params: Mapping[str, Any], configured_before: Sequence[str]) ->
     missing = [
         name
         for name in _named_stages(params)
-        if name in RECOGNITION_STAGES and name not in configured_before
+        if name in _READING_STAGES and name not in configured_before
     ]
     return [
         f"stage 'resolve' reads the {name!r} reading, which must be configured before it"
@@ -89,7 +91,7 @@ def _choice_errors(choice: object, where: str) -> list[str]:
         return [f"{where} must be a mapping"]
     errors = [f"{where}: unknown parameter {key!r}" for key in choice if key not in _CHOICE_KEYS]
     stage = choice.get("stage")
-    if stage not in RECOGNITION_STAGES:
+    if stage not in _READING_STAGES:
         errors.append(f"{where}: stage must be one of {_STAGES}")
     engine = choice.get("engine")
     if not isinstance(engine, str) or not engine:

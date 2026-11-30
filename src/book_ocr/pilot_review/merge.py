@@ -12,6 +12,7 @@ from book_ocr.metrics.geometry import Box, nearest_links
 from book_ocr.metrics.latex import latex_parses
 from book_ocr.metrics.submission import HypBlock, PageSubmission
 from book_ocr.metrics.tables import parse_table_text
+from book_ocr.pilot_review.flow_order import flow_order
 
 _UNOWNED = "No region owns this line."
 _UNCLEAR = "Placement is unclear."
@@ -19,25 +20,77 @@ _SINGLE = "Only one reading covers this block."
 
 
 def merge_readings(
-    primary: PageSubmission, alternate: PageSubmission
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Place each line in the region that owns it. Unmatched lines stay at their own crop."""
+    primary: PageSubmission,
+    alternate: PageSubmission,
+    width: float | None = None,
+    *,
+    turned: bool = False,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Place each line in the region that owns it, then order the page into its flow items.
+
+    Unmatched lines stay at their own crop. ``width`` is the page width the
+    column test reads; without it the widest block edge stands in. A ``turned``
+    page was scanned upside down or sideways, so nothing on it joins or moves.
+    Returns the blocks in flow order, the notes that carry a flag, and the items.
+    """
     regions = tuple(sorted(primary.blocks, key=lambda block: block.reading_order))
     lines = tuple(sorted(alternate.blocks, key=lambda block: block.reading_order))
     height = _page_height(regions, lines)
-    groups = arrange(
-        [_placed(block, index) for index, block in enumerate(regions)],
-        [_placed(block, index) for index, block in enumerate(lines)],
-        page_height=height,
+    groups = _layout_order(
+        arrange(
+            [_placed(block, index) for index, block in enumerate(regions)],
+            [_placed(block, index) for index, block in enumerate(lines)],
+            page_height=height,
+        )
     )
     blocks: list[dict[str, Any]] = []
     notes: list[dict[str, Any]] = []
+    finished: list[bool] = []
     for group in groups:
         reading, note = _draft_note(group, regions, lines, len(blocks))
         blocks.append(reading)
         notes.append(note)
+        finished.append(group.region is not None)
     _link_figures(blocks, notes)
-    return blocks, [note for note in notes if note["flags"]]
+    blocks, notes, items = flow_order(blocks, notes, finished, width, turned=turned)
+    return blocks, [note for note in notes if note["flags"]], items
+
+
+def flow_items(blocks: list[dict[str, Any]], items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The version 2 items of a merged page: each item holds its blocks, without reading order."""
+    by_id = {block["block_id"]: block for block in blocks}
+    return [
+        {
+            "item_id": item["item_id"],
+            "kind": item["kind"],
+            "blocks": [
+                {key: value for key, value in by_id[block_id].items() if key != "reading_order"}
+                for block_id in item["block_ids"]
+            ],
+        }
+        for item in items
+    ]
+
+
+def _layout_order(groups: list[Group]) -> list[Group]:
+    """Region groups in the layout engine's reading order, each line it owns none of after it.
+
+    ``arrange`` orders a page by its two-column geometry; a third column's middle reads as a
+    span there. The layout reading names the regions' order itself, so the draft keeps it, and a
+    line no region owns stays behind the region ``arrange`` placed it after.
+    """
+    lead: list[Group] = []
+    anchored: dict[int, list[Group]] = {}
+    current: int | None = None
+    for group in groups:
+        if group.region is not None and group.region not in anchored:
+            current = group.region
+            anchored[current] = [group]
+        elif current is None:
+            lead.append(group)
+        else:
+            anchored[current].append(group)
+    return lead + [group for region in sorted(anchored) for group in anchored[region]]
 
 
 def printed_page(blocks: list[dict[str, Any]]) -> str | None:

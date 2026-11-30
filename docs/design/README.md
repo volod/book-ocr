@@ -9,3 +9,11 @@ The registry order is the implementation line followed by the
 build failure.
 
 Current behavior is indexed by [current implementation](../impl/current.md).
+
+Design pages hold the analysis behind a specification section. The specification still owns the
+promise and its evaluation:
+
+- [Book knowledge graph, taxonomies, and Obsidian views](knowledge-graph.md) -- term sources,
+  taxonomy alignment, the recognition cross-check, the plugin facts and metadata profiles.
+- [KN Event Horizon integration](kn-event-horizon.md) -- the knowledge package contract, rights
+  and identity mapping, and the dependencies between the two plans.

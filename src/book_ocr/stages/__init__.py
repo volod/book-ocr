@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 from book_ocr.contracts.run import PageInventoryRecord
 
 if TYPE_CHECKING:
-    import fitz
+    import pymupdf
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,7 @@ class StageContext:
     inputs: Mapping[str, Path]  # upstream stage name -> its committed directory
     work_dir: Path
     run_dir: Path
-    document: "fitz.Document"
+    document: "pymupdf.Document"
 
 
 @dataclass(frozen=True)
@@ -57,7 +57,7 @@ class Stage(Protocol):
         self,
         params: Mapping[str, Any],
         inventory: PageInventoryRecord,
-        document: "fitz.Document",
+        document: "pymupdf.Document",
         pdf_page: int,
     ) -> dict[str, Any]:
         """The parameters this page actually runs with -- every default and `auto` resolved.
@@ -115,6 +115,7 @@ def default_registry() -> StageRegistry:
     from book_ocr.stages.classes import ClassesStage
     from book_ocr.stages.correct import CorrectStage
     from book_ocr.stages.fake import FAKE_STAGES
+    from book_ocr.stages.hybrid import HybridStage
     from book_ocr.stages.preprocess import SignalsStage, VariantsStage
     from book_ocr.stages.recognize import recognition_stages
     from book_ocr.stages.render import RenderStage
@@ -127,6 +128,7 @@ def default_registry() -> StageRegistry:
             VariantsStage(),
             ClassesStage(),
             *FAKE_STAGES,
+            HybridStage(),
             *recognition_stages(default_adapter_registry()),
             CorrectStage(),
             ResolveStage(),

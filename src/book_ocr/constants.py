@@ -2,19 +2,19 @@
 
 One run lives under `$DATA_DIR/book-ocr/<run_timestamp>/`:
 
-    config.json                     the run configuration (`llb.book-ocr-run-config`)
+    config.json                     the run configuration (`book-ocr.run-config`)
     source/<name>.pdf               the source PDF under the copy or symlink policy
     pages/<pNNNN>/<stage>/          one committed stage output, with its `stage.json` record
     pages/<pNNNN>/.<stage>.partial/ an uncommitted stage attempt (never read; removed on resume)
-    pages/<pNNNN>/blocks.json       the page block ledger (`llb.book-ocr-block-ledger`)
+    pages/<pNNNN>/blocks.json       the page block ledger (`book-ocr.block-ledger`)
     pages/<pNNNN>/corrections.json  model proposals the guard admitted or refused
-    pages/<pNNNN>/overlay.json      applied and orphaned corrections (`llb.book-ocr-correction-overlay`)
-    pages/<pNNNN>/resolved.json     the resolved text (`llb.book-ocr-resolved-page`)
+    pages/<pNNNN>/overlay.json      applied and orphaned corrections (`book-ocr.correction-overlay`)
+    pages/<pNNNN>/resolved.json     the resolved text (`book-ocr.resolved-page`)
     review/decisions.json           reviewer edits, outside the stage cache
     review/queue.json               uncertain spans for the review workbench
-    metadata/page_manifest.json     the per-page, per-stage ledger (`llb.book-ocr-page-manifest`)
-    metadata/quality_manifest.json  one row per uncertain span (`llb.book-ocr-quality-manifest`)
-    metadata/document_structure.json  printed pages and hierarchy (`llb.book-ocr-document-structure`)
+    metadata/page_manifest.json     the per-page, per-stage ledger (`book-ocr.page-manifest`)
+    metadata/quality_manifest.json  one row per uncertain span (`book-ocr.quality-manifest`)
+    metadata/document_structure.json  printed pages and hierarchy (`book-ocr.document-structure`)
     metadata/processing_report.md   the human-readable run report
     logs/run.jsonl                  structured JSON event log, one object per line
 """
@@ -36,10 +36,10 @@ READING_FILENAME = "reading.json"  # one engine stage's normalized blocks, pre-l
 PARTIAL_SUFFIX = ".partial"
 TRASH_SUFFIX = ".trash"
 
-RUN_CONFIG_SCHEMA_ID: Final = "llb.book-ocr-run-config"
-PAGE_MANIFEST_SCHEMA_ID: Final = "llb.book-ocr-page-manifest"
-STAGE_RECORD_SCHEMA_ID: Final = "llb.book-ocr-stage-record"
-BLOCK_LEDGER_SCHEMA_ID: Final = "llb.book-ocr-block-ledger"
+RUN_CONFIG_SCHEMA_ID: Final = "book-ocr.run-config"
+PAGE_MANIFEST_SCHEMA_ID: Final = "book-ocr.page-manifest"
+STAGE_RECORD_SCHEMA_ID: Final = "book-ocr.stage-record"
+BLOCK_LEDGER_SCHEMA_ID: Final = "book-ocr.block-ledger"
 CONTRACT_VERSION: Final = "1.0.0"
 
 # Page ids are `p` plus the 1-based PDF page, zero-padded to at least this many digits (a

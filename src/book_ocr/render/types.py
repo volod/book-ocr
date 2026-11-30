@@ -8,6 +8,7 @@ from book_ocr.contracts.blocks import FormulaReading, Region, TableReading
 from book_ocr.contracts.resolve import ResolvedBlock
 from book_ocr.contracts.run import BookOcrRunConfig
 from book_ocr.contracts.structure import DocumentStructure, StructureNode
+from book_ocr.flow.types import FlowRules, NumberKey
 from book_ocr.resolve.numbers import number_text
 from book_ocr.review.marks import SpanMark
 
@@ -61,6 +62,19 @@ class Unit:
     splittable: bool
     keep_anchors: bool = True
     text_range: tuple[int, int] | None = None
+    # The flow item kind this unit renders: passage, list, figure, table, aside, ...
+    flow: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class FlowEntry:
+    """One flow item of a note: its kind, its fragments, and what the builder did to it."""
+
+    kind: str
+    blocks: tuple[RenderBlock, ...]
+    joins: tuple[str, ...] = ()
+    moved: bool = False
+    flags: tuple[str, ...] = ()
 
 
 @dataclass
@@ -79,6 +93,8 @@ class VaultFile:
     # The contents lists the opening span, including its length-split parts.
     opening: bool = False
     page_anchors: dict[int, str] = field(default_factory=dict)
+    # The flow items whose first fragment this note renders.
+    flow: list[FlowEntry] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +116,11 @@ class RenderContext:
     # The printed caption block of a figure asset, and blocks already shown inside it.
     figure_captions: dict[str, RenderBlock] = field(default_factory=dict)
     suppressed: frozenset[str] = field(default_factory=frozenset)
+    # How the flow builder finds a citation, and the number each block prints.
+    flow_rules: FlowRules | None = None
+    flow_numbers: dict[str, NumberKey] = field(default_factory=dict)
+    # Titles of index nodes, whose entries the flow never joins.
+    index_titles: frozenset[str] = field(default_factory=frozenset)
 
 
 @dataclass
@@ -111,3 +132,5 @@ class BookLoad:
     pdf: Path
     blocks: list[RenderBlock]
     images: dict[int, Path]
+    # Pages scanned upside down or sideways, from their signals; the flow reads no geometry there.
+    turned: frozenset[int] = frozenset()

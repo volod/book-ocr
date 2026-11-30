@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from book_ocr.cli import app
+from book_ocr.cli import book_app
 from book_ocr.config import read_config, write_config
 from book_ocr.constants import METADATA_DIRNAME, PROCESSING_REPORT_FILENAME
 from book_ocr.contracts.resolve import (
@@ -171,14 +171,14 @@ def test_each_failure_class_names_the_offending_file(
 def test_validate_exits_nonzero_when_a_check_fails(tmp_path: Path) -> None:
     _run, vault = _ready(tmp_path)
     _break(vault, BROKEN_WIKILINK)
-    result = runner.invoke(app, ["validate", str(vault)])
+    result = runner.invoke(book_app, ["validate", str(vault)])
     assert result.exit_code == 1
     assert "validate failed" in result.stdout
     assert "broken-wikilink" in result.stderr
 
 
 def test_validate_refuses_a_directory_that_is_not_a_vault(tmp_path: Path) -> None:
-    result = runner.invoke(app, ["validate", str(tmp_path)])
+    result = runner.invoke(book_app, ["validate", str(tmp_path)])
     assert result.exit_code == 2
     assert "not a reading vault" in result.stderr
 

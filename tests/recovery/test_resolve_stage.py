@@ -70,7 +70,7 @@ def test_a_new_reviewer_decision_changes_its_page_alone(scan_pdf: Path, out_root
     write_decisions(
         run_dir / "review" / "decisions.json",
         ReviewerDecisions(
-            schema_id="llb.book-ocr-reviewer-decisions",
+            schema_id="book-ocr.reviewer-decisions",
             schema_version="1.0.0",
             kind="book-ocr-reviewer-decisions",
             edits=[_decision(run_dir)],
@@ -130,7 +130,7 @@ class _Correct:
         write_corrections(
             ctx.work_dir / CORRECTIONS_FILENAME,
             ModelCorrections(
-                schema_id="llb.book-ocr-model-corrections",
+                schema_id="book-ocr.model-corrections",
                 schema_version="1.0.0",
                 kind="book-ocr-model-corrections",
                 page_id=ctx.page_id,

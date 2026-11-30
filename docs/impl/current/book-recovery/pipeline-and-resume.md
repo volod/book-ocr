@@ -21,7 +21,7 @@ resume, reuse, and failure isolation run over a real book. Operator usage:
 | `src/book_ocr/ledger/` | The page manifest projected from the stage records (`manifest.py`); block assembly is the [block ledger](block-ledger.md) |
 | `src/book_ocr/report.py`, `logs.py` | The Markdown report and the JSON-lines event log |
 | `src/book_ocr/models.py` | Stage-model availability: `ollama:<tag>` against the daemon's served tags, `fake:<name>` |
-| `src/book_ocr/stages/` | The `Stage` protocol and registry, `render`, `signals`, `variants`, `classes`, `fake-preprocess`, `fake-ocr`, the recognition stages, `correct`, and `resolve` |
+| `src/book_ocr/stages/` | The `Stage` protocol and registry, `render`, `signals`, `variants`, `classes`, `fake-preprocess`, `fake-ocr`, `hybrid`, the configured recognition stages, `correct`, and `resolve` |
 | `src/book_ocr/cli/` | The `book-ocr` Typer app: `run`, `status`, `score`, `pilot-select`, `engines`, `review-queue`, `structure`, `render`, `validate`, and the rest ([library interface](library-interface.md#commands)) |
 | `src/book_ocr/contracts/` (`run.py`, `blocks.py`, `preprocess.py`, `classes.py`, `resolve.py`, `review.py`, `structure.py`, `catalog.py`) | The registered families and their schema exports |
 | `make/recovery.mk` | `make book-ocr`, `make book-ocr-status`, `make book-ocr-score`, `make book-ocr-pilot-select`, `make book-ocr-engines`, `make book-ocr-review-queue`, `make book-ocr-structure`, `make book-ocr-render`, `make book-ocr-validate` |
@@ -43,9 +43,10 @@ validates parameters, and `effective_params` -- its parameters with every defaul
 resolved for this page. It writes files into a private work directory and never decides whether it
 should run.
 
-**The cache key** is the SHA-256 of the stage name and version, the tool identity, the model, the
-digest of the EFFECTIVE parameters, and the input digests: the source checksum and PDF page for a
-stage that reads the PDF, each upstream stage's output digest otherwise. The `render` key is a
+**The cache key** is the SHA-256 of the stage-record family ID, the stage name and version, the
+tool identity, the model, the digest of the effective parameters, and the input digests. For a
+stage that reads the PDF, the inputs are the source checksum and PDF page. Other stages use each
+upstream stage's output digest. The `render` key is a
 function of the source bytes, and a recognition key is a function of the page-image digest. A stage
 whose output names the page -- the ledger, the signal file -- also includes the PDF page, so
 identical images do not share that file. A value a stage derives from the page -- `render`'s native
@@ -89,19 +90,100 @@ why that matters. The placement rotation says nothing about whether the printed 
 upright; that measurement is the signals stage
 ([page signals and variants](page-preprocessing.md#what-is-measured)).
 
+## Hybrid PDF recovery
+
+The [hybrid profile](../../../../samples/hybrid-pdf/recovery.yaml) runs `render`, `signals`,
+`hybrid`, `blocks`, and `resolve` through the same CLI and Python API. `signals` records each
+page's orientation, which the vault's [logical content
+flow](structure-and-rendering.md#logical-content-flow) reads to leave a turned page in engine
+order; `hybrid` does not read it, so adding it kept every hybrid cache key. `hybrid` reads the
+page's PDF paint trace and the original render. It uses painted native text with visible
+contrast. Ignored, transparent, and fully covered text stays in the raw evidence. Suspect
+character maps and text under later images are sent through the visible OCR route. Trusted
+native lines are masked from OCR where they stand alone. In raster placements that also carry
+native text, OCR can independently read the same region.
+
+The stage runs local Tesseract on the remaining image window after background flattening and
+removal of recognized grid rules. OCR word boxes are translated out of the window and through
+any fallback rotation. Native boxes use the PDF crop and rotation and the exact render DPI.
+`blocks` matches overlapping text by geometry, retains both raw readings, and orders the
+merged regions by column and position. When they disagree on letters or technical characters,
+the affected text goes through the existing review overlay. Ignored or suspect native
+readings cannot become primary or register as agreement. Blank pages and unread regions keep
+the same source-linked representation in the vault and corpus.
+
+The stage commits five `reading.json` streams under `pages/<pNNNN>/hybrid/`: `native/`,
+`hidden/`, `suspect/`, `ocr/`, and `visuals/`. `stage.json` records the OCR window and
+error, if any. The cache keys include source identity, PDF page, render digest, DPI,
+PDF and image library versions, and the Tesseract version and trained-data digests when
+available. Missing OCR still yields native readings, and unrecovered visible regions carry
+review markers. The profile recognizes fully ruled rectangular grids. Other tables and weak
+or tightly composed visuals may require review of the original page.
+
+Hybrid stage version 5 checks uncovered ink on pages with one raster placement covering at least
+70% of the render and a paint trace consisting of the image and any ignored text. It uses glyph
+sizes, aligned baselines, repeated row spacing, dot leaders, and corner or gutter geometry to
+route missed print and scan-edge artifacts to the existing `unknown` blocks in the OCR stream.
+It also checks for short missed lines below the figure size threshold. Candidate crops stay in
+the rendered page's coordinate frame. A new run with `BOOK_REUSE_FROM` can reuse committed
+renders from the previous hybrid version while rebuilding affected stage outputs.
+
+The [hybrid task record](../../records/0034-scanned-book-recovery-book-hybrid-pdf-recovery.md)
+documents the paired controls, interrupted publication, and the run on the frozen handbook pilot.
+The [full hybrid runs](full-run-evidence.md#full-hybrid-cpu-run) cover all 1,067 pages of the
+handbook and include the visual precision comparison.
+
+## GPU requirement
+
+A GPU engine fails loudly instead of reading on the CPU, as the
+[specification](../../../design/spec.md#scanned-book-recovery) requires.
+
+| Module | Owns |
+| --- | --- |
+| `src/book_ocr/support/gpu.py` | `probe_gpus` (the `nvidia-smi` answer or its problem), `require_gpu`, `GpuRequirementError`, and `GpuUseWatch`, which samples `nvidia-smi --query-compute-apps` while an engine runs and walks `/proc` parents to the engine's process |
+| `src/book_ocr/stages/gpu.py` | Which configured stages need the GPU, the declared VRAM budget, and the preflight refusal |
+| `src/book_ocr/engines/shortlist.py` | `CPU_ENGINES`: `rapidocr` reads on the CPU, and every other shortlisted adapter carries `gpu=True` |
+| `src/book_ocr/engines/launch.py`, `engines/candidate.py` | The watched engine call and the stop on a CPU fallback, including an Ollama model placed without VRAM |
+
+A stage declares GPU users through `gpu_users(spec)`. An engine stage names each selectable
+engine flagged as a GPU engine or given a positive `vram_mb` budget. The correction stage names
+an `ollama:` model. Preflight -- dry run, start, and resume -- refuses with
+`GpuRequirementError: <users>: requires a usable NVIDIA GPU, but <problem>`. It does so when
+`nvidia-smi` is missing, exits non-zero (its first message line is quoted), times out, or lists
+no GPU, and when free memory is below the largest declared budget that fits the device. A caller
+that passes `host_vram_mb` declares the host's GPU as well, which is how tests simulate one.
+
+The runner repeats the availability check before every batch of a GPU stage. After a process engine
+exits with output, the call must show at least one process of its tree holding GPU memory. Where the
+driver lists no process at all, a device-memory rise of at least 256 MB counts instead. A served
+vLLM engine cannot start without the GPU, and its container needs the NVIDIA runtime, which the
+engine check already requires. A `GpuRequirementError` from a stage is not retried and is not
+recorded as a failed page. The runner logs `stage_gpu_unusable` and `run_stopped`, publishes the
+manifest, and re-raises with the run directory. The CLI exits `3`. The interrupted attempt is
+discarded on resume. A fully cached resume of a GPU profile still needs the GPU, because the check
+runs before cache lookup.
+
+`tests/recovery/test_gpu_requirement.py` covers the probe messages, process-tree attribution and
+the device-rise fallback, the engine flags, preflight refusal including a busy GPU, a GPU lost
+between batches, a CPU fallback mid-run with resume, and the CLI exit code. With each guard
+removed, its tests fail. The whole suite also passes with the probe forced to report no GPU,
+which is how a CI runner without one behaves.
+
 ## Contracts
 
 `config.json`, every `stage.json`, `pages/<pNNNN>/blocks.json`, and `metadata/page_manifest.json`
-are registered families -- `llb.book-ocr-run-config`, `llb.book-ocr-stage-record`,
-`llb.book-ocr-block-ledger`, and `llb.book-ocr-page-manifest`, each at `1.0.0` with no older form
+are registered families -- `book-ocr.run-config`, `book-ocr.stage-record`,
+`book-ocr.block-ledger`, and `book-ocr.page-manifest`, each at `1.0.0` with no older form
 (see [record contracts](library-interface.md#record-contracts)).
+The stage-record family ID partitions the cache from builds made before the namespace rename.
+Those runs need to be restarted from the source PDF before rebuilding their exports.
 The block ledger is what a later stage reads
-([block ledger](block-ledger.md)). Resolution adds `llb.book-ocr-resolved-page`,
-`llb.book-ocr-correction-overlay`, `llb.book-ocr-model-corrections`, and
-`llb.book-ocr-reviewer-decisions`
+([block ledger](block-ledger.md)). Resolution adds `book-ocr.resolved-page`,
+`book-ocr.correction-overlay`, `book-ocr.model-corrections`, and
+`book-ocr.reviewer-decisions`
 ([uncertainty and review](uncertainty-and-review.md)). The review queue adds
-`llb.book-ocr-review-queue` and `llb.book-ocr-quality-manifest`; that command is not a stage.
-`book-ocr structure` adds `llb.book-ocr-document-structure`; that command is not a stage either
+`book-ocr.review-queue` and `book-ocr.quality-manifest`; that command is not a stage.
+`book-ocr structure` adds `book-ocr.document-structure`; that command is not a stage either
 ([structure](structure-and-rendering.md)). The
 processing report and the JSON-lines
 log are human and diagnostic outputs and stay unregistered, as the data-prep policy does for

@@ -25,6 +25,7 @@ from book_ocr.engines.protocol import (
     EngineUnavailable,
     Proposed,
 )
+from book_ocr.support.gpu import GpuRequirementError
 from book_ocr.support.paths import resolve_data_dir
 from book_ocr.survey.candidates import (
     CANDIDATES,
@@ -58,6 +59,9 @@ class AdapterSpec:
     engine_id: str
     parser: str
     argv: tuple[str, ...] | None = None
+    # The engine runs its model on the GPU. A run that names it refuses a host whose NVIDIA GPU
+    # is unusable and stops when a call shows the engine fell back to the CPU.
+    gpu: bool = False
 
 
 class CandidateAdapter:
@@ -66,6 +70,7 @@ class CandidateAdapter:
     def __init__(self, spec: AdapterSpec) -> None:
         self.spec = spec
         self.engine_id = spec.engine_id
+        self.gpu = spec.gpu
         self._candidate = _candidate(spec.engine_id)
         self.stages = tuple(stage for stage in self._candidate.stages if stage in _RECOGNITION)
         # One command returns the whole page. Later stages reuse that reading.
@@ -124,7 +129,8 @@ class CandidateAdapter:
             text = read_served(self._candidate, self._base or "", request.image)
             return self._from_text(request, text)
         if mode == _OLLAMA:
-            return self._from_text(request, read_ollama(self._candidate, request.image))
+            text = read_ollama(self._candidate, request.image, require_gpu=self.gpu)
+            return self._from_text(request, text)
         return self._from_process(request)
 
     def _from_process(self, request: EngineRequest) -> list[Proposed]:
@@ -137,7 +143,7 @@ class CandidateAdapter:
         )
         if self._base:
             values["server"] = self._base
-        code = run_command(
+        outcome = run_command(
             self.engine_id,
             tuple(
                 with_ocr_language(self.engine_id, self.spec.argv or smoke.argv, request.language)
@@ -148,9 +154,16 @@ class CandidateAdapter:
             smoke.timeout_s,
             smoke.env,
             smoke.fail_on,
+            watch_gpu=self.gpu,
         )
         if not output_present(self.spec.parser, request.work_dir):
-            raise EngineRejected(self.engine_id, _no_output(code, request.work_dir))
+            raise EngineRejected(self.engine_id, _no_output(outcome.returncode, request.work_dir))
+        if outcome.gpu_used is False:
+            raise GpuRequirementError(
+                f"engine {self.engine_id} ran without the GPU: none of its processes held GPU "
+                "memory, so it fell back to the CPU; check the driver and the engine's "
+                "Vulkan or CUDA runtime"
+            )
         raw = parse_directory(self.spec.parser, request.work_dir, request.width, request.height)
         return fit_proposals(raw, request.width, request.height, request.width, request.height)
 

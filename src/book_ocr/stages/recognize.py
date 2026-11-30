@@ -9,7 +9,6 @@ from typing import Any
 
 from book_ocr.engines.image import png_size
 from book_ocr.engines.lease import EngineLease
-from book_ocr.engines.pdf_page import write_page_pdf
 from book_ocr.engines.protocol import EngineRead, EngineUnavailable, write_reading
 from book_ocr.engines.registry import AdapterRegistry
 from book_ocr.preprocess.constants import ORIGINAL, VARIANT_NAMES, VARIANTS_STAGE
@@ -22,6 +21,7 @@ from book_ocr.stages.routing import (
     selected_engine,
     selected_variant,
 )
+from book_ocr.support.pdf import write_pdf_pages
 
 LAYOUT_STAGE = "layout"
 OCR_STAGE = "ocr"
@@ -29,8 +29,8 @@ FORMULA_STAGE = "formula"
 TABLE_STAGE = "table"
 BLOCKS_STAGE = "blocks"
 RECOGNITION_STAGES = (LAYOUT_STAGE, OCR_STAGE, FORMULA_STAGE, TABLE_STAGE)
-TOOL_IDENTITY = "llb-book-engines 1"
-BLOCKS_TOOL_IDENTITY = "llb-book-blocks 1"
+TOOL_IDENTITY = "book-ocr-engines 1"
+BLOCKS_TOOL_IDENTITY = "book-ocr-blocks 1"
 _STAGE_VERSION = "1"
 _PAGE_PDF = "page.pdf"
 _ENGINE_PARAMS = (
@@ -69,6 +69,12 @@ class EngineStage:
     def close_batch(self) -> None:
         """Stop the server this batch opened. The next stage does not inherit it."""
         self._lease.close()
+
+    def gpu_users(self, spec: Any) -> tuple[str, ...]:
+        """The engines this stage may run on the GPU; a run naming any needs a usable GPU."""
+        from book_ocr.stages.gpu import engine_gpu_users
+
+        return engine_gpu_users(spec.params, self._adapters)
 
     def validate_params(self, params: Mapping[str, Any]) -> list[str]:
         errors = [
@@ -138,7 +144,7 @@ class EngineStage:
                 return StageResult(meta={**_meta(reading), "shared_from": source})
         self._lease.use(adapter)
         pdf = ctx.work_dir / _PAGE_PDF
-        write_page_pdf(ctx.document, ctx.pdf_page, pdf)
+        write_pdf_pages(ctx.document, (ctx.pdf_page,), pdf, compress=True)
         try:
             reading = _read(self.name, ctx, adapter, pdf)
         finally:
@@ -210,7 +216,7 @@ def _language(ctx: StageContext) -> str | None:
 def _shared(ctx: StageContext, engine: str, stage: str) -> tuple[EngineRead, str] | None:
     from book_ocr.stages.shared_reading import shared_reading
 
-    return shared_reading(ctx, engine, _variant(ctx.params), stage)
+    return shared_reading(ctx, engine, _variant(ctx.params), stage, TOOL_IDENTITY)
 
 
 def _read(stage: str, ctx: StageContext, adapter: Any, pdf: Any) -> EngineRead:

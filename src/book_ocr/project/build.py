@@ -10,11 +10,13 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from book_ocr.contracts.projection import REDISTRIBUTION_CLASSES
+from book_ocr.flow.types import FlowRules
 from book_ocr.project.identity import (
     document_id,
     load_priors,
     logical_key,
     part_indexes,
+    redeclared,
     revision_of,
     text_sha256,
 )
@@ -22,11 +24,12 @@ from book_ocr.project.language import detect_language
 from book_ocr.project.references import reference_sidecars
 from book_ocr.project.technical import technical_identities
 from book_ocr.project.text import render_content
-from book_ocr.project.write import ProjectedDocument, write_document
+from book_ocr.project.write import ProjectedDocument, redeclare_licence, write_document
 from book_ocr.render.catalog import build_catalog
 from book_ocr.render.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP
 from book_ocr.render.documents import layout_files
-from book_ocr.render.grammar import load_grammar
+from book_ocr.render.flow_units import citation_reader, flow_numbers
+from book_ocr.render.grammar import ReferenceGrammar, load_grammar
 from book_ocr.render.load import load_book
 from book_ocr.render.names import (
     anchor_map,
@@ -68,10 +71,10 @@ def project_corpus(
     _refuse(out_dir, run_dir, loaded.pdf)
     name = _slug(slug, loaded.pdf.name)
     blocks = prepare(loaded.blocks, loaded.structure)
-    documents, files = _documents(loaded, blocks, section_cap, name)
+    grammar = load_grammar(reference_grammar)
+    documents, files = _documents(loaded, blocks, section_cap, name, grammar)
     if not documents:
         raise ValueError(f"{run_dir} has no content to project")
-    grammar = load_grammar(reference_grammar)
     catalog = build_catalog(files, loaded.structure, grammar)
     prepared = [(item, document_id(item.key, text_sha256(item.text))) for item in documents]
     technical = technical_identities(blocks, loaded.structure)
@@ -102,6 +105,11 @@ def project_corpus(
             references=sidecar,
         )
         written.append(doc_id)
+    earlier = [doc for doc in redeclared(priors, digest, chosen) if doc not in written]
+    for doc_id in earlier:
+        redeclare_licence(out_dir, doc_id, chosen)
+    if earlier:
+        _LOG.info("[book-ocr] project %s earlier revision(s) now %s", len(earlier), chosen)
     _LOG.info(
         "[book-ocr] project %s document(s), %s revision(s) -> %s",
         len(written),
@@ -123,9 +131,13 @@ def require_licence(licence: str | None) -> str:
 
 
 def _documents(
-    loaded: BookLoad, blocks: list[RenderBlock], section_cap: int, slug: str
+    loaded: BookLoad,
+    blocks: list[RenderBlock],
+    section_cap: int,
+    slug: str,
+    grammar: ReferenceGrammar,
 ) -> tuple[list[ProjectedDocument], list[VaultFile]]:
-    ctx = _context(loaded, slug)
+    ctx = _context(loaded, slug, grammar)
     files = layout_files(section_spans(blocks, loaded.structure), section_cap, slug, ctx)
     indexes = part_indexes([file.node.node_id for file in files])
     digest = loaded.config.source.sha256
@@ -141,7 +153,7 @@ def _documents(
     return projected, files
 
 
-def _context(loaded: BookLoad, slug: str) -> RenderContext:
+def _context(loaded: BookLoad, slug: str, grammar: ReferenceGrammar) -> RenderContext:
     return RenderContext(
         book=slug,
         fallback=False,
@@ -151,6 +163,9 @@ def _context(loaded: BookLoad, slug: str) -> RenderContext:
         levels=heading_levels(loaded.structure),
         content_href=lambda page: f"#page={page}",
         toc_href=lambda page: f"#page={page}",
+        flow_rules=FlowRules(citation_reader(grammar), turned=loaded.turned),
+        flow_numbers=flow_numbers(loaded.structure),
+        index_titles=grammar.index_titles,
     )
 
 

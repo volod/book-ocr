@@ -16,6 +16,7 @@ from book_ocr.contracts.run import BookStageSpec
 from book_ocr.engines.protocol import EngineRead, EngineRequest, Proposed
 from book_ocr.engines.registry import AdapterRegistry
 from book_ocr.ledger.io import ledger_path, read_ledger
+from book_ocr.metrics.reference import parse_reference_page
 from book_ocr.pilot_review.prepare import DraftInput, prepare
 from book_ocr.preprocess.constants import BOX_TOLERANCE_PX
 from book_ocr.preprocess.images import read_grey
@@ -112,13 +113,13 @@ class _Mark:
 
 
 def _pdf(path: Path) -> Path:
-    import fitz
+    import pymupdf
 
     image = np.full((HEIGHT, WIDTH), 230, dtype=np.uint8)
-    with fitz.open() as document:
+    with pymupdf.open() as document:
         for _page in range(2):
             page = document.new_page(width=WIDTH, height=HEIGHT)
-            pixels = fitz.Pixmap(fitz.csGRAY, WIDTH, HEIGHT, image.tobytes(), False)
+            pixels = pymupdf.Pixmap(pymupdf.csGRAY, WIDTH, HEIGHT, image.tobytes(), False)
             page.insert_image(page.rect, pixmap=pixels)
         document.save(path, garbage=3, deflate=True, no_new_id=True)
     return path
@@ -172,37 +173,27 @@ def test_vault_corpus_and_worksheet_keep_paragraphs(tmp_path: Path) -> None:
     corpus = _corpus_text(corpus_dir)
     for sentence in (
         "Left alpha begins and holds.",
-        "Left beta ends with necessary",
+        "Left beta ends with neces-",
+        "sary word follows.",
         "Right alpha stays apart.",
-        "word follows.",
-        "The discussion continuation",
-        "from the next page.",
+        "The discussion continuation from the next page.",
         "A fresh paragraph starts.",
         "BOXED EXAMPLE stays apart.",
         "STRAY LINE",
         "WHICH WAY",
     ):
         assert sentence in prose
-    for sentence in (
-        "Left alpha begins and holds.",
-        "Left beta ends with neces-",
-        "sary word follows.",
-        "Right alpha stays apart.",
-        "The discussion continua-",
-        "tion from the next page.",
-        "A fresh paragraph starts.",
-        "BOXED EXAMPLE stays apart.",
-        "STRAY LINE",
-        "WHICH WAY",
-    ):
         assert sentence in corpus
+    # The planted tail sits on the head's own row in the other column, which no printed
+    # column turn does, so the two stay apart; the page turn below joins.
+    assert "continua-" not in prose and "continua-" not in corpus
     assert "INTERLEAVED" not in prose and "INTERLEAVED" not in corpus
     assert "NEIGHBOUR" not in corpus and "> [page-number]" not in corpus
     assert prose.index("Left alpha") < prose.index("Right alpha")
     assert corpus.index("Left alpha") < corpus.index("Right alpha")
     assert prose.index("STRAY LINE") < prose.index("BOXED EXAMPLE")
     assert "STRAY LINE" not in prose.split("Right alpha stays apart.")[1].split("\n\n")[0]
-    assert "Right alpha" not in prose.split("necessary")[0].split("Left beta")[-1]
+    assert prose.index("Left beta") < prose.index("sary word follows.") < prose.index("Right alpha")
     _worksheet(tmp_path, pdf, combined)
 
 
@@ -237,7 +228,10 @@ def _worksheet(tmp_path: Path, pdf: Path, combined: Path) -> None:
     _pilot(pdf, pilot)
     review = tmp_path / "review"
     prepare(DraftInput(source=pdf, pilot=pilot, primary=layout, alternate=lines), review)
-    draft = json.loads((review / "predraft" / "pages" / "p0001.json").read_text(encoding="utf-8"))
+    raw = json.loads((review / "predraft" / "pages" / "p0001.json").read_text(encoding="utf-8"))
+    assert raw["reference_version"] == 2
+    page = parse_reference_page(raw)
+    draft = {"blocks": [block.model_dump() for block in page.blocks]}
     assert [block["text"] for block in draft["blocks"]] == _ORDER
     manifest = json.loads((review / "review.json").read_text(encoding="utf-8"))
     notes = {note["block_id"]: note for note in manifest["pages"][0]["notes"]}
@@ -287,7 +281,7 @@ def _pilot(pdf: Path, path: Path) -> None:
     coverage = {name: 0 for name in PAGE_CLASS_IDS}
     coverage["multi_column"] = 2
     selection = PilotSelection(
-        schema_id="llb.book-ocr-pilot-selection",
+        schema_id="book-ocr.pilot-selection",
         schema_version="1.0.0",
         kind="book-ocr-pilot-selection",
         source_sha256=sha256_file(pdf),

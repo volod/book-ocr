@@ -61,7 +61,7 @@ class is `digit` for a digit or equation number, `sign` for a sign, `decimal` fo
 decimal, and `symbol` otherwise. A reviewer edit still wins on the same span
 ([the overlay](uncertainty-and-review.md#the-overlay)).
 
-The file is `pages/<pNNNN>/corrections.json` (`llb.book-ocr-model-corrections` 1.0.0). The
+The file is `pages/<pNNNN>/corrections.json` (`book-ocr.model-corrections` 1.0.0). The
 stage also keeps it under `pages/<pNNNN>/correct/`. Per-block replies are
 `pages/<pNNNN>/correct/cache/<block-id>.json`. The cache key includes the model, the guard
 identity, the prompt version, the block anchor, the crop digest, the block text, and the

@@ -7,7 +7,7 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from book_ocr.cli import app
+from book_ocr.cli import book_app
 from book_ocr.compare.assemble import compare_submissions
 from book_ocr.compare.baseline import (
     extract_baseline,
@@ -19,7 +19,6 @@ from book_ocr.compare.constants import (
     ROLE_PAGE,
     STATUS_OVER_VRAM,
 )
-from book_ocr.compare.docling_lane import ocr_language_pairs
 from book_ocr.compare.project import projected_seconds
 from book_ocr.compare.roster import PILOT_ROSTER, partition, run_roster
 from book_ocr.config import RunRequest, load_request_file
@@ -28,6 +27,7 @@ from book_ocr.engines.candidate import with_ocr_language
 from book_ocr.engines.fake import FakeEngine
 from book_ocr.engines.protocol import EngineRequest, EngineUnavailable
 from book_ocr.engines.registry import AdapterRegistry
+from book_ocr.engines.runners.baseline_docling import ocr_language_pairs
 from book_ocr.runner import check_request
 from book_ocr.stages import StageRegistry
 from book_ocr.stages.classes import ClassesStage
@@ -270,7 +270,7 @@ def test_compare_command_refuses_an_unaccepted_reference_and_writes_an_ascii_rep
         encoding="utf-8",
     )
     refused = _RUNNER.invoke(
-        app,
+        book_app,
         [
             "compare",
             str(manifest),
@@ -291,7 +291,7 @@ def test_compare_command_refuses_an_unaccepted_reference_and_writes_an_ascii_rep
     out = root / "report.json"
     config = root / "book.yaml"
     accepted = _RUNNER.invoke(
-        app,
+        book_app,
         ["compare", str(manifest), "--out", str(out), "--config-out", str(config)],
     )
     assert accepted.exit_code == 0, accepted.output

@@ -25,6 +25,8 @@ from book_ocr.stages import StageContext, StageResult
 from book_ocr.stages.recognize import BLOCKS_STAGE
 from book_ocr.stages.render import RENDER_STAGE
 
+_OLLAMA_PREFIX = "ollama:"
+
 
 class CorrectStage:
     """Propose and guard per-block edits. Refusals are written beside the admitted ones."""
@@ -39,6 +41,13 @@ class CorrectStage:
         self._proposer = proposer
         self._owned: OllamaProposer | None = None
         self._owned_model = ""
+
+    def gpu_users(self, spec: Any) -> tuple[str, ...]:
+        """A local Ollama vision model reads crops on the GPU; scripted or injected ones do not."""
+        model = spec.model or ""
+        if self._proposer is not None or not model.startswith(_OLLAMA_PREFIX):
+            return ()
+        return (f"correction model {model}",)
 
     def tool_identity(self) -> str:
         return guard_identity()
@@ -84,7 +93,7 @@ class CorrectStage:
         if self._proposer is not None:
             return self._proposer
         model = ctx.model or ""
-        if not model.startswith("ollama:"):
+        if not model.startswith(_OLLAMA_PREFIX):
             return None
         _backend, _sep, name = model.partition(":")
         if self._owned is None or self._owned_model != name:

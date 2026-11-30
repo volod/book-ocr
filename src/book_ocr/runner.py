@@ -48,6 +48,8 @@ from book_ocr.source import (
 )
 from book_ocr.stage_exec import PageWork, run_stage
 from book_ocr.stages import StageRegistry, default_registry
+from book_ocr.stages.gpu import stage_gpu_users
+from book_ocr.support.gpu import GpuRequirementError, require_gpu
 
 
 class BookRunError(ValueError):
@@ -152,6 +154,11 @@ def execute(run_dir: Path, config: BookOcrRunConfig, registry: StageRegistry) ->
             write_manifest(run_dir, manifest)
             try:
                 _run_batches(run_dir, config, inventories, registry, outcomes, index, document)
+            except GpuRequirementError as exc:
+                log_event("run_stopped", logging.ERROR, run_id=config.run_id, reason=str(exc))
+                raise GpuRequirementError(
+                    f"{str(exc).rstrip('.')}. Committed stages are kept; fix the GPU and resume {run_dir}"
+                ) from exc
             finally:
                 manifest = _publish(run_dir, config, inventories, registry)
         finally:
@@ -191,6 +198,9 @@ def _drive_stage(
 ) -> None:
     """One stage across one batch. The stage may hold a server open for these pages only."""
     stage = registry.get(spec.name)
+    users = stage_gpu_users(spec, registry)
+    if users:
+        require_gpu(users)  # the GPU can fail between batches; stop before reading on the CPU
     names = [item.name for item in config.stages]
     before = tuple(names[: names.index(spec.name)])
     opener = getattr(stage, "open_batch", None)

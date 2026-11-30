@@ -5,7 +5,7 @@ The original render is always kept and never rewritten. A geometric correction s
 map that sends a variant pixel back to that render, and an engine stage applies the map before
 its boxes reach the block ledger, so every region stays in one frame.
 
-The contracts are `llb.book-ocr-page-signals` and `llb.book-ocr-variant-manifest`, both `1.0.0`
+The contracts are `book-ocr.page-signals` and `book-ocr.variant-manifest`, both `1.0.0`
 with no older form
 ([record contracts](library-interface.md#record-contracts)).
 How a run commits the stages is [run ledger and resume](pipeline-and-resume.md). The shortlist

@@ -40,7 +40,7 @@ def parse_smi(stdout: str) -> list[Gpu]:
     return gpus
 
 
-def _nvidia_smi_candidates() -> list[str]:
+def nvidia_smi_candidates() -> list[str]:
     """Executable candidates for nvidia-smi, de-duplicated in preference order."""
     candidates: list[str] = []
     resolved = shutil.which("nvidia-smi")
@@ -52,7 +52,7 @@ def _nvidia_smi_candidates() -> list[str]:
 
 def detect_gpus() -> list[Gpu]:
     """Detect host GPUs via nvidia-smi. Returns [] when none or no driver."""
-    for executable in _nvidia_smi_candidates():
+    for executable in nvidia_smi_candidates():
         try:
             out = subprocess.run(
                 [executable, f"--query-gpu={_SMI_QUERY}", "--format=csv,noheader,nounits"],

@@ -53,7 +53,7 @@ class Plant:
     table: TableReading | None = None
 
 
-def _plants() -> tuple[Plant, ...]:
+def planted_blocks() -> tuple[Plant, ...]:
     rows = [["Item", "Mass"], ["Tank", "1200"], ["Valve", "35"]]
     table = table_from_grid(rows, header_rows=1)
     formula = formula_from_text(FORMULA_TEXT, display=True)
@@ -64,39 +64,39 @@ def _plants() -> tuple[Plant, ...]:
     right = (0.56, 0.28, 0.92, 0.36)
     planted = [
         *_contents(),
-        _line(CHAPTER, 0.10, "1 Mission Design", kind="heading"),
-        _line(CHAPTER, 0.22, "The window opens on day one."),
-        _line(DISPUTE, 0.10, "1.1 Orbit Window", kind="heading"),
+        line(CHAPTER, 0.10, "1 Mission Design", kind="heading"),
+        line(CHAPTER, 0.22, "The window opens on day one."),
+        line(DISPUTE, 0.10, "1.1 Orbit Window", kind="heading"),
         Plant(DISPUTE, "body", dispute, DISPUTE_TEXT, "reader"),
         Plant(DISPUTE, "body", dispute, DISPUTE_ALT, "layout"),
-        _line(DISPUTE, 0.42, "See Equation 2-1 and Figure 2-1."),
-        _line(DISPUTE, 0.50, "Figure 9-9 is absent."),
-        _line(DISPUTE, 0.58, "The ignition load is documented in Table 2-1."),
-        _line(GAP, 0.30, "A plate fills this opening."),
+        line(DISPUTE, 0.42, "See Equation 2-1 and Figure 2-1."),
+        line(DISPUTE, 0.50, "Figure 9-9 is absent."),
+        line(DISPUTE, 0.58, "The ignition load is documented in Table 2-1."),
+        line(GAP, 0.30, "A plate fills this opening."),
         Plant(COLUMNS, "body", left, LEFT_COLUMN, "reader"),
         Plant(COLUMNS, "body", left, LEFT_COLUMN, "layout"),
         Plant(COLUMNS, "body", right, RIGHT_COLUMN, "reader"),
         Plant(COLUMNS, "body", right, RIGHT_COLUMN, "layout"),
-        _line(FORMULA_PAGE, 0.10, "2 Propulsion", kind="heading"),
+        line(FORMULA_PAGE, 0.10, "2 Propulsion", kind="heading"),
         Plant(FORMULA_PAGE, "formula", (0.08, 0.24, 0.62, 0.34), FORMULA_TEXT, "formula", formula),
-        _line(FORMULA_PAGE, 0.24, "(2-1)", x0=0.72, x1=0.90),
-        _line(FORMULA_PAGE, 0.42, "Equation 2-1 sets the burn."),
-        _line(TABLE_PAGE, 0.16, TABLE_CAPTION, kind="caption"),
+        line(FORMULA_PAGE, 0.24, "(2-1)", x0=0.72, x1=0.90),
+        line(FORMULA_PAGE, 0.42, "Equation 2-1 sets the burn."),
+        line(TABLE_PAGE, 0.16, TABLE_CAPTION, kind="caption"),
         Plant(
             TABLE_PAGE, "table", (0.08, 0.28, 0.80, 0.58), _grid_text(rows), "table", table=table
         ),
         Plant(FIGURE_PAGE, "figure", (0.12, 0.20, 0.70, 0.50), "", "layout"),
-        _line(FIGURE_PAGE, 0.56, FIGURE_CAPTION, kind="caption"),
-        _line(FIGURE_PAGE, 0.68, "Figure 2-1 shows the path."),
-        _line(INDEX_PAGE, 0.12, "Index", kind="heading"),
-        _line(INDEX_PAGE, 0.26, "transfer, 11"),
-        _line(INDEX_PAGE, 0.34, "propulsion, 14"),
-        _line(UPSIDE_PAGE, 0.30, "The rotated page still carries its folio."),
+        line(FIGURE_PAGE, 0.56, FIGURE_CAPTION, kind="caption"),
+        line(FIGURE_PAGE, 0.68, "Figure 2-1 shows the path."),
+        line(INDEX_PAGE, 0.12, "Index", kind="heading"),
+        line(INDEX_PAGE, 0.26, "transfer, 11"),
+        line(INDEX_PAGE, 0.34, "propulsion, 14"),
+        line(UPSIDE_PAGE, 0.30, "The rotated page still carries its folio."),
         _folio_text(CONTENTS, "i"),
     ]
     for page, printed in _folios():
-        planted.append(_folio(page, printed))
-        planted.append(_line(page, 0.02, HEADER, x1=0.62, height=0.045))
+        planted.append(folio(page, printed))
+        planted.append(line(page, 0.02, HEADER, x1=0.62, height=0.045))
     return tuple(planted)
 
 
@@ -108,7 +108,7 @@ def _contents() -> list[Plant]:
         (0.38, "2 Propulsion .... 14"),
         (0.46, "Index .... 17"),
     )
-    return [_line(CONTENTS, top, text) for top, text in lines]
+    return [line(CONTENTS, top, text) for top, text in lines]
 
 
 def _folios() -> tuple[tuple[int, int], ...]:
@@ -125,7 +125,7 @@ def _folios() -> tuple[tuple[int, int], ...]:
     )
 
 
-def _line(
+def line(
     page: int,
     top: float,
     text: str,
@@ -138,7 +138,7 @@ def _line(
     return Plant(page, kind, (x0, top, x1, top + height), text, "reader")
 
 
-def _folio(page: int, printed: int) -> Plant:
+def folio(page: int, printed: int) -> Plant:
     return _folio_text(page, str(printed))
 
 
@@ -150,7 +150,7 @@ def _grid_text(rows: Sequence[Sequence[str]]) -> str:
     return "\n".join(" | ".join(row) for row in rows)
 
 
-def _pixels(number: int) -> np.ndarray:
+def page_pixels(number: int) -> np.ndarray:
     if number == UPSIDE_PAGE:
         return _upside()
     if number == COLUMNS:

@@ -1,0 +1,16 @@
+stages:
+  - name: render
+    params:
+      colorspace: rgb
+  # Records each page's orientation, so the vault's flow reads no geometry on a turned page.
+  - signals
+  - name: hybrid
+    params:
+      ocr_language: eng
+  - blocks
+  - name: resolve
+    params:
+      primary:
+        stage: hybrid
+        engine: pdf-native
+        variant: original

@@ -8,8 +8,8 @@ denoising has to be gated by a signal the same way the others are.
 
 from typing import Final
 
-SIGNAL_SCHEMA_ID: Final = "llb.book-ocr-page-signals"
-MANIFEST_SCHEMA_ID: Final = "llb.book-ocr-variant-manifest"
+SIGNAL_SCHEMA_ID: Final = "book-ocr.page-signals"
+MANIFEST_SCHEMA_ID: Final = "book-ocr.variant-manifest"
 SCHEMA_VERSION: Final = "1.0.0"
 SIGNAL_RECIPE: Final = "2"
 VARIANT_RECIPE: Final = "4"

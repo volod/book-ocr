@@ -2,8 +2,10 @@
 
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import typer
+from typer.core import TyperGroup
 
 from book_ocr.cli import book_app
 from book_ocr.contracts.review import COVERAGE_STATUSES
@@ -11,7 +13,19 @@ from book_ocr.review.constants import MARKER_KIND_ORDER
 from book_ocr.review.io import manifest_path, queue_path
 
 
-@book_app.command("review-queue")
+class _QueueGroup(TyperGroup):
+    def parse_args(self, ctx: Any, args: list[str]) -> list[str]:
+        # Keep the original `review-queue <run-dir>` build form.
+        if args and args[0] not in self.commands and args[0] != "--help":
+            args = ["build", *args]
+        return super().parse_args(ctx, args)
+
+
+queue_app = typer.Typer(cls=_QueueGroup, no_args_is_help=True, help="Build or review the queue.")
+book_app.add_typer(queue_app, name="review-queue")
+
+
+@queue_app.command("build")
 def review_queue_cmd(
     run_dir: Path = typer.Argument(
         ...,
@@ -40,3 +54,26 @@ def review_queue_cmd(
             typer.echo(f"[book-ocr]   coverage {name}: {coverage[name]}")
     typer.echo(f"[book-ocr] queue -> {queue_path(run_dir)}")
     typer.echo(f"[book-ocr] manifest -> {manifest_path(run_dir)}")
+
+
+@queue_app.command("open")
+def open_cmd(
+    run_dir: Path = typer.Argument(..., help="a finished run with a current review queue"),
+    sample: Path | None = typer.Option(
+        None, "--sample", help="text file containing one sampled queue entry ID per line"
+    ),
+    port: int = typer.Option(
+        8766, "--port", min=0, max=65535, help="local port (0 picks a free port)"
+    ),
+) -> None:
+    """Open the local release review worksheet for one queue."""
+    from book_ocr.review.server import serve
+    from book_ocr.review.worksheet import QueueWorksheet
+
+    try:
+        serve(QueueWorksheet(run_dir, sample), port)
+    except KeyboardInterrupt:
+        return
+    except (OSError, ValueError) as exc:
+        typer.echo(f"[error] {exc}", err=True)
+        raise typer.Exit(code=2) from exc

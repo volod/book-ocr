@@ -7,7 +7,7 @@ an installed wheel proves it.
 | --- | --- |
 | Distribution | `book-ocr` (`pip install "book-ocr @ git+https://github.com/volod/book-ocr"`) |
 | Import package | `book_ocr` |
-| Commands | `book-ocr` (recovery, review, export; `book-ocr info` reports this identity) and `book-ocr-plan` (plan summary) |
+| Commands | `book-ocr` (recovery, review, export; `book-ocr info` reports this identity) |
 | Module entry | `python -m book_ocr` runs `book-ocr` |
 | Repository | [github.com/volod/book-ocr](https://github.com/volod/book-ocr) |
 | Description | Recover a scanned PDF book into a reviewable Obsidian vault and a page-cited retrieval corpus |

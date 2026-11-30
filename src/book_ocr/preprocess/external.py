@@ -44,7 +44,7 @@ def _run(
     env = installed_env(root, env_name)
     if env is None:
         return f"{env_name} environment is not installed"
-    with tempfile.TemporaryDirectory(prefix="llb-dewarp-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="book-ocr-dewarp-") as tmp:
         work = Path(tmp)
         source = work / "in.png"
         write_png(source, grey)

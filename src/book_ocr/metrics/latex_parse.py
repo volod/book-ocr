@@ -1,13 +1,15 @@
 """Recursive-descent check that a canonical formula is one complete expression.
 
 The grammar covers the spellings this harness compares: numbers, letters, commands, groups,
-parentheses, fractions, roots, juxtaposition, and the infix operators ``+``, ``-``, ``=``, ``/``,
+parentheses, square brackets, fractions, roots, juxtaposition, and the infix operators
+``+``, ``-``, ``=``, ``/``,
 ``\\cdot``, and ``\\times``. It rejects a truncated command such as ``\\frac{a}{``.
 """
 
 from book_ocr.metrics.latex_norm import LatexError, _tokens
 
 _INFIX = frozenset({r"\cdot", r"\times"})
+_GROUP_END = {"(": ")", "[": "]"}
 
 
 def consume(canonical: str) -> None:
@@ -67,8 +69,8 @@ def _parse_primary(tokens: list[str], index: int) -> int:
     token = tokens[index]
     if token == "{":
         return _closing_brace(tokens, index)
-    if token == "(":
-        return _parse_paren(tokens, index)
+    if token in _GROUP_END:
+        return _parse_group(tokens, index, _GROUP_END[token])
     if token == r"\frac":
         return _closing_brace(tokens, _closing_brace(tokens, index + 1))
     if token == r"\sqrt":
@@ -80,10 +82,12 @@ def _parse_primary(tokens: list[str], index: int) -> int:
     raise LatexError(f"unexpected token {token}")
 
 
-def _parse_paren(tokens: list[str], index: int) -> int:
+def _parse_group(tokens: list[str], index: int, closer: str) -> int:
     end = _parse_expr(tokens, index + 1)
-    if end >= len(tokens) or tokens[end] != ")":
-        raise LatexError("a parenthesis is unclosed")
+    while end < len(tokens) and tokens[end] == ",":
+        end = _parse_expr(tokens, end + 1)
+    if end >= len(tokens) or tokens[end] != closer:
+        raise LatexError(f"a group is missing its {closer}")
     return end + 1
 
 
@@ -118,7 +122,7 @@ def _starts(tokens: list[str], index: int) -> bool:
         return False
     return (
         token == "{"
-        or token == "("
+        or token in _GROUP_END
         or token.startswith("\\")
         or token[:1].isalnum()
         or ord(token[0]) > 127

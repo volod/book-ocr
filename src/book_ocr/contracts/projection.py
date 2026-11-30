@@ -13,17 +13,18 @@ A projection directory holds one Markdown file per content node, and beside each
 Unresolved text is a `contracts.markers` token, never prose.
 """
 
-from typing import Literal
+from typing import Final, Literal
 
 from pydantic import Field
 
 from book_ocr.contracts.base import ArtifactContract, JsonObject, StrictRow
 
+BOOK_OCR_PARSER: Final = "book-ocr"
 CITATION_SUFFIX = ".citations.json"
 REFERENCE_SIDECAR_SUFFIX = ".references.json"
 SOURCE_METADATA_SUFFIX = ".metadata.json"
-CITATIONS_SCHEMA_ID = "llb.pdf-citations"
-CITATIONS_SCHEMA_VERSION = "1.0.0"
+CITATIONS_SCHEMA_ID: Final = "llb.pdf-citations"
+CITATIONS_SCHEMA_VERSION: Final = "1.0.0"
 
 # The redistribution classes an operator declares at projection. Only the first lets material
 # leave the host; a consumer's egress gate enforces it.

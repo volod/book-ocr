@@ -67,9 +67,11 @@ Tool-specific files contain only integration-specific routing.
 ## Local runs and evidence
 
 A real-model run recorded as evidence uses the strongest local model that fits the host, never a
-sub-7B smoke model unless the operator asks. A measured result in the current docs or a record
-states what ran, on what, and when, every load-bearing number with its reading, and what would
-overturn it; it cites no host-local `$DATA_DIR` run path. Read
+sub-7B smoke model unless the operator asks. Development hosts have an NVIDIA GPU: a run whose
+profile can use it fails when the GPU is unusable and never falls back to the CPU silently, and
+its evidence names the GPU and the stages that used it. A measured result in the current docs or
+a record states what ran, on what, and when, every load-bearing number with its reading, and
+what would overturn it; it cites no host-local `$DATA_DIR` run path. Read
 [heavy runs and evidence](docs/guide/heavy-runs-and-evidence.md) before either.
 
 ## Finish work

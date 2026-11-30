@@ -1,8 +1,8 @@
 # Uncertainty and review
 
-`resolve` chooses the one text both renderings will read for each block, and records every
-correction in an overlay over the raw ledger. The ledger is not rewritten. The review queue reads
-that overlay and writes reviewer decisions back into the same file. The optional `correct`
+`resolve` chooses the text both renderings will read for each block and records every
+correction in an overlay over the raw ledger. The review queue reads that overlay and records
+reviewer decisions in `review/decisions.json` for the next `resolve` pass. The optional `correct`
 stage writes the model edits this seam reads
 ([evidence-constrained correction](correction.md)). Operator usage is the
 [book-ocr guide](../../../guide/usage.md). The ledger they resolve is the
@@ -26,15 +26,17 @@ stage writes the model edits this seam reads
 | `src/book_ocr/contracts/resolve.py` | The four resolution families below |
 | `src/book_ocr/review/` | Markers, crops, the quality manifest, and the review queue |
 | `src/book_ocr/review/decide.py` | `apply_review_decision`: the one writer of a reviewer decision |
+| `src/book_ocr/review/worksheet.py` and `server.py` | Local queue navigation, source evidence, and individual decisions |
 | `src/book_ocr/cli/review_queue.py` | `book-ocr review-queue` |
 | `src/book_ocr/contracts/review.py` | The queue and the quality manifest |
 
 Tests: `tests/recovery/test_resolve.py`, `test_resolve_stage.py`, `test_ledger_reuse.py`,
 and `test_review_queue.py`. Model edits are `test_correct_guard.py` and `test_correct_stage.py`.
 Technical content is `test_technical_content_audit.py`, `test_technical_review_rebuild.py`, and
-`test_technical_seams.py`, over the planted scan in `technical_fixture.py`. A review UI calls
-`apply_review_decision`; loc-lm-bench's terminal workbench does, and its own tests pin that the
-workbench writes the same bytes as the library.
+`test_technical_seams.py`, over the planted scan in `technical_fixture.py`.
+`tests/recovery/test_queue_worksheet.py` exercises the worksheet through its HTTP endpoints.
+See the queue reader and action strings in the
+[library interface](library-interface.md#python-api).
 
 ## The resolution rule
 
@@ -92,11 +94,11 @@ a new block the old id.
 Every orphan has `requeued` true. It is not applied to any other block, including one that kept
 the old digest under a new id. Agreement edits are regenerated each run, so they are not orphaned.
 
-Model edits arrive as `pages/<pNNNN>/corrections.json` (`llb.book-ocr-model-corrections`) and are
+Model edits arrive as `pages/<pNNNN>/corrections.json` (`book-ocr.model-corrections`) and are
 read only when a `correct` stage is configured before `resolve`. Resolve does not produce
 them. The `correct` stage does, and a refusal on that file becomes an unresolved span
 ([evidence-constrained correction](correction.md)). Reviewer decisions are
-`review/decisions.json` (`llb.book-ocr-reviewer-decisions`), a
+`review/decisions.json` (`book-ocr.reviewer-decisions`), a
 run-level file outside the stage cache. The resolve key includes that page's decisions and no
 other page's. A missing file digests the same as an empty list, so a file that does not edit a
 page does not re-run it. An invalid file changes the key and the page fails until the file is
@@ -118,7 +120,7 @@ these open as well:
 - **A formula letter.** Between two formula readings, a difference that holds a letter is open
   with class `symbol`, so `x_i` against `x_j` is not settled by the primary.
 
-The stage identity is `llb-book-resolve 2`, so a page resolved under the earlier rule resolves
+The stage identity is `book-ocr-resolve 2`, so a page resolved under the earlier rule resolves
 again.
 
 What a formula or a table block then publishes follows from its spans
@@ -199,8 +201,8 @@ engine, then variant. For a whole block it is the strongest other reading whose 
 ## The review queue
 
 `book-ocr review-queue` reads a finished resolve and writes three things. `review/queue.json`
-(`llb.book-ocr-review-queue` 1.0.0) is the workbench ledger. `metadata/quality_manifest.json`
-(`llb.book-ocr-quality-manifest` 1.0.0) lists the same spans, one page object per configured page,
+(`book-ocr.review-queue` 1.0.0) is the workbench ledger. `metadata/quality_manifest.json`
+(`book-ocr.quality-manifest` 1.0.0) lists the same spans, one page object per configured page,
 and its `counts` equal the rows. Each page also carries `coverage`: `read`, `blank`, `omission`,
 or `failed`. Each crop is `review/<block-id>-s<start>-<end>.png`: the block region padded by 16
 pixels, clipped to the page, written as a grey PNG. The same span always gets the same name. An
@@ -214,18 +216,35 @@ coverage counts. It does not print the recovered text.
 
 ```sh
 make book-ocr-review-queue BOOK_RUN=<run-dir>
-# decide entries in a review UI (today: `make review-workbench` in loc-lm-bench)
+make book-ocr-review-queue-open BOOK_RUN=<run-dir>
 make book-ocr BOOK_RESUME=<run-dir>
 make book-ocr-review-queue BOOK_RUN=<run-dir>
 ```
 
-This repository ships no queue UI of its own yet; the
-[plan](../../plan.md#book-review-queue-worksheet) holds that work.
+### Local worksheet
 
-A workbench decision becomes a reviewer edit. Accept raw writes the raw slice, so an unresolved
+`book-ocr review-queue open <run-dir>` binds to `127.0.0.1` and prints the URL. The page shows
+the reason, crop, raw and candidate readings, and any prior orphaned decisions. The source link
+serves the selected PDF page from the run's verified source. Previous, Next, and Next pending
+work in queue order. Opening starts at the first entry without a verdict. A frozen list of
+entry IDs passed to `--sample` narrows navigation and writes to those entries.
+
+Opening compares the saved queue with a read-only derivation from the run and checks resolved
+anchors against the current ledger. The worksheet rejects a save if another session or the run
+has changed the queue inputs. The save endpoint sends one decision to `apply_review_decision`.
+Read-only rows stay visible when there is no ledger block to anchor a correction.
+
+The endpoint tests compare the queue and decision bytes for all four actions with a direct
+library call. Three sampled crops and PDF pages from the scanned aerospace handbook matched the
+run's stored crops and original PDF page renders. [Worksheet verification](../../records/0035-scanned-book-recovery-book-review-queue-worksheet.md)
+
+### Reviewer edits
+
+A worksheet decision becomes a reviewer edit. Accept raw writes the raw slice, so an unresolved
 digit reappears. Accept candidate writes the other reading and refuses when there is none. Enter
 text writes one non-empty line. Mark illegible writes an `[!unreadable]` marker, so a passage
-nobody could read stays visible. Clear removes the edit. The edit id is `reviewer:<entry-id>`,
+nobody could read stays visible. The Python writer also supports clearing an edit. The edit id is
+`reviewer:<entry-id>`,
 the author is `reviewer`, and the evidence is the decision token. A decision on a missing block
 is refused. The raw ledger is not rewritten. The next `resolve` applies the edit, and a later
 queue build drops a span that edit covers. A decision already on disk but not yet in the overlay
@@ -249,7 +268,7 @@ A page with no ink and no blocks is `blank`. The manifest records it. The vault 
 [!blank](source/book.pdf#page=4 "p0004")
 ```
 
-The corpus token is `{{llb-marker:blank:p0004:0-0}}`. The queue has no row for it, and a gold span
+The corpus token is `{{book-ocr-marker:blank:p0004:0-0}}`. The queue has no row for it, and a gold span
 may cover the token.
 
 A text column, or a layout box, is an unread region when less than half of its ink falls inside a
@@ -257,11 +276,11 @@ recognition box. The crop is the unread band in the rendered page's pixels, so a
 same column that was read stays outside it. The queue row is kind `unreadable` and reason
 `omission`, and it carries that box. Neighbour blocks stay in the ledger and in both outputs. The
 vault shows `[!unreadable]` and the crop. The corpus token is
-`{{llb-marker:omission:<region-id>:0-0}}`. A gold span that overlaps it is refused.
+`{{book-ocr-marker:omission:<region-id>:0-0}}`. A gold span that overlaps it is refused.
 
 A page that has a failed stage, nothing still pending, and no resolved text is one queue row of
 kind and reason `page-failed`. The vault shows `[!page-failed]` and, when the render exists, the
-page crop. The corpus token is `{{llb-marker:page-failed:<page-id>:0-0}}`. A gold span that
+page crop. The corpus token is `{{book-ocr-marker:page-failed:<page-id>:0-0}}`. A gold span that
 overlaps it is refused. `book-ocr structure` includes the page and gives it no lines.
 
 On a finished run, validation refuses a missing queue with `missing-review-queue` and a queue that
@@ -272,16 +291,16 @@ that has no page manifest keeps a missing or drifted queue as a warning.
 
 The resolution families, each at `1.0.0` with no older form, live in
 `src/book_ocr/contracts/resolve.py`. The queue and the manifest live in
-`book_review.py`, also at `1.0.0`.
+`src/book_ocr/contracts/review.py`, also at `1.0.0`.
 
 | Family | File |
 | --- | --- |
-| `llb.book-ocr-correction-overlay` | `pages/<pNNNN>/overlay.json` |
-| `llb.book-ocr-resolved-page` | `pages/<pNNNN>/resolved.json` |
-| `llb.book-ocr-model-corrections` | `pages/<pNNNN>/corrections.json`, when a `correct` stage wrote it |
-| `llb.book-ocr-reviewer-decisions` | `review/decisions.json` |
-| `llb.book-ocr-review-queue` | `review/queue.json` |
-| `llb.book-ocr-quality-manifest` | `metadata/quality_manifest.json` |
+| `book-ocr.correction-overlay` | `pages/<pNNNN>/overlay.json` |
+| `book-ocr.resolved-page` | `pages/<pNNNN>/resolved.json` |
+| `book-ocr.model-corrections` | `pages/<pNNNN>/corrections.json`, when a `correct` stage wrote it |
+| `book-ocr.reviewer-decisions` | `review/decisions.json` |
+| `book-ocr.review-queue` | `review/queue.json` |
+| `book-ocr.quality-manifest` | `metadata/quality_manifest.json` |
 
 ## Evidence
 

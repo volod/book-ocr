@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 
+from book_ocr.support.pdf import write_pdf_pages
 from book_ocr.survey.page_content import (
     PAGE_H_PT,
     PAGE_W_PT,
@@ -95,19 +96,19 @@ def degrade(clean: np.ndarray) -> np.ndarray:
 
 
 def _grey_jpeg(pixels: np.ndarray) -> bytes:
-    import fitz
+    import pymupdf
 
     h, w = pixels.shape
-    pix = fitz.Pixmap(fitz.csGRAY, w, h, pixels.tobytes(), False)
+    pix = pymupdf.Pixmap(pymupdf.csGRAY, w, h, pixels.tobytes(), False)
     data: bytes = pix.tobytes("jpg", jpg_quality=JPEG_QUALITY)
     return data
 
 
 def _image_pdf(jpeg: bytes, path: Path) -> None:
     """One page placing the scan at its native resolution, the way the target book is built."""
-    import fitz
+    import pymupdf
 
-    doc = fitz.open()
+    doc = pymupdf.open()
     page = doc.new_page(width=PAGE_W_PT, height=PAGE_H_PT)
     page.insert_image(page.rect, stream=jpeg)
     doc.save(path, garbage=3, deflate=True, no_new_id=True)
@@ -143,8 +144,6 @@ def write_real_page(source_pdf: Path, pdf_page: int, out_dir: Path) -> SmokePage
 
     The output stays under the run directory and never enters git: a real book is copyrighted.
     """
-    import fitz
-
     from book_ocr.inventory import (
         inventory_page,
         open_pdf,
@@ -159,10 +158,7 @@ def write_real_page(source_pdf: Path, pdf_page: int, out_dir: Path) -> SmokePage
             raise ValueError(f"{source_pdf} has {doc.page_count} pages; page {pdf_page} is out")
         dpi = render_dpi(inventory_page(doc, pdf_page), "native")
         png = render_page_png(doc, pdf_page, dpi, True)
-        single = fitz.open()
-        single.insert_pdf(doc, from_page=pdf_page - 1, to_page=pdf_page - 1)
-        single.save(out_dir / PAGE_PDF_NAME, garbage=3, deflate=True, no_new_id=True)
-        single.close()
+        write_pdf_pages(doc, (pdf_page,), out_dir / PAGE_PDF_NAME, compress=True, stable_id=True)
     finally:
         doc.close()
     image = out_dir / "page.png"

@@ -31,8 +31,6 @@ import book_ocr.cli.structure  # noqa: E402
 import book_ocr.cli.survey  # noqa: E402
 import book_ocr.cli.validate  # noqa: E402,F401
 
-app = book_app
-
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the `book-ocr` command and return its exit status."""

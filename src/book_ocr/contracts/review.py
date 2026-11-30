@@ -41,9 +41,9 @@ REVIEW_VERDICTS: tuple[str, ...] = (
     "mark-illegible",
 )
 
-QUEUE_SCHEMA_ID: Final = "llb.book-ocr-review-queue"
+QUEUE_SCHEMA_ID: Final = "book-ocr.review-queue"
 QUEUE_KIND: Final = "book-ocr-review-queue"
-MANIFEST_SCHEMA_ID: Final = "llb.book-ocr-quality-manifest"
+MANIFEST_SCHEMA_ID: Final = "book-ocr.quality-manifest"
 MANIFEST_KIND: Final = "book-ocr-quality-manifest"
 REVIEW_SCHEMA_VERSION: Final = "1.0.0"
 _ANCHOR = r"^[0-9a-f]{64}$"
@@ -107,7 +107,7 @@ class ReviewQueueEntry(StrictRow):
 class ReviewQueue(ArtifactContract):
     """`review/queue.json`: every open uncertainty, in reading order."""
 
-    schema_id: Literal["llb.book-ocr-review-queue"]
+    schema_id: Literal["book-ocr.review-queue"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-review-queue"]
     source_sha256: str = Field(pattern=_ANCHOR)
@@ -146,7 +146,7 @@ class QualityPage(StrictRow):
 class QualityManifest(ArtifactContract):
     """`metadata/quality_manifest.json`: one row per uncertain span, grouped by page."""
 
-    schema_id: Literal["llb.book-ocr-quality-manifest"]
+    schema_id: Literal["book-ocr.quality-manifest"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-quality-manifest"]
     source_sha256: str = Field(pattern=_ANCHOR)

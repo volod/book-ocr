@@ -6,7 +6,7 @@ PDF page with no region, no grid, and no figure box: those metrics are reported 
 """
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -21,6 +21,7 @@ from book_ocr.metrics.constants import LANE_BOOK, LANE_EXISTING, ORIGINAL_VARIAN
 from book_ocr.metrics.geometry import Box, nearest_links
 from book_ocr.metrics.latex import looks_like_latex
 from book_ocr.metrics.tables import Cell, parse_table_text
+from book_ocr.preprocess.records import read_signals, signals_path
 from book_ocr.render.mathform import render_body
 
 Table = tuple[tuple[Cell, ...], ...]
@@ -62,6 +63,8 @@ class PageSubmission:
     uses_emitted_folio: bool = False
     emitted_folio: str | None = None
     abstentions: tuple[tuple[str, int], ...] = ()
+    # The run's signals record this page as scanned upside down or sideways.
+    turned: bool = False
 
 
 def load_run(run_dir: Path, engine: str | None) -> list[PageSubmission]:
@@ -70,6 +73,7 @@ def load_run(run_dir: Path, engine: str | None) -> list[PageSubmission]:
     if not paths:
         raise ValueError(f"{run_dir} has no {PAGES_DIRNAME}/*/{BLOCKS_FILENAME}")
     ledgers = [read_ledger(path) for path in paths]
+    turned = {ledger.pdf_page for ledger, path in zip(ledgers, paths, strict=True) if _turned(path)}
     names = sorted(
         {
             reading.engine
@@ -81,7 +85,17 @@ def load_run(run_dir: Path, engine: str | None) -> list[PageSubmission]:
     if engine is not None and engine not in names:
         raise ValueError(f"{run_dir} has no reading from engine {engine}")
     selected = [engine] if engine is not None else names
-    return [_from_ledger(ledger, name) for name in selected for ledger in ledgers]
+    return [
+        replace(_from_ledger(ledger, name), turned=ledger.pdf_page in turned)
+        for name in selected
+        for ledger in ledgers
+    ]
+
+
+def _turned(ledger: Path) -> bool:
+    """The page's signals record an orientation other than upright, as the vault reads them."""
+    path = signals_path(ledger.parent)
+    return path.is_file() and read_signals(path).orientation_deg != 0
 
 
 def load_citations(path: Path) -> list[PageSubmission]:

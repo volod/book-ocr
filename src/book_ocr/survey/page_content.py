@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 if TYPE_CHECKING:
-    import fitz
+    import pymupdf
 
 PAGE_W_PT = 432.0  # 6 x 8 in at 72 pt/in
 PAGE_H_PT = 576.0
@@ -120,22 +120,22 @@ def _runs(text: str) -> list[tuple[str, str]]:
 
 
 def _width(text: str, size: float) -> float:
-    import fitz
+    import pymupdf
 
-    return float(sum(fitz.get_text_length(t, fontname=f, fontsize=size) for t, f in _runs(text)))
+    return float(sum(pymupdf.get_text_length(t, fontname=f, fontsize=size) for t, f in _runs(text)))
 
 
-def _draw(page: "fitz.Page", x: float, y: float, text: str, size: float = 10.0) -> float:
+def _draw(page: "pymupdf.Page", x: float, y: float, text: str, size: float = 10.0) -> float:
     """Draw `text` at baseline (x, y); returns the x after it."""
-    import fitz
+    import pymupdf
 
     for drawn, font in _runs(text):
         page.insert_text((x, y), drawn, fontname=font, fontsize=size)
-        x += fitz.get_text_length(drawn, fontname=font, fontsize=size)
+        x += pymupdf.get_text_length(drawn, fontname=font, fontsize=size)
     return x
 
 
-def _draw_formula(page: "fitz.Page", y: float) -> None:
+def _draw_formula(page: "pymupdf.Page", y: float) -> None:
     """The display formula with real subscripts, centred, and its equation number at the right."""
     pieces: tuple[tuple[str, float], ...] = (
         ("Δv = I", 0.0),
@@ -154,8 +154,8 @@ def _draw_formula(page: "fitz.Page", y: float) -> None:
     _draw(page, PAGE_W_PT - 60 - _width(EQUATION_NUMBER, 10.0), y, EQUATION_NUMBER)
 
 
-def _draw_table(page: "fitz.Page", top: float) -> float:
-    import fitz
+def _draw_table(page: "pymupdf.Page", top: float) -> float:
+    import pymupdf
 
     left, widths, row_h = 90.0, (110.0, 80.0, 60.0), 16.0
     right = left + sum(widths)
@@ -167,22 +167,22 @@ def _draw_table(page: "fitz.Page", top: float) -> float:
             x += width
     bottom = top + len(TABLE) * row_h
     for y in (top, top + row_h, bottom):
-        page.draw_line(fitz.Point(left, y), fitz.Point(right, y), width=0.8)
+        page.draw_line(pymupdf.Point(left, y), pymupdf.Point(right, y), width=0.8)
     return bottom
 
 
-def _draw_figure(page: "fitz.Page", top: float) -> float:
-    import fitz
+def _draw_figure(page: "pymupdf.Page", top: float) -> float:
+    import pymupdf
 
-    box = fitz.Rect(130, top, 300, top + 70)
+    box = pymupdf.Rect(130, top, 300, top + 70)
     page.draw_line(box.bl, box.tl, width=0.8)
     page.draw_line(box.bl, box.br, width=0.8)
-    points = [fitz.Point(box.x0 + i * 17, box.y1 - 6 - (i * 7) % 50) for i in range(11)]
+    points = [pymupdf.Point(box.x0 + i * 17, box.y1 - 6 - (i * 7) % 50) for i in range(11)]
     page.draw_polyline(points, width=0.8)
     return float(box.y1)
 
 
-def _compose(doc: "fitz.Document") -> None:
+def _compose(doc: "pymupdf.Document") -> None:
     page = doc.new_page(width=PAGE_W_PT, height=PAGE_H_PT)
     _draw(page, 48, 40, HEADER, 8.0)
     _draw(page, PAGE_W_PT - 48 - _width(HEADER_RIGHT, 8.0), 40, HEADER_RIGHT, 8.0)
@@ -201,10 +201,10 @@ def _compose(doc: "fitz.Document") -> None:
 
 def render_clean() -> np.ndarray:
     """The undegraded page as a greyscale array at the scan resolution."""
-    import fitz
+    import pymupdf
 
-    doc = fitz.open()
+    doc = pymupdf.open()
     _compose(doc)
-    pix = doc[0].get_pixmap(dpi=SCAN_DPI, colorspace=fitz.csGRAY, alpha=False)
+    pix = doc[0].get_pixmap(dpi=SCAN_DPI, colorspace=pymupdf.csGRAY, alpha=False)
     doc.close()
     return np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width).copy()

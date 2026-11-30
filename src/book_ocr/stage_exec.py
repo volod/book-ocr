@@ -43,9 +43,10 @@ from book_ocr.logs import log_event
 from book_ocr.preprocess.records import publish_page_signals
 from book_ocr.resolve.io import publish_page_corrections, publish_page_resolution
 from book_ocr.stages import Stage, StageContext, resolved_inputs
+from book_ocr.support.gpu import GpuRequirementError
 
 if TYPE_CHECKING:
-    import fitz
+    import pymupdf
 
 OUTCOME_CACHED = "cached"
 OUTCOME_REUSED = "reused"
@@ -63,7 +64,7 @@ class PageWork:
     pdf_page: int
     inventory: PageInventoryRecord
     source_sha256: str
-    document: "fitz.Document"
+    document: "pymupdf.Document"
 
 
 @dataclass(frozen=True)
@@ -205,6 +206,10 @@ def run_stage(
         )
         try:
             result = stage.run(ctx)
+        except GpuRequirementError:
+            # Every later page would fall back the same way: stop the run, keep committed work.
+            log_event("stage_gpu_unusable", logging.ERROR, attempt=attempt, **fields)
+            raise
         except Exception as exc:
             error = f"{type(exc).__name__}: {exc}"
             log_event("stage_attempt_failed", attempt=attempt, error=error, **fields)

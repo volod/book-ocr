@@ -1,10 +1,11 @@
 """A one-page book-ocr run for the review-queue tests."""
 
-import json
 from pathlib import Path
 
 import numpy as np
 
+from book_ocr.config import write_config
+from book_ocr.constants import CONTRACT_VERSION, RUN_CONFIG_SCHEMA_ID
 from book_ocr.contracts.blocks import PageBlockLedger
 from book_ocr.contracts.resolve import PageCorrectionOverlay, PageResolvedText
 from book_ocr.contracts.run import BookOcrRunConfig, BookSourceRecord, BookStageSpec
@@ -15,7 +16,10 @@ from book_ocr.preprocess.images import write_png
 from book_ocr.resolve.apply import resolve_page
 from book_ocr.resolve.io import decisions_path, read_decisions, write_overlay, write_resolved
 from book_ocr.resolve.primary import PrimaryChoice
-from book_ocr.support.fsutil import atomic_write_text
+from book_ocr.review.build import build_review_queue
+from book_ocr.review.constants import ENTER_TEXT
+from book_ocr.review.decide import apply_review_decision
+from book_ocr.review.io import queue_path
 
 WIDTH = 200
 HEIGHT = 400
@@ -23,10 +27,24 @@ _SHA = "ab" * 32
 
 
 def write_run(root: Path, *reads: EngineRead, image: bool = True) -> Path:
-    """A run directory holding one resolved page. `legacy` and `adapted` are the directory itself."""
-    run = root if root.name in {"legacy", "adapted"} else root / "run"
+    """Write the supplied readings to a one-page run at `root / "run"`."""
+    run = root / "run"
     publish(run, assemble("p0001", 1, WIDTH, HEIGHT, reads), image=image)
     return run
+
+
+def write_orphaned_queue(root: Path) -> Path:
+    """Return the queue path after a ledger rebuild orphans a real reviewer decision."""
+    run = write_run(root, body("The setting is unclear.", confidence=0.5))
+    path = queue_path(run)
+    build_review_queue(run)
+    apply_review_decision(path, 0, f"{ENTER_TEXT}:The setting is five.")
+    publish(
+        run, assemble("p0001", 1, WIDTH, HEIGHT, (body("The setting has changed."),)), image=False
+    )
+    reresolve(run)
+    build_review_queue(run)
+    return path
 
 
 def publish(run: Path, ledger: PageBlockLedger, *, image: bool) -> None:
@@ -93,8 +111,8 @@ def reresolve(run: Path) -> PageResolvedText:
 
 def _config(run: Path) -> None:
     config = BookOcrRunConfig(
-        schema_id="llb.book-ocr-run-config",
-        schema_version="1.0.0",
+        schema_id=RUN_CONFIG_SCHEMA_ID,
+        schema_version=CONTRACT_VERSION,
         kind="book-ocr-run-config",
         run_id="review-test",
         created_at="2026-11-23T00:00:00Z",
@@ -113,6 +131,4 @@ def _config(run: Path) -> None:
         stages=[BookStageSpec(name="resolve")],
         reuse_from=None,
     )
-    atomic_write_text(
-        run / "config.json", json.dumps(config.model_dump(mode="json"), indent=2) + "\n"
-    )
+    write_config(run, config)

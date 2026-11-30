@@ -9,8 +9,8 @@ from typing import Final
 
 from book_ocr.contracts.classes import PAGE_CLASS_IDS, PAGE_CLASS_LABELS
 
-CLASS_SCHEMA_ID: Final = "llb.book-ocr-page-classes"
-PILOT_SCHEMA_ID: Final = "llb.book-ocr-pilot-selection"
+CLASS_SCHEMA_ID: Final = "book-ocr.page-classes"
+PILOT_SCHEMA_ID: Final = "book-ocr.pilot-selection"
 SCHEMA_VERSION: Final = "1.0.0"
 CLASSES_FILENAME: Final = "classes.json"
 CLASSES_STAGE: Final = "classes"

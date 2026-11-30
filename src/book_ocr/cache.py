@@ -1,11 +1,11 @@
 """The content-addressed stage cache: keys, committed stage directories, and atomic commits.
 
-A stage's key is the SHA-256 of its name and version, its tool identity, its model, the digest of
-its parameters, and the digests of everything it reads -- the source and PDF page for a stage that
-reads the PDF, the upstream stages' output digests otherwise. The render key is a function of the
-source bytes, and a recognition key is a function of the page-image digest. A stage whose output
-names the page (the ledger, the signal file) also includes the PDF page, so identical images do
-not share that file.
+A stage's key is the SHA-256 of the stage-record family ID, its name and version, its tool identity,
+its model, the digest of its parameters, and the digests of everything it reads -- the source and
+PDF page for a stage that reads the PDF, the upstream stages' output digests otherwise. The render
+key is a function of the source bytes, and a recognition key is a function of the page-image
+digest. A stage whose output names the page (the ledger, the signal file) also includes the PDF
+page, so identical images do not share that file.
 
 A stage writes into `pages/<pNNNN>/.<stage>.partial/`, its record goes in last, and the whole
 directory is renamed to `pages/<pNNNN>/<stage>/`. A reader therefore sees a complete stage or no
@@ -25,6 +25,7 @@ from book_ocr.constants import (
     PAGES_DIRNAME,
     PARTIAL_SUFFIX,
     STAGE_RECORD_FILENAME,
+    STAGE_RECORD_SCHEMA_ID,
     STATUS_DONE,
     TRASH_SUFFIX,
 )
@@ -50,6 +51,7 @@ def stage_key(
     """The cache key: one digest over every component a stage's output depends on."""
     return digest_json(
         {
+            "schema_id": STAGE_RECORD_SCHEMA_ID,
             "stage": stage,
             "stage_version": stage_version,
             "tool": tool,

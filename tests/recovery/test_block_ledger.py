@@ -21,7 +21,7 @@ from book_ocr.ledger.assemble import assemble
 from book_ocr.ledger.reconcile import reconcile
 from tests.recovery.paths import PROJECT_ROOT
 
-_SCHEMA = PROJECT_ROOT / "schemas" / "llb.book-ocr-block-ledger" / "1.0.0.schema.json"
+_SCHEMA = PROJECT_ROOT / "schemas" / "book-ocr.block-ledger" / "1.0.0.schema.json"
 _WIDTH = 200
 _HEIGHT = 400
 
@@ -58,7 +58,7 @@ def test_every_kind_round_trips_and_a_block_needs_a_page_and_a_region():
         for index, kind in enumerate(BLOCK_KINDS)
     ]
     ledger = PageBlockLedger(
-        schema_id="llb.book-ocr-block-ledger",
+        schema_id="book-ocr.block-ledger",
         schema_version="1.0.0",
         kind="book-ocr-block-ledger",
         page_id="p0001",

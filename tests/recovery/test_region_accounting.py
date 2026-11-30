@@ -97,9 +97,9 @@ def _project(run: Path, corpus: Path, left_edge: float) -> None:
     text = _markdown(corpus)
     _keeps(text)
     assert RIGHT not in text
-    assert "{{llb-marker:omission:" in text
-    assert "{{llb-marker:page-failed:" in text
-    assert "{{llb-marker:blank:" in text
+    assert "{{book-ocr-marker:omission:" in text
+    assert "{{book-ocr-marker:page-failed:" in text
+    assert "{{book-ocr-marker:blank:" in text
     _citation(corpus, left_edge)
 
 

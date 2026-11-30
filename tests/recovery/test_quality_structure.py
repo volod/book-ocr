@@ -23,6 +23,14 @@ _DROPPED = r"q_{out}(s_{1}) = 2s_{1} + s_{1}"
 _FIXTURE = PROJECT_ROOT / "tests/recovery/fixtures/metrics/reference"
 
 
+def test_formula_parser_keeps_bracket_groups_and_function_arguments_together() -> None:
+    formula = r"c = 2[f(x,y) + g(x,z)] + 1"
+    assert latex_parses(formula)
+    assert terms_of(formula) == ["c", "2[f(x,y)+g(x,z)]", "1"]
+    assert not latex_parses("c = 2[f(x,y) + g(x,z))")
+    assert not latex_parses("c = f(x,)")
+
+
 def test_equivalent_latex_spellings_score_equal_and_invalid_latex_is_flagged():
     assert canonicalize(r"q_{j}(s_{1})") == canonicalize(r"q_j(s_1)")
     assert canonicalize(r"q_{{j}}(s_{{1}})") == canonicalize(r"q_{j}(s_{1})")

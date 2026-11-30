@@ -8,7 +8,7 @@ variant. Repeated badges and isolated specks stay out of ``assets/``.
 from collections.abc import Sequence
 from pathlib import Path
 
-from book_ocr.assets.boxes import Box, from_region
+from book_ocr.assets.boxes import Box, from_region, pixel_box
 from book_ocr.assets.captions import assign_proximity, caption_in_crop
 from book_ocr.assets.constants import REASON_NOISE, REASON_ORNAMENT
 from book_ocr.assets.crop import crop_figure, padded_figure
@@ -16,7 +16,10 @@ from book_ocr.assets.printed import assign_printed
 from book_ocr.assets.record import figure_record, figure_row, rejected_row
 from book_ocr.assets.select import drop_noise, group_pieces, repeated_ornament_ids
 from book_ocr.assets.types import FigureGroup, FigureRender, Piece, piece_key
+from book_ocr.cache import page_dir
 from book_ocr.contracts.structure import DocumentStructure, NumberedItem
+from book_ocr.hybrid import HYBRID_STAGE
+from book_ocr.hybrid.geometry import asset_name
 from book_ocr.render.names import chapter_slug, figure_asset, parents_of
 from book_ocr.render.publish import Asset, Crop
 from book_ocr.render.segment import Span
@@ -128,7 +131,7 @@ def _emit(
     box = padded_figure(
         group.union, region.width, region.height, caption_box, _others(group, groups)
     )
-    cropped = crop_figure(
+    cropped = _native_asset(group, run_dir) or crop_figure(
         run_dir, group.primary.page_id, loaded.images.get(group.primary.pdf_page), box
     )
     if cropped is None:
@@ -139,9 +142,23 @@ def _emit(
     )
 
 
+def _native_asset(
+    group: FigureGroup, run_dir: Path
+) -> tuple[Path, str, tuple[int, int, int, int]] | None:
+    region = group.primary.region
+    if region is None or len(group.pieces) != 1:
+        return None
+    pixels = pixel_box(group.union, region.width, region.height)
+    name = asset_name(group.union, region.width, region.height)
+    if pixels is None or name is None:
+        return None
+    path = page_dir(run_dir, group.primary.page_id) / HYBRID_STAGE / name
+    return (path, "native-image", pixels) if path.is_file() else None
+
+
 def _store(
     group: FigureGroup,
-    image: Crop,
+    image: Crop | Path,
     variant: str,
     recorded: tuple[int, int, int, int],
     captions: list[RenderBlock],
@@ -167,7 +184,8 @@ def _store(
     if group.caption_id:
         suppressed.add(group.caption_id)
     for piece in group.pieces[1:]:
-        suppressed.add(piece.block.block_id)
+        if not piece.block.marks:
+            suppressed.add(piece.block.block_id)
     rows.append(figure_row(group, rel, variant, recorded))
 
 

@@ -2,80 +2,39 @@
 
 One directory, one JSON file per PDF page under ``pages/``. A page names its class, its printed
 page number, and every block: kind, region, reading order, text, LaTeX for a formula, a cell tree
-for a table, and a caption id for a figure. ``book-ocr score`` refuses a directory that breaks
-these rules before it reports a number.
+for a table, and a caption id for a figure. A version 2 page (``reference_flow``) holds the same
+blocks as the fragments of ordered items, and loads as the version 1 page they read as, with its
+items kept as flow spans. ``book-ocr score`` refuses a directory that breaks these rules before it
+reports a number.
 """
 
 import json
 from pathlib import Path
 
-from pydantic import Field, ValidationError, model_validator
+from pydantic import Field, model_validator
 
 from book_ocr.cache import digest_json
 from book_ocr.contracts.base import StrictRow
 from book_ocr.contracts.blocks import BlockKind
 from book_ocr.contracts.pilot_review import PilotReferenceAcceptance
 from book_ocr.metrics.constants import REFERENCE_PAGES_DIRNAME
+from book_ocr.metrics.reference_flow import RefFlowPage, is_flow_page
+from book_ocr.metrics.reference_parts import RefCell, RefFlowSpan, RefRegion, RefTable
 from book_ocr.source import sha256_file
 
-
-def _as_float(value: object) -> object:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, int):
-        return float(value)
-    return value
-
-
-class RefRegion(StrictRow):
-    """An axis-aligned box in pixels of the rendered page, origin at the top left."""
-
-    x0: float = Field(ge=0)
-    y0: float = Field(ge=0)
-    x1: float
-    y1: float
-
-    @model_validator(mode="before")
-    @classmethod
-    def _widen_ints(cls, data: object) -> object:
-        if not isinstance(data, dict):
-            return data
-        widened: dict[str, object] = {}
-        for key, value in data.items():
-            widened[str(key)] = _as_float(value) if key in {"x0", "y0", "x1", "y1"} else value
-        return widened
-
-
-class RefCell(StrictRow):
-    """One table cell. A JSON string is the cell text with a span of one."""
-
-    text: str
-    colspan: int = Field(default=1, ge=1)
-    rowspan: int = Field(default=1, ge=1)
-
-
-class RefTable(StrictRow):
-    """Row-major cell tree. Order is the tree the table metric edits."""
-
-    rows: list[list[RefCell]] = Field(min_length=1)
-
-    @model_validator(mode="before")
-    @classmethod
-    def _cells_from_strings(cls, data: object) -> object:
-        if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
-            return data
-        rows: list[object] = []
-        for row in data["rows"]:
-            if not isinstance(row, list):
-                return data
-            rows.append([{"text": cell} if isinstance(cell, str) else cell for cell in row])
-        return {**data, "rows": rows}
-
-    @model_validator(mode="after")
-    def _rows_have_cells(self) -> "RefTable":
-        if any(not row for row in self.rows):
-            raise ValueError("a table row needs at least one cell")
-        return self
+__all__ = [
+    "RefBlock",
+    "RefCell",
+    "RefFlowSpan",
+    "RefPage",
+    "RefRegion",
+    "RefTable",
+    "digest_pages",
+    "load_reference",
+    "parse_reference_page",
+    "require_formulas",
+    "verify_reference_digest",
+]
 
 
 class RefBlock(StrictRow):
@@ -101,10 +60,12 @@ class RefPage(StrictRow):
     width: int = Field(ge=1)
     height: int = Field(ge=1)
     blocks: list[RefBlock]
+    # The items of a version 2 page, in reading order. None on a version 1 page.
+    flow: list[RefFlowSpan] | None = None
 
     @model_validator(mode="after")
     def _page_is_consistent(self) -> "RefPage":
-        errors = page_errors(self)
+        errors = page_errors(self) + _flow_errors(self)
         if errors:
             raise ValueError("; ".join(errors))
         return self
@@ -121,6 +82,23 @@ def page_errors(page: RefPage) -> list[str]:
     for block in page.blocks:
         errors.extend(_block_errors(page, block, captions))
     return errors
+
+
+def _flow_errors(page: RefPage) -> list[str]:
+    if page.flow is None:
+        return []
+    joined = [block_id for span in page.flow for block_id in span.block_ids]
+    ordered = [block.block_id for block in sorted(page.blocks, key=lambda b: b.reading_order)]
+    return [] if joined == ordered else ["flow items do not hold the blocks in reading order"]
+
+
+def parse_reference_page(data: object) -> RefPage:
+    """Either reference version as the page the metrics read. Refuses a version 1 page with flow."""
+    if is_flow_page(data):
+        return RefPage.model_validate(RefFlowPage.model_validate(data).flattened())
+    if isinstance(data, dict) and data.get("flow") is not None:
+        raise ValueError("flow is read from items; write the page as reference_version 2")
+    return RefPage.model_validate(data)
 
 
 def _reject_duplicates(errors: list[str], message: str, values: list[object]) -> None:
@@ -169,8 +147,8 @@ def load_reference(directory: Path) -> list[RefPage]:
     seen: dict[int, Path] = {}
     for path in paths:
         try:
-            page = RefPage.model_validate(json.loads(path.read_text(encoding="utf-8")))
-        except (ValidationError, json.JSONDecodeError, OSError) as exc:
+            page = parse_reference_page(json.loads(path.read_text(encoding="utf-8")))
+        except (ValueError, OSError) as exc:
             raise ValueError(f"{path}: {exc}") from exc
         prior = seen.get(page.pdf_page)
         if prior is not None:

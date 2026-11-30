@@ -66,7 +66,7 @@ class OrphanedEdit(StrictRow):
 class PageCorrectionOverlay(ArtifactContract):
     """`pages/<pNNNN>/overlay.json`: edits applied on this page, and edits the ledger refused."""
 
-    schema_id: Literal["llb.book-ocr-correction-overlay"]
+    schema_id: Literal["book-ocr.correction-overlay"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-correction-overlay"]
     page_id: str = Field(min_length=1)
@@ -142,7 +142,7 @@ class ResolvedBlock(StrictRow):
 class PageResolvedText(ArtifactContract):
     """`pages/<pNNNN>/resolved.json`: the text both renderings read for one page."""
 
-    schema_id: Literal["llb.book-ocr-resolved-page"]
+    schema_id: Literal["book-ocr.resolved-page"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-resolved-page"]
     page_id: str = Field(min_length=1)
@@ -185,7 +185,7 @@ class ModelCorrections(ArtifactContract):
     Resolve reads this file. It does not produce it. `model` is the identity that proposed.
     """
 
-    schema_id: Literal["llb.book-ocr-model-corrections"]
+    schema_id: Literal["book-ocr.model-corrections"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-model-corrections"]
     page_id: str = Field(min_length=1)
@@ -210,7 +210,7 @@ class ModelCorrections(ArtifactContract):
 class ReviewerDecisions(ArtifactContract):
     """`review/decisions.json`: reviewer edits for the whole run, outside the stage cache."""
 
-    schema_id: Literal["llb.book-ocr-reviewer-decisions"]
+    schema_id: Literal["book-ocr.reviewer-decisions"]
     schema_version: Literal["1.0.0"]
     kind: Literal["book-ocr-reviewer-decisions"]
     edits: list[CorrectionEdit] = Field(default_factory=list)

@@ -7,7 +7,7 @@ trailing newline. A marker's character range is the marker token itself.
 from dataclasses import dataclass
 
 from book_ocr.contracts.base import JsonObject
-from book_ocr.contracts.markers import MARKER
+from book_ocr.contracts.markers import MARKER, MARKER_PREFIX
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,7 +135,7 @@ def _cover(text: str, ranges: list[tuple[int, int, int]], blocks: list[JsonObjec
     for block in blocks:
         for marker in _marker_rows(block.get("markers")):
             slice_ = text[int(marker["char_start"]) : int(marker["char_end"])]
-            if not slice_.startswith("{{llb-marker:"):
+            if not slice_.startswith(MARKER_PREFIX):
                 raise ValueError("marker offset does not match the document text")
 
 

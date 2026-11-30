@@ -1,8 +1,8 @@
 # Scanned Book Recovery
 
-Recovering a scanned technical book -- page photographs with no text layer -- into a page-and-block
-ledger that a reading vault and a corpus projection both render from. The contract, including its
-boundary, is [Scanned book recovery](../../design/spec.md#scanned-book-recovery); the capability is
+Recovering scanned, born-digital, and mixed PDFs into a page-and-block ledger that a reading
+vault and a corpus projection both render from. See the
+[Scanned book recovery specification](../../design/spec.md#scanned-book-recovery). The capability is
 `planned` in the [registry](../../design/spec.md#capability-registry), and its remaining work
 is in [the plan](../plan.md). It is a library and a standalone command; how another project
 installs it, mounts its commands, and reads its corpus is the
@@ -10,7 +10,7 @@ installs it, mounts its commands, and reads its corpus is the
 
 What exists today is the run skeleton, page signals and variants, a class for every page and a
 seeded pilot drawn from those classes, the block ledger, the resolution of each block into one
-text with a correction overlay, the review queue that marks what that resolution could not read,
+text with a correction overlay, the review queue and local worksheet for uncertain readings,
 the quality harness, and the tool survey. `book-ocr` inventories a scanned PDF and renders
 each page at its native resolution, measures that render, and writes only the corrections the
 measurements call for
@@ -21,6 +21,9 @@ of stages page by page with a per-page, per-stage ledger and a content-addressed
 and resumes a finished stage instead of repeating it. `layout`, `ocr`, `formula`, and `table` run a
 configured engine on the original render or on a named variant. When `by_page_class` is set, the
 engine follows the page's class, and the pages of a batch that share an engine run together.
+The [hybrid PDF profile](book-recovery/pipeline-and-resume.md#hybrid-pdf-recovery) combines
+visible native text with local OCR and recovers source-linked visual placements. A profile that
+names a GPU engine [fails instead of falling back to the CPU](book-recovery/pipeline-and-resume.md#gpu-requirement).
 `blocks` merges them into `pages/<pNNNN>/blocks.json`
 ([block ledger](book-recovery/block-ledger.md)). An optional `correct` stage, off unless
 the run names it, may propose a substitution the crop supports; the guard refuses a rewrite
@@ -35,15 +38,21 @@ one real page. `book-ocr score` compares a raw engine, the resolved pipeline, or
 baseline PDF lane with a reference transcription
 ([quality metrics](book-recovery/quality-metrics.md)).
 `book-ocr structure` reads the ledgers and writes the printed-page mapping, the hierarchy, and
-the numbering inventory. `book-ocr render` writes the Obsidian vault from that file and links
-each citation the structure names uniquely, and `book-ocr validate` checks it
+the numbering inventory. `book-ocr render` writes the Obsidian vault from that file in the
+book's logical content flow, links each citation the structure names uniquely, and
+`book-ocr validate` checks it
 ([structure and the reading vault](book-recovery/structure-and-rendering.md)).
 `book-ocr project` writes the retrieval corpus from the same ledger
 ([corpus projection](book-recovery/corpus-projection.md)). The generated books in CI exercise
 vault publication, recovery from interruption, the export contracts, a reviewer revision, and
 the link from a projected block to the cited scan region
 ([full-run rehearsal](book-recovery/full-run-evidence.md)). Operator usage is
-the [book-ocr guide](../../guide/usage.md).
+the [book-ocr guide](../../guide/usage.md), and reading the vault in Obsidian is the
+[Obsidian review guide](../../guide/obsidian-review.md). The pre-release
+[implementation audit](../records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md)
+maps every property and registry clause of this capability to the tests that pin it. Its second
+pass re-audits the version 5 hybrid route and pins its unread-region markers in the corpus. That
+map is the baseline of the planned Stage 1 audit, which adds the source ontology.
 
 | Page | What it answers |
 | --- | --- |

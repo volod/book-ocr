@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book review queue</title>
+  <link rel="stylesheet" href="/worksheet.css">
+  <script src="/worksheet.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>Book review queue</h1>
+      <span id="progress"></span>
+      <nav aria-label="Queue navigation">
+        <button id="previous" type="button" disabled>Previous</button>
+        <button id="next" type="button" disabled>Next</button>
+        <button id="pending" type="button" disabled>Next pending</button>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <p id="message" role="status">Loading review queue...</p>
+    <div id="workspace" hidden>
+      <section class="panel" aria-labelledby="entry-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="entry-title"></h2>
+            <p id="entry-detail"></p>
+          </div>
+          <div class="links">
+            <a id="crop-link" target="_blank" rel="noopener" hidden>Open crop</a>
+            <a id="page-link" target="_blank" rel="noopener">Open scanned page</a>
+          </div>
+        </div>
+        <div class="crop">
+          <img id="crop" alt="Scan crop for the current queue entry" hidden>
+          <p id="no-crop" hidden>Crop unavailable. Use the scanned page.</p>
+        </div>
+      </section>
+      <section class="panel review" aria-label="Readings and decision">
+        <div class="readings">
+          <section><h2>Raw reading</h2><pre id="raw"></pre></section>
+          <section><h2>Candidate reading</h2><pre id="candidate"></pre></section>
+        </div>
+        <details id="priors" hidden>
+          <summary>Prior decisions</summary>
+          <ul id="prior-decisions"></ul>
+        </details>
+        <p id="entry-status" hidden></p>
+        <form id="decision">
+          <fieldset id="actions">
+            <legend>Review decision</legend>
+            <label for="replacement">Replacement text</label>
+            <input id="replacement" type="text" spellcheck="false" autocomplete="off">
+            <div class="buttons">
+              <button type="submit" value="accept-raw">Accept raw</button>
+              <button type="submit" value="accept-candidate">Accept candidate</button>
+              <button type="submit" value="enter-text">Save replacement</button>
+              <button type="submit" value="mark-illegible">Mark illegible</button>
+            </div>
+          </fieldset>
+        </form>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
