@@ -103,9 +103,9 @@ def _split_top(text: str, separator: str) -> list[str]:
     depth = 0
     start = 0
     for index, char in enumerate(text):
-        if char in "{(":
+        if char in "{([":
             depth += 1
-        elif char in "})" and depth:
+        elif char in "})]" and depth:
             depth -= 1
         elif char == separator and depth == 0:
             parts.append(text[start:index])
@@ -119,9 +119,9 @@ def _split_additive(text: str) -> list[str]:
     depth = 0
     start = 0
     for index, char in enumerate(text):
-        if char in "{(":
+        if char in "{([":
             depth += 1
-        elif char in "})" and depth:
+        elif char in "})]" and depth:
             depth -= 1
         elif depth == 0 and char in "+-" and index > start and _binary(text, index):
             parts.append(text[start:index])

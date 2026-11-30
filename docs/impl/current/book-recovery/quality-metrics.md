@@ -210,6 +210,8 @@ token. Unicode dashes become `-`. `\tag`, `\begin`, `\end`, `&`, and `\\` are re
 
 Terms are the top-level sides of `=`, then each top-level `+` or binary `-`. Fidelity is the
 share of reference terms the hypothesis still has. Each subtractive term retains its sign.
+Parentheses and square brackets group terms. Comma-delimited arguments inside a group parse
+with their enclosing expression.
 Each matched occurrence in the hypothesis counts once per reference formula. An unparseable LaTeX
 hypothesis has null fidelity, fails the parse check and is left out of the page ratio.
 A structured formula

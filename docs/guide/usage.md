@@ -493,7 +493,8 @@ opens the crop of every fragment it joins (a figure shows its crop at once). **U
 move an item, **Join next** joins the following item into it, **Split here** between two
 fragments starts a new item, the kind selector changes what the item is, and each fragment's text,
 LaTeX, or table rows are edited in place. Items the pre-draft flagged list their notes, and the
-agent check's verdicts show beside each item, with every correction and every unsure field named.
+agent check's verdicts show beside each item. Expand a correction to see its exact scan region.
+Expand the page's removed or joined items to inspect their flow corrections.
 Enter your name in the bar, then use **Save page** or **Accept page** on each page; accepting asks
 you to confirm you read the whole page against its scan. **Open page view** opens that page in
 the side-by-side page view. Edits left unsaved in the flow view are discarded when you leave it,
@@ -526,11 +527,17 @@ An agent's check of a page against its scan is recorded with
 `book-ocr.pilot-agent-check` record: the page id, the SHA-256 of the pre-draft page file it
 checked, the checker and time, the checked page with its corrections, and one verdict per item
 field -- `confirmed`, `corrected` with the scan region that shows the value, or `unsure` with
-its reason. A check never rewrites the pre-draft. Each new check of a page is appended under
+its reason. When a join or removal retires an item ID, give that ID a corrected `flow` verdict
+and evidence. Confirmed and corrected LaTeX must parse. Each check is appended under
 `agent-check/<page>/`, and the latest one starts the reviewer's draft until the reviewer saves.
-`status` names each page's latest check and the fields it has not covered.
+
+Before the handoff, run the verifier with the exact frozen selection. It validates the scans,
+pre-drafts, and every check revision. The JSON output gives coverage by field and page class,
+plus the page and field IDs still unchecked. The default exit code is 2 if any field is
+unchecked or validation fails. Use `--allow-incomplete` to report a work in progress.
 
 ```sh
+book-ocr pilot-review verify-agent-checks <review-bundle> --pilot <frozen-pilot.json>
 make book-ocr-pilot-review-status BOOK_REVIEW=<review-bundle>
 make book-ocr-pilot-finalize BOOK_REVIEW=<review-bundle>
 make book-ocr-score BOOK_RUN=<recognition-run> BOOK_REFERENCE=<finalized-reference> \

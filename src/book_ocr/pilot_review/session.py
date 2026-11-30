@@ -26,8 +26,10 @@ from book_ocr.pilot_review.agent_check import (
     latest_check,
     missing_verdicts,
     read_check,
+    retired_items,
     validate_check,
 )
+from book_ocr.pilot_review.agent_report import AgentReport, verify
 from book_ocr.pilot_review.prepare import write_json
 from book_ocr.pilot_review.publish import publish_reference
 from book_ocr.source import sha256_file
@@ -96,15 +98,18 @@ class Review:
         rows = []
         for entry in self.manifest.pages:
             version = self.revisions(entry.id)[-1]
-            revision = self.revision(entry.id, version)
             found = latest_check(self.root, entry.id)
             rows.append(
                 {
                     **entry.model_dump(mode="json", exclude={"scan_sha256", "notes"}),
                     "version": version,
-                    "accepted": revision.accepted,
+                    "accepted": version > 0 and self.revision(entry.id, version).accepted,
                     "agent_check": found[0] if found is not None else None,
-                    "unchecked": len(missing_verdicts(found[1])) if found is not None else None,
+                    "unchecked": (
+                        len(missing_verdicts(found[1], self.predraft(entry.id)))
+                        if found is not None
+                        else None
+                    ),
                 }
             )
         return rows
@@ -118,7 +123,7 @@ class Review:
             "versions": versions,
             **self.revision(page, version).model_dump(mode="json"),
             "flags": [note.model_dump(mode="json") for note in self.pages[page].notes],
-            "agent": _agent_summary(*found) if found is not None else None,
+            "agent": _agent_summary(*found, self.predraft(page)) if found is not None else None,
         }
 
     def earlier_page(self, page: str, version: int | str) -> dict[str, Any]:
@@ -137,12 +142,19 @@ class Review:
         page = check.page_id
         if page not in self.pages:
             raise KeyError(page)
-        validate_check(check, self.predraft_path(page))
-        self.accepted_page(page, check.page, require_latex=False)
         with self._lock():
+            self.validate_agent_check(check)
             number = (check_revisions(self.root, page) or [0])[-1] + 1
             write_json(check_path(self.root, page, number), check.model_dump(mode="json"))
         return number
+
+    def validate_agent_check(self, check: PilotAgentCheck) -> None:
+        validate_check(check, self.predraft_path(check.page_id))
+        self.accepted_page(check.page_id, check.page, require_latex=False)
+
+    def verify_agent_checks(self, pilot: Path | None = None) -> AgentReport:
+        with self._lock():
+            return verify(self, pilot)
 
     def agent_check(self, page: str, revision: int) -> PilotAgentCheck:
         return read_check(self.root, self.pages[page].id, revision)
@@ -195,14 +207,17 @@ class Review:
             return RefFlowPage.model_validate(raw).model_dump(mode="json")
         return draft.model_dump(mode="json", exclude={"flow"})
 
+    def verify_predraft(self) -> None:
+        if digest_pages(self.root / "predraft" / "pages") != self.manifest.predraft_sha256:
+            raise ValueError("unedited pre-draft checksum changed")
+
     def finalize(self) -> Path:
         """Publish all accepted pages with a metadata-only record that can travel separately."""
         with self._lock():
             missing = [row["id"] for row in self.status() if not row["accepted"]]
             if missing:
                 raise ValueError(f"awaiting acceptance for {', '.join(missing)}")
-            if digest_pages(self.root / "predraft" / "pages") != self.manifest.predraft_sha256:
-                raise ValueError("unedited pre-draft checksum changed")
+            self.verify_predraft()
             for entry in self.manifest.pages:
                 found = latest_check(self.root, entry.id)
                 if found is not None:
@@ -210,11 +225,14 @@ class Review:
             return publish_reference(self)
 
 
-def _agent_summary(revision: int, check: PilotAgentCheck) -> dict[str, Any]:
+def _agent_summary(
+    revision: int, check: PilotAgentCheck, predraft: dict[str, Any]
+) -> dict[str, Any]:
     return {
         "revision": revision,
         "checker": check.checker,
         "checked_at": check.checked_at,
         "verdicts": [verdict.model_dump(mode="json") for verdict in check.verdicts],
-        "missing": missing_verdicts(check),
+        "missing": missing_verdicts(check, predraft),
+        "retired": retired_items(check.page, predraft),
     }

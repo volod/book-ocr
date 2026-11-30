@@ -62,5 +62,6 @@ that repository that stayed there point at its `main` branch.
 | 0038 | `book-hybrid-scan-visual-precision` | [0038-scanned-book-recovery-book-hybrid-scan-visual-precision](0038-scanned-book-recovery-book-hybrid-scan-visual-precision.md) |
 | 0039 | `book-logical-content-flow` | [0039-scanned-book-recovery-book-logical-content-flow](0039-scanned-book-recovery-book-logical-content-flow.md) |
 | 0040 | `book-pilot-flow-reference` | [0040-scanned-book-recovery-book-pilot-flow-reference](0040-scanned-book-recovery-book-pilot-flow-reference.md) |
+| 0041 | `book-pilot-agent-block-check` | [0041-scanned-book-recovery-book-pilot-agent-block-check](0041-scanned-book-recovery-book-pilot-agent-block-check.md) |
 
-Next unused sequence is `0041`.
+Next unused sequence is `0042`.

@@ -520,11 +520,18 @@ printed number -- of `confirmed`, `corrected` with its scan evidence region, or 
 reason), and `history/<page>/` (the reviewer's revisions). A check must name the exact pre-draft
 file it read by SHA-256 and a field that applies to the item: flow on every item, text on every
 item but a bare formula, table, figure, or marker, LaTeX on a formula, the cell grid on a table,
-and the box and caption link on a figure. The latest check starts the reviewer's draft until the
-reviewer saves. Finalization re-validates every check and writes the `1.1.0` acceptance record,
-which binds each page's acceptance to its scan, its page bytes, its revision, and the check it
-carried, and the reference to the source, the pilot, the pre-draft, and the digest of every
-check file.
+and the box and caption link on a figure. Edits to these fields require an evidence-backed
+correction. A join or removal also keeps a corrected flow verdict on the retired ID, with a
+scan crop available in the worksheet. Confirmed and corrected LaTeX must parse. The latest
+check starts the reviewer's draft until the reviewer saves. Finalization revalidates the latest
+check per page and writes the `1.1.0` acceptance record, which binds the page acceptances and
+the published reference to their source, frozen pilot, pre-draft, and saved agent checks.
+
+`pilot-review verify-agent-checks <bundle> --pilot <selection>` checks the frozen selection,
+pre-draft digest, scan digests and dimensions, and every agent revision. It emits metadata-only
+JSON with the latest verdict counts per field and page class and lists unchecked field IDs.
+The strict command requires full field coverage. `--allow-incomplete` reports progress and still
+validates the artifacts.
 
 The pre-draft's flow is built over the layout regions alone, as the vault reads a layout run.
 A line no region owns (a stray mark at the scan's edge, a figure label, a line the layout reading
@@ -554,6 +561,14 @@ into an unrelated block. **What would overturn it:** a pre-draft join or move th
 contradicts, or a passage the scan shows as one that the flow builder joins on the layout
 regions but the pre-draft keeps apart.
 
+On 2026-11-30, a new blind bundle paired the committed MinerU Standard GPU reading with
+RapidOCR 3.10.0 (PP-OCRv6 small on ONNX Runtime 1.32.0, CPU) on all 25 identical RGB renders.
+The strict verifier passed with 1,344 field verdicts across all 25 pages, including 782
+corrections and 5 unsure readings. The checks rebuilt three upside-down pages, removed
+facing-page fragments, restored table spans and equation labels, and corrected 10 folios.
+All 63 retained formulas parse. The reviewer has to measure the accuracy of the confirmed
+fields while reading and accepting the draft. [Record 0041](../../records/0041-scanned-book-recovery-book-pilot-agent-block-check.md)
+
 Tests: `tests/recovery/test_pilot_flow_reference.py` prepares the
 [synthetic flow pilot](../../../../src/book_ocr/testing/flow_pilot.py) from a planted layout engine
 and a planted line engine, and checks that every page's pre-draft holds the planted true flow,
@@ -563,6 +578,8 @@ verdict missing its reason; it saves a moved item and an acceptance through the 
 server, finalizes, and reads back the pre-draft, the check, and both revisions apart; it pins a
 stray unowned line leaving a column turn joined, a turned page joining nothing in the draft or the
 score, and a lone caption line beside a table staying a caption.
+`tests/recovery/test_pilot_agent_report.py` covers corrections and retirements, parseable LaTeX,
+strict and in-progress coverage reports, and artifact tampering.
 `tests/recovery/test_paragraph_pipeline.py` drafts a two-column planted page from runs and
 `tests/recovery/test_pilot_review.py` pins the merge notes, the revision history, and the HTTP
 surface.

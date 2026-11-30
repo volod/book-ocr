@@ -1,5 +1,7 @@
 """Prepare, review, and publish a frozen pilot reference."""
 
+import json
+from dataclasses import asdict
 from pathlib import Path
 
 import typer
@@ -102,6 +104,28 @@ def agent_check_cmd(
         typer.echo(f"[error] {exc}", err=True)
         raise typer.Exit(code=2) from exc
     typer.echo(f"[book-ocr] agent check {number} of {record.page_id} recorded")
+
+
+@review_app.command("verify-agent-checks")
+def verify_agent_checks_cmd(
+    bundle: Path = typer.Argument(..., help="pilot review bundle"),
+    pilot: Path | None = typer.Option(None, "--pilot", help="exact frozen pilot_pages.json"),
+    allow_incomplete: bool = typer.Option(
+        False, "--allow-incomplete", help="report in-progress checks without a coverage failure"
+    ),
+) -> None:
+    """Verify scans, pre-drafts, and agent revisions and print metadata-only JSON counts."""
+    from book_ocr.pilot_review.session import Review
+
+    try:
+        report = Review(bundle).verify_agent_checks(pilot)
+    except (OSError, ValueError) as exc:
+        typer.echo(f"[error] {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps(asdict(report), indent=2))
+    if report.incomplete and not allow_incomplete:
+        typer.echo("[error] agent checks are incomplete", err=True)
+        raise typer.Exit(code=2)
 
 
 @review_app.command("finalize")

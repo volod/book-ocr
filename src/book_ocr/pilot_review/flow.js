@@ -64,12 +64,19 @@ function flowPage(entry) {
     element("h2", {textContent: "PDF " + row.number + " / " + row.page_class.replaceAll("_", " ")}),
     element("span", {textContent: (entry.dirty ? "Unsaved changes" :
       (entry.accepted ? "Accepted" : "Pending")) + " / revision " + entry.version}),
-    folioField(entry), agentLine(entry, null),
+    folioField(entry), agentLine(entry, [null]),
+    ...(entry.agent?.missing.length ? [element("span", {
+      className: "verdict", textContent: entry.agent.missing.length + " unchecked fields"
+    })] : []),
     button("Open page view", () => openPageView(state.pages.indexOf(row))),
     button("Save page", () => flowSave(entry, false)),
     button("Accept page", () => flowSave(entry, true)));
   head.querySelector("button:last-child").className = "accept";
   const section = element("section", {className: "flow-page"}, head);
+  const retired = entry.agent?.retired ?? [];
+  if (retired.length) section.append(element("details", {className: "retired-items"},
+    element("summary", {textContent: retired.length + " removed or joined items"}),
+    agentLine(entry, retired, true)));
   if (!page.items) {
     section.append(element("p", {className: "hint",
       textContent: "This page lists blocks without a flow. Edit it in the page view."}));
@@ -89,21 +96,22 @@ function folioField(entry) {
   return element("label", {className: "inline"}, "Printed page ", input);
 }
 
-function agentLine(entry, item) {
-  const verdicts = (entry.agent?.verdicts ?? []).filter(v => v.item_id === (item?.item_id ?? null));
-  const shown = verdicts.filter(v => v.verdict !== "confirmed");
+function agentLine(entry, ids, retired = false) {
+  const verdicts = (entry.agent?.verdicts ?? []).filter(v => ids.includes(v.item_id));
   const line = element("span", {className: "agent"});
   if (!entry.agent) return line;
-  const confirmed = verdicts.length - shown.length;
-  if (confirmed) line.append(element("span", {className: "verdict confirmed",
-    textContent: confirmed + " confirmed"}));
-  for (const verdict of shown) {
-    line.append(element("span", {className: "verdict " + verdict.verdict,
-      textContent: verdict.field + ": " + verdict.verdict +
-        (verdict.reason ? " - " + verdict.reason : ""),
-      title: verdict.evidence ? "Evidence " + JSON.stringify(verdict.evidence) : ""}));
-  }
+  for (const verdict of verdicts) line.append(verdictLabel(entry, verdict, retired));
   return line;
+}
+
+function verdictLabel(entry, verdict, retired) {
+  const textContent = (retired ? verdict.item_id + " " : "") +
+    verdict.field + ": " + verdict.verdict + (verdict.reason ? " - " + verdict.reason : "");
+  const className = "verdict " + verdict.verdict;
+  return verdict.evidence
+    ? element("details", {className}, element("summary", {textContent}),
+      scanCrop(entry, verdict.evidence, "Scan evidence"))
+    : element("span", {className, textContent});
 }
 
 function flowItem(entry, item, index) {
@@ -118,7 +126,7 @@ function flowItem(entry, item, index) {
     button("Down", () => moveItem(entry, index, 1), "Move this item down"),
     button("Join next", () => joinItem(entry, index), "Join the next item into this one"),
     button("Scan", () => { scans.hidden = !scans.hidden; }, "Show the scan of each fragment"),
-    agentLine(entry, item));
+    agentLine(entry, [item.item_id]));
   tools.children[1].disabled = index === 0;
   tools.children[2].disabled = tools.children[3].disabled = index === items.length - 1;
   const article = element("article", {className: "flow-item " + item.kind}, tools);
@@ -128,7 +136,7 @@ function flowItem(entry, item, index) {
     if (at) article.append(button("Split here", () => splitItem(entry, index, at),
       "Start a new item at this fragment"));
     article.append(fragmentField(entry, block));
-    scans.append(crop(entry, block));
+    scans.append(scanCrop(entry, block.region, block.block_id));
   });
   article.append(scans);
   return article;
@@ -162,11 +170,10 @@ function fragmentField(entry, block) {
   return wrap;
 }
 
-function crop(entry, block) {
-  const {x0, y0, x1, y1} = block.region;
+function scanCrop(entry, {x0, y0, x1, y1}, title) {
   const width = Math.min(640, Math.max(1, x1 - x0));
   const scale = width / Math.max(1, x1 - x0);
-  const view = element("div", {className: "crop", title: block.block_id});
+  const view = element("div", {className: "crop", title});
   Object.assign(view.style, {
     width: width + "px", height: Math.max(1, (y1 - y0) * scale) + "px",
     backgroundImage: "url(/scan/" + entry.row.id + ")",

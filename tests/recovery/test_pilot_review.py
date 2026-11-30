@@ -78,6 +78,11 @@ def review_root(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def test_agent_verifier_reports_an_older_block_list_bundle(review_root: Path) -> None:
+    with pytest.raises(ValueError, match="pre-draft is not a version 2 reference page"):
+        Review(review_root).verify_agent_checks()
+
+
 def test_resume_accept_and_export_revision_bound_to_scan(review_root: Path) -> None:
     review = Review(review_root)
     original = review.earlier_page("p0001", 0)

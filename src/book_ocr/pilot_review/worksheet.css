@@ -105,6 +105,10 @@ footer { padding: .65rem 1rem; border-top: 1px solid var(--line); background: #f
 .crop { background-repeat: no-repeat; border: 1px solid var(--line); max-width: 100%; }
 .crop.inverted { transform: rotate(180deg); }
 .verdict { border-radius: .25rem; padding: .05rem .35rem; margin-left: .2rem; font-size: .8rem; }
+details.verdict { display: inline-block; vertical-align: top; max-width: 100%; }
+details.verdict summary { cursor: pointer; }
+.retired-items { margin: .5rem 0; font-size: .85rem; }
+.retired-items .agent { display: block; margin-top: .25rem; }
 .verdict.confirmed { background: #dcefe5; }
 .verdict.corrected { background: #fdf0c8; }
 .verdict.unsure { background: #f8d9d2; font-weight: 600; }

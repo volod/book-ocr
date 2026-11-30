@@ -23,58 +23,6 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 
 ## Agent Implementation Tasks
 
-### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
-
-The [human-assisted release gates](#human-assisted-tasks) select the profile, review the queue,
-and pin the verified artifacts. The task below checks the pilot reference against the scan before
-the reviewer reads it, on top of the
-[flow reference](current/book-recovery/tool-selection.md#pilot-reference-review).
-
-#### book-pilot-agent-block-check
-
-Checking every block of 25 pilot pages against the scan by hand costs the reviewer tens of
-minutes a page, most of it spent on order and fragments rather than on reading. The agent can make
-the block-level check against the scan and leave the reviewer the continuous content to read.
-
-- Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
-- Agent status: RUN NEEDED
-- Dependencies: The frozen pilot in `samples/aerospace-engineering/pilot_pages.json`, the target
-  scan under `$DATA_DIR/books/`, and saved readings of the pilot pages from two shortlisted engines
-  on the GPU host, re-read on the GPU where their stage keys changed. The
-  [flow reference format](current/book-recovery/quality-metrics.md#version-2-the-pages-flow), the
-  [agent-check record](current/book-recovery/tool-selection.md#pilot-reference-review), and
-  `book-ocr pilot-review agent-check` are in place. A first bundle drafted from MinerU Standard
-  over the hybrid run's RGB renders and that run's Tesseract lines is in
-  [record 0040](records/0040-scanned-book-recovery-book-pilot-flow-reference.md); Tesseract is the
-  baseline lane's OCR, not a second shortlisted engine. The target scan is
-  [development example data](../design/spec.md#boundary), so the agent session reads the pilot
-  renders and crops.
-- User-visible outcome: a review bundle in which every item on every pilot page carries an agent
-  verdict per field -- text, LaTeX, table structure, figure box, caption link, flow position and
-  joins, printed page number -- of confirmed, corrected with its scan evidence, or unsure with the
-  reason. The reviewer reads a corrected continuous flow and sees which items the agent could not
-  settle.
-- Scope boundary: in scope -- page renders at native and zoomed resolution and per-item crops;
-  characters compared with attention to the dangerous-substitution classes; LaTeX compared symbol
-  by symbol and parsed; table rows, columns, spans, and cells; figure boxes that hold the whole
-  illustration and its labels but not its caption; caption links; flow order, joins, and splits;
-  the printed folio. Corrections are agent-check revisions, and a value the scan does not settle
-  is an unsure verdict. Out of scope -- accepting a page, which stays the reviewer's; reading
-  engine names or candidate scores; supplying a value the scan does not show; any page outside
-  the pilot.
-- Data and artifact paths: the review bundle under
-  `$DATA_DIR/book-ocr/<run-id>/pilot/reference-review/` with its crops, and the task record, which
-  holds counts and never page content.
-- Execution path: prepare the blind bundle, check every item of every page against the scan in
-  flow order and record its verdicts, validate the bundle, report counts per field and verdict,
-  and hand the bundle to the reviewer.
-- Acceptance gates: `make ci` green. Every item on all 25 pages has a verdict on every field that
-  applies, every correction names its evidence region, the bundle validates, and the blind
-  pre-draft still matches its prepared digest. The record reports corrections and unsure verdicts
-  per field and page class. The reviewer's later edits to agent-confirmed fields are this check's
-  measured error rate, which `book-pilot-reference-transcription` records.
-- Documentation target: [Tool selection](current/book-recovery/tool-selection.md#pilot-reference-review).
-
 ### Stage 1 PDF source ontology -- `pdf-source-ontology`
 
 #### book-source-ontology
@@ -498,25 +446,19 @@ standalone build those gates accept.
 
 #### book-pilot-reference-transcription
 
-The release pipeline comparison needs an independent reference. Every block on every pilot page
--- text, formula, table, figure box, caption, reading order, printed page number -- is checked
-against the scan by the agent in `book-pilot-agent-block-check`. A person then reads each page
-as continuous content -- passages, formulas, tables, and figures in logical order -- against the
-scan, fixes what remains, and accepts it, because a reference drafted by the candidates and
-accepted unread would hand the pilot to whichever candidate drafted it.
+The release pipeline comparison needs an independent reference. The agent checked all 25 pilot
+pages against the scan and recorded a verdict for each applicable field. The reviewer reads the
+checked draft as continuous content against its scan, fixes remaining errors, and accepts each
+page. [Record 0041](records/0041-scanned-book-recovery-book-pilot-agent-block-check.md)
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: HUMAN-GATED
-- Requires: `book-pilot-agent-block-check`
-- Dependencies: Agent support: the blind pre-draft in the logical flow, merged from at least two
-  engines of the [survey shortlist](current/book-recovery/tool-selection.md#selection-for-the-pilot)
-  with every disagreement flagged and no engine names, and the agent's block-level check with a
-  verdict per item and field. The reference format is [quality
-  metrics](current/book-recovery/quality-metrics.md). The pilot list is [page
-  classes](current/book-recovery/tool-selection.md#page-classes). Human step that gates completion:
-  a reviewer reads every pilot page in the worksheet's flow view against its scan, fixes the
-  remaining order, split, join, and content errors, checks a seeded sample of 30 agent-confirmed
-  items at block level, and records an accept per page.
+- Dependencies: The [validated review bundle](current/book-recovery/tool-selection.md#pilot-reference-review)
+  contains the blind pre-draft from MinerU Standard and RapidOCR and the completed agent
+  check. The reference uses the [flow format](current/book-recovery/quality-metrics.md#version-2-the-pages-flow)
+  over the frozen [pilot pages](current/book-recovery/tool-selection.md#page-classes).
+  A reviewer must read every pilot page against its scan, fix remaining flow and content errors,
+  check a seeded sample of 30 agent-confirmed items at block level, and accept each page.
 - User-visible outcome: a verified reference transcription of the frozen pilot, a scored and
   selected release profile, and a mechanically validated vault and corpus from the library using
   that profile.
