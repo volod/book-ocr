@@ -408,6 +408,21 @@ with the mapping IDs in `review/queue.json`. Republish the run record using
 `book-ocr align-taxonomy <run-dir>` and render the vault to publish the reviewed mappings.
 Mapping decisions take effect on publication without a recovery resume.
 
+## Export the knowledge graph
+
+With the run's structure in place, publish `ontology/graph.json` and `ontology/book.ttl`.
+Set `BOOK_GRAPH_DIR` to write both files to a different directory. Pass the same section cap,
+slug, and reference grammar used by the vault and corpus so graph evidence opens there.
+
+```sh
+make book-ocr-knowledge-graph BOOK_RUN=<run-dir> BOOK_LANGUAGE=en
+```
+
+The graph includes accepted book relationships, navigation and mention edges, and mappings
+whose evidence still matches a reviewer acceptance. Use the graph's evidence spans to inspect
+the recovered source.
+[Graph format and export options](../impl/current/book-recovery/source-ontology.md#knowledge-graph-export)
+
 ## Recognition cross-check
 
 Build the document structure and opt in to review flags derived from the book's lexicon.

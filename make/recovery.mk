@@ -3,7 +3,7 @@
 .PHONY: book-ocr book-ocr-status book-ocr-engines book-ocr-score book-ocr-compare \
 	book-ocr-pilot-select book-ocr-pilot-run \
 	book-ocr-review-queue book-ocr-review-queue-open book-ocr-structure book-ocr-render \
-	book-ocr-ontology book-ocr-term-candidates book-ocr-align-taxonomy book-ocr-project book-ocr-validate \
+	book-ocr-ontology book-ocr-knowledge-graph book-ocr-term-candidates book-ocr-align-taxonomy book-ocr-project book-ocr-validate \
 	book-survey-list book-survey-install book-survey-smoke book-survey-rescore book-pdf-evaluate
 
 book-ocr: ## Run (or BOOK_DRY_RUN=1 validate) a scanned-book recovery over BOOK_PDF (BOOK_PAGES=1-, BOOK_BATCH_PAGES=25, BOOK_STAGES=render, BOOK_CONFIG=yaml, BOOK_SOURCE_POLICY=symlink|copy|reference, BOOK_REUSE_FROM=run, BOOK_OUT_DIR=); BOOK_RESUME=<run-dir> continues a run
@@ -111,6 +111,18 @@ book-ocr-ontology: ## Publish the source-grounded ontology of BOOK_RUN (BOOK_ONT
 	if [ -n "$(BOOK_SLUG)" ]; then args+=(--slug "$(BOOK_SLUG)"); fi; \
 	if [ -n "$(BOOK_REFERENCE_GRAMMAR)" ]; then args+=(--reference-grammar "$(BOOK_REFERENCE_GRAMMAR)"); fi; \
 	$(BOOK_OCR) ontology "$${args[@]}"
+
+book-ocr-knowledge-graph: ## Publish the graph and SKOS of BOOK_RUN (BOOK_GRAPH_DIR=, BOOK_LANGUAGE=, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=, BOOK_CANDIDATE_CONFIG=)
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
+	@args=("$(BOOK_RUN)"); \
+	if [ -n "$(BOOK_GRAPH_DIR)" ]; then args+=(--out "$(BOOK_GRAPH_DIR)"); fi; \
+	if [ -n "$(BOOK_LANGUAGE)" ]; then args+=(--language "$(BOOK_LANGUAGE)"); fi; \
+	if [ -n "$(BOOK_SECTION_CAP)" ]; then args+=(--section-cap "$(BOOK_SECTION_CAP)"); fi; \
+	if [ -n "$(BOOK_SLUG)" ]; then args+=(--slug "$(BOOK_SLUG)"); fi; \
+	if [ -n "$(BOOK_REFERENCE_GRAMMAR)" ]; then args+=(--reference-grammar "$(BOOK_REFERENCE_GRAMMAR)"); fi; \
+	if [ -n "$(BOOK_CANDIDATE_CONFIG)" ]; then args+=(--candidate-config "$(BOOK_CANDIDATE_CONFIG)"); fi; \
+	$(BOOK_OCR) knowledge-graph "$${args[@]}"
 
 book-ocr-term-candidates: ## Publish term proposals for BOOK_RUN (BOOK_TERM_CANDIDATES= output file, BOOK_CANDIDATE_CONFIG=, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }

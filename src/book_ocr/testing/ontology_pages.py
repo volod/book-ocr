@@ -48,7 +48,7 @@ CHAPTER: tuple[str, ...] = (
     "No matching expansion appears here (ZZZ).",
     "The team from Heliograph Bureau tested the Tether Guidance System.",
     "The Aurora Mission used the Pioneer Orbiter.",
-    "The guide cites ISO 98765 and sets a threshold of 1.5 m/s.",
+    "The guide cites ISO 98765 and sets a threshold of 1.5 m/s. See page 3.",
     "Lag window persists, while lag windows and lag windowed values differ.",
 )
 GLOSSARY_ONE: tuple[str, ...] = (

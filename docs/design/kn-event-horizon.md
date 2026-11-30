@@ -79,7 +79,7 @@ book-ocr                                   KN Event Horizon
 book-source-ontology (shipped)
   -> book-term-candidates (shipped)
   -> book-reference-taxonomy-alignment (shipped) <- KN SKOS export (available)
-  -> book-knowledge-graph-export
+  -> book-knowledge-graph-export (shipped)
   -> book-kn-knowledge-package          -> package schema + book_ocr.testing fixture
 book-ocr-knowledge-release (tag)        -> pin in KN uv.lock
                                            prefetched-dataset-method (open in KN)

@@ -25,34 +25,6 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 
 ### Stage 1 PDF source ontology -- `pdf-source-ontology`
 
-#### book-knowledge-graph-export
-
-A consumer, an agent, or an ontology tool needs the book's concepts, typed relations, and
-mappings in a machine-readable form that keeps source statements apart from navigation and
-co-mention.
-
-- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
-- Agent status: CLEAR
-- Dependencies: The ontology and [candidate records](current/book-recovery/source-ontology.md#term-and-entity-candidates),
-  the [mapping record](current/book-recovery/source-ontology.md#reference-taxonomy-alignment), and the
-  [graph design](../design/knowledge-graph.md#knowledge-graph-and-corpus-view). SKOS Turtle is
-  written with the standard library or the smallest justified dependency, added to `uv.lock`.
-- User-visible outcome: the CLI and API publish a node-and-edge graph record and SKOS Turtle
-  for the book: a `native` scheme in the `unverified` state, printed definitions, aliases,
-  broader and narrower links, notations, and accepted mappings, with every edge carrying its kind
-  and evidence.
-- Scope boundary: in scope -- the graph contract registered in `contracts/catalog.py`, edge kinds
-  `asserted`, `structural`, `mention`, and `mapped`, Turtle output, and byte stability. Out of
-  scope -- OWL reasoning, inferred edges, and proposals or rejected mappings in accepted output.
-- Data and artifact paths: `src/book_ocr/ontology/`, `src/book_ocr/contracts/`, regenerated
-  `schemas/`, and the export under the run directory.
-- Execution path: export the synthetic book, parse the Turtle in a test, and compare the graph
-  record against planted gold after a resume.
-- Acceptance gates: `make ci` green. The Turtle parses and round-trips labels and languages; every
-  edge names its kind and an evidence span that resolves to a vault anchor; no proposal or
-  rejected mapping appears; repeat export is byte-identical.
-- Documentation target: [Book recovery](current/book-recovery.md).
-
 #### book-ontology-obsidian-profiles
 
 Ontology plugins read different keys, and two give `type` incompatible meanings, so one hand-made
@@ -60,8 +32,8 @@ vault convention cannot serve the core graph, Tag Ontology, Open Ontologies, and
 
 - Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
 - Agent status: CLEAR
-- Requires: `book-knowledge-graph-export`
-- Dependencies: The [plugin facts and profile table](../design/knowledge-graph.md#metadata-profiles),
+- Dependencies: The [per-book graph and Turtle exports](current/book-recovery/source-ontology.md#knowledge-graph-export),
+  the [plugin facts and profile table](../design/knowledge-graph.md#metadata-profiles),
   the vault renderer and validator, and the [Obsidian review guide](../guide/obsidian-review.md).
 - User-visible outcome: `book-ocr render --ontology-profile core|tag-ontology|open-ontologies|ontomark`
   adds concept notes, taxonomy hubs, and review notes with that profile's keys, and the vault
@@ -223,8 +195,8 @@ the identity, rights, and digests KN's evidence model and snapshot identity need
 
 - Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
 - Agent status: CLEAR
-- Requires: `book-knowledge-graph-export`
-- Dependencies: The [package contract](../design/kn-event-horizon.md#package-contract) and KN's
+- Dependencies: The [per-book graph and Turtle exports](current/book-recovery/source-ontology.md#knowledge-graph-export),
+  the [package contract](../design/kn-event-horizon.md#package-contract) and KN's
   prefetched-dataset package profile as its specification states it (KN task
   `prefetched-dataset-method`, open in that repository). No KN checkout is read.
 - User-visible outcome: `book-ocr package <run-dir> --out <path> --licence <class>` and the

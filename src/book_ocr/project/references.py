@@ -66,13 +66,13 @@ def _record(
         doc_id=doc_id,
         grammar=grammar.name,
         hierarchy=places.get(item.node_id, []),
-        citations=_citations(item, catalog, grammar, located, index),
+        citations=printed_citations(item, catalog, grammar, located, index),
         index=_index(item.text, pages) if index else [],
         technical_blocks=_technical_blocks(item, doc_id, technical, located),
     )
 
 
-def _citations(
+def printed_citations(
     item: ProjectedDocument,
     catalog: Catalog,
     grammar: ReferenceGrammar,

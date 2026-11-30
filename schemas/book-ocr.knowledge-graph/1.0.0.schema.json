@@ -1,0 +1,734 @@
+{
+  "$defs": {
+    "Concept": {
+      "additionalProperties": false,
+      "description": "One accepted concept. `concept_id` is a function of the source checksum and `key`.",
+      "properties": {
+        "aliases": {
+          "items": {
+            "$ref": "#/$defs/ConceptAlias"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "concept_id": {
+          "pattern": "^c-[0-9a-f]{16}$",
+          "title": "Concept Id",
+          "type": "string"
+        },
+        "definition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Definition"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "key": {
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "locators": {
+          "items": {
+            "$ref": "#/$defs/IndexLocator"
+          },
+          "title": "Locators",
+          "type": "array"
+        },
+        "sense": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sense"
+        },
+        "sources": {
+          "items": {
+            "enum": [
+              "glossary",
+              "index"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "required": [
+        "concept_id",
+        "key",
+        "label",
+        "sources",
+        "evidence"
+      ],
+      "title": "Concept",
+      "type": "object"
+    },
+    "ConceptAlias": {
+      "additionalProperties": false,
+      "description": "Another printed name of one concept, and where the book says so.",
+      "properties": {
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "method": {
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "method",
+        "evidence"
+      ],
+      "title": "ConceptAlias",
+      "type": "object"
+    },
+    "ConceptNode": {
+      "additionalProperties": false,
+      "properties": {
+        "concept": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Concept"
+            },
+            {
+              "$ref": "#/$defs/ReferenceConcept"
+            }
+          ],
+          "title": "Concept"
+        },
+        "kind": {
+          "const": "concept",
+          "default": "concept",
+          "title": "Kind",
+          "type": "string"
+        },
+        "node_id": {
+          "minLength": 1,
+          "title": "Node Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "concept"
+      ],
+      "title": "ConceptNode",
+      "type": "object"
+    },
+    "EntityNode": {
+      "additionalProperties": false,
+      "description": "A typed term with a printed expansion or definition.",
+      "properties": {
+        "definition": {
+          "minLength": 1,
+          "title": "Definition",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "kind": {
+          "const": "entity",
+          "default": "entity",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "node_id": {
+          "minLength": 1,
+          "title": "Node Id",
+          "type": "string"
+        },
+        "term_type": {
+          "enum": [
+            "concept",
+            "parameter",
+            "unit",
+            "symbol",
+            "acronym",
+            "organization",
+            "mission",
+            "spacecraft",
+            "system",
+            "standard"
+          ],
+          "title": "Term Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "term_type",
+        "label",
+        "definition",
+        "evidence"
+      ],
+      "title": "EntityNode",
+      "type": "object"
+    },
+    "EvidenceSpan": {
+      "additionalProperties": false,
+      "description": "One printed span: offsets in a projected document, its block, page, and vault anchor.",
+      "properties": {
+        "block_id": {
+          "minLength": 1,
+          "title": "Block Id",
+          "type": "string"
+        },
+        "char_end": {
+          "minimum": 0,
+          "title": "Char End",
+          "type": "integer"
+        },
+        "char_start": {
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "doc_id": {
+          "minLength": 1,
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "method": {
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "pdf_page": {
+          "minimum": 1,
+          "title": "Pdf Page",
+          "type": "integer"
+        },
+        "role": {
+          "enum": [
+            "term",
+            "definition",
+            "alias",
+            "statement",
+            "cross-reference",
+            "index-entry"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "vault_anchor": {
+          "minLength": 1,
+          "title": "Vault Anchor",
+          "type": "string"
+        },
+        "vault_file": {
+          "minLength": 1,
+          "title": "Vault File",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "method",
+        "doc_id",
+        "char_start",
+        "char_end",
+        "pdf_page",
+        "block_id",
+        "vault_file",
+        "vault_anchor"
+      ],
+      "title": "EvidenceSpan",
+      "type": "object"
+    },
+    "GraphEdge": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "asserted",
+            "structural",
+            "mention",
+            "mapped"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "mapping_id": {
+          "anyOf": [
+            {
+              "pattern": "^m-[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mapping Id"
+        },
+        "object": {
+          "minLength": 1,
+          "title": "Object",
+          "type": "string"
+        },
+        "reference_target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReferenceTarget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "relation": {
+          "anyOf": [
+            {
+              "enum": [
+                "broader",
+                "part-of",
+                "related",
+                "index-subentry"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "exactMatch",
+                "closeMatch",
+                "broadMatch",
+                "narrowMatch",
+                "relatedMatch"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "parent",
+                "cross-reference",
+                "index-locator",
+                "mentions"
+              ],
+              "type": "string"
+            }
+          ],
+          "title": "Relation"
+        },
+        "subject": {
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "relation",
+        "subject",
+        "object",
+        "evidence"
+      ],
+      "title": "GraphEdge",
+      "type": "object"
+    },
+    "IndexLocator": {
+      "additionalProperties": false,
+      "description": "One printed page an index line names for a concept, and the PDF page it maps to.\n\n`pdf_page` is null when the printed page falls in a mapping gap or is not observed.\n`heading` is the index heading as printed, which may be an alias of the concept. `subentry` is\nthe printed sub-entry the page sits under, or empty for the heading itself.",
+      "properties": {
+        "evidence": {
+          "$ref": "#/$defs/EvidenceSpan"
+        },
+        "heading": {
+          "minLength": 1,
+          "title": "Heading",
+          "type": "string"
+        },
+        "pdf_page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pdf Page"
+        },
+        "printed": {
+          "minLength": 1,
+          "title": "Printed",
+          "type": "string"
+        },
+        "subentry": {
+          "default": "",
+          "title": "Subentry",
+          "type": "string"
+        }
+      },
+      "required": [
+        "printed",
+        "heading",
+        "evidence"
+      ],
+      "title": "IndexLocator",
+      "type": "object"
+    },
+    "NativeScheme": {
+      "additionalProperties": false,
+      "properties": {
+        "language": {
+          "pattern": "^[A-Za-z]+(?:-[A-Za-z0-9]+)*$",
+          "title": "Language",
+          "type": "string"
+        },
+        "scheme_id": {
+          "const": "native",
+          "default": "native",
+          "title": "Scheme Id",
+          "type": "string"
+        },
+        "verification": {
+          "const": "unverified",
+          "default": "unverified",
+          "title": "Verification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "language"
+      ],
+      "title": "NativeScheme",
+      "type": "object"
+    },
+    "PageNode": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "page",
+          "default": "page",
+          "title": "Kind",
+          "type": "string"
+        },
+        "node_id": {
+          "minLength": 1,
+          "title": "Node Id",
+          "type": "string"
+        },
+        "pdf_page": {
+          "minimum": 1,
+          "title": "Pdf Page",
+          "type": "integer"
+        },
+        "printed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Printed"
+        }
+      },
+      "required": [
+        "node_id",
+        "pdf_page"
+      ],
+      "title": "PageNode",
+      "type": "object"
+    },
+    "ReferenceConcept": {
+      "additionalProperties": false,
+      "description": "The endpoint named by an accepted mapping.",
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "reference_id": {
+          "minLength": 1,
+          "title": "Reference Id",
+          "type": "string"
+        },
+        "scheme": {
+          "$ref": "#/$defs/ReferenceScheme"
+        }
+      },
+      "required": [
+        "scheme",
+        "reference_id",
+        "label"
+      ],
+      "title": "ReferenceConcept",
+      "type": "object"
+    },
+    "ReferenceScheme": {
+      "additionalProperties": false,
+      "description": "Operator-supplied publication identity and the digest of the input file.",
+      "properties": {
+        "edition": {
+          "minLength": 1,
+          "title": "Edition",
+          "type": "string"
+        },
+        "publisher": {
+          "minLength": 1,
+          "title": "Publisher",
+          "type": "string"
+        },
+        "scheme_id": {
+          "minLength": 1,
+          "title": "Scheme Id",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "verification": {
+          "enum": [
+            "verified",
+            "unverified"
+          ],
+          "title": "Verification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scheme_id",
+        "publisher",
+        "edition",
+        "sha256",
+        "verification"
+      ],
+      "title": "ReferenceScheme",
+      "type": "object"
+    },
+    "ReferenceTarget": {
+      "additionalProperties": false,
+      "description": "The block a resolved citation names, as offsets in that block's document.",
+      "properties": {
+        "block_id": {
+          "minLength": 1,
+          "title": "Block Id",
+          "type": "string"
+        },
+        "char_end": {
+          "minimum": 0,
+          "title": "Char End",
+          "type": "integer"
+        },
+        "char_start": {
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "doc_id": {
+          "minLength": 1,
+          "title": "Doc Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "doc_id",
+        "block_id",
+        "char_start",
+        "char_end"
+      ],
+      "title": "ReferenceTarget",
+      "type": "object"
+    },
+    "StructureNode": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "structure",
+          "default": "structure",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "book",
+            "part",
+            "chapter",
+            "section",
+            "subsection",
+            "page-range"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "node_id": {
+          "minLength": 1,
+          "title": "Node Id",
+          "type": "string"
+        },
+        "pdf_end": {
+          "minimum": 1,
+          "title": "Pdf End",
+          "type": "integer"
+        },
+        "pdf_start": {
+          "minimum": 1,
+          "title": "Pdf Start",
+          "type": "integer"
+        },
+        "structure_id": {
+          "minLength": 1,
+          "title": "Structure Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "structure_id",
+        "level",
+        "label",
+        "pdf_start",
+        "pdf_end"
+      ],
+      "title": "StructureNode",
+      "type": "object"
+    }
+  },
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.knowledge-graph:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The accepted concepts and evidenced edges in ontology/graph.json.",
+  "properties": {
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/GraphEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+    },
+    "kind": {
+      "const": "book-knowledge-graph",
+      "default": "book-knowledge-graph",
+      "title": "Kind",
+      "type": "string"
+    },
+    "nodes": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "concept": "#/$defs/ConceptNode",
+            "entity": "#/$defs/EntityNode",
+            "page": "#/$defs/PageNode",
+            "structure": "#/$defs/StructureNode"
+          },
+          "propertyName": "kind"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ConceptNode"
+          },
+          {
+            "$ref": "#/$defs/EntityNode"
+          },
+          {
+            "$ref": "#/$defs/StructureNode"
+          },
+          {
+            "$ref": "#/$defs/PageNode"
+          }
+        ]
+      },
+      "title": "Nodes",
+      "type": "array"
+    },
+    "schema_id": {
+      "const": "book-ocr.knowledge-graph",
+      "default": "book-ocr.knowledge-graph",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "scheme": {
+      "$ref": "#/$defs/NativeScheme"
+    },
+    "source_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source_sha256",
+    "scheme",
+    "nodes",
+    "edges"
+  ],
+  "title": "BookKnowledgeGraph",
+  "type": "object"
+}

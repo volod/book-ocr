@@ -13,14 +13,13 @@ from typing import Literal
 
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.ontology import EvidenceRole, EvidenceSpan
-from book_ocr.contracts.structure import DocumentStructure
+from book_ocr.contracts.structure import StructureNode
 from book_ocr.project.build import identified, project_documents
-from book_ocr.project.locations import locate_blocks
+from book_ocr.project.locations import ProjectionLocations, locate_blocks
 from book_ocr.project.references import observed_pages
 from book_ocr.project.write import ProjectedDocument
-from book_ocr.render.catalog import build_catalog
+from book_ocr.render.catalog import Catalog, build_catalog
 from book_ocr.render.grammar import ReferenceGrammar
-from book_ocr.render.names import walk
 from book_ocr.render.segment import prepare
 from book_ocr.render.types import BookLoad
 from book_ocr.structure.term_lists import TermListRole, term_list_role
@@ -133,26 +132,39 @@ class BookSource:
     printed_pages: dict[str, int]
 
 
+@dataclass(frozen=True, slots=True)
+class SourceProjection:
+    source: BookSource
+    documents: list[tuple[ProjectedDocument, str]]
+    catalog: Catalog
+    locations: ProjectionLocations
+    nodes_by_stem: dict[str, StructureNode]
+
+
 def book_source(
     loaded: BookLoad, section_cap: int, slug: str, grammar: ReferenceGrammar
 ) -> BookSource:
     """The corpus documents of ``loaded`` as the projection would write them."""
+    return source_projection(loaded, section_cap, slug, grammar).source
+
+
+def source_projection(
+    loaded: BookLoad, section_cap: int, slug: str, grammar: ReferenceGrammar
+) -> SourceProjection:
+    """Build the shared source view and keep the lookups for printed cross-references."""
     blocks = prepare(loaded.blocks, loaded.structure)
     documents, files = project_documents(loaded, blocks, section_cap, slug, grammar)
     catalog = build_catalog(files, loaded.structure, grammar)
     prepared = identified(documents)
     located = locate_blocks(prepared)
-    titles = _titles(loaded.structure)
+    nodes_by_stem = {file.stem: file.node for file in files}
     docs = tuple(
-        _doc(item, doc_id, _role(titles.get(item.node_id, ""), item.stem, catalog.index_stems))
+        _doc(item, doc_id, _role(nodes_by_stem[item.stem].title, item.stem, catalog.index_stems))
         for item, doc_id in prepared
     )
     pages = observed_pages(loaded.structure, catalog, located)
-    return BookSource(loaded.config.source.sha256, docs, pages)
-
-
-def _titles(structure: DocumentStructure) -> dict[str, str]:
-    return {node.node_id: node.title for node in walk(structure.hierarchy)}
+    source = BookSource(loaded.config.source.sha256, docs, pages)
+    return SourceProjection(source, prepared, catalog, located, nodes_by_stem)
 
 
 def _role(title: str, stem: str, index_stems: frozenset[str]) -> DocRole:

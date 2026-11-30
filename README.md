@@ -100,13 +100,23 @@ book-ocr review-queue open <run-dir> --recognition
 Confirm or reject each flag against its scan evidence. The run report counts the verdicts.
 [Recognition cross-check](docs/impl/current/book-recovery/uncertainty-and-review.md#recognition-cross-check)
 
-## Knowledge graph and KN Event Horizon (planned)
+## Export the book knowledge graph
 
-The [plan](docs/impl/plan.md) covers the graph export and Obsidian metadata profiles. A deterministic
-knowledge package will carry the corpus, ontology, and reviewed mappings into
-[KN Event Horizon](https://github.com/volod/kn-event-horizon). The
-[knowledge graph design](docs/design/knowledge-graph.md) and the
-[integration design](docs/design/kn-event-horizon.md) describe both.
+After building the book structure, export the graph JSON and SKOS Turtle. Each graph edge cites
+its page, resolved text span, and vault anchor. The export includes reviewer-accepted taxonomy
+mappings.
+
+```sh
+book-ocr knowledge-graph <run-dir> --language en
+```
+
+Find `graph.json` and `book.ttl` in the run's `ontology/` directory.
+[Graph format and export options](docs/impl/current/book-recovery/source-ontology.md#knowledge-graph-export)
+
+The [plan](docs/impl/plan.md) covers Obsidian metadata profiles and a deterministic knowledge
+package for [KN Event Horizon](https://github.com/volod/kn-event-horizon).
+[Knowledge graph design](docs/design/knowledge-graph.md)
+[KN Event Horizon integration design](docs/design/kn-event-horizon.md)
 
 Runs land under `$DATA_DIR/book-ocr/<run-id>/` (default `.data/`). The full operator workflow --
 stages, resume, pilots, scoring, the tool survey -- is the [usage guide](docs/guide/usage.md); the

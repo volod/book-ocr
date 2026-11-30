@@ -300,3 +300,56 @@ while a resume with the same inputs preserves both accepted and rejected verdict
 
 The [task record](../../records/0044-pdf-source-ontology-book-reference-taxonomy-alignment.md)
 gives the planted cases and measurements from the full handbook scan.
+
+## Knowledge graph export
+
+Run the export after `book-ocr structure`. It rebuilds from the resolved ledger, current
+reviewer edits, and any pinned reference schemes. It writes `ontology/graph.json` and
+`ontology/book.ttl` inside the run. Pass `--out <directory>` to place both files elsewhere.
+
+```sh
+book-ocr knowledge-graph <run-dir> --language en
+```
+
+Use the vault's `--section-cap`, `--slug`, `--reference-grammar`, and `--candidate-config` if it
+overrides any of them. `--language` sets the language tag for labels and definitions.
+By default the projection's script detector supplies it. The command reports node and edge
+counts. In Python, import `build_knowledge_graph` and `write_knowledge_graph` from
+`book_ocr.ontology`. To read the JSON, use `BookKnowledgeGraph` in `book_ocr.contracts.graph`
+or the [contract catalog](library-interface.md#record-contracts).
+
+The `book-ocr.knowledge-graph` 1.0.0 record contains concepts, evidenced typed entities,
+structure nodes, and pages. Entity nodes come from acronym and nomenclature entries or
+parenthetical acronyms with resolved expansions. Their identity includes the printed
+definition, so two uses of the same symbol can differ. Repeated structure IDs have distinct
+graph IDs. Navigation follows the section assigned to each projected note.
+
+| Edge kind | Meaning |
+| --- | --- |
+| `asserted` | An explicit relationship accepted by the source ontology |
+| `structural` | A supported parent link, a resolved printed cross-reference, a mapped index locator, or an index sub-entry |
+| `mention` | A resolved occurrence of an unambiguous book label or alias in body text, or the defining occurrence of a typed entity |
+| `mapped` | A reviewer-accepted SKOS mapping whose evidence still agrees with the current ledger and pinned reference scheme |
+
+Every edge carries one or more evidence spans. A span names the corpus document and offsets,
+PDF page, ledger block, and vault file and anchor. Printed cross-reference edges also carry
+the destination's corpus span. Mapping proposals and rejections stay in the alignment record.
+
+The Turtle uses a checksum-scoped `native` scheme with verification state `unverified`. It
+includes printed preferred labels, aliases, definitions, and notations for defined acronyms,
+symbols, and units. It writes both directions of the SKOS broader/narrower pair, with
+`bocr:indexSubentry` marking index-derived hierarchy, and uses `bocr:partOf` for part-whole
+statements. Accepted mappings point to the supplied reference IRI or to a scheme-scoped IRI
+for a local table ID. The JSON carries edge provenance and navigation.
+
+`tests/recovery/test_knowledge_graph.py` checks planted relationships and edge kinds, resolves
+every edge's evidence against the corpus citations and rendered vault, parses the Turtle with
+RDFLib, and compares export bytes after recovery resumes.
+
+A CPU export on 2026-11-30 reused the MinerU Standard recovery of all 1,067 pages of the
+aerospace engineering reference scan. It produced 3,591 nodes and 19,850 edges. All 58,588 edge
+evidence spans agreed with the projected corpus and opened existing vault anchors. Both files
+repeated byte for byte. The run's single reference mapping was pending review, so the exports
+contained zero mapped edges. Different resolved text, section settings, or reviewer decisions
+can change these counts. The [task record](../../records/0046-pdf-source-ontology-book-knowledge-graph-export.md#full-handbook-scan)
+gives the input checksum, run settings, and verification details.
