@@ -1,11 +1,12 @@
-"""A four-page planted book for the source-grounded ontology.
+"""A six-page planted book for the source-grounded ontology and term candidates.
 
 Page 1 is a chapter whose passages state relationships, an alias, a negation, a hedge, an
 ambiguous use, and one statement with an unresolved reading. Pages 2 and 3 are a glossary with
 aliases, senses, see and see-also entries, a shared acronym, an entry whose headword is
 unresolved, and one whose definition is. Page 4 is an index with locators, a see line, a
-see-also line, and sub-entries. A layout engine returns every region; a line engine disagrees
-on a digit in three of them, so those spans stay open. No text is a real book's.
+see-also line, sub-entries, and a person-name heading. Pages 5 and 6 are an acronym list and
+nomenclature. A layout engine returns every region; a line engine disputes selected readings.
+No text is a real book's.
 """
 
 from pathlib import Path
@@ -24,7 +25,7 @@ from book_ocr.stages.resolve import ResolveStage
 
 WIDTH = 900
 HEIGHT = 1200
-PAGES = 4
+PAGES = 6
 LAYOUT_ENGINE = "ontology-layout"
 LINE_ENGINE = "ontology-reader"
 _PAPER = 230
@@ -41,6 +42,14 @@ CHAPTER: tuple[str, ...] = (
     "The bus is part of the spacecraft.",
     "A sun sensor is a type of attitude sensor.",
     "Low Earth orbit, also known as near-Earth orbit, hosts most crewed flights.",
+    "The Fuel margin is defined as the propellant left at shutdown.",
+    "Where $q$ is the dynamic pressure in the test.",
+    "Pulse Timing Array (PTA) records the trigger.",
+    "No matching expansion appears here (ZZZ).",
+    "The team from Heliograph Bureau tested the Tether Guidance System.",
+    "The Aurora Mission used the Pioneer Orbiter.",
+    "The guide cites ISO 98765 and sets a threshold of 1.5 m/s.",
+    "Lag window persists, while lag windows and lag windowed values differ.",
 )
 GLOSSARY_ONE: tuple[str, ...] = (
     "Active cooling system (ACS): A loop that pumps coolant through a radiator.",
@@ -77,9 +86,18 @@ INDEX = (
     "  period of, 2\n"
     "orbit, 1, 2. See also low Earth orbit\n"
     "sensor, 3\n"
-    "  sun sensor, 3"
+    "  sun sensor, 3\n"
+    "Vennick, Mira, 1"
 )
-# The line engine's reading of three regions; each differs from the layout reading in one place.
+ACRONYMS = ("DPI: Detector Pulse Integrator", "SVR -- Sun Vector Receiver")
+SYMBOLS = (
+    "q: Dynamic pressure, nominally 12 Pa.",
+    "\u03bb: Wavelength.",
+    "kg: kilogram",
+    "m: Total mass.",
+    "$n_p$: Number of pulses.",
+)
+# The line engine's alternative readings.
 DISPUTES: dict[str, str] = {
     "A sun sensor is a type of attitude sensor.": "A sun sensor is a type of att1tude sensor.",
     "Dry mass: The mass of a spacecraft without propellant, 1200 kg.": (
@@ -168,6 +186,8 @@ def layout() -> dict[int, tuple[Region, ...]]:
         2: (_heading("Glossary"), *_column(GLOSSARY_ONE)),
         3: _column(GLOSSARY_TWO),
         4: (_heading("Index"), ("body", 40.0, 180.0, 860.0, 700.0, INDEX)),
+        5: (_heading("List of Acronyms"), *_column(ACRONYMS)),
+        6: (_heading("Nomenclature"), *_column(SYMBOLS)),
     }
     return {page: (*regions, ("body", *_FOLIO, str(page))) for page, regions in pages.items()}
 
@@ -184,7 +204,7 @@ def _column(texts: tuple[str, ...]) -> tuple[Region, ...]:
 
 
 def ontology_pdf(path: Path) -> Path:
-    """Four flat one-image pages; the engines supply the text."""
+    """Flat one-image pages; the engines supply the text."""
     import pymupdf
 
     with pymupdf.open() as document:

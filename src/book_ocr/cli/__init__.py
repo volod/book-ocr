@@ -30,6 +30,7 @@ import book_ocr.cli.score  # noqa: E402
 import book_ocr.cli.status  # noqa: E402
 import book_ocr.cli.structure  # noqa: E402
 import book_ocr.cli.survey  # noqa: E402
+import book_ocr.cli.term_candidates  # noqa: E402
 import book_ocr.cli.validate  # noqa: E402,F401
 
 

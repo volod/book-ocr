@@ -354,8 +354,8 @@ rebuilding. The fallback file is the original cached render for that PDF page.
 
 Every render also publishes the book's source-grounded ontology: `ontology/ontology.json`, a
 `04_Concepts.md` hub linked from the contents, one note per concept under `concepts/`, and
-`review/ontology.md` for the proposals the evidence did not settle. The concepts come from the
-book's glossary and index, and the relationships from glossary and index cross-references and
+`review/ontology/proposals.md` for the proposals the evidence did not settle. Concepts come from
+the book's glossary and index, and relationships from glossary and index cross-references and
 plain statements such as "X is a type of Y". Each concept note links its definition, aliases,
 relationships, and index locators to the vault anchor of the passage that prints them. An
 unresolved reading never supports a concept: fix it in the review queue and render again. A book
@@ -375,6 +375,20 @@ make book-ocr-ontology BOOK_RUN=<run-dir>
 | `BOOK_SECTION_CAP` | The section cap of the vault and corpus, so evidence offsets agree | `12000` |
 | `BOOK_SLUG` | Lowercase ASCII vault name | the PDF file name |
 | `BOOK_REFERENCE_GRAMMAR` | The grammar the vault and corpus use | the handbook grammar |
+
+### Typed term review
+
+Open **Term candidates** from the Concepts hub to see proposed types and their evidence links.
+To write the same record without rendering, run:
+
+```sh
+make book-ocr-term-candidates BOOK_RUN=<run-dir>
+```
+
+The record goes to `ontology/term-candidates.json` inside the run. Set
+`BOOK_TERM_CANDIDATES` to choose another path. Set `BOOK_CANDIDATE_CONFIG` on this target
+and `book-ocr-render` to share a type filter and reference labels. See
+[the candidate configuration](../impl/current/book-recovery/source-ontology.md#term-and-entity-candidates).
 
 ## Corpus projection
 

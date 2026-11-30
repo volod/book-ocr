@@ -25,44 +25,6 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 
 ### Stage 1 PDF source ontology -- `pdf-source-ontology`
 
-#### book-term-candidates
-
-A concept view built from the glossary alone misses the book's acronyms, symbols, parameters,
-and named systems. The index, the acronym and symbol lists, headings, and defined-term patterns
-already print them, and nothing proposes them with their spans and types.
-
-- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
-- Agent status: CLEAR
-- Dependencies: The [source ontology](current/book-recovery/source-ontology.md) record, its
-  index and glossary readers, and its evidence rules; the index-line parsing and printed-page
-  mapping in [structure](current/book-recovery/structure-and-rendering.md), the resolved ledger,
-  and the [term sources](../design/knowledge-graph.md#term-and-entity-candidates). An optional
-  named-entity proposer runs from an isolated environment under `$DATA_DIR/venvs/` and is never a
-  package dependency.
-- User-visible outcome: the ontology review shows typed term and entity candidates -- concept,
-  parameter, unit, symbol, acronym, organization, mission, spacecraft, system, standard -- each
-  with its PDF page, span, block, and method, and a candidate becomes a concept or alias only
-  through the [source ontology](current/book-recovery/source-ontology.md) evidence rules.
-- Scope boundary: in scope -- typing the index headings, *see* and *see also* lines, sub-entries,
-  and glossary pairs the ontology already reads; acronym and symbol lists, headings,
-  deterministic defined-term patterns, a configurable closed type set, gazetteer matches against
-  reference-scheme labels, and an optional proposer behind a fake in CI. An index heading that
-  names a person (`Hohmann, Walter` on the target scan) leaves the accepted concepts. Out of
-  scope -- person-name typing or linking, model-written definitions or types, and taxonomy
-  mapping.
-- Data and artifact paths: `src/book_ocr/ontology/`, a registered candidate record contract with
-  regenerated `schemas/`, the run directory under `$DATA_DIR/book-ocr/<run-id>/`, and synthetic
-  fixtures in `src/book_ocr/testing/` and `tests/recovery/`.
-- Execution path: extend the synthetic book with planted index, glossary, acronym, symbol, and
-  defined-term text; run the candidate step through the CLI and Python API; compare against the
-  planted gold; repeat after resume.
-- Acceptance gates: `make ci` green. Report precision and recall per type on planted terms. Every
-  candidate carries a span inside resolved text and no span over a marker. Person names stay
-  untyped. Output repeats byte for byte after resume. The optional proposer is adopted only if it
-  adds planted-term recall beyond the deterministic sources; otherwise its closure goes to the
-  closed-research register.
-- Documentation target: [Book recovery](current/book-recovery.md).
-
 #### book-reference-taxonomy-alignment
 
 A reader who already works in a domain taxonomy -- the ESA Generic Product Tree, the ESA
@@ -72,8 +34,8 @@ never makes.
 
 - Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
 - Agent status: CLEAR
-- Requires: `book-term-candidates`
-- Dependencies: Operator-supplied reference schemes as SKOS Turtle or the documented table
+- Dependencies: The [typed term inventory](current/book-recovery/source-ontology.md#term-and-entity-candidates).
+  Operator-supplied reference schemes as SKOS Turtle or the documented table
   profile, with publisher, edition, and checksum. KN Event Horizon's reviewed space schemes come
   from its shipped SKOS export (`kn vocabulary export --format skos`); tests use a synthetic
   Turtle file of the same shape and read no KN checkout. The
@@ -105,8 +67,8 @@ book defines, is a probable OCR or page-mapping error that the queue cannot see 
 - Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
 - Agent status: CLEAR
 - Research: yes
-- Requires: `book-term-candidates`
-- Dependencies: The [cross-check design](../design/knowledge-graph.md#recognition-cross-check),
+- Dependencies: The [typed term inventory](current/book-recovery/source-ontology.md#term-and-entity-candidates),
+  the [cross-check design](../design/knowledge-graph.md#recognition-cross-check),
   the review queue and worksheet, and the dangerous-substitution classes of the
   [evidence-constrained correction](current/book-recovery/correction.md) guard.
 - User-visible outcome: the review queue carries lexicon flags -- an index locator whose page
@@ -136,7 +98,8 @@ co-mention.
 - Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
 - Agent status: CLEAR
 - Requires: `book-reference-taxonomy-alignment`
-- Dependencies: The ontology, candidate, and mapping records above, and the
+- Dependencies: The ontology and [candidate records](current/book-recovery/source-ontology.md#term-and-entity-candidates),
+  the mapping record above, and the
   [graph design](../design/knowledge-graph.md#knowledge-graph-and-corpus-view). SKOS Turtle is
   written with the standard library or the smallest justified dependency, added to `uv.lock`.
 - User-visible outcome: the CLI and API publish a node-and-edge graph record and SKOS Turtle

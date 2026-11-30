@@ -26,18 +26,6 @@ from book_ocr.validate.check import validate_book
 from tests.recovery.synthetic_publish import _snapshot
 
 
-@pytest.fixture(scope="module")
-def planted_run(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    root = tmp_path_factory.mktemp("ontology")
-    library = root / "library"
-    library.mkdir()
-    pdf = planted.ontology_pdf(library / "planted.pdf")
-    run = planted.ontology_run(pdf, root / "runs")
-    build_review_queue(run)
-    build_structure(run)
-    return run
-
-
 def _by_key(record: BookOntology) -> dict[str, Concept]:
     return {concept.key: concept for concept in record.concepts}
 

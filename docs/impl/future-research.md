@@ -39,6 +39,31 @@ Every `##` section below this header is one closed question and follows these ru
 The [planning workflow](../guide/planning-workflow.md#closed-research) covers adding, reopening,
 and removing sections. `make lint-spec-plan` checks section structure and task references.
 
+## `book-term-candidates` -- optional named-entity proposer
+
+### Question
+
+Does a named-entity proposer supply planted term or entity labels missed by the book's
+apparatus, printed patterns, and exact reference labels?
+
+### Answer
+
+The deterministic readers reached full planted recall in every type. A fake proposer supplied
+four duplicate planted entities and added zero distinct typed labels. The production readers
+ship without a proposer. The comparison measures the value of the hook on the planted set.
+[Task record](records/0043-pdf-source-ontology-book-term-candidates.md)
+
+### Reopening condition
+
+A reviewed fixture demonstrates at least one useful printed named entity missed by the
+deterministic sources. An isolated local proposer must find that label with an exact resolved
+span to qualify for adoption.
+
+### Do not re-run
+
+- The same planted trial cannot add label recall because the deterministic readers already
+  find every planted label.
+
 ## `book-local-pdf-recognition-evaluation` -- a general-purpose local PDF lane
 
 ### Question

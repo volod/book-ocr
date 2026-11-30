@@ -17,6 +17,30 @@ from book_ocr.ontology.claims import unmarked
 CAPITAL_HEADING_SHARE = 0.3
 INDENT_SHARE = 0.05
 _SORT_DROP = re.compile(r"[^0-9a-z ]")
+_NAME_WORD = r"[^\W\d_]+(?:[-'\u2019][^\W\d_]+)*\.?"
+_NAME_PARTICLE = r"(?:(?i:da|de|del|der|di|la|le|van|von)\s+){0,3}"
+_INVERTED_NAME = re.compile(
+    rf"{_NAME_PARTICLE}({_NAME_WORD}),\s+({_NAME_WORD}(?:\s+{_NAME_WORD}){{0,2}})$"
+)
+
+
+def inverted_name(label: str) -> bool:
+    """The index's surname-first convention, including initials and hyphenated names."""
+    match = _INVERTED_NAME.fullmatch(label)
+    if match is None:
+        return False
+    surname, given = match.groups()
+    return (
+        surname[0].isupper()
+        and all(_given_word(word) for word in given.split())
+        and any(char.islower() for char in surname + given)
+    )
+
+
+def _given_word(word: str) -> bool:
+    return word[0].isupper() and (
+        len(word.rstrip(".")) == 1 or any(char.islower() for char in word)
+    )
 
 
 def first_letter(text: str) -> str:

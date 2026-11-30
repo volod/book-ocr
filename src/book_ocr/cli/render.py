@@ -33,6 +33,9 @@ def render_cmd(
         "--reference-grammar",
         help="YAML reference grammar; the default is the handbook grammar",
     ),
+    candidate_config: Path | None = typer.Option(
+        None, "--candidate-config", help="YAML of enabled term types and reference labels"
+    ),
 ) -> None:
     """Render the reading vault. Prints the vault path and no recovered text."""
     from book_ocr.render.build import RenderOptions, build_vault
@@ -47,6 +50,7 @@ def render_cmd(
                 section_cap=section_cap,
                 slug=slug,
                 reference_grammar=reference_grammar,
+                candidate_config=candidate_config,
             ),
         )
     except (OSError, ValueError) as exc:

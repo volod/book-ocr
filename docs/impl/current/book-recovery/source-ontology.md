@@ -33,7 +33,8 @@ make book-ocr-ontology BOOK_RUN=<run-dir>
 | `src/book_ocr/ontology/glossary.py`, `index.py`, `index_case.py`, `statements.py` | The readers: glossary entries, index lines, and plain statements in running text |
 | `src/book_ocr/ontology/assemble.py`, `aliases.py`, `relations.py`, `book.py` | What the evidence supports, and the proposals for the rest |
 | `src/book_ocr/ontology/terms.py` | Concept keys, label checks, and the stable ids |
-| `src/book_ocr/ontology/vault.py` | The concepts hub, concept notes, and the proposals note |
+| `src/book_ocr/contracts/term_candidates.py`, `src/book_ocr/ontology/candidate_patterns.py` | The typed candidate record and the printed-term rules |
+| `src/book_ocr/ontology/vault.py` | The concepts hub, concept notes, and review notes |
 | `src/book_ocr/ontology/build.py`, `src/book_ocr/cli/ontology.py` | `build_ontology`, `write_ontology`, and `book-ocr ontology` |
 | `src/book_ocr/testing/ontology_pages.py` | The planted book and its gold |
 
@@ -47,7 +48,8 @@ book enters git.
 The record reads the documents the corpus projection would write with the same section cap,
 slug, and grammar. A document whose structure-node title is `glossary`, `glossary of terms`,
 `terminology`, or `definitions` is a glossary. A document the grammar names an index is the
-index. Every other document is running text.
+index. A term-list title such as `List of Acronyms`, `Symbols and Units`, or `Nomenclature`
+identifies the section's list role. Other documents are read as running text.
 
 An evidence span names its role (`term`, `definition`, `alias`, `statement`, `cross-reference`,
 or `index-entry`), the reader's method, the corpus `doc_id` and character offsets, the PDF page
@@ -145,7 +147,8 @@ the hybrid profile with `signals`. Recognition was not repeated. `book-ocr ontol
 (291 MB peak) on the MinerU run and 75.0 s (859 MB) on the hybrid run. `book-ocr render` of the
 MinerU run, ontology included, took 2 min 31 s (324 MB) and was run twice to two directories.
 
-**What the book prints.** The scan has an index of 36 pages (PDF 1002-1037) and no section the
+**What the book prints.** In this baseline, before the term-candidate work, the scan has an
+index of 36 pages (PDF 1002-1037) and no section the
 glossary rule names, so every concept is an index heading with no definition, and body statements
 contribute only where both ends are index headings.
 
@@ -186,8 +189,47 @@ which would mean case and order do not mark this index's levels.
 - The vault link opens the page anchor of the note that holds the evidence, not the exact
   passage; the record keeps the exact span.
 - A glossary is found by its section title only.
-- Index headings are concepts with no type. Typing, person names (`Hohmann, Walter` is accepted
-  today), acronym and symbol lists, and defined-term patterns are
-  [`book-term-candidates`](../../plan.md#book-term-candidates).
 - An index sub-entry that names a book term is a `structural` link, not a domain statement
   (`Ballistic coefficient` under `SkyLab`).
+
+## Term and entity candidates
+
+`book-ocr term-candidates <run-dir>` writes `ontology/term-candidates.json` in the run. Every
+render writes the same record into the vault. Open **Term candidates** from the Concepts hub
+to browse the occurrences and their source links. Use the same section cap, slug, and reference
+grammar for candidates, the vault, and the projection. If a run's structure predates recognition
+of unnumbered term-list titles, run `book-ocr structure` again before generating the candidates.
+
+Each occurrence carries its printed label, proposed type, method, and one exact character
+range inside a resolved ledger block, with the PDF page and vault anchor. Where available,
+support spans link to the printed definition, expansion, or referenced label. A marker, a tainted
+block, or a generated title cannot support a candidate. Matching source occurrences can appear
+under more than one method. The accepted ontology uses its existing source-evidence rules.
+The index reader excludes headings in the surname-first person-name format from both outputs.
+
+The readers cover index headings, cross-references and term-like sub-entries, glossary terms and
+aliases, acronym lists, symbol and unit lists, and headings. Running text contributes
+expansion-plus-acronym pairs with matching initials, explicit definitions, variable definitions
+introduced by `where`, units printed with measurements, standard identifiers, and names with
+printed organization, mission, spacecraft, or system cues. Uncued names and unsupported
+nomenclature layouts can be missed. A reference-label match contributes a proposal at the printed
+occurrence.
+
+The default enables all ten types. Supply a YAML file with `--candidate-config` on
+`term-candidates` or `render` to enable a subset or match operator-supplied reference labels.
+An omitted `enabled_types` uses the full set. Gazetteer matching uses whole tokens, case-folded
+labels, and normalized whitespace, dashes, and apostrophes. It preserves the printed label in
+the record.
+
+```yaml
+enabled_types: [concept, acronym, symbol]
+gazetteer:
+  Lag window: concept
+```
+
+On the cached MinerU full scan, the surname-first filter removed 18 index names from the
+1,303 previously accepted concepts, including the target heading `Hohmann, Walter`.
+The [candidate task record](../../records/0043-pdf-source-ontology-book-term-candidates.md)
+reports the per-type planted scores, publication checks, and full-scan evidence. The optional
+named-entity proposer is inactive after the
+[planted recall comparison](../../future-research.md#book-term-candidates----optional-named-entity-proposer).

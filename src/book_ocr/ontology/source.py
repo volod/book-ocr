@@ -6,7 +6,9 @@ block's own marker (low confidence, orphaned edit) taints the whole block; an un
 taints only the characters its token covers.
 """
 
+from bisect import bisect_right
 from dataclasses import dataclass
+from operator import attrgetter
 from typing import Literal
 
 from book_ocr.contracts.markers import MARKER
@@ -21,8 +23,9 @@ from book_ocr.render.grammar import ReferenceGrammar
 from book_ocr.render.names import walk
 from book_ocr.render.segment import prepare
 from book_ocr.render.types import BookLoad
+from book_ocr.structure.term_lists import TermListRole, term_list_role
 
-DocRole = Literal["glossary", "index", "body"]
+DocRole = Literal["glossary", "index", "body"] | TermListRole
 
 GLOSSARY_TITLES = frozenset({"glossary", "glossary of terms", "terminology", "definitions"})
 # A marker on a block, not on a span inside it: the whole block is uncertain.
@@ -40,6 +43,21 @@ class Fragment:
     vault_file: str
     vault_anchor: str
     tainted: bool
+
+    def cite(
+        self, doc_id: str, start: int, end: int, role: EvidenceRole, method: str
+    ) -> EvidenceSpan:
+        return EvidenceSpan(
+            role=role,
+            method=method,
+            doc_id=doc_id,
+            char_start=start,
+            char_end=end,
+            pdf_page=self.pdf_page,
+            block_id=self.block_id,
+            vault_file=self.vault_file,
+            vault_anchor=self.vault_anchor,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,24 +83,45 @@ class SourceDoc:
     def evidence(self, start: int, end: int, role: EvidenceRole, method: str) -> list[EvidenceSpan]:
         """One evidence row per block the span covers, clipped to that block."""
         rows: list[EvidenceSpan] = []
-        for item in self.fragments:
+        first = bisect_right(self.fragments, start, key=attrgetter("char_end"))
+        for index in range(first, len(self.fragments)):
+            item = self.fragments[index]
+            if item.char_start >= end:
+                break
             left, right = max(start, item.char_start), min(end, item.char_end)
             if right <= left or not self.text[left:right].strip():
                 continue
-            rows.append(
-                EvidenceSpan(
-                    role=role,
-                    method=method,
-                    doc_id=self.doc_id,
-                    char_start=left,
-                    char_end=right,
-                    pdf_page=item.pdf_page,
-                    block_id=item.block_id,
-                    vault_file=item.vault_file,
-                    vault_anchor=item.vault_anchor,
-                )
-            )
+            rows.append(item.cite(self.doc_id, left, right, role, method))
         return rows
+
+    def resolved(self, start: int, end: int, role: EvidenceRole, method: str) -> list[EvidenceSpan]:
+        """Cite the entire span or refuse markers, tainted blocks, and generated text."""
+        if not 0 <= start < end <= len(self.text) or MARKER.search(self.text, start, end):
+            return []
+        # A partial marker matched by an extractor also counts as unresolved.
+        marker = bisect_right(self.markers, (start, end))
+        if marker and self.markers[marker - 1][1] > start:
+            return []
+        if marker < len(self.markers) and self.markers[marker][0] < end:
+            return []
+        rows = self.evidence(start, end, role, method)
+        cursor = start
+        for row in rows:
+            block = self.fragments[
+                bisect_right(self.fragments, row.char_start, key=attrgetter("char_end"))
+            ]
+            if block.tainted or self.text[cursor : row.char_start].strip():
+                return []
+            cursor = row.char_end
+        return rows if not self.text[cursor:end].strip() else []
+
+    def borders_marker(self, start: int, end: int) -> bool:
+        """An adjacent marker can stand for another character of the same term."""
+        before = bisect_right(self.markers, (start, start))
+        after = bisect_right(self.markers, (end, end))
+        return (before > 0 and self.markers[before - 1][1] == start) or (
+            after < len(self.markers) and self.markers[after][0] == end
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,9 +158,10 @@ def _titles(structure: DocumentStructure) -> dict[str, str]:
 def _role(title: str, stem: str, index_stems: frozenset[str]) -> DocRole:
     if stem in index_stems:
         return "index"
-    if " ".join(title.casefold().split()) in GLOSSARY_TITLES:
+    label = " ".join(title.casefold().split())
+    if label in GLOSSARY_TITLES:
         return "glossary"
-    return "body"
+    return term_list_role(title) or "body"
 
 
 def _doc(item: ProjectedDocument, doc_id: str, role: DocRole) -> SourceDoc:
@@ -132,11 +172,7 @@ def _doc(item: ProjectedDocument, doc_id: str, role: DocRole) -> SourceDoc:
             if fragment is not None:
                 fragments.append(fragment)
     fragments.sort(key=lambda row: (row.char_start, row.char_end))
-    markers = tuple(
-        (match.start(), match.end())
-        for match in MARKER.finditer(item.text)
-        if match.group(1) not in _BLOCK_REASONS
-    )
+    markers = tuple((match.start(), match.end()) for match in MARKER.finditer(item.text))
     return SourceDoc(doc_id, item.node_id, role, item.text, tuple(fragments), markers)
 
 

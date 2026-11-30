@@ -67,6 +67,7 @@ class RenderOptions:
     section_cap: int = SECTION_CHAR_CAP
     slug: str | None = None
     reference_grammar: Path | None = None
+    candidate_config: Path | None = None
 
 
 def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
@@ -81,6 +82,7 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
     spans = section_spans(blocks, loaded.structure)
     # Imported here so asset code can import the renderer without a cycle.
     from book_ocr.assets.extract import figure_assets
+    from book_ocr.ontology.vault_publication import vault_ontology
 
     planned = figure_assets(spans, loaded, slug, run_dir)
     _mark_ornaments(spans, planned.ornaments)
@@ -100,7 +102,7 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
         planned.suppressed,
     )
     files = layout_files(spans, opts.section_cap, slug, ctx)
-    ontology, notes = _ontology(loaded, opts, slug, grammar, ctx)
+    ontology, notes = vault_ontology(loaded, opts.section_cap, ctx, grammar, opts.candidate_config)
     hubs = (("Concepts", next(iter(notes))),) if notes else ()
     docs, counts = render_markdown(files, loaded.structure, ctx, grammar, hubs)
     docs.update(notes)
@@ -127,30 +129,6 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
         dest,
     )
     return dest
-
-
-def _ontology(
-    loaded: BookLoad,
-    opts: RenderOptions,
-    slug: str,
-    grammar: ReferenceGrammar,
-    ctx: RenderContext,
-) -> tuple[dict[str, Asset], dict[str, str]]:
-    """The ontology record, and its notes with the concepts hub first. Rebuilt on every render."""
-    # Imported here: the ontology reads the corpus projection, which imports the renderer.
-    from book_ocr.ontology.build import (
-        ONTOLOGY_DIRNAME,
-        ONTOLOGY_FILENAME,
-        ontology_json,
-        ontology_of,
-    )
-    from book_ocr.ontology.vault import ontology_notes
-
-    record = ontology_of(loaded, opts.section_cap, slug, grammar)
-    blob: dict[str, Asset] = {
-        f"{ONTOLOGY_DIRNAME}/{ONTOLOGY_FILENAME}": ontology_json(record).encode("utf-8")
-    }
-    return blob, ontology_notes(record, slug, ctx.content_href)
 
 
 def _check(opts: RenderOptions) -> None:

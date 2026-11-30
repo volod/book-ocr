@@ -48,6 +48,7 @@ from book_ocr.contracts.review import (
 )
 from book_ocr.contracts.run import BookOcrRunConfig, BookPageManifest, BookStageRecord
 from book_ocr.contracts.structure import STRUCTURE_SCHEMA_ID, DocumentStructure
+from book_ocr.contracts.term_candidates import TERM_CANDIDATES_SCHEMA_ID, BookTermCandidates
 from book_ocr.quality.project_root import discover_project_root
 
 _LOG = logging.getLogger(__name__)
@@ -169,6 +170,11 @@ FAMILIES: tuple[ContractFamily, ...] = (
         "book-ocr.stage-record",
         "One stage's outcome on one page and the cache key it was produced under.",
         BookStageRecord,
+    ),
+    ContractFamily(
+        TERM_CANDIDATES_SCHEMA_ID,
+        "Typed term and entity proposals with resolved-text evidence from one book.",
+        BookTermCandidates,
     ),
     ContractFamily(
         "book-ocr.variant-manifest",

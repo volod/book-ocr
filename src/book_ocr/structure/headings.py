@@ -20,6 +20,7 @@ from book_ocr.structure.constants import (
     TYPOGRAPHY_MAX_Y,
 )
 from book_ocr.structure.lines import Line
+from book_ocr.structure.term_lists import term_list_role
 from book_ocr.structure.text import HeadingParts, clean_title, norm_space, split_heading
 
 _FRONT = frozenset(
@@ -185,7 +186,9 @@ def _short(text: str) -> bool:
 def _typography(line: Line) -> Heading | None:
     text = norm_space(line.text)
     letters = re.sub(r"[^a-z]", "", text.lower())
-    if letters not in _FRONT or line.y_frac > TYPOGRAPHY_MAX_Y or not _short(text):
+    if line.y_frac > TYPOGRAPHY_MAX_Y or not _short(text):
+        return None
+    if letters not in _FRONT and term_list_role(text) is None:
         return None
     title = clean_title(text)
     if not title:

@@ -33,7 +33,7 @@ from book_ocr.ontology.claims import (
     unmarked,
 )
 from book_ocr.ontology.glossary import list_items
-from book_ocr.ontology.index_case import by_case, case_headings
+from book_ocr.ontology.index_case import by_case, case_headings, inverted_name
 from book_ocr.ontology.source import SourceDoc
 from book_ocr.ontology.terms import concept_key, is_label
 from book_ocr.render.index_segments import index_segments
@@ -81,16 +81,31 @@ def index_claims(docs: list[SourceDoc], printed_pages: dict[str, int]) -> Claims
     state = _Pass(printed_pages, cased, case_headings(terms) if cased else set())
     for position, (doc, clauses, line) in enumerate(lines):
         _line(doc, clauses, line, state, position)
-    state.claims.relations = [
-        row for row in state.claims.relations if id(row.claim) not in state.glued
+    return _printed_terms(state.claims, state.glued)
+
+
+def _printed_terms(claims: Claims, glued: set[int]) -> Claims:
+    relations = [
+        row
+        for row in claims.relations
+        if id(row.claim) not in glued
+        and not inverted_name(row.subject.text)
+        and not inverted_name(row.obj.text)
     ]
-    signed = {id(row.claim) for row in state.claims.relations if row.claim}
-    state.claims.terms = [
+    aliases = [
+        row
+        for row in claims.aliases
+        if not inverted_name(row.alias.text) and not inverted_name(row.owner.text)
+    ]
+    signed = {id(row.claim) for row in relations if row.claim}
+    terms = [
         claim
-        for claim in state.claims.terms
-        if id(claim) not in state.glued and (claim.locators or id(claim) in signed)
+        for claim in claims.terms
+        if id(claim) not in glued
+        and not inverted_name(claim.label.text)
+        and (claim.locators or id(claim) in signed)
     ]
-    return state.claims
+    return Claims(terms, aliases, relations)
 
 
 def _line(
@@ -109,6 +124,11 @@ def _line(
         end = leader.start()
     term = trimmed(doc, line.term_start, end, " \t\r\n,.;:")
     if not is_label(unmarked(term.text)) or _wrapped(term.text):
+        return
+    if inverted_name(term.text):
+        # Keep an unindented name as a boundary so its sub-entries cannot attach elsewhere.
+        if line.parent_start is None:
+            _heading(doc, term, line, None, state)
         return
     parent = _parent(doc, line, position, state)
     if parent is None:

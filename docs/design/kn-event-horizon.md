@@ -76,7 +76,7 @@ schema version reopens the consumer acceptance on both sides.
 ```text
 book-ocr                                   KN Event Horizon
 book-source-ontology (shipped)
-  -> book-term-candidates
+  -> book-term-candidates (shipped)
   -> book-reference-taxonomy-alignment  <- KN SKOS export of reviewed schemes (available)
   -> book-knowledge-graph-export
   -> book-kn-knowledge-package          -> package schema + book_ocr.testing fixture

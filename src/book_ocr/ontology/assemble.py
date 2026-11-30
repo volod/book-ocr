@@ -17,10 +17,9 @@ from book_ocr.contracts.ontology import (
     Relationship,
 )
 from book_ocr.ontology.aliases import accept_aliases, glossary_alias_owners
+from book_ocr.ontology.apparatus import apparatus_claims
 from book_ocr.ontology.book import Book
 from book_ocr.ontology.claims import Claims, TermClaim
-from book_ocr.ontology.glossary import glossary_claims
-from book_ocr.ontology.index import index_claims
 from book_ocr.ontology.relations import accept_relations
 from book_ocr.ontology.source import BookSource
 from book_ocr.ontology.statements import Prefix, statement_claims
@@ -29,21 +28,17 @@ from book_ocr.ontology.terms import MAX_LABEL_WORDS, concept_key, phrase_key, si
 _BREAKS = " ,;:("
 
 
-def assemble_ontology(source: BookSource) -> BookOntology:
+def assemble_ontology(source: BookSource, claims: Claims | None = None) -> BookOntology:
     """The ontology the book's printed evidence supports."""
-    claims = Claims()
-    for doc in source.docs:
-        if doc.role == "glossary":
-            claims.extend(glossary_claims(doc))
-    index = [doc for doc in source.docs if doc.role == "index"]
-    claims.extend(index_claims(index, source.printed_pages))
+    if claims is None:
+        claims = apparatus_claims(source)
     book = Book(source.source_sha256)
     _glossary_terms(book, [claim for claim in claims.terms if claim.source == "glossary"])
     _index_terms(book, [claim for claim in claims.terms if claim.source == "index"], claims)
     accept_aliases(book, claims.aliases)
     body = Claims()
     for doc in source.docs:
-        if doc.role == "body":
+        if doc.role not in ("glossary", "index"):
             body.extend(statement_claims(doc, _prefix(book), lambda text: bool(book.resolve(text))))
     accept_aliases(book, body.aliases)
     relations = accept_relations(book, [*claims.relations, *body.relations])

@@ -12,11 +12,13 @@ from collections.abc import Callable
 
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.ontology import BookOntology, Concept, EvidenceSpan, Relationship
+from book_ocr.contracts.term_candidates import BookTermCandidates
 from book_ocr.render.names import ascii_slug
 
 CONCEPTS_DIRNAME = "concepts"
 CONCEPTS_HUB = "04_Concepts.md"
 PROPOSALS_NOTE = "review/ontology/proposals.md"
+CANDIDATES_NOTE = "review/ontology/term-candidates.md"
 _TOC = "00_Table_of_Contents.md"
 # Outgoing and incoming wording of each relationship kind on a concept note.
 _WORDS: dict[str, tuple[str, str]] = {
@@ -28,18 +30,22 @@ _WORDS: dict[str, tuple[str, str]] = {
 PageHref = Callable[[int], str]
 
 
-def ontology_notes(record: BookOntology, book: str, page_href: PageHref) -> dict[str, str]:
+def ontology_notes(
+    record: BookOntology, book: str, page_href: PageHref, candidates: BookTermCandidates
+) -> dict[str, str]:
     """Relative path to Markdown. Empty when the book prints no concept and no proposal."""
-    if not record.concepts and not record.proposals:
+    if not record.concepts and not record.proposals and not candidates.candidates:
         return {}
     names = note_names(record.concepts)
-    notes = {CONCEPTS_HUB: _hub(record, names)}
+    notes = {CONCEPTS_HUB: _hub(record, names, candidates)}
     by_id = {concept.concept_id: concept for concept in record.concepts}
     for concept in record.concepts:
         path = f"{CONCEPTS_DIRNAME}/{names[concept.concept_id]}.md"
         notes[path] = _concept(concept, record.relationships, by_id, names, book, page_href)
     if record.proposals:
         notes[PROPOSALS_NOTE] = _proposals(record, names)
+    if candidates.candidates:
+        notes[CANDIDATES_NOTE] = _candidates(candidates)
     return notes
 
 
@@ -63,10 +69,12 @@ def display(concept: Concept) -> str:
     return concept.label if concept.sense is None else f"{concept.label} ({concept.sense})"
 
 
-def _hub(record: BookOntology, names: dict[str, str]) -> str:
+def _hub(record: BookOntology, names: dict[str, str], candidates: BookTermCandidates) -> str:
     rows = [f"[Contents]({_TOC})", "", "# Concepts", ""]
     if record.proposals:
         rows += [f"[Proposals in review]({PROPOSALS_NOTE}): {len(record.proposals)}", ""]
+    if candidates.candidates:
+        rows += [f"[Term candidates]({CANDIDATES_NOTE}): {len(candidates.candidates)}", ""]
     ordered = sorted(record.concepts, key=lambda item: (display(item).casefold(), item.key))
     rows += [
         f"- [{_text(display(item))}]({CONCEPTS_DIRNAME}/{names[item.concept_id]}.md)"
@@ -207,6 +215,23 @@ def _proposals(record: BookOntology, names: dict[str, str]) -> str:
 def _shown(text: str) -> str:
     """Printed text with each machine token shown as a plain flag; the passage keeps the marker."""
     return MARKER.sub("[unresolved]", text)
+
+
+def _candidates(record: BookTermCandidates) -> str:
+    up = "../" * CANDIDATES_NOTE.count("/")
+    rows = [f"[Contents]({up}{_TOC}) | [Concepts]({up}{CONCEPTS_HUB})", "", "# Term candidates"]
+    current = ""
+    for candidate in record.candidates:
+        if candidate.term_type != current:
+            current = candidate.term_type
+            rows.extend(("", f"## {current.title()}", ""))
+        label = _text(candidate.label).encode("ascii", errors="xmlcharrefreplace").decode("ascii")
+        rows.append(
+            f"- {label} ({candidate.evidence.method}) {_evidence([candidate.evidence], up)}"
+        )
+        if candidate.support:
+            rows.append(f"  - Printed context {_evidence(candidate.support, up)}")
+    return "\n".join(rows) + "\n"
 
 
 def _quote(text: str) -> str:

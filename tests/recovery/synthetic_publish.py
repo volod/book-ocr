@@ -12,6 +12,8 @@ from book_ocr.contracts.projection import (
     PdfCitations,
 )
 from book_ocr.contracts.references import BookReferences, PrintedCitation
+from book_ocr.contracts.term_candidates import BookTermCandidates
+from book_ocr.ontology.candidate_build import CANDIDATES_RELATIVE
 from book_ocr.project.build import project_corpus
 from book_ocr.render.build import RenderOptions, build_vault
 from book_ocr.render.constants import CONTENT_DIRNAME, TOC_FILENAME
@@ -157,6 +159,7 @@ def _review(state: _State) -> None:
     changed = [name for name in before if before[name] != after.get(name)]
     content = [name for name in changed if name.startswith("content/")]
     assert len(content) == 1
+    changed.remove(CANDIDATES_RELATIVE)
     assert all(
         name.startswith(f"review/p{DISPUTE:04d}-") for name in changed if name not in content
     )
@@ -172,9 +175,27 @@ def _review(state: _State) -> None:
         added[0].with_name(added[0].name + ".metadata.json").read_text(encoding="utf-8")
     )
     assert meta["revision_of"] == state["marked"]
+    _check_candidate_revision(before, after, meta["revision_of"], added[0].name)
     assert DISPUTE_TEXT in added[0].read_text(encoding="utf-8")
     assert "{{book-ocr-marker:page-failed:" in _corpus_text(corpus)
     assert (corpus / str(state["marked"])).is_file()
+
+
+def _check_candidate_revision(
+    before: dict[str, bytes], after: dict[str, bytes], old_doc: str, new_doc: str
+) -> None:
+    """A corrected document rekeys the candidate evidence that opens it."""
+    old = BookTermCandidates.model_validate_json(before[CANDIDATES_RELATIVE])
+    new = BookTermCandidates.model_validate_json(after[CANDIDATES_RELATIVE])
+    revised = [item for item in old.candidates if item.evidence.doc_id == old_doc]
+    (heading,) = revised
+    assert heading.evidence.method == "heading"
+    evidence = heading.evidence.model_copy(update={"doc_id": new_doc})
+    expected = [
+        item.model_copy(update={"evidence": evidence}) if item == heading else item
+        for item in old.candidates
+    ]
+    assert new == old.model_copy(update={"candidates": expected})
 
 
 def _publish(run: Path) -> Path:

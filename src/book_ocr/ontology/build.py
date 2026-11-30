@@ -12,7 +12,8 @@ from pathlib import Path
 
 from book_ocr.contracts.ontology import BookOntology
 from book_ocr.ontology.assemble import assemble_ontology
-from book_ocr.ontology.source import book_source
+from book_ocr.ontology.claims import Claims
+from book_ocr.ontology.source import BookSource, book_source
 from book_ocr.render.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP
 from book_ocr.render.grammar import ReferenceGrammar, load_grammar
 from book_ocr.render.load import load_book
@@ -33,18 +34,29 @@ def build_ontology(
     reference_grammar: Path | None = None,
 ) -> BookOntology:
     """The ontology of ``run_dir``. Use the vault's section cap so the evidence anchors agree."""
+    return ontology_from_source(load_source(run_dir, section_cap, slug, reference_grammar))
+
+
+def load_source(
+    run_dir: Path, section_cap: int, slug: str | None, reference_grammar: Path | None
+) -> BookSource:
     if section_cap < SECTION_CAP_FLOOR:
         raise ValueError(f"section cap must be at least {SECTION_CAP_FLOOR}")
     loaded = load_book(run_dir)
-    name = slug or book_slug(loaded.pdf.name)
-    return ontology_of(loaded, section_cap, name, load_grammar(reference_grammar))
+    return book_source(
+        loaded, section_cap, slug or book_slug(loaded.pdf.name), load_grammar(reference_grammar)
+    )
 
 
 def ontology_of(
     loaded: BookLoad, section_cap: int, slug: str, grammar: ReferenceGrammar
 ) -> BookOntology:
     """The ontology of a run already loaded for rendering."""
-    record = assemble_ontology(book_source(loaded, section_cap, slug, grammar))
+    return ontology_from_source(book_source(loaded, section_cap, slug, grammar))
+
+
+def ontology_from_source(source: BookSource, claims: Claims | None = None) -> BookOntology:
+    record = assemble_ontology(source, claims)
     _LOG.info("[book-ontology] %s", ontology_line(record))
     return record
 
@@ -57,7 +69,10 @@ def ontology_json(record: BookOntology) -> str:
 
 def write_ontology(record: BookOntology, path: Path) -> Path:
     """Write ``record`` atomically; an unchanged file is left untouched."""
-    text = ontology_json(record)
+    return write_record(ontology_json(record), path)
+
+
+def write_record(text: str, path: Path) -> Path:
     if path.is_file() and path.read_text(encoding="utf-8") == text:
         return path
     path.parent.mkdir(parents=True, exist_ok=True)

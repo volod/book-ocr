@@ -125,6 +125,10 @@ each one to the page anchor of the passage that prints it; the passage holds the
 an ambiguous term, a target the book never defines. Fix an unresolved reading in the review
 queue and render again; nothing in that list is an accepted assertion.
 
+The same Concepts hub links to **Term candidates**. The review note groups occurrences by
+proposed type and links each one to the printed evidence. Acronym expansions and symbol
+meanings link to their printed context when present.
+
 ## 6. Install community plugins
 
 **Settings > Community plugins > Turn on community plugins**, then **Browse**, search for the
