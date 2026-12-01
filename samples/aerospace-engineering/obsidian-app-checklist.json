@@ -1,0 +1,178 @@
+{
+  "vault_digest": "f381ef4aff8b19f5d1ee8c576277ce4472d83b35f8d68e301192284bd8273213",
+  "seed": 0,
+  "obsidian_version": null,
+  "items": [
+    {
+      "id": "A01",
+      "kind": "pdf-page-link",
+      "pdf_page": 69,
+      "anchor": "p0069",
+      "check": "Click the PDF page link: the PDF opens at that page (or the rendered page fallback opens).",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A02",
+      "kind": "pdf-page-link",
+      "pdf_page": 691,
+      "anchor": "p0691",
+      "check": "Click the PDF page link: the PDF opens at that page (or the rendered page fallback opens).",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A03",
+      "kind": "pdf-page-link",
+      "pdf_page": 750,
+      "anchor": "p0750",
+      "check": "Click the PDF page link: the PDF opens at that page (or the rendered page fallback opens).",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A04",
+      "kind": "display-math",
+      "pdf_page": 347,
+      "anchor": "p0347",
+      "check": "The display formula renders as math, with its equation number.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A05",
+      "kind": "display-math",
+      "pdf_page": 786,
+      "anchor": "p0786",
+      "check": "The display formula renders as math, with its equation number.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A06",
+      "kind": "inline-math",
+      "pdf_page": 646,
+      "anchor": "p0646",
+      "check": "The inline math renders inside the sentence.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A07",
+      "kind": "html-table",
+      "pdf_page": 431,
+      "anchor": "p0431",
+      "check": "The HTML table renders with its merged cells.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A08",
+      "kind": "html-table",
+      "pdf_page": 965,
+      "anchor": "p0965",
+      "check": "The HTML table renders with its merged cells.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A09",
+      "kind": "markdown-table",
+      "pdf_page": 552,
+      "anchor": "p0552",
+      "check": "The Markdown table renders as a grid.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A10",
+      "kind": "figure-embed",
+      "pdf_page": 477,
+      "anchor": "p0477",
+      "check": "The figure image shows, with its printed caption beside it.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A11",
+      "kind": "figure-embed",
+      "pdf_page": 645,
+      "anchor": "p0645",
+      "check": "The figure image shows, with its printed caption beside it.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A12",
+      "kind": "cross-reference",
+      "pdf_page": 271,
+      "anchor": "p0271",
+      "check": "Click the reference: Obsidian jumps to the cited table, figure, equation, or section.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A13",
+      "kind": "cross-reference",
+      "pdf_page": 631,
+      "anchor": "p0631",
+      "check": "Click the reference: Obsidian jumps to the cited table, figure, equation, or section.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A14",
+      "kind": "cross-reference",
+      "pdf_page": 735,
+      "anchor": "p0735",
+      "check": "Click the reference: Obsidian jumps to the cited table, figure, equation, or section.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A15",
+      "kind": "navigation",
+      "pdf_page": null,
+      "anchor": null,
+      "check": "Open the contents note, follow Next three times and Previous three times: each link is reciprocal.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A16",
+      "kind": "contents",
+      "pdf_page": null,
+      "anchor": null,
+      "check": "From the contents note, open a chapter, then a section under it.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A17",
+      "kind": "concept-note",
+      "pdf_page": null,
+      "anchor": null,
+      "check": "Open the Concepts hub, open a concept note, and follow one evidence link to its page anchor.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A18",
+      "kind": "graph-view",
+      "pdf_page": null,
+      "anchor": null,
+      "check": "Open the global graph view: the book's notes and concept notes appear and are navigable.",
+      "verdict": null,
+      "note": null
+    },
+    {
+      "id": "A19",
+      "kind": "processing-report",
+      "pdf_page": null,
+      "anchor": null,
+      "check": "Open metadata/processing_report.md: the folio-break conflicts are listed.",
+      "verdict": null,
+      "note": null
+    }
+  ]
+}

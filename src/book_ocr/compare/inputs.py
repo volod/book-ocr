@@ -13,6 +13,7 @@ from typing import Literal
 from pydantic import Field, ValidationError
 
 from book_ocr.contracts.base import StrictRow
+from book_ocr.contracts.pilot_review import PILOT_REFERENCE_ACCEPTANCE, PilotReferenceAcceptance
 from book_ocr.metrics.reference import RefPage
 
 
@@ -25,10 +26,15 @@ class PageAccept(StrictRow):
 
 
 class AcceptRecord(StrictRow):
-    """The accepts file beside a reference transcription."""
+    """The accepts file beside a reference transcription.
+
+    Read from the finalized pilot acceptance record, it also carries the digest of the exact
+    reference pages that were accepted, so the comparison scores those bytes and no others.
+    """
 
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     pages: list[PageAccept] = Field(min_length=1)
+    reference_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 def reference_digest(pages: Sequence[RefPage]) -> str:
@@ -44,14 +50,28 @@ def reference_digest(pages: Sequence[RefPage]) -> str:
 
 
 def load_accepts(path: Path) -> AcceptRecord:
-    """Read ``accepts.json``. A file that is not the record is refused."""
+    """Read the finalized ``acceptance.json`` or an ``accepts.json``. Anything else is refused."""
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(payload, dict) and payload.get("schema_id") == PILOT_REFERENCE_ACCEPTANCE:
+            return _from_acceptance(PilotReferenceAcceptance.model_validate(payload))
         return AcceptRecord.model_validate(payload)
     except (OSError, json.JSONDecodeError, ValidationError, ValueError) as exc:
         raise ValueError(
             f"the comparison cannot start: {path} is not an accepts record: {exc}"
         ) from exc
+
+
+def _from_acceptance(record: PilotReferenceAcceptance) -> AcceptRecord:
+    """Every page the finalized record names is accepted by its named reviewer."""
+    return AcceptRecord(
+        source_sha256=record.source_sha256,
+        pages=[
+            PageAccept(pdf_page=row.pdf_page, reviewer=row.reviewer, accepted=True)
+            for row in record.pages
+        ],
+        reference_sha256=record.reference_sha256,
+    )
 
 
 def require_accepts(

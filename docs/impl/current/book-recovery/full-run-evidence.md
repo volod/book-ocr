@@ -208,6 +208,23 @@ projection reproduced 3,171 vault files and 4,864 corpus files byte for byte. Th
 [audit record](../../records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md#full-mineru-gpu-run-on-the-target-scan)
 has the table.
 
+### Release candidate, 2026-12-01
+
+The same profile with `upright: true`, after the Stage 1 audit's fixes, ran over all 1,067 pages
+on the same ASUS host and GPU in 4 h 42 min (6,402 of 6,402 stages, none failed; MinerU held GPU
+memory in 91% of five-second samples, at most 3,046 MiB). Against the run above: 919 pages carry an
+observed printed number instead of 417, and three `folio-break` conflicts name the scan's repeated
+chapter 17, its missing printed pages 527-564, and its appended chapter 5. The contents yield 194
+entries instead of none, the hierarchy holds one index section instead of 30, structure conflicts
+are 159 meaningful ones, and printed references resolve 8,450 times instead of 5,785 (1,774
+unresolved instead of 3,374). The vault (1,191 content notes, 698 figure assets, 1,382 concept
+notes) validates with 0 findings; the `local-only` corpus holds 1,189 documents. A second
+publication reproduced all 4,454 vault files and 4,756 corpus files byte for byte, and a
+cache-only resume cached all 6,402 stages with every stage record unchanged. The queue is empty:
+MinerU reports no confidence. The
+[audit record](../../records/0049-pdf-source-ontology-stage-1-implementation-audit.md#release-candidate-run-on-the-target-scan)
+has the table.
+
 ## Full hybrid CPU run
 
 On 2026-11-29, on the ASUS V16 V3607VH with the Intel Core 5 210H, the

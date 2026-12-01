@@ -81,12 +81,16 @@ def read_registry(spec: Path) -> list[Capability]:
     return capabilities
 
 
+_CONTINUATION = "  "
+
+
 def read_tasks(plan: Path) -> list[Task]:
     """Read tasks in document order with their lane, group, and metadata."""
     tasks: list[Task] = []
     section = ""
     group = ""
     current: Task | None = None
+    last_key = ""
     fenced = False
     for line in plan.read_text(encoding="utf-8").splitlines():
         if line.lstrip().startswith("```"):
@@ -115,8 +119,19 @@ def read_tasks(plan: Path) -> list[Task]:
             )
             tasks.append(current)
             continue
-        field_match = _FIELD.match(line)
-        if field_match and current is not None:
-            key = field_match.group("key").strip().lower()
-            current.fields.setdefault(key, field_match.group("value").strip())
+        if current is not None:
+            last_key = _field_line(current, line, last_key)
     return tasks
+
+
+def _field_line(task: Task, line: str, last_key: str) -> str:
+    """Record a field line or a wrapped field's continuation; return the field it extends."""
+    field_match = _FIELD.match(line)
+    if field_match:
+        key = field_match.group("key").strip().lower()
+        task.fields.setdefault(key, field_match.group("value").strip())
+        return key
+    if last_key and line.startswith(_CONTINUATION) and line.strip():
+        task.fields[last_key] = f"{task.fields[last_key]} {line.strip()}"
+        return last_key
+    return ""

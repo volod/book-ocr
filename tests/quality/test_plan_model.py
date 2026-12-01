@@ -42,3 +42,18 @@ def test_only_the_capability_registry_table_is_parsed(tmp_path: Path) -> None:
         "foundation",
         "feature",
     ]
+
+
+def test_a_wrapped_field_keeps_its_continuation_lines(tmp_path: Path) -> None:
+    first = task_block("prepare-fixtures")
+    second = task_block("build-feature").replace(
+        "- Dependencies: none.",
+        "- Requires: `prepare-fixtures`,\n  `prepare-fixtures`\n- Dependencies: The fixture set,\n  regenerated.",
+    )
+    root = write_project(tmp_path, plan=plan_with(first, second))
+
+    task = read_tasks(root / "docs/impl/plan.md")[1]
+
+    assert task.fields["requires"] == "`prepare-fixtures`, `prepare-fixtures`"
+    assert task.fields["dependencies"] == "The fixture set, regenerated."
+    assert task.fields["user-visible outcome"] == "A user can exercise the feature."

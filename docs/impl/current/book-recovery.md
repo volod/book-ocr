@@ -64,8 +64,13 @@ the [book-ocr guide](../../guide/usage.md), and reading the vault in Obsidian is
 [Obsidian review guide](../../guide/obsidian-review.md). The pre-release
 [implementation audit](../records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md)
 maps every property and registry clause of this capability to the tests that pin it. Its second
-pass re-audits the version 5 hybrid route and pins its unread-region markers in the corpus. That
-map is the baseline of the planned Stage 1 audit, which adds the source ontology.
+pass re-audits the version 5 hybrid route and pins its unread-region markers in the corpus. The
+[Stage 1 pre-release audit](../records/0049-pdf-source-ontology-stage-1-implementation-audit.md)
+extends that map to the source ontology and knowledge graph, benchmarks the MinerU release
+candidate on the frozen pilot and the whole target scan, and records the fixes it made: MinerU's
+nested index lines, folios on a scan whose text block drifts or whose pages repeat or go
+missing, upside-down pages read upright, the page image a PDF-reading engine receives, stable
+ontology proposal ids, the scorer's speed, and an import cycle the installed wheel hit.
 
 | Page | What it answers |
 | --- | --- |

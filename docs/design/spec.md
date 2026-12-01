@@ -192,10 +192,12 @@ backgrounds, dense formulas, irregular tables, multi-column layout, labelled dia
 and ordinary pages as a control -- carries a reference transcription in that logical flow. An agent
 checks every block of it against the scan -- text, formula, table, figure box, caption, flow
 position, and printed page number -- and records its verdict and every correction apart from the
-blind draft. A person then reviews each page as continuous content and accepts it, so the reference
-is never a candidate's draft accepted unread. A seeded sample of the agent's confirmed items,
-checked by the person, measures the reference's own error; a candidate margin smaller than that
-error is not evidence for a selection. Candidate pipelines, including different pipelines per page
+blind draft. A reviewer then reads each page as continuous content against the scan and accepts it,
+so the reference is never a candidate's draft accepted unread. The reviewer is the owner or an
+independent model the owner designates, from another model family than the checking agent, and
+the acceptance names it. A seeded sample of the agent's confirmed items, re-checked independently
+by the reviewer, measures the reference's own error; a candidate margin smaller than that error
+is not evidence for a selection. Candidate pipelines, including different pipelines per page
 class, are compared on it against the baseline PDF lane, and the selection plus its rationale are
 recorded in the configuration every run echoes. Pilot numbers are selection-set numbers and are
 labelled as such; the review-queue rate of a full run is the out-of-sample reading. Preprocessing is
@@ -413,25 +415,31 @@ in source order across columns, place tables and figures beside the passage that
 distinguish captions and tables from body text, and retain unread or disputed regions for review. An
 omitted column, an ungrounded join, and an altered table value are separate failures.
 
-Human sign-off binds to the library build, source checksum, pilot selection, and release
-artifacts. The reviewer validates the frozen reference, exercises a sampled review queue, and
-audits the release vault in Obsidian. The library uses the accepted reference for tool selection
-and correction adoption. If selection changes the provisional profile, produce the release vault
-and corpus with the selected profile before reviewing them. A change to an artifact invalidates
-any acceptance that covers the changed content. Candidate outputs and synthetic gold exercise the
-tools. Release claims require the human verification they depend on. Unresolved spans outside the
-queue sample remain visible. The release tag identifies the wheel, contracts, and artifact digests
-on which the standalone verdicts were based.
+Sign-off binds to the library build, source checksum, pilot selection, and release artifacts. A
+reviewer validates the frozen reference, exercises a sampled review queue, and audits the release
+vault. The owner may delegate a transcription or content judgment -- the pilot reference, queue
+decisions, the passage audit -- to an independent model, and the record names who decided. What
+needs the operator's own installation or authority stays with the owner: the rendering and
+navigation of the vault in the recorded Obsidian version and plugins, and the release tag. The
+library uses the accepted reference for tool selection and correction adoption. If selection changes
+the provisional profile, produce the release vault and corpus with the selected profile before
+reviewing them. A change to an artifact invalidates any acceptance that covers the changed content.
+Candidate outputs and synthetic gold exercise the tools. Release claims require the reviewer
+verification they depend on. Unresolved spans outside the queue sample remain visible. A release
+candidate tag, taken once the knowledge package exists, is what the Stage 2 and Stage 3 consumers
+verify against; it carries no reviewer verdict. One final release follows the owner's checks and
+both consumer verifications, and the consumers re-pin it. The release tag identifies the wheel,
+contracts, and artifact digests on which the standalone verdicts were based.
 
 ### Stage 2 loc-lm-bench integration
 
-After the standalone release, loc-lm-bench pins the tagged build, mounts `book_app`, and reads its
-export contracts. Verify that the mounted and standalone commands produce byte-identical runs,
-vaults, and corpora under the same inputs apart from run identity and wall-clock fields. Exercise
-PDF page citations, renamed reference IDs and markers, and the consumer's provenance, gold-span,
-and egress checks against synthetic outputs. The consumer owns its code, lockfile, and gold-set
-verification over any release corpus it adopts. Failures in Stage 2 keep consumer acceptance open
-and leave the standalone verdict based on its own evidence.
+loc-lm-bench pins a tagged build -- the release candidate, then the final release -- mounts
+`book_app`, and reads its export contracts. Verify that the mounted and standalone commands produce
+byte-identical runs, vaults, and corpora under the same inputs apart from run identity and
+wall-clock fields. Exercise PDF page citations, renamed reference IDs and markers, and the
+consumer's provenance, gold-span, and egress checks against synthetic outputs. The consumer owns its
+code, lockfile, and gold-set verification over any release corpus it adopts. Failures in Stage 2
+keep consumer acceptance open and leave the standalone verdict based on its own evidence.
 
 ### Stage 3 KN Event Horizon integration
 
@@ -554,7 +562,7 @@ upstream before downstream.
 | --- | --- | --- | --- | --- |
 | 1 | `reproducible-environment` | shipped | A fresh locked environment reaches the complete CI gate without manual repair | [Development guide](../guide/development.md) |
 | 2 | `project-identity` | shipped | Import, CLI, and distribution-build tests agree on the book-ocr identity | [Product core](../impl/current/product-core.md) |
-| 3 | `scanned-book-recovery` | planned | On a frozen pilot set of 20-30 difficult pages with a reference transcription checked against the scan block by block and accepted by a person as continuous content: character and word error, missing and duplicated text, logical-flow order agreement with wrongly split and wrongly joined passages counted apart, formula fidelity after LaTeX normalization with every rendered formula parsing, table-structure similarity, figure-boundary overlap and caption association, and printed-page mapping accuracy, each reported per page class beside the baseline PDF lane on the same pages, with the dangerous-substitution rate (digit/letter, minus/dash, decimal point, Latin/Greek, index, unit, bracket, equation number) reported separately and never folded into an average; model-assisted correction adopted only when it lowers error on the pilot without raising the dangerous-substitution rate, with the correct raw tokens it made wrong counted apart from the errors it fixed; a full run accounts for every input page, reaches every content file from the table of contents, keeps every previous/next link reciprocal, resolves every link, anchor, and embed, renders no uncertain span without its marker and review-queue entry, and re-renders byte-identically after resuming from an interruption; the corpus projection cites a PDF page for every character, writes every unresolved span as a marker token, and carries exactly the printed references the vault links with every ambiguous or unresolved citation recorded as such and no reference the book does not print; candidate improvements are selected per page class under the [local PDF recognition evaluation](#local-pdf-recognition-evaluation); [mixed PDF fixtures](#mixed-pdf-recovery-and-visual-assets) preserve native text, recover OCR regions, and link source-backed visuals with exact provenance; a candidate without a safe gain leaves the current profile in place; a run that names a GPU engine is refused, or stops, when the GPU is unusable or an engine call held no GPU memory, and resumes without repeating committed stages; the independently installed wheel passes the public API and standalone CLI tests with committed schemas matching the models, and the required reviewer verdicts bind to the same release artifacts | [Scanned book recovery](../impl/current/book-recovery.md) |
+| 3 | `scanned-book-recovery` | planned | On a frozen pilot set of 20-30 difficult pages with a reference transcription checked against the scan block by block and accepted as continuous content by the owner or an independent model the owner designates: character and word error, missing and duplicated text, logical-flow order agreement with wrongly split and wrongly joined passages counted apart, formula fidelity after LaTeX normalization with every rendered formula parsing, table-structure similarity, figure-boundary overlap and caption association, and printed-page mapping accuracy, each reported per page class beside the baseline PDF lane on the same pages, with the dangerous-substitution rate (digit/letter, minus/dash, decimal point, Latin/Greek, index, unit, bracket, equation number) reported separately and never folded into an average; model-assisted correction adopted only when it lowers error on the pilot without raising the dangerous-substitution rate, with the correct raw tokens it made wrong counted apart from the errors it fixed; a full run accounts for every input page, reaches every content file from the table of contents, keeps every previous/next link reciprocal, resolves every link, anchor, and embed, renders no uncertain span without its marker and review-queue entry, and re-renders byte-identically after resuming from an interruption; the corpus projection cites a PDF page for every character, writes every unresolved span as a marker token, and carries exactly the printed references the vault links with every ambiguous or unresolved citation recorded as such and no reference the book does not print; candidate improvements are selected per page class under the [local PDF recognition evaluation](#local-pdf-recognition-evaluation); [mixed PDF fixtures](#mixed-pdf-recovery-and-visual-assets) preserve native text, recover OCR regions, and link source-backed visuals with exact provenance; a candidate without a safe gain leaves the current profile in place; a run that names a GPU engine is refused, or stops, when the GPU is unusable or an engine call held no GPU memory, and resumes without repeating committed stages; the independently installed wheel passes the public API and standalone CLI tests with committed schemas matching the models, and the required reviewer verdicts bind to the same release artifacts | [Scanned book recovery](../impl/current/book-recovery.md) |
 | 4 | `pdf-source-ontology` | planned | Planted concepts and relationships are recovered with exact evidence anchors, unresolved spans and unsupported assertions stay out of accepted output, and the Obsidian view and machine-readable export agree after resume; planted terms and typed entities are proposed with their spans, reference-taxonomy mappings match planted gold and none is accepted without review, the recognition cross-check flags planted misreadings and mapping gaps without editing text and stays off when the reviewed sample shows fewer than one confirmed error per ten flags, books group only through accepted mappings, every Obsidian profile validates mechanically, and the SKOS and graph exports parse and repeat byte for byte | [Source-grounded ontology](#source-grounded-ontology) and [knowledge graph export](../impl/current/book-recovery/source-ontology.md#knowledge-graph-export) |
 | 5 | `loc-lm-bench-integration` | planned | The consumer pins a standalone release, passes mounted CLI parity, and reads the published citations, references, and markers with its provenance, gold-span, and egress checks | [Stage 2 evaluation](#stage-2-loc-lm-bench-integration) |
 | 6 | `kn-event-horizon-integration` | planned | The knowledge package validates against its schema, verifies its manifest hashes, and repeats byte for byte after resume; at a pinned release KN imports the fixture package with page-and-span evidence for every document, classifies every proposed concept and mapping, keeps a `local-only` package out of its exports, and reports an unchanged re-import as `not_modified` | [Stage 3 evaluation](#stage-3-kn-event-horizon-integration) |

@@ -26,6 +26,7 @@ from book_ocr.structure.text import (
 _CONTENTS_TITLE = re.compile(r"^(?:table\s+of\s+)?contents$", re.IGNORECASE)
 _LEADERS = re.compile(r"\.{2,}|…")
 _BARE_NUMBER = re.compile(r"^\d+(?:\.\d+)*$")
+_NUMBER_PERIOD = re.compile(r"^(\d+(?:\.\d+)*)\.\s+(?=[A-Z])")
 
 
 @dataclass(frozen=True)
@@ -51,11 +52,36 @@ class _Row:
     block_id: str
 
 
+def printed_lines(lines: list[Line]) -> list[Line]:
+    """One line per printed line. A layout engine reads a contents column as one block whose
+    lines are separated by line breaks; each becomes its own line, spread over the block's
+    height, so the row and column rules below see what the page prints."""
+    found: list[Line] = []
+    for line in lines:
+        parts = [norm_space(part) for part in line.raw.split("\n") if part.strip()]
+        if len(parts) <= 1:
+            found.append(line)
+            continue
+        step = (line.y1 - line.y0) / len(parts)
+        found.extend(
+            replace(
+                line,
+                text=part,
+                raw=part,
+                y0=line.y0 + index * step,
+                y1=line.y0 + (index + 1) * step,
+            )
+            for index, part in enumerate(parts)
+        )
+    return found
+
+
 def contents_pages(grouped: list[tuple[int, list[Line]]]) -> list[int]:
     """PDF pages that are the contents, including a following page that continues them."""
     found: list[int] = []
     previous = False
-    for pdf, lines in grouped:
+    for pdf, page_lines in grouped:
+        lines = printed_lines(page_lines)
         title = any(_CONTENTS_TITLE.match(norm_space(line.text)) for line in lines)
         if title or (previous and _density(lines) >= CONTENTS_DENSITY):
             found.append(pdf)
@@ -71,7 +97,7 @@ def contents_entries(grouped: list[tuple[int, list[Line]]], pages: set[int]) -> 
     for pdf, lines in grouped:
         if pdf not in pages:
             continue
-        entries.extend(_page_entries(lines))
+        entries.extend(_page_entries(printed_lines(lines)))
     return entries
 
 
@@ -136,7 +162,8 @@ def _classify(text: str, line: Line) -> _Row | None:
     if token is not None:
         return _row("page", "", "", "", token, line)
     body, printed = peel_printed(text)
-    parts = split_heading(body)
+    # A contents page prints a chapter as "2. Title"; the period is not part of the number.
+    parts = split_heading(_NUMBER_PERIOD.sub(r"\1 ", body))
     if parts is not None and (parts.title or parts.number):
         return _row("heading", parts.level, parts.number, parts.title, printed, line)
     if re.fullmatch(r"\d+(?:\.\d+)*", body):

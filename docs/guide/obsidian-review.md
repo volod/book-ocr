@@ -250,6 +250,14 @@ checklist item record the verdict, the vault's `metadata/render.json` checksum, 
 version, and each plugin's version. A failed item names the file and anchor, and the fix goes to
 the task that owns that behavior.
 
+For the aerospace handbook the agent has drawn the checklists and audited the content against
+the scan beforehand, so the review is about the app: `samples/aerospace-engineering/obsidian-app-checklist.json`
+(page links, math, tables, embeds, navigation, cross-references, markers) and
+`samples/aerospace-engineering/ontology-view-checklist.json` (the profile and plugin views). The
+committed files name items by PDF page and anchor only; a local companion under `$DATA_DIR`
+beside the run evidence holds an `obsidian://` link to each item. Fill `verdict` (`pass` or
+`fail`) and `note`, and the Obsidian and plugin versions, in the committed file.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |

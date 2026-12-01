@@ -2,18 +2,23 @@
 
 The block kind is not read. A page number is a short numeral in the outer margin of the
 band where such numerals repeat. A running header is the other short text in the top band.
+Each band follows the page's own text block, so a scan that sits lower on one page than on
+another still has its furniture read.
 """
 
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from book_ocr.contracts.structure import RunningHeader
 from book_ocr.structure.constants import (
     CENTER_HIGH,
     CENTER_LOW,
+    FOLIO_DEPTH,
     FOOTER_BAND,
+    FURNITURE_LIMIT,
     HEADER_BAND,
+    HEADER_DEPTH,
     HEADER_MAX_CHARS,
     HEADER_MAX_WORDS,
     HEADER_MIN_PAGES,
@@ -22,6 +27,8 @@ from book_ocr.structure.constants import (
     OUTER_MARGIN,
     PAGE_NUMBER_BAND,
 )
+from book_ocr.structure.folio_chain import Observation, folio_chain
+from book_ocr.structure.headings import front_matter_title
 from book_ocr.structure.lines import Line
 from book_ocr.structure.text import header_key, norm_space, roman_value, split_heading
 
@@ -37,30 +44,86 @@ class PageHit:
     value: int
     scheme: str
     block_id: str
+    # Inside the fixed band, not only the band widened to follow the page's text.
+    firm: bool = True
+
+
+@dataclass(frozen=True)
+class _Extent:
+    """Where a page's text starts and ends, as fractions of its height."""
+
+    top: float
+    bottom: float
 
 
 def page_hits(lines: list[Line]) -> list[PageHit]:
-    """The page-number candidates in the band that holds them on the most pages."""
+    """The page-number candidates of the band (top or foot) whose numerals form a longer series."""
+    extents = _extents(lines)
     header: list[PageHit] = []
     footer: list[PageHit] = []
     for line in lines:
         hit = _hit(line)
         if hit is None:
             continue
-        if line.y_frac <= PAGE_NUMBER_BAND and _outer(line):
-            header.append(hit)
-        elif line.y_frac >= FOOTER_BAND and (_outer(line) or _centered(line)):
-            footer.append(hit)
-    header_pages = {hit.pdf for hit in header}
-    footer_pages = {hit.pdf for hit in footer}
-    if len(footer_pages) > len(header_pages):
+        extent = extents[line.pdf_page]
+        if line.y_frac <= _top_limit(extent, PAGE_NUMBER_BAND, FOLIO_DEPTH) and _outer(line):
+            header.append(replace(hit, firm=line.y_frac <= PAGE_NUMBER_BAND))
+        elif line.y_frac >= _foot_limit(extent) and (_outer(line) or _centered(line)):
+            footer.append(replace(hit, firm=line.y_frac >= FOOTER_BAND))
+    if _series_length(footer) > _series_length(header):
         return footer
     return header
 
 
+def _extents(lines: list[Line]) -> dict[int, _Extent]:
+    tops: dict[int, float] = {}
+    bottoms: dict[int, float] = {}
+    for line in lines:
+        if not line.text.strip():
+            continue
+        tops[line.pdf_page] = min(tops.get(line.pdf_page, 1.0), line.y_frac)
+        bottoms[line.pdf_page] = max(bottoms.get(line.pdf_page, 0.0), line.y_frac)
+    pages = {line.pdf_page for line in lines}
+    return {pdf: _Extent(tops.get(pdf, 0.0), bottoms.get(pdf, 1.0)) for pdf in pages}
+
+
+def _top_limit(extent: _Extent, fixed: float, depth: float) -> float:
+    """The fixed band, widened to follow a page whose text starts lower on the scan."""
+    return max(fixed, min(extent.top + depth, FURNITURE_LIMIT))
+
+
+def _foot_limit(extent: _Extent) -> float:
+    return min(FOOTER_BAND, max(extent.bottom - FOLIO_DEPTH, 1 - FURNITURE_LIMIT))
+
+
+def _series_length(hits: list[PageHit]) -> int:
+    return len(folio_chain([observation(hit) for hit in hits]))
+
+
+def observation(hit: PageHit) -> Observation:
+    return Observation(hit.pdf, hit.value, hit.block_id, hit.firm)
+
+
+def furniture_numbers(hits: list[PageHit], accepted: frozenset[str]) -> set[str]:
+    """Numerals that are furniture, not candidate headings.
+
+    An accepted folio, a numeral in the fixed band, and a numeral beside its page's accepted
+    folio. A numeral the widened band reached on a page with no folio stays a possible heading:
+    a bare chapter number opens a chapter page there.
+    """
+    settled = {hit.pdf for hit in hits if hit.block_id in accepted}
+    return {hit.block_id for hit in hits if hit.firm or hit.pdf in settled}
+
+
 def header_spans(lines: list[Line], number_ids: set[str], pages: list[int]) -> list[RunningHeader]:
     """Running headers grouped into contiguous page spans."""
-    pool = [line for line in lines if _header_line(line, number_ids)]
+    extents = _extents(lines)
+    pool = [
+        line
+        for line in lines
+        if line.y_frac <= _top_limit(extents[line.pdf_page], HEADER_BAND, HEADER_DEPTH)
+        and _header_line(line, number_ids)
+    ]
     by_key: dict[str, list[Line]] = defaultdict(list)
     for line in pool:
         by_key[header_key(line.text)].append(line)
@@ -104,14 +167,14 @@ def _centered(line: Line) -> bool:
 
 
 def _header_line(line: Line, number_ids: set[str]) -> bool:
-    if line.block_id in number_ids or line.y_frac > HEADER_BAND:
+    if line.block_id in number_ids:
         return False
     text = norm_space(line.text)
     if not text or _CONTENTS_TITLE.match(text) or _LEADERS.search(text):
         return False
     if len(text) > HEADER_MAX_CHARS or len(text.split()) > HEADER_MAX_WORDS:
         return False
-    if _numeral(text) is not None:
+    if _numeral(text) is not None or front_matter_title(text):
         return False
     parts = split_heading(text)
     return not (parts is not None and parts.number)

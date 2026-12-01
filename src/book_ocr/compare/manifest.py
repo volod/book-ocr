@@ -21,7 +21,7 @@ from book_ocr.contracts.base import StrictRow
 from book_ocr.engines.protocol import EngineUnavailable
 from book_ocr.engines.registry import default_adapter_registry
 from book_ocr.metrics.constants import LANE_EXISTING
-from book_ocr.metrics.reference import load_reference
+from book_ocr.metrics.reference import digest_pages, load_reference
 from book_ocr.metrics.submission import load_citations, load_run
 
 
@@ -44,6 +44,7 @@ class ManifestLane(StrictRow):
     seconds_per_page: float | None = None
     status: Literal["measured", "over-vram", "unavailable"] = STATUS_MEASURED
     detail: str = ""
+    upright: bool = False
 
     @model_validator(mode="before")
     @classmethod
@@ -80,9 +81,14 @@ def run_manifest(path: Path) -> tuple[ComparisonReport, dict[str, object]]:
     """Score the manifest and return the report plus the book-ocr config."""
     manifest = _read(path)
     root = path.parent
-    reference = load_reference(_path(root, manifest.reference))
+    reference_dir = _path(root, manifest.reference)
+    reference = load_reference(reference_dir)
     predraft = load_reference(_path(root, manifest.predraft))
     accepts = load_accepts(_path(root, manifest.accepts))
+    if accepts.reference_sha256 is not None and (
+        digest_pages(reference_dir / "pages") != accepts.reference_sha256
+    ):
+        raise ValueError("the reference pages are not the ones the acceptance record accepted")
     citations = _path(root, manifest.citations)
     submissions = load_citations(citations)
     lanes: list[LaneInput] = []
@@ -140,6 +146,7 @@ def _lane(row: ManifestLane) -> LaneInput:
         row.seconds_per_page,
         row.status,
         row.detail,
+        row.upright,
     )
 
 

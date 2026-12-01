@@ -82,7 +82,9 @@ def compare_submissions(
     class_engines = {choice.page_class: choice.configured_engine for choice in selection.classes}
     routings = stage_routings(class_engines, baseline_engine, serves)
     vram = _vram(routings, lanes, baseline_engine, baseline_vram_mb)
-    choice = _pipeline(language, selection, routings, vram)
+    winners = {item.winner_lane for item in selection.classes}
+    upright = any(lane.upright for lane in lanes if lane.lane in winners)
+    choice = _pipeline(language, selection, routings, vram, upright)
     config = pipeline_document(choice)
     projected, unprojected = _project(
         class_names,
@@ -128,7 +130,9 @@ def _checked_pages(
     if {page.pdf_page for page in predraft} != {page.pdf_page for page in pages}:
         raise ValueError("pre-draft pages do not match the reference")
     _require_formulas(pages)
-    _require_formulas(list(predraft))
+    # The pre-draft is the candidates' unedited draft, kept as it was read: only its character
+    # agreement is reported, so a formula the agent check had to repair does not stop the
+    # comparison of the accepted reference.
     require_accepts(pages, accepts, source_sha256)
     return pages
 
@@ -200,6 +204,7 @@ def _pipeline(
     selection: Selection,
     routings: dict[str, StageRouting],
     vram: dict[str, int],
+    upright: bool,
 ) -> PipelineChoice:
     by_class = {choice.page_class: choice.variant.variant for choice in selection.classes}
     unique = set(by_class.values())
@@ -217,6 +222,7 @@ def _pipeline(
         default != "original" or bool(overrides),
         routings,
         vram,
+        upright,
     )
 
 

@@ -1,0 +1,236 @@
+{
+  "schema_id": "book-ocr.pilot-acceptance",
+  "schema_version": "1.1.0",
+  "source_sha256": "89101813d4c695e9f992d540e751c4e2f4b80c6550f24d5d23e1a795383cb7c8",
+  "pilot_sha256": "d29b918bea4f5d12bed2bd379637102f298fa3fbfba1e22bba89faa29240a9c3",
+  "predraft_sha256": "1c51b400dca0e9a7aec030e2c5ddbb3fb73c0bb559c7829f622f9afc2553a0c7",
+  "reference_sha256": "8430a84bf8102e2942ae2648d8b1476ed7f4ed08eb784b4e5f8b257cddf2ec0f",
+  "agent_check_sha256": "aec242af3125674f151f4d70e7550ae4ca5de1a37d9495ced0ac7c6ce0f15b52",
+  "pages": [
+    {
+      "pdf_page": 4,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "dc1343b3de2cd91eedb50c95ad5ce944c69d5803ad4fd2de39926f808ad1dc87",
+      "page_sha256": "14adcecfa4f704e6c03f67943b5ce951ddaf9a822ffa8f90ea727f8856a91c24",
+      "revision": 1,
+      "agent_check": 1
+    },
+    {
+      "pdf_page": 18,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "deaa7568021138d18e1ff5b2658a75368cba849c1b54679e0a3bf9f0b3f26748",
+      "page_sha256": "21e4b8b7e9763c6ace01e277fb64d8f333229e9b2a162c93b46953bd811d4701",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 53,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "96270dec555edb045b8f9ec958461dd70a396a73dd026e1b10833e2da88bbe8b",
+      "page_sha256": "fc106f72adb36cf1f6f4b18fdbf70b2a4dd5c1f7d5b58eea10a22eb82c39aa49",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 102,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "3aca3cb8b99743cd13b250ddb3413af20663a04d6f6f8a242e5c58dff71a7c40",
+      "page_sha256": "ed26ff32e426d6b7ea5913dd1dfc73f5818e4d4a9e8ea1473c17a3cad18f8cda",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 131,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "e6b94f19c4ee5dd97da1690715529da9fcb3fdf63e8e21074ddb1f2ae2ceb534",
+      "page_sha256": "9f05d0672c0d493ef3e541e1c8334187ea02a28239c7f0d317b91e148109588c",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 132,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "02756324ef8677468a512922a3b3950a7f413ebd0f89d0b91accc1cddb2b7e70",
+      "page_sha256": "353f5a3f53e964f14eeb5916950b4433d4df96e311167b41edbd670bb45d8141",
+      "revision": 1,
+      "agent_check": 1
+    },
+    {
+      "pdf_page": 135,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "bd3313a89ef8b29062f3c0f19de354cd869ebf4ee6408f88925b32a90f7b47e9",
+      "page_sha256": "dd428dde745c294542963570d15067b97b4fd95974b19c5887d3f8f7e7072a9e",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 154,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "ca66549b0a03dff7cfdc3459c2bf9ababd520b27fe25fd78be09e071efd11d29",
+      "page_sha256": "532c9806314d251dc93fa546617d1f0592e2d4a62d42ddf2dd121e3f64fdda62",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 258,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "3b46414f31572493326c2d9a3f8acc5a5bfaad58d69f9a7c2e1f5e450c025840",
+      "page_sha256": "43d6f3b6cf4a5f1701facfccc06ed8b9333005b9322a2d73f05c7a5af5c58c9b",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 316,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "d2de4f1a1cb0d7a248b8560ce1e103f16c0e8dd1384872fcfd87e3a380120321",
+      "page_sha256": "2d68916639fddfe0975d724e7f5a62d152f9c30268af0be6a27e4f6da8c55622",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 350,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "cc8b729cea2d0d2ff664544fd9757c20fca0f197495c58c3847f975f23a16d0a",
+      "page_sha256": "36d2cad9a7cb7da32551142985d2d3dea47020e1f7aba1e1130d2021c0fe62fa",
+      "revision": 1,
+      "agent_check": 3
+    },
+    {
+      "pdf_page": 351,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "8ba7ac4e0c5980364e705b4293c2fe34a96e7c7668431e5fa9f386339e03fea6",
+      "page_sha256": "c59d05aed51963044686da61818fe98bb1de3a911dda5a9c0ffa43a389e9b864",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 426,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "4522a2795a3ee033fcadf1bffd1b53dcf73ac286fd8a6c7bfa52d413c249108e",
+      "page_sha256": "217654f596902cc8453e665e34fd31bba4a7be305eca21aab42b37e3b24bfb39",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 473,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "0065cddc2fed940d03c3f6043b20e5d18bc4f88eaead2ba457e8dcb0fd782cd4",
+      "page_sha256": "539d01e6600cd3c70b78083a469c176662dfe8e17e1c0054e82faf6e62ff0ea6",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 638,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "db745cfcc2e5efbbf638c65a5485573ad6a944a92f437b70974b412e48d15a70",
+      "page_sha256": "67a58fd97691e982667978a6351851849991a4b9fd1d7030e8f95903a0083539",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 765,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "3a7d83ee95c4880a2abf7681cebe671b92ca80657233eb653d6c4e38376b13fa",
+      "page_sha256": "e4ae8ac6be9b02d40886b59c3639edc7c643eadf5cedc55ac13cfa7f4baacc5a",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 768,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "a30502493518e7ef64aff5e51558fbd15439ce4e06c1774b3a812fb6fb115c1e",
+      "page_sha256": "4854c2ed2fb77bde8d82a5a6ff3977c24c9ab46d116c87784e8a93d7a25632a9",
+      "revision": 1,
+      "agent_check": 3
+    },
+    {
+      "pdf_page": 845,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "e072c3cff53445b9db15cf4edd73124e3da9ca403baa8d8388b3402f4855d65f",
+      "page_sha256": "572f81d1bca3bd33133900c0779754d7bb2aa52130f976dde515e33d09407515",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 963,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "512db35bb9ee1085d1d20d068a5e28a4d560950be736b7f02f5eac5e84b6de40",
+      "page_sha256": "50d34563c6e6831e9fea0dda750bbf61e85ffa7770ba2f4c0196cd2a936ed0d8",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 966,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "7b2b1ceb7cc7da300719ef9bd0ea5a684e626b40989b86aa19053f15a42baea5",
+      "page_sha256": "b2aa976b0c3fcd4f3db94657638bc0995d303aeffc75d41c1a0318fd7974f9e0",
+      "revision": 1,
+      "agent_check": 2
+    },
+    {
+      "pdf_page": 977,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "0c0e01d40fb28bc9e5c80f2b33f775460486e13cee0d6f33a1942c72c15172e2",
+      "page_sha256": "866ca9c1facd045ac1236cb5bf727edac40a4a60343e9b626e1914353aab872a",
+      "revision": 1,
+      "agent_check": 3
+    },
+    {
+      "pdf_page": 979,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "95dabd7eb73c361b5e0129557d3138a0fdd2c6b2d178c93c1cba95165fa31f4a",
+      "page_sha256": "4baeea97318918a90493b12396b47ab2bbe95a7ffcdf0efabe08aa1ffbb22cfd",
+      "revision": 1,
+      "agent_check": 3
+    },
+    {
+      "pdf_page": 1006,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "edfe04493c86c984d8650864dc2ddb6d4855e2c4f5643a13fe48faa6f198bafb",
+      "page_sha256": "3f5213e81fd73400b54c1acba47d705a972fd0677640832b90931e9b5a4395e4",
+      "revision": 1,
+      "agent_check": 3
+    },
+    {
+      "pdf_page": 1007,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "5ea2d7c3efa75023e0f3678e643178e010e734f0f4856836168211ea6ada99e7",
+      "page_sha256": "f0da419664fd4edcfbe2c91f9648a176ace53ad1add75c527c2f6c5b02975ade",
+      "revision": 1,
+      "agent_check": 3
+    },
+    {
+      "pdf_page": 1017,
+      "reviewer": "Claude Opus 5.5 (claude-opus-5-5), independent reviewer delegated by the owner on 2026-12-01",
+      "accepted_at": "2026-12-01T17:52:23+00:00",
+      "scan_sha256": "ab9e51c7691c3b89aba2dc087851a5995625f71c54f289c5bef417233bae0765",
+      "page_sha256": "31533721929f75d8bc84c9fdc2015bd82cc5ed3b1941aa1618b6cebfe5e205d6",
+      "revision": 1,
+      "agent_check": 2
+    }
+  ]
+}

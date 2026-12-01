@@ -81,7 +81,8 @@ book-source-ontology (shipped)
   -> book-reference-taxonomy-alignment (shipped) <- KN SKOS export (available)
   -> book-knowledge-graph-export (shipped)
   -> book-kn-knowledge-package          -> package schema + book_ocr.testing fixture
-book-ocr-knowledge-release (tag)        -> pin in KN uv.lock
+book-ocr-release-candidate (tag)        -> pin in KN uv.lock
+book-ocr-release (final tag)            -> re-pin in KN uv.lock
                                            prefetched-dataset-method (open in KN)
                                              -> book-package-source       (proposed below)
                                              -> book-scheme-proposal-import (proposed below)

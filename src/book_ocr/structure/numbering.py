@@ -1,10 +1,13 @@
-"""A monotone fit from PDF pages to printed pages.
+"""A monotone fit from PDF pages to printed pages, broken only where the scan breaks it.
 
 Observations are the numerals furniture picked. A step is kept when the printed number
 advances by at most the number of PDF pages. An interior page with no numeral is a gap
 when the printed numbers kept pace, and an unnumbered plate when they did not. Pages
 before either series are front matter. The fit does not invent a number past the series
-except for the single page touching each end of a pure offset.
+except for the single page touching each end of a pure offset. A scan that lacks or repeats
+printed pages breaks the series ([folio_chain](folio_chain.py)): the break is recorded, the
+pages between its two observations are unsure, and a printed number the scan repeats is an
+ambiguous folio.
 """
 
 import itertools
@@ -13,15 +16,15 @@ from dataclasses import dataclass
 
 from book_ocr.contracts.structure import NumberScheme, PageStatus, PrintedPage
 from book_ocr.ranges import page_id
-from book_ocr.structure.furniture import PageHit
+from book_ocr.structure.folio_chain import (
+    FolioBreak,
+    Observation,
+    folio_breaks,
+    folio_chain,
+    keeps_pace,
+)
+from book_ocr.structure.furniture import PageHit, observation
 from book_ocr.structure.text import int_to_roman
-
-
-@dataclass(frozen=True)
-class _Obs:
-    pdf: int
-    value: int
-    block_id: str
 
 
 @dataclass(frozen=True)
@@ -32,18 +35,47 @@ class _Assigned:
     fallback: bool
 
 
-def printed_pages(pages: list[int], hits: list[PageHit], page_count: int) -> list[PrintedPage]:
+@dataclass(frozen=True)
+class PageNumbering:
+    """The mapping for every configured page, the breaks in each series, and repeated folios."""
+
+    pages: list[PrintedPage]
+    breaks: list[tuple[NumberScheme, FolioBreak]]
+    ambiguous: list[str]
+    accepted: frozenset[str]
+
+
+def page_numbering(pages: list[int], hits: list[PageHit], page_count: int) -> PageNumbering:
     """The printed-page mapping for every configured PDF page, in order."""
-    arabic = _series([_obs(hit) for hit in hits if hit.scheme == "arabic"], pages)
-    roman = _series([_obs(hit) for hit in hits if hit.scheme == "roman"], pages)
+    arabic_chain = folio_chain([observation(hit) for hit in hits if hit.scheme == "arabic"])
+    roman_chain = folio_chain([observation(hit) for hit in hits if hit.scheme == "roman"])
+    arabic = _series(arabic_chain, pages)
+    roman = _series(roman_chain, pages)
     _extend_edges(arabic, roman, pages)
-    return [_printed(pdf, arabic, roman, page_count) for pdf in pages]
+    breaks: list[tuple[NumberScheme, FolioBreak]] = [
+        *(("roman", item) for item in folio_breaks(roman_chain)),
+        *(("arabic", item) for item in folio_breaks(arabic_chain)),
+    ]
+    accepted = frozenset(item.block_id for item in (*arabic_chain, *roman_chain))
+    return PageNumbering(
+        pages=[_printed(pdf, arabic, roman, page_count) for pdf in pages],
+        breaks=breaks,
+        ambiguous=_ambiguous(hits, accepted),
+        accepted=accepted,
+    )
 
 
-def ambiguous_folios(hits: list[PageHit]) -> list[str]:
-    """Keep duplicate observations even when only one fits the monotone sequence."""
+def _ambiguous(hits: list[PageHit], accepted: frozenset[str]) -> list[str]:
+    """A number two pages claim as their folio, even when only one fits the series.
+
+    A numeral beside the folio the series accepted on its page (a section number read without
+    its point) claims nothing: that page's folio is already read.
+    """
+    settled = {hit.pdf for hit in hits if hit.block_id in accepted}
     claimants: dict[tuple[str, int], set[int]] = defaultdict(set)
     for hit in hits:
+        if hit.pdf in settled and hit.block_id not in accepted:
+            continue
         claimants[hit.scheme, hit.value].add(hit.pdf)
     return [
         int_to_roman(value) if scheme == "roman" else str(value)
@@ -52,69 +84,19 @@ def ambiguous_folios(hits: list[PageHit]) -> list[str]:
     ]
 
 
-def _obs(hit: PageHit) -> _Obs:
-    return _Obs(hit.pdf, hit.value, hit.block_id)
-
-
-def _series(obs: list[_Obs], pages: list[int]) -> dict[int, _Assigned]:
-    chain = _chain(obs)
+def _series(chain: list[Observation], pages: list[int]) -> dict[int, _Assigned]:
     assigned = {item.pdf: _Assigned(item.value, "observed", item.block_id, False) for item in chain}
     for left, right in itertools.pairwise(chain):
         assigned.update(_interval(left, right, pages))
     return assigned
 
 
-def _chain(obs: list[_Obs]) -> list[_Obs]:
-    ordered = sorted(obs, key=lambda item: (item.pdf, item.value))
-    count = len(ordered)
-    if count == 0:
-        return []
-    score = [1] * count
-    exact = [0] * count
-    previous = [-1] * count
-    for end in range(count):
-        _relax(ordered, score, exact, previous, end)
-    best = max(range(count), key=lambda index: (score[index], exact[index], index))
-    return _rebuild(ordered, previous, best)
-
-
-def _relax(
-    ordered: list[_Obs],
-    score: list[int],
-    exact: list[int],
-    previous: list[int],
-    end: int,
-) -> None:
-    for start in range(end):
-        if ordered[start].pdf >= ordered[end].pdf:
-            continue
-        d_pdf = ordered[end].pdf - ordered[start].pdf
-        d_value = ordered[end].value - ordered[start].value
-        if d_value < 1 or d_value > d_pdf:
-            continue
-        new_score = score[start] + 1
-        new_exact = exact[start] + int(d_value == d_pdf)
-        if (new_score, new_exact) <= (score[end], exact[end]):
-            continue
-        score[end] = new_score
-        exact[end] = new_exact
-        previous[end] = start
-
-
-def _rebuild(ordered: list[_Obs], previous: list[int], end: int) -> list[_Obs]:
-    chain: list[_Obs] = []
-    cursor = end
-    while cursor >= 0:
-        chain.append(ordered[cursor])
-        cursor = previous[cursor]
-    chain.reverse()
-    return chain
-
-
-def _interval(left: _Obs, right: _Obs, pages: list[int]) -> dict[int, _Assigned]:
+def _interval(left: Observation, right: Observation, pages: list[int]) -> dict[int, _Assigned]:
     interior = [pdf for pdf in pages if left.pdf < pdf < right.pdf]
     if not interior:
         return {}
+    if not keeps_pace(left, right):
+        return {pdf: _unsure() for pdf in interior}
     unnumbered = (right.pdf - left.pdf) - (right.value - left.value)
     numbered = (right.pdf - left.pdf - 1) - unnumbered
     if unnumbered == 0:

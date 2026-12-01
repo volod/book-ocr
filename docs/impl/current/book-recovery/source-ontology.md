@@ -94,7 +94,13 @@ names; otherwise it is an index concept with no definition. A heading whose key 
 senses share is an `ambiguous-term` proposal. A key is the printed label after NFC, case
 folding, one form of dash and apostrophe, and collapsed whitespace. A concept id is `c-` plus the
 first 16 hex digits of SHA-256 over the source checksum and the key, so it survives a resume, a
-re-render, and a correction elsewhere in the book.
+re-render, and a correction elsewhere in the book. A relationship id digests its kind and ends,
+and a proposal id its claim (kind, reason, method, label, relation, ends) and the printed block
+of its first span. No id digests a document offset, which a different section cap moves: the
+same claim made twice in one block is one proposal with both spans.
+`tests/recovery/test_stage1_ontology_seams.py` rebuilds the planted book at the smallest section
+cap and finds every concept, alias, relationship, proposal, and graph node and source edge
+unchanged.
 
 ## Aliases and relationships
 
@@ -160,12 +166,14 @@ contribute only where both ends are index headings.
 | MinerU Standard | 1,303 | 74 | 6,070 (2,419) | 52 related, 124 index-subentry, 1 part-of | 346 |
 | Hybrid with `signals` | 42 | 0 | 35 (9) | 1 index-subentry | 287 |
 
-The MinerU index is a column of Python cells with no indent, so its levels are read by case and
-order. Its proposals are 207 `see` targets and 136 relationship ends the book never heads (most
-are `Heading, sub-entry` targets) and 3 contested aliases. The hybrid route's index lines are
-mostly low-confidence OCR, so its blocks are tainted and 212 of its 287 proposals are
-`unresolved-text`: the ontology accepts little rather than accepting noise. A printed page with
-no observed folio leaves the locator unmapped, as the reference sidecar does.
+In this run the MinerU index was a column of Python list cells -- the parser defect fixed on
+2026-12-01 ([record 0049](../../records/0049-pdf-source-ontology-stage-1-implementation-audit.md))
+-- with no indent, so its levels are read by case and order. Its proposals are 207 `see` targets and
+136 relationship ends the book never heads (most are `Heading, sub-entry` targets) and 3 contested
+aliases. The hybrid route's index lines are mostly low-confidence OCR, so its blocks are tainted and
+212 of its 287 proposals are `unresolved-text`: the ontology accepts little rather than accepting
+noise. A printed page with no observed folio leaves the locator unmapped, as the reference sidecar
+does.
 
 **Checked against the scan.** On two seeded index pages, PDF 1010 and 1021, 41 of the 44 accepted
 headings are headings the page prints, with the printed label. The three errors are cells MinerU
@@ -179,7 +187,8 @@ with neither leader nor comma are not accepted.
 record byte for byte. `book-ocr validate` reported 0 findings over the vault with its 1,303
 concept notes. Against a render of the same run from the previous release, only the contents
 link, the reference counts, and the 35 index notes changed, the last because the shared index
-parser now reads double-quoted cells and a leader before a comma list: index page citations it
+parser then read double-quoted cells (retired with the parser fix) and a leader before a comma
+list: index page citations it
 recognizes rose from 3,943 to 4,684, and resolved index links from 1,548 to 1,860.
 
 **What would overturn it.** An accepted concept whose evidence span holds a marker token or does

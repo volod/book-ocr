@@ -171,7 +171,7 @@
     },
     "StructureConflict": {
       "additionalProperties": false,
-      "description": "A contents entry, a heading, or a running header that did not agree.",
+      "description": "A contents entry, a heading, or a running header that did not agree, or a folio series\nthat the scan broke by lacking or repeating printed pages.",
       "properties": {
         "contents_title": {
           "default": "",
@@ -194,7 +194,8 @@
             "heading-without-contents",
             "title-mismatch",
             "page-mismatch",
-            "header-mismatch"
+            "header-mismatch",
+            "folio-break"
           ],
           "title": "Kind",
           "type": "string"

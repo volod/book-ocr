@@ -13,12 +13,21 @@ from book_ocr.engines.protocol import Proposed
 from book_ocr.grid import formula_from_text, table_from_text
 
 RAW_BLOCKS = "raw_blocks.json"
+# A parser whose output changed for the same engine files. Its revision enters the recognition
+# cache key, so a reading parsed by the earlier code is read again rather than reused.
+# files 2: MinerU index and list lines nested without a box are text, not a serialized list.
+PARSER_REVISIONS = {"files": "2"}
 _TEXT_PARSERS = {
     "dots": parse_dots,
     "deepseek": parse_grounding,
     "olmocr": parse_markdown,
     "markdown": parse_markdown,
 }
+
+
+def parser_revision(parser: str) -> str | None:
+    """The revision of a parser that changed since the first release, else None."""
+    return PARSER_REVISIONS.get(parser)
 
 
 def parse_text(parser: str, text: str, width: int, height: int) -> list[Proposed]:

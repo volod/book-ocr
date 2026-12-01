@@ -128,6 +128,24 @@ def verify_agent_checks_cmd(
         raise typer.Exit(code=2)
 
 
+@review_app.command("sample-confirmed")
+def sample_confirmed_cmd(
+    bundle: Path = typer.Argument(..., help="pilot review bundle"),
+    size: int = typer.Option(30, "--size", min=1, help="confirmed field verdicts to draw"),
+    seed: int = typer.Option(0, "--seed", help="sample seed"),
+) -> None:
+    """Print a seeded sample of the agent's confirmed fields as JSON for an independent check."""
+    from book_ocr.pilot_review.confirmed_sample import confirmed_sample
+    from book_ocr.pilot_review.session import Review
+
+    try:
+        rows = confirmed_sample(Review(bundle), size, seed)
+    except (OSError, ValueError) as exc:
+        typer.echo(f"[error] {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(json.dumps([asdict(row) for row in rows], indent=2, ensure_ascii=False))
+
+
 @review_app.command("finalize")
 def finalize_cmd(bundle: Path = typer.Argument(..., help="pilot review bundle")) -> None:
     """Write the scoreable reference and its checksum and reviewer record."""

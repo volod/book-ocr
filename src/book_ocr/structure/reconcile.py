@@ -58,7 +58,10 @@ def _match(
         _agree(entries[entry_index], nodes[node_index], printed_of, conflicts)
     if entries:
         conflicts.extend(_missing(entries, used_entries))
-        conflicts.extend(_extra(nodes, used_nodes))
+        # A contents that prints chapters and sections cannot list a subsection: only a heading
+        # at a depth the contents prints can be missing from it.
+        listed = {entry.level for entry in entries}
+        conflicts.extend(_extra(nodes, used_nodes, listed))
 
 
 def _pairs(
@@ -186,7 +189,7 @@ def _missing(entries: list[Entry], used: set[int]) -> list[StructureConflict]:
     ]
 
 
-def _extra(nodes: list[Draft], used: set[int]) -> list[StructureConflict]:
+def _extra(nodes: list[Draft], used: set[int], listed: set[str]) -> list[StructureConflict]:
     return [
         StructureConflict(
             kind="heading-without-contents",
@@ -196,7 +199,7 @@ def _extra(nodes: list[Draft], used: set[int]) -> list[StructureConflict]:
             detail="heading has no matching contents entry",
         )
         for index, node in enumerate(nodes)
-        if index not in used
+        if index not in used and node.level in listed
     ]
 
 

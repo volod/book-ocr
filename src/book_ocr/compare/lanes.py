@@ -18,3 +18,5 @@ class LaneInput:
     seconds_per_page: float | None = None
     status: str = STATUS_MEASURED
     detail: str = ""
+    # The lane read a page the signals measured as turned upright (`upright: true`).
+    upright: bool = False

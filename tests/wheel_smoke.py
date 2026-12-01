@@ -8,6 +8,8 @@ from importlib.resources import files
 from importlib.util import find_spec
 from pathlib import Path
 
+import pymupdf
+
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.projection import (
     BOOK_OCR_PARSER,
@@ -19,14 +21,18 @@ from book_ocr.contracts.projection import (
 )
 from book_ocr.contracts.references import BookReferences
 from book_ocr.contracts.structure import ITEM_KINDS
+from book_ocr.ontology import build_knowledge_graph, build_ontology
 from book_ocr.project.build import project_corpus
 from book_ocr.render.build import RenderOptions, build_vault
+from book_ocr.resolve.io import read_resolved
 from book_ocr.review.build import build_review_queue
 from book_ocr.review.constants import CLEAR_DECISION
 from book_ocr.review.decide import apply_review_decision
 from book_ocr.review.io import read_queue
 from book_ocr.runner import resume_run
 from book_ocr.structure.build import build_structure
+from book_ocr.testing import ontology_pages
+from book_ocr.testing.pdf_recognition import COLUMN_ORDER, LINES, TABLE, write_controls
 from book_ocr.testing.projected import PageFragment, write_projected_document
 from book_ocr.testing.review_run import write_orphaned_queue
 from book_ocr.testing.scan import make_scan
@@ -117,6 +123,64 @@ def verify_cli(root: Path) -> None:
     print("CLI: dry run, 6 pages, 1 planted failure, 11 cached stage results on resume")
 
 
+# The hybrid route of `samples/hybrid-pdf/recovery.yaml`, which the wheel does not install.
+_HYBRID = {
+    "stages": [
+        {"name": "render", "params": {"colorspace": "rgb"}},
+        {"name": "signals"},
+        {"name": "hybrid", "params": {"ocr_language": "eng"}},
+        {"name": "blocks"},
+        {
+            "name": "resolve",
+            "params": {
+                "primary": {"stage": "hybrid", "engine": "pdf-native", "variant": "original"}
+            },
+        },
+    ]
+}
+
+
+def verify_ontology(root: Path) -> None:
+    """The planted ontology book through the installed API and the installed commands."""
+    library = root / "ontology-library"
+    library.mkdir()
+    run = ontology_pages.ontology_run(
+        ontology_pages.ontology_pdf(library / "planted.pdf"), root / "ontology-runs"
+    )
+    build_review_queue(run)
+    build_structure(run)
+    record = build_ontology(run)
+    assert {concept.key for concept in record.concepts} == ontology_pages.CONCEPTS
+    graph = build_knowledge_graph(run, language="en")
+    assert graph.nodes and graph.edges
+    assert "concept(s)" in command("ontology", run)
+    assert "knowledge graph" in command("knowledge-graph", run, "--language", "en")
+    assert (run / "ontology" / "book.ttl").is_file()
+    print(f"Ontology: {len(record.concepts)} planted concepts, graph {len(graph.edges)} edges")
+
+
+def verify_pdf_forms(root: Path) -> None:
+    """Native, raster, and mixed controls through the installed hybrid route."""
+    controls = write_controls(root / "controls")
+    paired = root / "controls" / "paired.pdf"
+    with pymupdf.open() as document:
+        for path in controls.values():
+            with pymupdf.open(path) as source:
+                document.insert_pdf(source)
+        document.save(paired)
+    profile = root / "hybrid.json"
+    profile.write_text(json.dumps(_HYBRID), encoding="utf-8")
+    out = root / "pdf-runs"
+    command("run", paired, "--config", profile, "--out-dir", out)
+    (run,) = out.iterdir()
+    expected = [LINES[index].text for index in COLUMN_ORDER]
+    expected.append("\n".join(" | ".join(row) for row in TABLE))
+    for page in (1, 2, 3):
+        resolved = read_resolved(run / "pages" / f"p{page:04d}" / "resolved.json")
+        assert [block.text for block in resolved.blocks] == expected, page
+    print("PDF forms: native, raster, and mixed controls read in column order with the table")
+
+
 def main() -> None:
     assert find_spec("llb") is None
     assert files("book_ocr").joinpath("py.typed").is_file()
@@ -127,6 +191,8 @@ def main() -> None:
     verify_api(root)
     verify_fixtures(root)
     verify_cli(root)
+    verify_ontology(root)
+    verify_pdf_forms(root)
 
 
 if __name__ == "__main__":

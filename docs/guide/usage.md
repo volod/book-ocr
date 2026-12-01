@@ -204,19 +204,22 @@ to reuse the renders from an earlier run of the same PDF and rebuild its hybrid 
 
 The [MinerU Standard profile](../../samples/aerospace-engineering/provisional-mineru-standard.yaml)
 selects the full aerospace engineering handbook in 25-page batches. Supply your local scan as
-`BOOK_PDF`. The sample directory contains the OCR profile and pilot page-selection metadata.
-The profile reads the original render once per page and uses the resulting positioned blocks for
-recognition and resolution. Run the dry check before starting and keep the GPU dedicated to this
-run. The dry check needs access to the GPU to check its budget.
-The profile is provisional while the pilot reference and release reviews are open.
+`BOOK_PDF`. The sample directory contains the OCR profile and pilot page-selection metadata. The
+profile reads the original render once per page and uses the resulting positioned blocks for
+recognition and resolution. With `upright: true` it reads a page the `signals` stage measured as
+upside down or sideways turned upright, the same pixels, and maps the boxes back; the handbook scan
+has eighteen such pages. Build the structure before the queue, so the recognition cross-check can
+read the book's index. Run the dry check before starting and keep the GPU dedicated to this run. The
+dry check needs access to the GPU to check its budget. The profile is provisional while the pilot
+reference and release reviews are open.
 
 ```sh
 make book-ocr BOOK_PDF=<scan.pdf> BOOK_CONFIG=<provisional-profile.yaml> BOOK_DRY_RUN=1
 make book-ocr BOOK_PDF=<scan.pdf> BOOK_CONFIG=<provisional-profile.yaml>
 # After an interruption, use the same run directory.
 make book-ocr BOOK_RESUME=<run-dir>
-make book-ocr-review-queue BOOK_RUN=<run-dir>
 make book-ocr-structure BOOK_RUN=<run-dir>
+make book-ocr-review-queue BOOK_RUN=<run-dir>
 make book-ocr-render BOOK_RUN=<run-dir> BOOK_OUTPUT=<vault-dir> BOOK_PAGE_FALLBACK=1
 make book-ocr-validate BOOK_DIR=<vault-dir> BOOK_RUN=<run-dir>
 make book-ocr-project BOOK_RUN=<run-dir> BOOK_CORPUS=<corpus-dir> BOOK_LICENCE=local-only
@@ -658,8 +661,20 @@ pre-draft, the reference, and every agent-check file. Keep the review bundle and
 `DATA_DIR`. Place only the acceptance record beside the frozen `pilot_pages.json` for the repository
 handoff. Pass that copy as `BOOK_ACCEPTANCE` when scoring to check that the file bytes and source
 match the recorded reference. When generating the comparison manifest with `make
-book-ocr-pilot-run`, set `BOOK_ACCEPTS` to an `accepts.json` with the `source_sha256` and one row
-per page containing `pdf_page`, `reviewer`, and `accepted: true`.
+book-ocr-pilot-run`, set `BOOK_ACCEPTS` to that finalized `acceptance.json`. The comparison then
+also checks that the manifest's reference pages are the bytes the record accepted. A hand-made
+`accepts.json` with the `source_sha256` and one row per page containing `pdf_page`, `reviewer`,
+and `accepted: true` is still read, without that check.
+
+The reviewer may be the owner or an independent model the owner designates, from another model
+family than the agent that checked the blocks. Either way the reviewer re-checks a seeded sample
+of the agent's confirmed fields against the scan, and the share they disagree with is the
+reference's error. `sample-confirmed` draws that sample: each row names the page, item, field,
+regions, and the checked value. The same seed draws the same rows for any reviewer.
+
+```sh
+book-ocr pilot-review sample-confirmed <review-bundle> --size 30 --seed 0 > sample.json
+```
 
 ## Score
 

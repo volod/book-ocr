@@ -223,3 +223,25 @@ def _changed(
 ) -> set[tuple[str, int]]:
     keys = set(before) | set(after)
     return {key for key in keys if before.get(key) != after.get(key)}
+
+
+def test_a_table_caption_held_in_its_structure_is_submitted_as_the_vault_prints_it(
+    tmp_path: Path,
+) -> None:
+    """MinerU keeps a table's caption inside its structure; the vault prints it before the grid."""
+    from book_ocr.contracts.blocks import RawReading, TableReading
+    from book_ocr.grid import table_from_text
+    from book_ocr.metrics.resolved import load_resolved
+    from tests.recovery.resolved_score_fixture import _adopted, _box, _placed, _save
+
+    grid = table_from_text("| Name | Mass |\n| A | 1 |", "Table A-3. Spacecraft Masses.")
+    assert isinstance(grid, TableReading)
+    reading = RawReading(engine="alpha", variant="original", text="| Name | Mass |", table=grid)
+    table = _placed(1, 0, "table", "| Name | Mass |", _box(10, 20, 180, 200), [reading])
+    run = tmp_path / "run"
+    _save(run, [table], _adopted(table, "| Name | Mass |\n| A | 1 |"))
+    (page,) = load_resolved(run)
+    assert [(block.kind, block.text) for block in page.blocks][:1] == [
+        ("caption", "Table A-3. Spacecraft Masses.")
+    ]
+    assert page.blocks[1].kind == "table"

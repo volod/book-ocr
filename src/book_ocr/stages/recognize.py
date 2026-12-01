@@ -7,13 +7,20 @@ is resolved. The merge of those readings lives in `blocks.py`.
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from book_ocr.engines.image import png_size
 from book_ocr.engines.lease import EngineLease
 from book_ocr.engines.protocol import EngineRead, EngineUnavailable, write_reading
 from book_ocr.engines.registry import AdapterRegistry
-from book_ocr.preprocess.constants import ORIGINAL, VARIANT_NAMES, VARIANTS_STAGE
+from book_ocr.preprocess.constants import ORIGINAL, SIGNALS_STAGE, VARIANT_NAMES, VARIANTS_STAGE
 from book_ocr.stages import StageContext, StageResult
-from book_ocr.stages.render import PAGE_IMAGE_FILENAME, RENDER_STAGE
+from book_ocr.stages.engine_image import (
+    UPRIGHT_PARAM,
+    UPRIGHT_TURN,
+    discard_upright_image,
+    on_render,
+    page_image,
+    write_page_pdf,
+)
+from book_ocr.stages.render import RENDER_STAGE
 from book_ocr.stages.routing import (
     batch_page_order,
     engine_inputs,
@@ -21,7 +28,6 @@ from book_ocr.stages.routing import (
     selected_engine,
     selected_variant,
 )
-from book_ocr.support.pdf import write_pdf_pages
 
 LAYOUT_STAGE = "layout"
 OCR_STAGE = "ocr"
@@ -41,6 +47,8 @@ _ENGINE_PARAMS = (
     "variant_by_page_class",
     "vram_mb",
     "ocr_language",
+    UPRIGHT_PARAM,
+    UPRIGHT_TURN,
 )
 _DEFAULT_VARIANT = ORIGINAL
 _BOX_MAP_RECIPE = "2"
@@ -87,19 +95,40 @@ class EngineStage:
         errors.extend(_check_variant_map(self.name, params.get("variant_by_page_class")))
         errors.extend(_check_vram(self.name, params.get("vram_mb")))
         errors.extend(_check_language(self.name, params.get("ocr_language")))
+        if not isinstance(params.get(UPRIGHT_PARAM, False), bool):
+            errors.append(f"{self.name}: upright must be true or false")
+        if UPRIGHT_TURN in params:
+            errors.append(f"{self.name}: {UPRIGHT_TURN} is resolved per page, not configured")
         return errors
 
     def effective_params(
         self, params: Mapping[str, Any], inventory: Any, document: Any, pdf_page: int
     ) -> dict[str, Any]:
         variant = selected_variant(params)
-        resolved = {"engine": selected_engine(params), "variant": variant}
+        engine = selected_engine(params)
+        resolved: dict[str, Any] = {"engine": engine, "variant": variant}
         if variant != ORIGINAL:
             resolved["box_map_recipe"] = _BOX_MAP_RECIPE
+        revision = self._parser_revision(engine)
+        if revision is not None:
+            resolved["parser_revision"] = revision
         language = params.get("ocr_language")
         if isinstance(language, str) and language:
             resolved["ocr_language"] = language
+        turn = int(params.get(UPRIGHT_TURN) or 0)
+        if turn and variant == ORIGINAL:
+            resolved[UPRIGHT_TURN] = turn
+            resolved["box_map_recipe"] = _BOX_MAP_RECIPE
         return resolved
+
+    def _parser_revision(self, engine: str) -> str | None:
+        """A changed parser's revision; an unknown engine is refused by validation, not here."""
+        try:
+            adapter = self._adapters.require(engine)
+        except EngineUnavailable:
+            return None
+        revision = getattr(adapter, "parser_revision", None)
+        return revision if isinstance(revision, str) else None
 
     def page_params(
         self,
@@ -125,6 +154,8 @@ class EngineStage:
         self, params: Mapping[str, Any], configured_before: Sequence[str]
     ) -> list[str]:
         errors: list[str] = []
+        if params.get(UPRIGHT_PARAM) and SIGNALS_STAGE not in configured_before:
+            errors.append(f"{self.name}: upright needs the signals stage before it")
         for name in _variant_names(params):
             if name == _DEFAULT_VARIANT:
                 continue
@@ -144,13 +175,16 @@ class EngineStage:
                 return StageResult(meta={**_meta(reading), "shared_from": source})
         self._lease.use(adapter)
         pdf = ctx.work_dir / _PAGE_PDF
-        write_pdf_pages(ctx.document, (ctx.pdf_page,), pdf, compress=True)
         try:
-            reading = _read(self.name, ctx, adapter, pdf)
+            image = page_image(ctx, _variant(ctx.params), pdf, _language(ctx))
+            write_page_pdf(ctx, image)
+            reading = on_render(adapter.read(image.request, self.name), image)
         finally:
             pdf.unlink(missing_ok=True)
+            discard_upright_image(ctx.work_dir)
         write_reading(ctx.work_dir, reading)
-        return StageResult(meta=_meta(reading))
+        turn = ctx.params.get(UPRIGHT_TURN)
+        return StageResult(meta={**_meta(reading), **({UPRIGHT_TURN: turn} if turn else {})})
 
     def _adapter(self, ctx: StageContext) -> Any:
         engine_id = str(ctx.params["engine"])
@@ -217,17 +251,6 @@ def _shared(ctx: StageContext, engine: str, stage: str) -> tuple[EngineRead, str
     from book_ocr.stages.shared_reading import shared_reading
 
     return shared_reading(ctx, engine, _variant(ctx.params), stage, TOOL_IDENTITY)
-
-
-def _read(stage: str, ctx: StageContext, adapter: Any, pdf: Any) -> EngineRead:
-    from book_ocr.preprocess.frames import engine_request, reading_on_render
-
-    name = _variant(ctx.params)
-    variants = ctx.inputs.get(VARIANTS_STAGE)
-    render = ctx.inputs[RENDER_STAGE] / PAGE_IMAGE_FILENAME
-    request = engine_request(render, variants, name, pdf, ctx.work_dir, ctx.model, _language(ctx))
-    width, height = png_size(render)
-    return reading_on_render(adapter.read(request, stage), variants, width, height)
 
 
 def _meta(reading: EngineRead) -> dict[str, Any]:

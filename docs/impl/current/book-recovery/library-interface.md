@@ -168,7 +168,17 @@ and the schema checks in `tests/recovery/test_block_ledger.py`, `test_resolve.py
 Run `make ci` for schema drift and integration coverage, and `make quality` for the coverage
 gate and distribution build. Install the wheel in a fresh environment and run
 `python -I /path/to/checkout/tests/wheel_smoke.py` from an empty working directory to exercise the
-installed API and CLI.
+installed API and CLI: recovery with an interruption and resume, review, the vault and its
+validation, projection, the planted ontology and graph through the API and the `ontology` and
+`knowledge-graph` commands, and the native, raster, and mixed controls through the hybrid route
+(which needs Tesseract with English data on the host). On 2026-12-01 it passed in 12.8 s with a
+289 MB peak in a fresh Python 3.12 venv outside the checkout.
+
+The `project`, `render`, and `ontology` packages export their entry points lazily: importing any
+of their modules loads only what it needs. With eager exports, importing
+`book_ocr.project.build` first -- the documented projection entry point -- failed in an import
+cycle the test suite's own import order hid. `tests/recovery/test_public_import_order.py`
+imports each public entry module first in a fresh interpreter.
 
 The baseline wheel, contract, and consumer parity measurements are recorded with their
 acceptance boundaries. [Extraction record](../../records/0030-scanned-book-recovery-book-recovery-library-extraction.md)

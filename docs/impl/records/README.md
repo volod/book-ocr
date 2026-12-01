@@ -70,5 +70,8 @@ that repository that stayed there point at its `main` branch.
 | 0046 | `book-knowledge-graph-export` | [0046-pdf-source-ontology-book-knowledge-graph-export](0046-pdf-source-ontology-book-knowledge-graph-export.md) |
 | 0047 | `book-ontology-obsidian-profiles` | [0047-pdf-source-ontology-book-ontology-obsidian-profiles](0047-pdf-source-ontology-book-ontology-obsidian-profiles.md) |
 | 0048 | `book-corpus-knowledge-graph` | [0048-pdf-source-ontology-book-corpus-knowledge-graph](0048-pdf-source-ontology-book-corpus-knowledge-graph.md) |
+| 0049 | `stage-1-implementation-audit` | [0049-pdf-source-ontology-stage-1-implementation-audit](0049-pdf-source-ontology-stage-1-implementation-audit.md) |
+| 0050 | `book-pilot-reference-transcription` | [0050-scanned-book-recovery-book-pilot-reference-transcription](0050-scanned-book-recovery-book-pilot-reference-transcription.md) |
+| 0051 | `book-review-queue-resolution` | [0051-scanned-book-recovery-book-review-queue-resolution](0051-scanned-book-recovery-book-review-queue-resolution.md) |
 
-Next unused sequence is `0049`.
+Next unused sequence is `0052`.

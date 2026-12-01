@@ -41,6 +41,7 @@ from book_ocr.metrics.tables import Cell, parse_table_text
 from book_ocr.render.emitted import (
     OPEN,
     ResolutionState,
+    emitted_caption,
     emitted_structure,
     resolution_state,
 )
@@ -58,6 +59,7 @@ from book_ocr.resolve.primary import resolved_reading
 from book_ocr.structure.io import read_structure, structure_path
 
 _STRUCTURED = frozenset({"formula", "table"})
+_TABLE_CAPTION_SUFFIX = "-caption"
 _KIND_FIELDS = (
     ("formula", FIELD_FORMULA),
     ("table", FIELD_TABLE),
@@ -131,7 +133,11 @@ def _blocks(
     by_id = {block.block_id: block for block in resolved.blocks}
     ordered = sorted(ledger.blocks, key=lambda block: (block.reading_order, block.ordinal))
     numbers = inventory_numbers(structure) if structure is not None else {}
-    built = [_hyp_block(block, by_id.get(block.block_id), links, numbers) for block in ordered]
+    built: list[HypBlock] = []
+    for block in ordered:
+        resolved_block = by_id.get(block.block_id)
+        built.extend(_table_caption(block, resolved_block))
+        built.append(_hyp_block(block, resolved_block, links, numbers))
     seen = {block.block_id for block in ordered}
     for extra in resolved.blocks:
         if extra.block_id not in seen:
@@ -167,6 +173,29 @@ def _hyp_block(
         equation_number=equation or None,
         held_open=block.kind in _STRUCTURED and state == OPEN,
     )
+
+
+def _table_caption(block: Block, resolved: ResolvedBlock | None) -> list[HypBlock]:
+    """The caption a table prints from its own structure, as the vault prints it, before it."""
+    if block.kind != "table":
+        return []
+    caption = emitted_caption(block, resolved_reading(block, resolved), resolved)
+    if not caption:
+        return []
+    region = block.region
+    return [
+        HypBlock(
+            block_id=f"{block.block_id}{_TABLE_CAPTION_SUFFIX}",
+            kind="caption",
+            region=Box(region.x0, region.y0, region.x1, region.y1),
+            reading_order=block.reading_order,
+            text=caption,
+            latex=None,
+            table=None,
+            caption_id=None,
+            equation_number=None,
+        )
+    ]
 
 
 def _orphan(resolved: ResolvedBlock) -> HypBlock:

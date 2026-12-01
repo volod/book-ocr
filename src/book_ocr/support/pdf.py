@@ -78,6 +78,16 @@ def inspect_pdf(pdf_path: Path) -> PdfDiagnostics:
         )
 
 
+def write_image_pdf(image: Path, dest: Path, width_pt: float, height_pt: float) -> None:
+    """A one-page PDF whose page is `image`, at the given size in points."""
+    import pymupdf
+
+    with pymupdf.open() as output:
+        page = output.new_page(width=width_pt, height=height_pt)
+        page.insert_image(page.rect, filename=str(image))
+        output.save(dest, garbage=3, deflate=True, no_new_id=True)
+
+
 def write_pdf_pages(
     source: "Document",
     pages: Iterable[int],

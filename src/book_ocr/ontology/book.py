@@ -152,7 +152,9 @@ class Book:
     ) -> None:
         if not evidence:
             return
-        first = evidence[0]
+        # The claim and the printed block that makes it, never a document offset: a re-render
+        # with another section cap moves every offset and must not mint a new proposal. The
+        # same claim made twice in one block is one proposal with both spans.
         pid = proposal_id(
             self.source,
             kind,
@@ -162,24 +164,36 @@ class Book:
             relation or "",
             subject,
             obj,
-            first.block_id,
-            str(first.char_start),
+            evidence[0].block_id,
         )
-        self.proposals.setdefault(
-            pid,
-            OntologyProposal(
-                proposal_id=pid,
-                kind=kind,
-                reason=reason,
-                method=method,
-                label=label,
-                relation=relation,
-                subject_label=subject,
-                object_label=obj,
-                candidates=sorted(set(candidates or [])),
-                evidence=sorted_evidence(evidence),
-            ),
+        known = self.proposals.get(pid)
+        if known is not None:
+            self.proposals[pid] = known.model_copy(
+                update={
+                    "candidates": sorted({*known.candidates, *(candidates or [])}),
+                    "evidence": sorted_evidence(_distinct([*known.evidence, *evidence])),
+                }
+            )
+            return
+        self.proposals[pid] = OntologyProposal(
+            proposal_id=pid,
+            kind=kind,
+            reason=reason,
+            method=method,
+            label=label,
+            relation=relation,
+            subject_label=subject,
+            object_label=obj,
+            candidates=sorted(set(candidates or [])),
+            evidence=sorted_evidence(evidence),
         )
+
+
+def _distinct(rows: list[EvidenceSpan]) -> list[EvidenceSpan]:
+    seen: dict[str, EvidenceSpan] = {}
+    for row in rows:
+        seen.setdefault(row.model_dump_json(), row)
+    return list(seen.values())
 
 
 def sorted_evidence(rows: list[EvidenceSpan]) -> list[EvidenceSpan]:

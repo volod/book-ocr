@@ -40,7 +40,9 @@ def text_score(reference: str, hypothesis: str) -> TextScore:
 def edit_distance(reference: Sequence[str], hypothesis: Sequence[str]) -> int:
     """Levenshtein distance. A string is a sequence of characters.
 
-    A common prefix and suffix never change the distance, so they are trimmed first.
+    A common prefix and suffix never change the distance, so they are trimmed first. The rest
+    is the bit-parallel form of the same recurrence (Myers 1999, in Hyyro's global form): one
+    column of the grid is an integer, so a page of several thousand characters costs one pass.
     """
     if reference == hypothesis:
         return 0
@@ -48,21 +50,35 @@ def edit_distance(reference: Sequence[str], hypothesis: Sequence[str]) -> int:
     tail = _common_suffix(reference[head:], hypothesis[head:])
     reference = reference[head : len(reference) - tail]
     hypothesis = hypothesis[head : len(hypothesis) - tail]
+    return _bit_parallel(reference, hypothesis)
+
+
+def _bit_parallel(reference: Sequence[str], hypothesis: Sequence[str]) -> int:
     if len(reference) < len(hypothesis):
         reference, hypothesis = hypothesis, reference
-    previous = list(range(len(hypothesis) + 1))
-    for index, left in enumerate(reference, 1):
-        current = [index]
-        for inner, right in enumerate(hypothesis, 1):
-            current.append(
-                min(
-                    previous[inner] + 1,
-                    current[inner - 1] + 1,
-                    previous[inner - 1] + (left != right),
-                )
-            )
-        previous = current
-    return previous[-1]
+    size = len(reference)
+    if size == 0:
+        return len(hypothesis)
+    equal: dict[str, int] = {}
+    for index, symbol in enumerate(reference):
+        equal[symbol] = equal.get(symbol, 0) | (1 << index)
+    mask = (1 << size) - 1
+    last = 1 << (size - 1)
+    plus, minus, score = mask, 0, size
+    for symbol in hypothesis:
+        carry = equal.get(symbol, 0) | minus
+        diagonal = (((plus + (carry & plus)) & mask) ^ plus) | carry
+        down = plus & diagonal
+        up = (minus | ~(plus | diagonal)) & mask
+        if up & last:
+            score += 1
+        elif down & last:
+            score -= 1
+        up = ((up << 1) | 1) & mask
+        down = (down << 1) & mask
+        minus = up & diagonal
+        plus = (down | ~(up | diagonal)) & mask
+    return score
 
 
 # One byte per cell of the alignment grid: the step the backtrace takes from that cell.
@@ -86,7 +102,8 @@ def alignment(reference: str, hypothesis: str) -> list[tuple[str, int, int]]:
         return [("eq", index, index) for index in range(len(reference))]
     tail = _common_suffix(reference, hypothesis)
     left_size, right_size = len(reference) - tail, len(hypothesis) - tail
-    steps = _steps(reference[:left_size], hypothesis[:right_size])
+    band = edit_distance(reference[:left_size], hypothesis[:right_size])
+    steps = _steps(reference[:left_size], hypothesis[:right_size], band)
     cols = right_size + 1
     script = [("eq", left_size + k, right_size + k) for k in range(tail - 1, -1, -1)]
     left, right = left_size, right_size
@@ -105,17 +122,25 @@ def alignment(reference: str, hypothesis: str) -> list[tuple[str, int, int]]:
     return script
 
 
-def _steps(reference: str, hypothesis: str) -> bytearray:
-    """The backtrace step from every cell, row-major over ``len + 1`` columns."""
+def _steps(reference: str, hypothesis: str, band: int) -> bytearray:
+    """The backtrace step from every cell, row-major over ``len + 1`` columns.
+
+    Only cells with ``|row - column| <= band`` are computed, where ``band`` is the edit distance:
+    a cell costs at least its distance from the main diagonal, so no cell outside the band lies
+    on an optimal path or ties a step the backtrace compares. The script is the full grid's.
+    """
     cols = len(hypothesis) + 1
+    far = len(reference) + cols + 1
     steps = bytearray([_INS]) * ((len(reference) + 1) * cols)
-    previous = list(range(cols))
+    previous = [right if right <= band else far for right in range(cols)]
     for left in range(1, len(reference) + 1):
         char = reference[left - 1]
-        current = [left] + [0] * (cols - 1)
+        current = [far] * cols
+        if left <= band:
+            current[0] = left
         base = left * cols
         steps[base] = _DEL
-        for right in range(1, cols):
+        for right in range(max(1, left - band), min(cols, left + band + 1)):
             diagonal = previous[right - 1]
             same = char == hypothesis[right - 1]
             cost = min(previous[right] + 1, current[right - 1] + 1, diagonal + (not same))

@@ -147,13 +147,12 @@ def _table_parts(block: dict[str, object]) -> tuple[str | None, str]:
 
 
 def _plain(content: object) -> str:
+    """Text of a content value. Nested lines (an index or list item without a box) join by line."""
     if isinstance(content, str):
         return content.strip()
     if not isinstance(content, list):
         return ""
-    if content and all(
-        isinstance(item, dict) and str(item.get("type") or "") in _INLINE for item in content
-    ):
+    if content and all(_span(item) for item in content):
         return _inline(content)
     parts = []
     for item in content:
@@ -164,6 +163,15 @@ def _plain(content: object) -> str:
             if text:
                 parts.append(text)
     return "\n".join(parts)
+
+
+def _span(item: object) -> bool:
+    """An inline span holds its own text. A `text` item that holds a list is a nested line."""
+    return (
+        isinstance(item, dict)
+        and str(item.get("type") or "") in _INLINE
+        and not isinstance(item.get("content"), list)
+    )
 
 
 def _inline(spans: list[dict[str, object]]) -> str:

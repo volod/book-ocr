@@ -14,75 +14,28 @@ Task fields, statuses, ordering, and the capability-gap lifecycle are defined in
 the highest-priority candidate in each lane after filtering open task prerequisites. Check its
 external and manual dependencies before starting.
 
-Stage 1 qualifies the standalone command and Python library and pins the accepted release.
-Stage 2 verifies loc-lm-bench against that release after its owner updates the consumer checkout.
-Stage 3 extends the source ontology into a book knowledge graph with domain-taxonomy proposals,
-publishes the knowledge package, and verifies KN Event Horizon's import against a later release.
+Stage 1 qualifies the standalone command and Python library; `stage-1-finalization` orders what
+remains of it. Stage 3 publishes the knowledge package, and a release candidate tagged after it
+is what Stage 2 verifies loc-lm-bench against and Stage 3 verifies KN Event Horizon's import
+against. One final release follows the owner's Obsidian checks and both consumer verifications.
 Prerequisites in another repository are named in `Dependencies`; the cross-project order is the
 [KN Event Horizon integration design](../design/kn-event-horizon.md#mutual-dependencies).
 
 ## Agent Implementation Tasks
 
-### Stage 1 PDF source ontology -- `pdf-source-ontology`
-
-#### stage-1-implementation-audit (optional)
-
-The [closing audit](../guide/planning-workflow.md#closing-implementation-audit) of Stage 1: the
-standalone recovery of `scanned-book-recovery` and the source ontology and knowledge graph of
-`pdf-source-ontology`. Each task proves its own stage; what none can see is the stage against its
-spec -- a property two tasks each assumed the other owned, an ontology span that a reviewer
-decision or a re-recognition moved, or a seam whose fixture agreed with itself but not with the
-release run, the queue review, and the Obsidian and ontology reviews. The
-[recovery audit record](records/0036-scanned-book-recovery-scanned-book-recovery-implementation-audit.md)
-is this audit's baseline for `scanned-book-recovery`: its property-to-test map, seam review, and
-whole-scan runs at hybrid stage versions 4 and 5 and on the MinerU GPU profile.
-
-- Serves: `pdf-source-ontology` -- [Source-grounded ontology](../design/spec.md#source-grounded-ontology)
-- Agent status: CLEAR
-- Requires: `book-ocr-first-release`, `book-ontology-vault-review`
-- Dependencies: Agent support: fixtures and injected fakes; a finding that needs a GPU run becomes a
-  task in the owning group. The prerequisite chain reaches every required Stage 1 task. The
-  limitations the queue review, the Obsidian checklist, the ontology vault review, and the release
-  record find are this audit's input, measured against the map in record 0036.
-- User-visible outcome: every load-bearing property of
-  [Scanned book recovery](../design/spec.md#scanned-book-recovery),
-  [Source-grounded ontology](../design/spec.md#source-grounded-ontology), and
-  [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies),
-  and every clause of registry rows 3 and 4, names the test or human gate that pins it; each
-  limitation the release gates recorded is a regression fixture or a stated non-goal; the seams
-  below are integration-tested.
-- Scope boundary: in scope -- the property-to-test map extended to the ontology and graph; a logic
-  review of the seams: ontology evidence anchors across a ledger rebuild, a reviewer decision, and
-  a correction; concept-id stability under a parameter or engine change; candidate spans against
-  markers; taxonomy mappings and corpus grouping against accepted reviewer decisions; the SKOS and
-  graph exports and the Obsidian profiles against the export-contract boundary a consumer reads;
-  and the redistribution class on every ontology and graph export path, beside the recovery seams
-  record 0036 lists; integration tests for each unpinned seam, extending the synthetic book;
-  synthetic regression fixtures for the release-gate limitations (never page content); shared
-  helpers and module splits inside `src/book_ocr/`. Out of scope -- re-running the pilot or the
-  release review, committing any page image or recovered text, and new capability.
-- Data and artifact paths: `src/book_ocr/`, `tests/recovery/`, and the audit's task record.
-- Execution path: CPU-only inside `make ci`, plus one repeat of the release profile and the
-  ontology build over the target scan under `$DATA_DIR` for the release-scale seams.
-- Acceptance gates: `make ci` green; the map covers every property and evaluation clause of rows 3
-  and 4; each new integration test is shown once in the record to fail with its seam broken on
-  purpose; every finding is fixed, routed to a task in the owning group, or sent through the spec
-  lifecycle, and listed in the record.
-- Documentation target: the [book recovery](current/book-recovery.md) area page and the topic
-  pages whose behavior changed.
-
 ### Stage 2 loc-lm-bench integration -- `loc-lm-bench-integration`
 
 #### book-contract-namespace
 
-Verify the namespace adoption and mounted workflow against the Stage 1 release once loc-lm-bench
+Verify the namespace adoption and mounted workflow against the release candidate once loc-lm-bench
 has the newer consumer checkout. [Namespace record](records/0032-scanned-book-recovery-book-contract-namespace.md)
 
 - Serves: `loc-lm-bench-integration` -- [Stage 2 loc-lm-bench integration](../design/spec.md#stage-2-loc-lm-bench-integration)
 - Agent status: CLEAR
-- Requires: `book-ocr-first-release`
-- Dependencies: The loc-lm-bench owner supplies a revision with a dependency pin to the standalone
-  release, a `book_app` mount, updated export readers, and parity and contract fixtures.
+- Requires: `book-ocr-release-candidate`
+- Dependencies: The loc-lm-bench owner supplies a revision with a dependency pin to the release
+  candidate (and later to the final release), a `book_app` mount, updated export readers, and
+  parity and contract fixtures.
 - User-visible outcome: loc-lm-bench can recover a scan through its mounted command and ingest a
   projected corpus from the pinned release.
 - Scope boundary: verify the pin, mounted parity, and the consumer's contract tests. loc-lm-bench
@@ -155,8 +108,9 @@ the identity, rights, and digests KN's evidence model and snapshot identity need
   republish, and read the package through its public models only.
 - Acceptance gates: `make ci` green. The package validates against its schema; every member
   hash verifies; republishing and resuming give the same package SHA-256; a `local-only` package
-  records that class in the manifest and every document; markers stay marker tokens; the fixture
-  reads without private names.
+  records that class in the manifest and every member -- each projected document and the
+  ontology, graph, SKOS, and mapping members, which carry printed labels and definitions but no
+  class of their own today; markers stay marker tokens; the fixture reads without private names.
 - Documentation target: [Library interface](current/book-recovery/library-interface.md).
 
 #### book-kn-consumer-acceptance
@@ -166,8 +120,8 @@ source path at a pinned release, and that check belongs to neither repository al
 
 - Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
 - Agent status: CLEAR
-- Requires: `book-kn-knowledge-package`, `book-ocr-knowledge-release`
-- Dependencies: The KN owner supplies a revision that pins the knowledge release in its lockfile
+- Requires: `book-kn-knowledge-package`, `book-ocr-release-candidate`
+- Dependencies: The KN owner supplies a revision that pins the release candidate in its lockfile
   and lands the KN tasks proposed in the
   [integration design](../design/kn-event-horizon.md#tasks-proposed-for-the-kn-event-horizon-plan):
   `book-package-source`, `book-scheme-proposal-import`, and `book-evidence-locators`, with
@@ -179,7 +133,7 @@ source path at a pinned release, and that check belongs to neither repository al
   the rights exclusion, and the `not_modified` re-import, and recording the KN revision and
   book-ocr tag. Out of scope -- KN's implementation, lockfile, review decisions, and any book
   content in either repository.
-- Data and artifact paths: the knowledge release wheel, the fixture package, and the KN revision's
+- Data and artifact paths: the release candidate wheel, the fixture package, and the KN revision's
   test results.
 - Execution path: run KN's package import tests against the pinned release and the fixture; import
   a `local-only` package of the target scan on the owner's host; repeat the import.
@@ -201,7 +155,7 @@ one member path drops.
 - Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
 - Agent status: CLEAR
 - Requires: `book-kn-consumer-acceptance`
-- Dependencies: The knowledge release, the fixture package, and the KN revision results the
+- Dependencies: The release candidate, the fixture package, and the KN revision results the
   consumer acceptance records. A finding inside KN Event Horizon is reported to its owner and
   recorded, never patched here.
 - User-visible outcome: every clause of the Stage 3 evaluation and registry row 6 names the test
@@ -216,7 +170,7 @@ one member path drops.
 - Data and artifact paths: `src/book_ocr/package/`, `src/book_ocr/contracts/`,
   `src/book_ocr/testing/`, `tests/`, and the audit's task record.
 - Execution path: CPU-only inside `make ci`, plus KN's package import tests against the pinned
-  knowledge release.
+  release candidate.
 - Acceptance gates: `make ci` green; the map covers every Stage 3 clause; each new integration test
   is shown once in the record to fail with its seam broken on purpose; every finding is fixed,
   routed to a task in this group, reported to the KN owner, or sent through the spec lifecycle,
@@ -231,204 +185,226 @@ Verify the pilot to select the release profile, then exercise the review queue o
 candidate. The Obsidian gate uses the resulting pinned vault, and the release tag identifies the
 standalone build those gates accept.
 
-#### book-pilot-reference-transcription
-
-The release pipeline comparison needs an independent reference. The agent checked all 25 pilot
-pages against the scan and recorded a verdict for each applicable field. The reviewer reads the
-checked draft as continuous content against its scan, fixes remaining errors, and accepts each
-page. [Record 0041](records/0041-scanned-book-recovery-book-pilot-agent-block-check.md)
-
-- Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
-- Agent status: HUMAN-GATED
-- Dependencies: The [validated review bundle](current/book-recovery/tool-selection.md#pilot-reference-review)
-  contains the blind pre-draft from MinerU Standard and RapidOCR and the completed agent
-  check. The reference uses the [flow format](current/book-recovery/quality-metrics.md#version-2-the-pages-flow)
-  over the frozen [pilot pages](current/book-recovery/tool-selection.md#page-classes).
-  A reviewer must read every pilot page against its scan, fix remaining flow and content errors,
-  check a seeded sample of 30 agent-confirmed items at block level, and accept each page.
-- User-visible outcome: a verified reference transcription of the frozen pilot, a scored and
-  selected release profile, and a mechanically validated vault and corpus from the library using
-  that profile.
-- Scope boundary: the agent checks every block against the scan and the reviewer checks the flow.
-  Preserve the blind pre-draft, the agent check, and the review history. Count an existing page
-  acceptance only if its scan and exact accepted transcription still match. Use the verified
-  reference for the frozen comparison and the optional-correction decision. Republish if the
-  selected profile differs from the provisional one. Keep recovered page content under `DATA_DIR`.
-- Data and artifact paths: reference and run artifacts under `$DATA_DIR/book-ocr/`; checksum,
-  reviewer record, library build, and selected profile beside
-  `samples/<book-slug>/pilot_pages.json`.
-- Execution path: review every page in the worksheet's flow view (`make book-ocr-pilot-review`),
-  validate the digest with the score command, and score the frozen candidates. Use
-  `book-ocr survey pdf-score` for the saved [local PDF readings](current/book-recovery/pdf-recognition.md),
-  including the RapidOCR table diagnostic. Stage the release corpus and vault through the library
-  commands.
-- Human step: read, correct, and accept every pilot page in the flow view; a page left unaccepted
-  keeps the comparison from starting.
-- Acceptance gates: `make ci` green; every pilot page carries an acceptance bound to the source and
-  reference bytes; the scorer verifies the recorded digest. Report the reviewer's edits to
-  agent-confirmed fields per field and the seeded sample's agreement as the agent check's error
-  rate. A sample error is corrected and the agent re-checks that field on every page; a candidate
-  margin smaller than the measured rate is no evidence for a selection. Report per-class margins and
-  intervals against the baseline PDF lane, dangerous substitutions, and agreement with the unedited
-  draft. Name candidates that win no class and keep the current profile where the comparison
-  supplies no evidence of a safe improvement. Check specialist formula fidelity and table similarity
-  against the selected pipeline, and report figure overlap and caption association. Count fixed
-  errors and formerly correct tokens made wrong separately. Enable correction only if overall error
-  falls and dangerous substitutions do not rise. Record negative decisions with reopening conditions
-  in [future research](future-research.md). Before downstream review, pin the release vault, corpus
-  and report with full page coverage, source provenance, and evidence of reproducible publication
-  after resume for the selected profile.
-- Documentation target: `docs/impl/current/book-recovery/tool-selection.md`.
-
-#### book-review-queue-resolution
-
-Exercise human queue decisions on a seeded sample of the release vault. The review must show
-that a correction follows its source region and that remaining uncertainty stays visible.
-
-- Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
-- Agent status: HUMAN-GATED
-- Requires: `book-pilot-reference-transcription`
-- Dependencies: Agent support: Draw a seeded sample across chapters and page classes. Include
-  unresolved technical content and missing regions where present. Open the sample in the
-  [local worksheet](current/book-recovery/uncertainty-and-review.md#local-worksheet).
-  Recover a ledger anchor for a sampled missing region before saving its verdict.
-  Human step that gates completion: review the seeded entries against their crops and source pages.
-- User-visible outcome: an operator can resume decisions and see the reviewed text and remaining
-  markers in the republished vault and corpus.
-- Scope boundary: resolve the release sample through the queue worksheet and republish from the
-  overlay. Remaining uncertainty stays visible, with chapter-by-chapter cleanup at the operator's
-  discretion.
-- Data and artifact paths: the overlay and review queue inside the run directory.
-- Execution path: use the library's review, render, project, and validate commands on the selected
-  profile. Pin the resulting artifacts for the Obsidian acceptance and standalone release.
-- Human step: decide each queue entry: accept raw, accept the candidate, enter the text, or mark it
-  illegible.
-- Acceptance gates: every sampled item carries a human verdict; the refreshed outputs validate,
-  preserve provenance, and report queue size before and after. Remaining markers and scan links
-  resolve in both exports. Record the new output digests if decisions change them.
-- Documentation target: `docs/impl/current/book-recovery/full-run-evidence.md`.
-
 #### book-vault-obsidian-acceptance
 
-The validator proves links resolve on disk; only the Obsidian app shows whether a PDF page link
-opens the right page, whether LaTeX and HTML tables render, and whether the book reads naturally.
-Those are judgments about the deliverable itself, and they belong to the person who will use it.
+The validator proves links resolve on disk. Only the operator's Obsidian shows whether a PDF
+page link opens the right page, whether LaTeX and HTML tables render, and whether the navigation
+works; that installation is the operator's. Whether a passage, formula, table, or figure says
+what the scan says is a transcription judgment the agent makes beforehand.
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: HUMAN-GATED
-- Requires: `book-review-queue-resolution`
-- Dependencies: Agent support: An agent publishes the vault, prepares a mixed-PDF sample with
-  synthetic or operator-supplied source material, and draws the sample checklist. A person
-  must open the vaults in the recorded Obsidian version and judge them. The operator works a
-  sampled checklist in that version covering
-  PDF page links and their fallback, embeds, display and inline math, Markdown and HTML tables,
-  previous/next and contents navigation, resolved cross-references, uncertainty markers -- plus a
-  sampled audit of passages, formulas, tables, and figures against their source pages.
-  Review a mixed-PDF sample with native and scanned regions, visual assets, and ontology anchors.
+- Dependencies: Agent support: publish the release vault and a mixed-PDF sample with synthetic or
+  operator-supplied source material; audit a seeded sample of passages, formulas, tables,
+  figures, and on the mixed sample the native and OCR text continuity, visual placement, and
+  ontology anchors against their source pages; write the app checklist bound to the vault digest.
+  Human step that gates completion: the operator works the app checklist in their recorded
+  Obsidian version -- PDF page links and their fallback, embeds, display and inline math,
+  Markdown and HTML tables, previous/next and contents navigation, resolved cross-references,
+  and uncertainty markers.
 - User-visible outcome: a recorded verdict that the vault works as a reading and auditing tool in
   the operator's Obsidian, with each failed check turned into a fix under its owning task or a new
   task in this group.
-- Scope boundary: in scope -- the sampled checklist, the passage audit, and the recorded verdicts.
-  Out of scope -- resolving the review queue, and restyling the vault beyond what a failed check
-  requires.
+- Scope boundary: in scope -- the app checklist, the agent's content audit, and the recorded
+  verdicts. Out of scope -- resolving the review queue, and restyling the vault beyond what a
+  failed check requires.
 - Data and artifact paths: the published vault; the checklist and verdicts committed under
   `samples/<book-slug>/` without page content.
-- Execution path: the agent draws a seeded sample across chapters and page classes and writes the
-  checklist; the operator works it in Obsidian.
-- Human step: work the checklist and the passage audit, and record a verdict per item.
-- Acceptance gates: every item carries a verdict bound to the release vault digest; confirm the PDF
-  page-link form or its fallback in the recorded Obsidian version; check sampled paragraph
-  continuity, table captions and cell values, formulas and figures against the source. On the
-  mixed-PDF sample, check OCR and native text continuity, visual placement, and ontology
-  assertions against their source spans. Route failures to fixes and rerun affected checks.
+- Execution path: the agent draws the seeded samples, audits the content, and writes the
+  checklist; the operator works the app checklist in Obsidian.
+- Human step: work the app checklist and record a verdict per item.
+- Acceptance gates: every item carries a verdict bound to the release vault digest; confirm the
+  PDF page-link form or its fallback in the recorded Obsidian version; the content audit reports
+  paragraph continuity, table captions and cell values, formulas, and figures against the
+  source, and on the mixed-PDF sample OCR and native text continuity, visual placement, and
+  ontology assertions against their spans. Route failures to fixes and rerun affected checks.
 - Documentation target: `docs/impl/current/book-recovery/full-run-evidence.md` and the usage guide
   `docs/guide/usage.md`.
 
-#### book-ocr-first-release
+#### book-ocr-release-candidate
 
-The release tag identifies the standalone command and library that passed qualification. Operators
-can install that build and reproduce the accepted workflow.
+Stage 2 and Stage 3 consumers each verify against a tagged build they pin, and the owner's
+Obsidian checks come at the end. A release candidate tagged once the knowledge package exists
+gives both consumers that build now; the final release `book-ocr-release` follows the checks.
 
 - Serves: `scanned-book-recovery` -- [Reusable library and release gates](../design/spec.md#reusable-library-and-release-gates)
 - Agent status: HUMAN-GATED
-- Requires: `book-vault-obsidian-acceptance`
-- Dependencies: Agent support: An agent prepares the changelog, the version bump, and the release
-  checklist; the owner decides to release and pushes the tag. Human step that gates completion: the
-  owner reviews the checklist -- every release gate accepted on the same library build, the schemas
-  and export contracts frozen, the clean-venv wheel run green -- and tags the release on `main`.
-- User-visible outcome: a tagged standalone version with its wheel, export contracts, and the
-  artifact digests its acceptances bind to.
-- Scope boundary: the version in `pyproject.toml`, release notes, tag, and standalone installation
-  instructions in the library interface. Stage 2 owns consumer qualification.
+- Requires: `book-kn-knowledge-package`
+- Dependencies: Agent support: the candidate version (`1.0.0rc1`) in `pyproject.toml`, draft
+  release notes, `make quality`, and the clean-venv wheel smoke including the knowledge-package
+  fixture; the agent commits and opens a pull request only when the owner asks. Human step that
+  gates completion: the owner merges into `main` and pushes the candidate tag there.
+- User-visible outcome: a tagged release candidate whose wheel, export contracts, package
+  schema, and fixtures loc-lm-bench and KN Event Horizon can pin.
+- Scope boundary: the candidate version, notes, and tag. Out of scope -- the owner's Obsidian
+  checks and the final release, which come later; a candidate carries no reviewer verdict.
 - Data and artifact paths: `pyproject.toml`, the release notes, and the git tag.
-- Execution path: `make quality` and the clean-venv wheel run through the CLI and public Python API
-  on the release commit, then the owner's tag.
-- Human step: approve and push the release tag.
+- Execution path: `make quality` and the clean-venv wheel run through the CLI and public Python
+  API on the candidate commit, then the owner's tag.
+- Human step: merge and push the candidate tag.
 - Acceptance gates: `make quality` passes on the tagged commit. The wheel built from it passes
-  independent API and CLI recovery, resume, vault validation, projection, and ontology publication
-  on native, scanned, and mixed fixtures. Its schemas and public export readers agree. Every
-  release acceptance names the same build, and the library interface documents how to install it.
+  independent API and CLI recovery, resume, vault validation, projection, ontology publication,
+  and knowledge packaging on native, scanned, and mixed fixtures. Its schemas and public export
+  readers agree, and the library interface documents how to install the candidate.
 - Documentation target: `docs/impl/current/book-recovery/library-interface.md`.
+
+#### book-silent-misreading-routing (optional)
+
+MinerU reports no confidence, so a word it misreads reaches the vault and the corpus with no
+marker. On the 25 pilot pages the improved reading still printed `velocity` for `vehicle`,
+`altitude` for `attitude`, and wrong digits in index locators -- about two silent misreadings
+per thousand words ([record 0049](records/0049-pdf-source-ontology-stage-1-implementation-audit.md)).
+A second local reader can disagree there, but merged per block it is useless as it stands:
+RapidOCR lines under MinerU's regions opened 2,261 unresolved spans on the 25 pilot pages,
+flagging 34% of all words to catch 20 of 69 aligned word errors (0.4% precision).
+
+- Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
+- Agent status: BLOCKED BY HUMAN
+- Research: yes
+- Dependencies: Agent support: a profile that merges MinerU regions with a second line reader
+  per block, the disagreement spans the resolver already opens, their crops, and the evaluation
+  on the accepted pilot reference. Owner support that gates the adjudication arm: run candidate
+  adjudicator models the agent cannot install here -- a local VLM region reader such as
+  GLM-OCR or Qwen3-VL under Ollama, and, on the development scan only, frontier models as
+  adjudication truth for the disagreement crops -- and hand back their verdicts per crop.
+- User-visible outcome: either the queue shows MinerU's likely misreadings with useful precision,
+  or a closed-research section says why it cannot yet and what would reopen it.
+- Scope boundary: in scope -- per-block disagreement from a second local reader, an optional
+  local adjudicator that only routes a span to review and never edits text, measurement on the
+  pilot and a seeded whole-book sample. Out of scope -- any stage that sends a page out after
+  release, model-written text, and changing the release profile's readings.
+- Data and artifact paths: runs and crops under `$DATA_DIR/book-ocr/`; counts in the task record.
+- Execution path: `make book-ocr` with the merged profile over the pilot, `book-ocr score`, and
+  the queue over a seeded whole-book sample; the owner's adjudicator verdicts joined by crop id.
+- Acceptance gates: on the pilot, recall of MinerU's word errors and the share of flags that are
+  real errors, per page class, with the queue size per page projected to the whole book. Adopt a
+  router only if at least one flag in ten is a real error and it catches at least half of the
+  errors; otherwise close negative in [future research](future-research.md) with the measured
+  numbers as the reopening bar.
+- Documentation target: [Uncertainty and review](current/book-recovery/uncertainty-and-review.md).
 
 ### Stage 1 PDF source ontology -- `pdf-source-ontology`
 
 #### book-ontology-vault-review
 
-Mechanical checks prove that the profiles parse and the links resolve. Only a person working in
+Mechanical checks prove that the profiles parse and the links resolve, and the agent checks
+that each accepted assertion says what its cited text says. Only the operator working in
 Obsidian with the plugins can judge whether the concept notes, taxonomy hubs, and graph help a
-reader understand the book's domain and move through it, and whether each accepted assertion
-says what its cited text says.
+reader understand the book's domain and move through it.
 
 - Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
 - Agent status: HUMAN-GATED
-- Dependencies: Agent support: An agent renders the release vault of the target scan in each
+- Dependencies: Agent support: render the release vault of the target scan in each
   [ontology profile](current/book-recovery/structure-and-rendering.md#obsidian-ontology-profiles),
-  prepares a [corpus vault](current/book-recovery/source-ontology.md#cross-book-corpus-graph)
-  with a second processed book, enables the
-  [recognition cross-check](current/book-recovery/uncertainty-and-review.md#recognition-cross-check),
-  and draws a seeded checklist of concepts, mappings, and flags. Human step that gates
-  completion: the operator follows the
-  [Obsidian review guide](../guide/obsidian-review.md) with the recorded plugin versions and
-  records a verdict per checklist item.
+  prepare a [corpus vault](current/book-recovery/source-ontology.md#cross-book-corpus-graph)
+  with a second processed book, audit a seeded sample of accepted concepts, aliases, and
+  relationships against their cited spans, measure the
+  [recognition cross-check](current/book-recovery/uncertainty-and-review.md#recognition-cross-check)
+  flags on a seeded sample against the scan, and draw the plugin-view checklist. Human step that
+  gates completion: the operator follows the [Obsidian review guide](../guide/obsidian-review.md)
+  with the recorded plugin versions and records a verdict per checklist item.
 - User-visible outcome: a recorded verdict that the ontology views work as navigation and audit
   tools in the operator's Obsidian, with each failed item turned into a fix under its owning task
   or a new task in this group.
-- Scope boundary: in scope -- the sampled concepts and their evidence, accepted and proposed
-  mappings, cross-check flags, the corpus hubs, and the plugin views named in the guide. Out of
-  scope -- deciding the whole mapping queue, and any plugin feature that sends note text to a
-  service.
+- Scope boundary: in scope -- the plugin views named in the guide, the corpus hubs, and the
+  agent's assertion audit and flag measurement. Out of scope -- deciding the whole mapping
+  queue, and any plugin feature that sends note text to a service.
 - Data and artifact paths: the profile vaults and corpus vault under `$DATA_DIR`; the checklist,
   plugin versions, and verdicts committed under `samples/<book-slug>/` without page content.
-- Execution path: the agent prepares the vaults and checklist; the operator works it in Obsidian.
+- Execution path: the agent prepares the vaults, audits, and checklist; the operator works the
+  checklist in Obsidian.
 - Human step: open each profile vault, work the checklist, and record a verdict per item.
 - Acceptance gates: every item carries a verdict bound to the vault digests and plugin versions;
-  sampled accepted assertions match their cited spans; failures route to fixes and their checks
-  rerun.
+  sampled accepted assertions match their cited spans; the cross-check stays on by default only
+  if at least one flag in ten on the sample is a confirmed recognition or mapping error;
+  failures route to fixes and their checks rerun.
 - Documentation target: [Book recovery](current/book-recovery.md) and the
   [Obsidian review guide](../guide/obsidian-review.md).
 
+#### stage-1-finalization
+
+Stage 1 is qualified by the agent's audit ([record 0049](records/0049-pdf-source-ontology-stage-1-implementation-audit.md))
+and closes when the owner's Obsidian checks and the final release are in and whatever they find
+is fixed. The order of work for both of us follows; each step names the task that owns its
+evidence. The agent commits and opens pull requests only when the owner asks.
+
+1. Agent (`book-kn-knowledge-package`, Stage 3): build the knowledge package and its fixture.
+2. Agent, then owner (`book-ocr-release-candidate`): the agent prepares `1.0.0rc1` -- version,
+   draft notes, `make quality`, the wheel smoke; the owner merges into `main` and pushes the tag.
+3. Consumers (`book-contract-namespace`, `book-kn-consumer-acceptance`): loc-lm-bench and KN pin
+   the candidate and run their checks; their owners supply the revisions.
+4. Owner: install Obsidian from the AppImage or the `.deb` (a Snap or Flatpak install cannot
+   follow the vault's symlinked PDF; then the agent re-renders the vault with a copied PDF and
+   redraws the checklist) and note its version.
+5. Owner (`book-vault-obsidian-acceptance`): open the release vault, work the 19 items of
+   `samples/aerospace-engineering/obsidian-app-checklist.json` through the local companion's
+   links, and write `pass` or `fail`, a note, and the Obsidian version into that file.
+6. Owner (`book-ontology-vault-review`): install the four plugins of the
+   [Obsidian review guide](../guide/obsidian-review.md) without their network features, open the
+   four profile vaults and the corpus vault, work the 11 items of
+   `samples/aerospace-engineering/ontology-view-checklist.json`, and record the verdicts, the
+   Obsidian version, and each plugin's version. Agent, in parallel: check a seeded sample of
+   recognition cross-check flags against the scan and decide the check's default.
+7. Agent: fix every failed item or route it to a task in its group. A fix that changes the vault
+   re-renders it and redraws the checklist; the owner re-checks only the items it touched.
+8. Agent: fold every limitation steps 3-7 found into record 0049's map as a regression fixture
+   or a stated non-goal, run `make ci`, and close the two review tasks with their records.
+9. Agent, then owner (`book-ocr-release`): the agent prepares the final version, notes, and
+   checks; the owner chooses the version, merges into `main`, and pushes the tag; the consumers
+   re-pin it.
+10. Agent: mark `scanned-book-recovery`, `pdf-source-ontology`, and the integrations whose
+    consumers re-pinned shipped, and close this task.
+
+- Serves: `pdf-source-ontology` -- [Source-grounded ontology](../design/spec.md#source-grounded-ontology)
+- Agent status: HUMAN-GATED
+- Requires: `book-vault-obsidian-acceptance`, `book-ontology-vault-review`, `book-ocr-release`
+- Dependencies: Agent support is ready: the release vault, the four ontology-profile vaults, a
+  corpus vault of the handbook and the planted companion book, the content and assertion audits,
+  both checklists with their local companions under `$DATA_DIR/book-ocr/`, and the accepted pilot
+  comparison ([record 0050](records/0050-scanned-book-recovery-book-pilot-reference-transcription.md)).
+  The consumers' revisions for step 3 come from their owners.
+- User-visible outcome: one tagged release whose vault, ontology views, and exports the owner has
+  checked in their own Obsidian and both consumers pin, and the Stage 1 capabilities shipped.
+- Scope boundary: in scope -- the order of the steps above and the folding of their findings into
+  the Stage 1 map. Out of scope -- the work each named task owns, the optional
+  `book-silent-misreading-routing`, and any new capability.
+- Data and artifact paths: the two checklists and `pilot-acceptance.json` under
+  `samples/aerospace-engineering/`; record 0049 and the review tasks' records.
+- Execution path: steps 1-10 above.
+- Human step: the merges and tags of steps 2 and 9, and steps 4, 5, and 6.
+- Acceptance gates: `book-vault-obsidian-acceptance`, `book-ontology-vault-review`, and
+  `book-ocr-release` accepted on one build; every limitation they record is a regression
+  fixture or a stated non-goal in record 0049's map; `make ci` green; the registry marks
+  `scanned-book-recovery` and `pdf-source-ontology` shipped with their current-state links.
+- Documentation target: [Book recovery](current/book-recovery.md).
+
 ### Stage 3 KN Event Horizon integration -- `kn-event-horizon-integration`
 
-#### book-ocr-knowledge-release
+#### book-ocr-release
 
-KN Event Horizon pins a tagged build. The knowledge package, the ontology extensions, and their
-contracts need a release that the ontology review and the package checks accepted together.
+The final release tag identifies the standalone command, library, export contracts, knowledge
+package, and fixtures that passed qualification, the owner's Obsidian checks, and both consumer
+verifications. Operators install that build, and loc-lm-bench and KN re-pin it.
 
 - Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
 - Agent status: HUMAN-GATED
-- Requires: `book-ocr-first-release`, `book-ontology-vault-review`, `book-kn-knowledge-package`
-- Dependencies: Agent support: An agent prepares the changelog, the version bump, the release
-  checklist, and the clean-venv wheel run with the knowledge package. Human step that gates
-  completion: the owner reviews the checklist and tags the release on `main`.
+- Requires: `book-vault-obsidian-acceptance`, `book-ontology-vault-review`,
+  `book-contract-namespace`, `book-kn-consumer-acceptance`
+- Dependencies: Agent support: the changelog since the candidate, the version bump, the release
+  checklist, and the clean-venv wheel run with the knowledge package; the agent commits and
+  opens a pull request only when the owner asks. Human step that gates completion: the owner
+  reviews the checklist -- every acceptance on the same build, schemas and contracts frozen,
+  the wheel run green -- merges into `main`, and pushes the tag there.
 - User-visible outcome: a tagged version whose wheel, package schema, ontology contracts, and
-  fixture package KN can pin.
-- Scope boundary: the version in `pyproject.toml`, release notes, tag, and installation notes for
-  the package command. KN's adoption is `book-kn-consumer-acceptance`.
+  fixture package operators install and both consumers pin.
+- Scope boundary: the version in `pyproject.toml`, release notes, tag, and installation notes.
+  The consumers' re-pin is theirs; a re-pin whose results differ from the candidate's reopens
+  that consumer's task.
 - Data and artifact paths: `pyproject.toml`, the release notes, and the git tag.
 - Execution path: `make quality` and the clean-venv wheel run of recovery, ontology, profiles,
   and packaging on the release commit, then the owner's tag.
 - Human step: approve and push the release tag.
 - Acceptance gates: `make quality` passes on the tagged commit; the wheel writes a fixture package
   whose hashes verify and whose schema matches the committed one; every acceptance it relies on
-  names the same build.
+  names the same build, and any change since the candidate is listed with the checks it re-ran.
 - Documentation target: `docs/impl/current/book-recovery/library-interface.md`.
