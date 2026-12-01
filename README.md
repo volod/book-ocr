@@ -68,21 +68,73 @@ one; on pages read as OCR lines the break is flagged for review instead of guess
 or figure follows the passage that cites it. The corpus reads the same flow and still cites
 every fragment's page and region.
 [Logical content flow](docs/impl/current/book-recovery/structure-and-rendering.md#logical-content-flow)
+
+Choose an ontology profile with `book-ocr render <run-dir> --ontology-profile core`.
+Use `tag-ontology`, `open-ontologies`, or `ontomark` for the corresponding plugin. Each
+profile adds concept metadata, taxonomy hubs, and review navigation to the same reading vault.
 The [Obsidian review guide](docs/guide/obsidian-review.md) covers installing Obsidian and the graph
 and ontology plugins (Knowledge Graph Analysis, Tag Ontology, Open Ontologies, Ontomark), what to
 check, and which plugin features send note text to a service and must stay off for a
 `local-only` book. A re-render keeps the vault's `.obsidian/` settings folder.
 
-## Knowledge graph and KN Event Horizon (planned)
+## Align book concepts with a reference taxonomy
 
-The [plan](docs/impl/plan.md) extends the source-grounded ontology into a book knowledge graph:
-typed term candidates from the book's index, glossary, and acronym lists, proposed mappings to
-domain taxonomies such as the ESA and NASA space schemes, a recognition cross-check that flags
-probable OCR errors for review, and Obsidian metadata profiles for the plugins above. A
-deterministic knowledge package then carries the corpus, ontology, and mappings into
-[KN Event Horizon](https://github.com/volod/kn-event-horizon). The
-[knowledge graph design](docs/design/knowledge-graph.md) and the
-[integration design](docs/design/kn-event-horizon.md) describe both.
+The source ontology and typed term inventory use the book's glossary, index, and acronym lists.
+Add a checksum-pinned SKOS Turtle or CSV scheme to propose mappings with page evidence. Review
+each proposal in the worksheet. The next render publishes accepted mappings on concept notes.
+
+```sh
+book-ocr align-taxonomy <run-dir> --scheme <scheme.yaml>
+book-ocr review-queue build <run-dir>
+book-ocr review-queue open <run-dir> --taxonomy
+```
+
+[Scheme manifests and publication](docs/impl/current/book-recovery/source-ontology.md#reference-taxonomy-alignment)
+
+## Cross-check OCR against the book's lexicon
+
+After `book-ocr structure`, opt in to flags for missing index terms, printed-page mapping gaps,
+near-miss spellings, and inconsistent acronym expansions or symbol units.
+
+```sh
+book-ocr review-queue build <run-dir> --cross-check
+book-ocr review-queue open <run-dir> --recognition
+```
+
+Confirm or reject each flag against its scan evidence. The run report counts the verdicts.
+[Recognition cross-check](docs/impl/current/book-recovery/uncertainty-and-review.md#recognition-cross-check)
+
+## Export the book knowledge graph
+
+After building the book structure, export the graph JSON and SKOS Turtle. Each graph edge cites
+its page, resolved text span, and vault anchor. The export includes reviewer-accepted taxonomy
+mappings.
+
+```sh
+book-ocr knowledge-graph <run-dir> --language en
+```
+
+Find `graph.json` and `book.ttl` in the run's `ontology/` directory.
+[Graph format and export options](docs/impl/current/book-recovery/source-ontology.md#knowledge-graph-export)
+
+## Build a cross-book Obsidian vault
+
+Give the command two or more rendered book vaults. Each book keeps its concept IDs. Shared
+hubs link concepts that have accepted mappings to the same pinned reference, or that a
+reviewer explicitly grouped. Each hub links back to the evidence in each book.
+
+```sh
+book-ocr corpus-graph <first-vault> <second-vault> --out ./book-corpus
+book-ocr validate-corpus ./book-corpus
+```
+
+Open `book-corpus/index.md` in Obsidian. The machine-readable groupings are in
+`book-corpus/corpus-graph.json`.
+[Corpus graph and rebuild options](docs/impl/current/book-recovery/source-ontology.md#cross-book-corpus-graph)
+
+The [plan](docs/impl/plan.md) tracks the deterministic knowledge package for
+[KN Event Horizon](https://github.com/volod/kn-event-horizon).
+[KN Event Horizon integration design](docs/design/kn-event-horizon.md)
 
 Runs land under `$DATA_DIR/book-ocr/<run-id>/` (default `.data/`). The full operator workflow --
 stages, resume, pilots, scoring, the tool survey -- is the [usage guide](docs/guide/usage.md); the

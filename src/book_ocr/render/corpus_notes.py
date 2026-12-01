@@ -1,0 +1,68 @@
+"""The corpus landing page and one note per cross-book hub."""
+
+from html import escape
+
+from book_ocr.contracts.corpus_graph import CorpusHub, CorpusKnowledgeGraph
+from book_ocr.ontology.corpus_graph import corpus_graph_bytes
+from book_ocr.render.constants import TOC_FILENAME
+from book_ocr.render.corpus_links import CORPUS_GRAPH_FILENAME, book_folder
+from book_ocr.render.ontology_metadata import ascii_markdown
+
+CORPUS_INDEX = "index.md"
+HUBS_DIRNAME = "hubs"
+
+
+def corpus_notes(graph: CorpusKnowledgeGraph) -> dict[str, bytes]:
+    folders = {book.source_sha256: book_folder(book.slug) for book in graph.books}
+    lines = ["# Book corpus", "", "## Books", ""]
+    lines.extend(
+        f"- [{book.slug}]({folders[book.source_sha256]}/{TOC_FILENAME})" for book in graph.books
+    )
+    lines.extend(["", "## Shared concepts", ""])
+    lines.extend(f"- [{_text(hub.label)}]({HUBS_DIRNAME}/{hub.hub_id}.md)" for hub in graph.hubs)
+    if not graph.hubs:
+        lines.append("No reviewed cross-book groups.")
+    payload = {f"{HUBS_DIRNAME}/{hub.hub_id}.md": _hub_note(hub, folders) for hub in graph.hubs}
+    payload[CORPUS_INDEX] = ("\n".join(lines) + "\n").encode("ascii")
+    payload[CORPUS_GRAPH_FILENAME] = corpus_graph_bytes(graph)
+    return payload
+
+
+def _hub_note(hub: CorpusHub, folders: dict[str, str]) -> bytes:
+    lines = [f"# {_text(hub.label)}", "", "[Book corpus](../index.md)", ""]
+    if hub.reference is not None:
+        ref = hub.reference
+        lines += [
+            f"Reference scheme: {_text(ref.scheme_id)} ({_text(ref.publisher)}, {_text(ref.edition)})",
+            f"Reference concept: {_text(ref.reference_id)}",
+        ]
+    if hub.decision is not None:
+        lines += [
+            f"Reviewer: {_text(hub.decision.reviewer)}",
+            f"Reason: {_text(hub.decision.reason)}",
+        ]
+    lines += ["", "## Book concepts", ""]
+    for member in sorted(hub.members, key=lambda row: (folders[row.source_sha256], row.note)):
+        folder = folders[member.source_sha256]
+        label = _text(f"{folder.split('/')[-1]} / {member.label}")
+        kind = f" ({member.relation})" if member.relation else ""
+        lines.append(f"- [{label}](../{folder}/{member.note}){kind}")
+        evidence = dict.fromkeys(
+            (span.pdf_page, span.vault_file, span.vault_anchor) for span in member.evidence
+        )
+        for page, note, anchor in evidence:
+            lines.append(f"  - [PDF page {page}](../{folder}/{note}#^{anchor})")
+    return ("\n".join(lines) + "\n").encode("ascii")
+
+
+def _text(text: str) -> str:
+    single_line = " ".join(text.split())
+    return ascii_markdown(
+        escape(single_line, quote=False)
+        .replace("[", "&#91;")
+        .replace("]", "&#93;")
+        .replace("`", "&#96;")
+        .replace("*", "&#42;")
+        .replace("_", "&#95;")
+        .replace("~", "&#126;")
+    )

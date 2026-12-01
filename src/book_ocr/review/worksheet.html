@@ -40,9 +40,13 @@
       </section>
       <section class="panel review" aria-label="Readings and decision">
         <div class="readings">
-          <section><h2>Raw reading</h2><pre id="raw"></pre></section>
-          <section><h2>Candidate reading</h2><pre id="candidate"></pre></section>
+          <section><h2 id="raw-label">Raw reading</h2><pre id="raw"></pre></section>
+          <section><h2 id="candidate-label">Candidate reading</h2><pre id="candidate"></pre></section>
         </div>
+        <details id="source-evidence" hidden>
+          <summary>Source evidence</summary>
+          <ul id="source-spans"></ul>
+        </details>
         <details id="priors" hidden>
           <summary>Prior decisions</summary>
           <ul id="prior-decisions"></ul>
@@ -51,13 +55,27 @@
         <form id="decision">
           <fieldset id="actions">
             <legend>Review decision</legend>
-            <label for="replacement">Replacement text</label>
-            <input id="replacement" type="text" spellcheck="false" autocomplete="off">
-            <div class="buttons">
-              <button type="submit" value="accept-raw">Accept raw</button>
-              <button type="submit" value="accept-candidate">Accept candidate</button>
-              <button type="submit" value="enter-text">Save replacement</button>
-              <button type="submit" value="mark-illegible">Mark illegible</button>
+            <div id="reading-actions">
+              <label for="replacement">Replacement text</label>
+              <input id="replacement" type="text" spellcheck="false" autocomplete="off">
+              <div class="buttons">
+                <button type="submit" value="accept-raw">Accept raw</button>
+                <button type="submit" value="accept-candidate">Accept candidate</button>
+                <button type="submit" value="enter-text">Save replacement</button>
+                <button type="submit" value="mark-illegible">Mark illegible</button>
+              </div>
+            </div>
+            <div id="recognition-actions" hidden>
+              <div class="buttons">
+                <button type="submit" value="confirm-flag">Confirm error</button>
+                <button type="submit" value="reject-flag">Reject flag</button>
+              </div>
+            </div>
+            <div id="mapping-actions" hidden>
+              <div class="buttons">
+                <button type="submit" value="accept-mapping">Accept mapping</button>
+                <button type="submit" value="reject-mapping">Reject mapping</button>
+              </div>
             </div>
           </fieldset>
         </form>

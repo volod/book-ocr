@@ -72,11 +72,11 @@ def project_corpus(
     name = _slug(slug, loaded.pdf.name)
     blocks = prepare(loaded.blocks, loaded.structure)
     grammar = load_grammar(reference_grammar)
-    documents, files = _documents(loaded, blocks, section_cap, name, grammar)
+    documents, files = project_documents(loaded, blocks, section_cap, name, grammar)
     if not documents:
         raise ValueError(f"{run_dir} has no content to project")
     catalog = build_catalog(files, loaded.structure, grammar)
-    prepared = [(item, document_id(item.key, text_sha256(item.text))) for item in documents]
+    prepared = identified(documents)
     technical = technical_identities(blocks, loaded.structure)
     sidecars = reference_sidecars(prepared, loaded.structure, catalog, grammar, technical)
     spoken = _language(language, [item.text for item in documents])
@@ -130,13 +130,19 @@ def require_licence(licence: str | None) -> str:
     return chosen
 
 
-def _documents(
+def identified(documents: list[ProjectedDocument]) -> list[tuple[ProjectedDocument, str]]:
+    """Each document with the corpus id its text gives it."""
+    return [(item, document_id(item.key, text_sha256(item.text))) for item in documents]
+
+
+def project_documents(
     loaded: BookLoad,
     blocks: list[RenderBlock],
     section_cap: int,
     slug: str,
     grammar: ReferenceGrammar,
 ) -> tuple[list[ProjectedDocument], list[VaultFile]]:
+    """The corpus documents and the vault files they render from, before anything is written."""
     ctx = _context(loaded, slug, grammar)
     files = layout_files(section_spans(blocks, loaded.structure), section_cap, slug, ctx)
     indexes = part_indexes([file.node.node_id for file in files])

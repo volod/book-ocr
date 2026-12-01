@@ -19,6 +19,9 @@ from pydantic import BaseModel
 
 from book_ocr.contracts.blocks import PageBlockLedger
 from book_ocr.contracts.classes import PageClassRecord, PilotSelection
+from book_ocr.contracts.corpus_graph import CORPUS_GRAPH_SCHEMA_ID, CorpusKnowledgeGraph
+from book_ocr.contracts.graph import GRAPH_SCHEMA_ID, BookKnowledgeGraph
+from book_ocr.contracts.ontology import ONTOLOGY_SCHEMA_ID, BookOntology
 from book_ocr.contracts.pilot_review import (
     PILOT_ACCEPTANCE_VERSION,
     PILOT_AGENT_CHECK,
@@ -47,6 +50,8 @@ from book_ocr.contracts.review import (
 )
 from book_ocr.contracts.run import BookOcrRunConfig, BookPageManifest, BookStageRecord
 from book_ocr.contracts.structure import STRUCTURE_SCHEMA_ID, DocumentStructure
+from book_ocr.contracts.taxonomy import TAXONOMY_SCHEMA_ID, BookTaxonomyMappings
+from book_ocr.contracts.term_candidates import TERM_CANDIDATES_SCHEMA_ID, BookTermCandidates
 from book_ocr.quality.project_root import discover_project_root
 
 _LOG = logging.getLogger(__name__)
@@ -83,14 +88,25 @@ FAMILIES: tuple[ContractFamily, ...] = (
         PageCorrectionOverlay,
     ),
     ContractFamily(
+        CORPUS_GRAPH_SCHEMA_ID,
+        "Shared reference and reviewer groups with evidence from recovered books.",
+        CorpusKnowledgeGraph,
+    ),
+    ContractFamily(
         STRUCTURE_SCHEMA_ID,
         "Printed pages, hierarchy, and figure, table, and equation numbers of one scanned book.",
         DocumentStructure,
     ),
+    ContractFamily(GRAPH_SCHEMA_ID, "Evidenced nodes and edges for one book.", BookKnowledgeGraph),
     ContractFamily(
         "book-ocr.model-corrections",
         "Model edits for one scanned page, read by resolution and not produced by it.",
         ModelCorrections,
+    ),
+    ContractFamily(
+        ONTOLOGY_SCHEMA_ID,
+        "Source-grounded concepts, aliases, relationships, and review proposals of one book.",
+        BookOntology,
     ),
     ContractFamily(
         "book-ocr.page-classes",
@@ -146,7 +162,7 @@ FAMILIES: tuple[ContractFamily, ...] = (
     ),
     ContractFamily(
         QUEUE_SCHEMA_ID,
-        "Uncertain spans of a scanned book, opened by a review workbench.",
+        "Uncertain spans and reference mapping proposals opened by a review workbench.",
         ReviewQueue,
     ),
     ContractFamily(
@@ -163,6 +179,16 @@ FAMILIES: tuple[ContractFamily, ...] = (
         "book-ocr.stage-record",
         "One stage's outcome on one page and the cache key it was produced under.",
         BookStageRecord,
+    ),
+    ContractFamily(
+        TAXONOMY_SCHEMA_ID,
+        "Evidence-scoped SKOS mapping proposals and reviewer verdicts for one book.",
+        BookTaxonomyMappings,
+    ),
+    ContractFamily(
+        TERM_CANDIDATES_SCHEMA_ID,
+        "Typed term and entity proposals with resolved-text evidence from one book.",
+        BookTermCandidates,
     ),
     ContractFamily(
         "book-ocr.variant-manifest",

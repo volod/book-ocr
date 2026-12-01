@@ -161,6 +161,25 @@ A non-original `variant_by_page_class` value needs the `variants` stage earlier 
 list. `vram_mb` names every engine the stage may run. The numbers above are the survey peaks
 in MiB, not a selected handbook config.
 
+`upright: true` reads a page whose content the `signals` stage measured as turned (an
+upside-down or sideways scan) from the original render turned upright by that quarter turn,
+the same pixels, and maps every box back into the render. It needs `signals` earlier in the
+list, and the stage then takes `signals` as an input. The turn is part of the page's digested
+parameters (`upright_deg`, with the box-map recipe) only when it is not zero, and the stage
+record's meta names it. A non-original variant is already upright and is read as it is.
+
+Whatever image a stage reads -- the render, a kept variant, or the turned render -- an engine
+that opens the one-page PDF rather than the image (MinerU, Docling) receives a PDF of that
+image at the source page's size. Before 2026-12-01 such an engine read the source page while
+its boxes were mapped back through the variant's map.
+
+A parser whose output changed for the same engine files carries a revision in that engine's
+digested parameters (`parser_revision`), so a reading parsed by the earlier code is read again
+rather than reused. MinerU's middle-JSON parser is at revision 2: an index or list column whose
+lines MinerU nests without boxes is one block of those lines. Revision 1 wrote the nested list
+as its Python representation, so the index and contents pages of the target scan reached the
+ledger, the vault, the corpus, and the ontology as `[{'type': 'text', ...}]` text.
+
 ## Reading order and paragraph boundaries
 
 A page that has both a structural reading (`layout`, `formula`, or `table`) and a line reading

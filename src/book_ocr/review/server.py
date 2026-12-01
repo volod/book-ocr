@@ -65,7 +65,11 @@ class QueueHandler(LocalWorksheetHandler):
             self._reply(HTTPStatus.OK, "image/png", worksheet.crop(position))
         elif path.startswith("/page/") and path.endswith(".pdf"):
             position = int(path.removeprefix("/page/").removesuffix(".pdf"))
-            self._reply(HTTPStatus.OK, "application/pdf", worksheet.scanned_page(position))
+            values = parse_qs(url.query).get("evidence", [])
+            evidence = int(values[0]) if values else None
+            self._reply(
+                HTTPStatus.OK, "application/pdf", worksheet.scanned_page(position, evidence)
+            )
         else:
             raise KeyError(path)
 

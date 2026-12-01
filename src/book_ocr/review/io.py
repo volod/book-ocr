@@ -46,7 +46,13 @@ def read_manifest(path: Path) -> QualityManifest:
 
 
 def _write(path: Path, model: ReviewQueue | QualityManifest) -> None:
-    payload = model.model_dump(mode="json")
+    exclude: set[str] = set()
+    if isinstance(model, ReviewQueue):
+        if not model.taxonomy:
+            exclude.add("taxonomy")
+        if not model.recognition_cross_check:
+            exclude.update(("recognition", "recognition_cross_check"))
+    payload = model.model_dump(mode="json", exclude=exclude)
     atomic_write_text(path, json.dumps(payload, ensure_ascii=True, indent=2) + "\n")
 
 

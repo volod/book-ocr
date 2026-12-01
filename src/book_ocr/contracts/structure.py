@@ -46,6 +46,7 @@ ConflictKind = Literal[
     "title-mismatch",
     "page-mismatch",
     "header-mismatch",
+    "folio-break",
 ]
 CONFLICT_KINDS: tuple[ConflictKind, ...] = (
     "contents-without-heading",
@@ -53,6 +54,7 @@ CONFLICT_KINDS: tuple[ConflictKind, ...] = (
     "title-mismatch",
     "page-mismatch",
     "header-mismatch",
+    "folio-break",
 )
 ItemKind = Literal["figure", "table", "equation"]
 ITEM_KINDS: tuple[ItemKind, ...] = ("figure", "table", "equation")
@@ -104,7 +106,8 @@ class NumberedItem(StrictRow):
 
 
 class StructureConflict(StrictRow):
-    """A contents entry, a heading, or a running header that did not agree."""
+    """A contents entry, a heading, or a running header that did not agree, or a folio series
+    that the scan broke by lacking or repeating printed pages."""
 
     kind: ConflictKind
     number: str = ""

@@ -28,7 +28,7 @@ later propose claims from permitted package text, under its own review and its o
 | --- | --- | --- | --- |
 | `manifest.json` | Package writer | Snapshot identity and package profile | Package schema and version, book-ocr version, contract schema digests, source SHA-256 and page count, redistribution class, language, run id, capture time, member SHA-256s |
 | `corpus/*.md` and sidecars | [Corpus projection](../impl/current/book-recovery/corpus-projection.md) | `document` entities and evidence | Locator = PDF page plus character span from the citation sidecar; origin `urn:sha256:<source>`; fetch time = capture time; parser identity = book-ocr version; contract identity = schema digest; markers stay unusable as evidence |
-| `ontology/ontology.json` | `book-source-ontology` record | Concept scheme proposal | Origin `native`, state `unverified`; KN's reviewed import classifies every row |
+| `ontology/ontology.json` | [Source ontology](../impl/current/book-recovery/source-ontology.md) record (`book-ocr.ontology`) | Concept scheme proposal | Origin `native`, state `unverified`; KN's reviewed import classifies every row |
 | `ontology/book.ttl` | SKOS export | Interchange copy of the same scheme | `ConceptScheme`, `prefLabel` with language, `altLabel`, `definition` (printed text), `broader` and `narrower`, `notation` |
 | `ontology/mappings.json` | Taxonomy alignment proposals | Concept mapping candidates | SKOS mapping type, method, score, and evidence; never accepted on import |
 | `ontology/graph.json` | Knowledge-graph record | Relation assertion candidates | Only `asserted` edges become reported assertions awaiting review; `structural`, `mention`, and `mapped` edges are navigation |
@@ -60,7 +60,8 @@ KN's import of an unchanged package is `not_modified`.
 
 ## Reference schemes in the other direction
 
-book-ocr's taxonomy alignment can read KN's reviewed schemes as reference input through
+[Book-ocr taxonomy alignment](../impl/current/book-recovery/source-ontology.md#reference-taxonomy-alignment)
+reads KN's reviewed schemes as reference input through
 `kn vocabulary export --format skos --scheme <id>`, for example the ESA Generic Product Tree,
 the ESA Technology Tree, and the NASA Technology Taxonomy. The scheme's KN verification state
 travels with it. book-ocr tests use a synthetic Turtle file of the same shape. Neither CI reads
@@ -75,12 +76,13 @@ schema version reopens the consumer acceptance on both sides.
 
 ```text
 book-ocr                                   KN Event Horizon
-book-source-ontology
-  -> book-term-candidates
-  -> book-reference-taxonomy-alignment  <- KN SKOS export of reviewed schemes (available)
-  -> book-knowledge-graph-export
+book-source-ontology (shipped)
+  -> book-term-candidates (shipped)
+  -> book-reference-taxonomy-alignment (shipped) <- KN SKOS export (available)
+  -> book-knowledge-graph-export (shipped)
   -> book-kn-knowledge-package          -> package schema + book_ocr.testing fixture
-book-ocr-knowledge-release (tag)        -> pin in KN uv.lock
+book-ocr-release-candidate (tag)        -> pin in KN uv.lock
+book-ocr-release (final tag)            -> re-pin in KN uv.lock
                                            prefetched-dataset-method (open in KN)
                                              -> book-package-source       (proposed below)
                                              -> book-scheme-proposal-import (proposed below)

@@ -48,10 +48,7 @@ _PROSE = (
     "Eq. (9-9)\n"
     "$$\n"
 )
-_INDEX = (
-    "orbit, 4\n  elements, 4\nmissing, 9\ndelta ..... 5\nspan, 4-6\n"
-    "[{'type': 'text', 'content': 'apsis, 4'}][{'type': 'text', 'content': '  node, 4'}]\n"
-)
+_INDEX = "orbit, 4\n  elements, 4\nmissing, 9\ndelta ..... 5\nspan, 4-6\napsis, 4\n  node, 4\n"
 
 
 def test_every_reference_type_resolves_and_the_misses_stay_plain(tmp_path: Path) -> None:

@@ -280,10 +280,22 @@ condition that would reopen the question. That negative is recorded in future re
 the accepted handbook pages have been scored. The harness tests do not write that section, and
 they do not commit a config under `samples/`.
 
-The handbook per-class winner is not on this page. The fitting engines have been read on the
-pilot; that reading is below. The verified reference is still
-`book-pilot-reference-transcription`. Until every pilot page is accepted, compare refuses, no
-config is written under `samples/`, and future research is left untouched.
+`compare` also reads the finalized `acceptance.json` as its accepts and refuses reference pages
+whose digest differs from the accepted ones. It does not require the pre-draft's formulas to
+parse: the pre-draft is the engines' unedited draft, and only its character agreement is read. A
+lane may declare `upright: true`; the written profile then reads turned pages upright on every
+recognition stage.
+
+**Handbook selection.** On 2026-12-01, over the accepted 25-page reference, MinerU Standard read
+upright won all ten classes against the Docling baseline, with lower bounds from 0.107
+(labelled diagrams) to 0.640 (grey background) and a dangerous-substitution margin that is a gain
+in nine classes and inconclusive in `normal`. RapidOCR won none; MinerU2.5-Pro and PaddleOCR-VL
+are not installed on the 8 GB host and were not compared. The selection is
+`samples/aerospace-engineering/provisional-mineru-standard.yaml`, the profile the release
+candidate already runs. Correction was not evaluated, for want of a local model on the host,
+and stays off. The
+[audit record](../../records/0049-pdf-source-ontology-stage-1-implementation-audit.md#formal-comparison-on-the-accepted-reference)
+has the margins per class. The earlier readings below are kept as the survey history.
 
 ```sh
 make book-ocr-compare BOOK_MANIFEST=<manifest.yaml> \
@@ -568,6 +580,40 @@ corrections and 5 unsure readings. The checks rebuilt three upside-down pages, r
 facing-page fragments, restored table spans and equation labels, and corrected 10 folios.
 All 63 retained formulas parse. The reviewer has to measure the accuracy of the confirmed
 fields while reading and accepting the draft. [Record 0041](../../records/0041-scanned-book-recovery-book-pilot-agent-block-check.md)
+
+**Independent re-check and diagnostic comparison.** On 2026-12-01 Claude Opus 5.5, a model
+family other than the one that made the block check, drew 30 confirmed fields with
+`book-ocr pilot-review sample-confirmed --seed 0` (16 text, 12 flow, 1 caption link, 1 printed
+page, from 8 page classes) and re-read each against its scan crop: 30 of 30 agree, a one-sided
+95% upper bound of 9.5% on the confirmed-field error. It then checked against the scan every
+word on which the checked draft and the improved MinerU reading disagree; where the scan
+settles it, the draft is right. Every local lane was scored against the checked draft. This is a
+diagnostic, not a selection: no page is accepted, so `compare` has not run. Mean character error
+per class over the frozen pages:
+
+| Class | MinerU Standard, `upright` | RapidOCR | Tesseract (hybrid route) | Docling baseline |
+| --- | ---: | ---: | ---: | ---: |
+| Dense formulas | 0.168 | 0.429 | 0.435 | 0.766 |
+| Grey background | 0.001 | 0.638 | 0.414 | 0.720 |
+| Gutter corner | 0.023 | 0.543 | 0.262 | 0.417 |
+| Labelled diagrams | 0.119 | 0.285 | 0.173 | 0.366 |
+| Landscape | 0.045 | 0.709 | 0.827 | 0.744 |
+| Large tables | 0.084 | 0.655 | 0.554 | 0.734 |
+| Multi-column | 0.011 | 0.741 | 0.733 | 0.538 |
+| Normal | 0.000 | 0.022 | 0.026 | 0.658 |
+| Severe curvature | 0.011 | 0.233 | 0.395 | 0.581 |
+| Small footnotes | 0.021 | 0.286 | 0.310 | 0.447 |
+
+Pooled over the 25 pages, MinerU's character error is 0.052 with 481 dangerous substitutions,
+against 0.260 and 1,832 for the same engine before the parser and `upright` fixes of
+[record 0049](../../records/0049-pdf-source-ontology-stage-1-implementation-audit.md) (same
+render, same pages). Most of what remains is LaTeX form (`aligned` against `array`, spaced
+digits) and tables whose footnotes MinerU keeps inside the grid; its real misreadings are about
+two per thousand words, and it reports no confidence, so none reaches the queue
+(`book-silent-misreading-routing`). MinerU2.5-Pro, PaddleOCR-VL, and the vLLM page readers are
+not installed on the 8 GB host and are not compared. **What would overturn it:** an accepted
+reference that differs from the checked draft where the lanes disagree, or a reviewer edit
+rate on confirmed fields above the margins above.
 
 Tests: `tests/recovery/test_pilot_flow_reference.py` prepares the
 [synthetic flow pilot](../../../../src/book_ocr/testing/flow_pilot.py) from a planted layout engine

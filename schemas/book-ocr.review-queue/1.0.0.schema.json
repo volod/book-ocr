@@ -1,5 +1,76 @@
 {
   "$defs": {
+    "EvidenceSpan": {
+      "additionalProperties": false,
+      "description": "One printed span: offsets in a projected document, its block, page, and vault anchor.",
+      "properties": {
+        "block_id": {
+          "minLength": 1,
+          "title": "Block Id",
+          "type": "string"
+        },
+        "char_end": {
+          "minimum": 0,
+          "title": "Char End",
+          "type": "integer"
+        },
+        "char_start": {
+          "minimum": 0,
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "doc_id": {
+          "minLength": 1,
+          "title": "Doc Id",
+          "type": "string"
+        },
+        "method": {
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "pdf_page": {
+          "minimum": 1,
+          "title": "Pdf Page",
+          "type": "integer"
+        },
+        "role": {
+          "enum": [
+            "term",
+            "definition",
+            "alias",
+            "statement",
+            "cross-reference",
+            "index-entry"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "vault_anchor": {
+          "minLength": 1,
+          "title": "Vault Anchor",
+          "type": "string"
+        },
+        "vault_file": {
+          "minLength": 1,
+          "title": "Vault File",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "method",
+        "doc_id",
+        "char_start",
+        "char_end",
+        "pdf_page",
+        "block_id",
+        "vault_file",
+        "vault_anchor"
+      ],
+      "title": "EvidenceSpan",
+      "type": "object"
+    },
     "PriorDecision": {
       "additionalProperties": false,
       "description": "A decision the current ledger refused, shown again so it is not lost.",
@@ -40,6 +111,170 @@
         "reason"
       ],
       "title": "PriorDecision",
+      "type": "object"
+    },
+    "RecognitionReviewEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "confusion": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confusion"
+        },
+        "crop": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crop"
+        },
+        "entry_id": {
+          "pattern": "^lex-[0-9a-f]{64}$",
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "expected": {
+          "minLength": 1,
+          "title": "Expected",
+          "type": "string"
+        },
+        "mapping_id": {
+          "anyOf": [
+            {
+              "pattern": "^m-[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mapping Id"
+        },
+        "observed": {
+          "minLength": 1,
+          "title": "Observed",
+          "type": "string"
+        },
+        "pdf_link": {
+          "minLength": 1,
+          "title": "Pdf Link",
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "mapping-gap",
+            "index-term-absent",
+            "near-miss",
+            "acronym-expansion",
+            "symbol-unit"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "target_page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Page"
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "enum": [
+                "confirmed",
+                "rejected"
+              ],
+              "type": "string"
+            },
+            {
+              "const": "",
+              "type": "string"
+            }
+          ],
+          "default": "",
+          "title": "Verdict"
+        }
+      },
+      "required": [
+        "entry_id",
+        "reason",
+        "observed",
+        "expected",
+        "evidence",
+        "pdf_link"
+      ],
+      "title": "RecognitionReviewEntry",
+      "type": "object"
+    },
+    "ReferenceScheme": {
+      "additionalProperties": false,
+      "description": "Operator-supplied publication identity and the digest of the input file.",
+      "properties": {
+        "edition": {
+          "minLength": 1,
+          "title": "Edition",
+          "type": "string"
+        },
+        "publisher": {
+          "minLength": 1,
+          "title": "Publisher",
+          "type": "string"
+        },
+        "scheme_id": {
+          "minLength": 1,
+          "title": "Scheme Id",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "verification": {
+          "enum": [
+            "verified",
+            "unverified"
+          ],
+          "title": "Verification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scheme_id",
+        "publisher",
+        "edition",
+        "sha256",
+        "verification"
+      ],
+      "title": "ReferenceScheme",
       "type": "object"
     },
     "ReviewQueueEntry": {
@@ -214,6 +449,154 @@
       ],
       "title": "ReviewQueueEntry",
       "type": "object"
+    },
+    "TaxonomyMapping": {
+      "additionalProperties": false,
+      "description": "One directional SKOS mapping from the book concept to the reference concept.",
+      "properties": {
+        "book_context": {
+          "default": "",
+          "title": "Book Context",
+          "type": "string"
+        },
+        "book_label": {
+          "minLength": 1,
+          "title": "Book Label",
+          "type": "string"
+        },
+        "book_match": {
+          "minLength": 1,
+          "title": "Book Match",
+          "type": "string"
+        },
+        "concept_id": {
+          "pattern": "^c-[0-9a-f]{16}$",
+          "title": "Concept Id",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceSpan"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "exactMatch",
+            "closeMatch",
+            "broadMatch",
+            "narrowMatch",
+            "relatedMatch"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "mapping_id": {
+          "pattern": "^m-[0-9a-f]{64}$",
+          "title": "Mapping Id",
+          "type": "string"
+        },
+        "method": {
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "reference_context": {
+          "default": "",
+          "title": "Reference Context",
+          "type": "string"
+        },
+        "reference_id": {
+          "minLength": 1,
+          "title": "Reference Id",
+          "type": "string"
+        },
+        "reference_label": {
+          "minLength": 1,
+          "title": "Reference Label",
+          "type": "string"
+        },
+        "reference_match": {
+          "minLength": 1,
+          "title": "Reference Match",
+          "type": "string"
+        },
+        "scheme_id": {
+          "minLength": 1,
+          "title": "Scheme Id",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "state": {
+          "default": "proposed",
+          "enum": [
+            "proposed",
+            "accepted",
+            "rejected"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mapping_id",
+        "concept_id",
+        "book_label",
+        "scheme_id",
+        "reference_id",
+        "reference_label",
+        "kind",
+        "method",
+        "score",
+        "book_match",
+        "reference_match",
+        "evidence"
+      ],
+      "title": "TaxonomyMapping",
+      "type": "object"
+    },
+    "TaxonomyReviewEntry": {
+      "additionalProperties": false,
+      "description": "One mapping and the primary page evidence shown in the worksheet.",
+      "properties": {
+        "crop": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Crop"
+        },
+        "mapping": {
+          "$ref": "#/$defs/TaxonomyMapping"
+        },
+        "pdf_link": {
+          "minLength": 1,
+          "title": "Pdf Link",
+          "type": "string"
+        },
+        "scheme": {
+          "$ref": "#/$defs/ReferenceScheme"
+        }
+      },
+      "required": [
+        "mapping",
+        "scheme",
+        "pdf_link"
+      ],
+      "title": "TaxonomyReviewEntry",
+      "type": "object"
     }
   },
   "$id": "urn:book-ocr:artifact-contract:book-ocr.review-queue:1.0.0",
@@ -233,6 +616,18 @@
       "title": "Kind",
       "type": "string"
     },
+    "recognition": {
+      "items": {
+        "$ref": "#/$defs/RecognitionReviewEntry"
+      },
+      "title": "Recognition",
+      "type": "array"
+    },
+    "recognition_cross_check": {
+      "default": false,
+      "title": "Recognition Cross Check",
+      "type": "boolean"
+    },
     "schema_id": {
       "const": "book-ocr.review-queue",
       "title": "Schema Id",
@@ -247,6 +642,13 @@
       "pattern": "^[0-9a-f]{64}$",
       "title": "Source Sha256",
       "type": "string"
+    },
+    "taxonomy": {
+      "items": {
+        "$ref": "#/$defs/TaxonomyReviewEntry"
+      },
+      "title": "Taxonomy",
+      "type": "array"
     }
   },
   "required": [

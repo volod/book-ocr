@@ -20,6 +20,8 @@ from book_ocr.structure.constants import (
     TYPOGRAPHY_MAX_Y,
 )
 from book_ocr.structure.lines import Line
+from book_ocr.structure.section_lists import section_list_positions
+from book_ocr.structure.term_lists import term_list_role
 from book_ocr.structure.text import HeadingParts, clean_title, norm_space, split_heading
 
 _FRONT = frozenset(
@@ -35,6 +37,10 @@ _FRONT = frozenset(
     }
 )
 _BARE_CHAPTER = re.compile(r"^\d{1,2}$")
+_NUMBER_LIST = re.compile(r"\d\s*,\s*\d")
+_PARENTHETICAL = re.compile(r"\([^)]*\)")
+# A title with a comma or a parenthesis still holds this many words of three letters or more.
+TITLE_MIN_WORDS = 2
 _SENTENCE_END = re.compile(r"[.,;:=\-]\s*$")
 
 
@@ -61,19 +67,54 @@ def headings_of(
         if pdf in contents:
             continue
         found.extend(_page(lines, furniture_ids))
-    return found
+    return _once(found)
+
+
+def front_matter_title(text: str) -> bool:
+    """A section name a book prints alone, such as Preface, Index, or List of Acronyms."""
+    letters = re.sub(r"[^a-z]", "", norm_space(text).lower())
+    return letters in _FRONT or term_list_role(text) is not None
+
+
+def _once(found: list[Heading]) -> list[Heading]:
+    """A typographic heading repeated with no heading between is the same section's page top.
+
+    The index or preface of a scan prints its name atop every page; only the first opens it.
+    """
+    kept: list[Heading] = []
+    for heading in found:
+        previous = kept[-1] if kept else None
+        if (
+            previous is not None
+            and heading.evidence == previous.evidence == "typography"
+            and heading.title.casefold() == previous.title.casefold()
+        ):
+            continue
+        kept.append(heading)
+    return kept
 
 
 def _page(lines: list[Line], furniture_ids: set[str]) -> list[Heading]:
     body = [line for line in lines if _body(line, furniture_ids)]
-    found: list[Heading] = []
+    found: list[tuple[int, Heading]] = []
     index = 0
     while index < len(body):
         step, heading = _at(body, index)
         if heading is not None:
-            found.append(heading)
+            found.append((index, heading))
         index += step
-    return found
+    listed = section_list_positions(_numbered_lines(body))
+    return [heading for position, heading in found if position not in listed]
+
+
+def _numbered_lines(body: list[Line]) -> list[tuple[int, str, str, float]]:
+    """Every body line that opens with a section number, heading or not."""
+    rows = []
+    for position, line in enumerate(body):
+        parts = split_heading(norm_space(line.text))
+        if parts is not None and parts.number:
+            rows.append((position, parts.level, parts.number, line.y_frac))
+    return rows
 
 
 def _body(line: Line, furniture_ids: set[str]) -> bool:
@@ -104,14 +145,30 @@ def _numbered(parts: HeadingParts, text: str, line: Line) -> bool:
         return False
     if not _bare_chapter_at_top(parts.number, line):
         return False
-    words = parts.title.split()
+    # A parenthetical such as "(Steps 2 and 3)" annotates a title; its words are not the title's.
+    words = _PARENTHETICAL.sub(" ", parts.title).split()
     if len(text) > HEADING_MAX_CHARS or len(words) > HEADING_MAX_WORDS:
         return False
-    if "," in parts.title or "(" in parts.title or parts.title.endswith(")"):
+    if not _titled(parts.title):
         return False
     if _SENTENCE_END.search(text):
         return False
     return _substantial(parts.title, line)
+
+
+def _titled(title: str) -> bool:
+    """A comma or a parenthesis belongs to a title of words, not to a cell or a value list.
+
+    `Mission Objectives and Constraints (Step 1)` and `Budgeting, Allocation, and Flow-Down`
+    are titles; `(m)`, `2.1, 3.4`, and `kg, the dry mass` are not.
+    """
+    if "," not in title and "(" not in title and not title.endswith(")"):
+        return True
+    if not title[:1].isupper() or _NUMBER_LIST.search(title):
+        return False
+    outside = _PARENTHETICAL.sub(" ", title)
+    words = [word for word in re.findall(r"[A-Za-z][A-Za-z'-]*", outside) if len(word) >= 3]
+    return len(words) >= TITLE_MIN_WORDS
 
 
 def _substantial(title: str, line: Line) -> bool:
@@ -184,8 +241,9 @@ def _short(text: str) -> bool:
 
 def _typography(line: Line) -> Heading | None:
     text = norm_space(line.text)
-    letters = re.sub(r"[^a-z]", "", text.lower())
-    if letters not in _FRONT or line.y_frac > TYPOGRAPHY_MAX_Y or not _short(text):
+    if line.y_frac > TYPOGRAPHY_MAX_Y or not _short(text):
+        return None
+    if not front_matter_title(text):
         return None
     title = clean_title(text)
     if not title:

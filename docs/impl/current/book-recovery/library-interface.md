@@ -42,9 +42,15 @@ in the repository and are also generated at runtime by `contracts.catalog.schema
 | `queue_path(run_dir)`, `read_queue(path)` | `book_ocr.review.io` | Locate and read the validated queue |
 | `apply_review_decision(queue_path, index, action)` | `book_ocr.review.decide` | Write and return the updated queue and persist the reviewer edit |
 | `build_structure(run_dir)` | `book_ocr.structure.build` | Printed pages, hierarchy, and the numbering inventory |
-| `build_vault(run_dir, RenderOptions(...))` | `book_ocr.render.build` | The Obsidian reading vault |
+| `build_vault(run_dir, RenderOptions(...))` | `book_ocr.render` | The Obsidian reading vault. Set `ontology_profile=OntologyProfile.CORE` or another [profile](structure-and-rendering.md#obsidian-ontology-profiles) to add metadata. |
 | `validate_book(vault, run_dir)` | `book_ocr.validate.check` | The mechanical vault check and the processing report |
 | `project_corpus(run_dir, out, licence, ...)` | `book_ocr.project.build` | The retrieval corpus and its sidecars |
+| `build_ontology(run_dir, ...)`, `write_ontology(record, path)`, `ontology_json(record)` | `book_ocr.ontology` | The source-grounded ontology record ([source ontology](source-ontology.md)) |
+| `build_knowledge_graph(run_dir, ...)`, `write_knowledge_graph(record, directory)`, `graph_json(record)`, `skos_turtle(record)` | `book_ocr.ontology` | Build the [knowledge graph](source-ontology.md#knowledge-graph-export) and publish or serialize its JSON and Turtle. The writer returns the two paths in that order. |
+| `build_corpus(vaults, output, decisions=...)` | `book_ocr.render.corpus` | Publish the [cross-book Obsidian vault](source-ontology.md#cross-book-corpus-graph) and return its graph record |
+| `validate_corpus(root)` | `book_ocr.validate.corpus` | Check the groupings, hub notes, links, and nested reading vaults |
+| `align_taxonomy(run_dir, manifests=(), output=None)`, `taxonomy_json(record)` | `book_ocr.ontology` | Pin schemes and publish [reference taxonomy mappings](source-ontology.md#reference-taxonomy-alignment) with their review state |
+| `build_term_candidates(run_dir, ...)`, `CandidateConfig`, `write_term_candidates(record, path)`, `term_candidates_json(record)` | `book_ocr.ontology` | Typed review proposals from resolved text ([term and entity candidates](source-ontology.md#term-and-entity-candidates)) |
 
 `start_run`, `check_request`, and `resume_run` refuse a profile with a GPU engine on a host whose
 NVIDIA GPU is unusable, as `BookRunError`. A run stopped during execution raises
@@ -65,7 +71,10 @@ and resolves a relative value against the working directory. The package ships `
 
 `book-ocr` is one Typer application, `book_ocr.cli.book_app`: `run`, `status`, `engines`,
 `score`, `compare`, `pilot-select`, `pilot-run`, `pilot-review`, `review-queue`, `structure`,
-`render`, `validate`, `project`, `survey`, and `info`. `python -m book_ocr` is the same command.
+`render`, `ontology`, `term-candidates`, `align-taxonomy`, `knowledge-graph`, `corpus-graph`,
+`validate`, `validate-corpus`,
+`project`, `survey`, and `info`.
+`python -m book_ocr` is the same command.
 `LOG_LEVEL=debug` shows per-stage events. A consumer mounts the same app under its own CLI:
 
 ```python
@@ -107,10 +116,12 @@ Every durable record a run writes is a strict, frozen pydantic model with a `sch
 record, page manifest, page signals, variant manifest, page classes, pilot selection, block
 ledger, correction overlay, resolved page, model corrections, reviewer decisions, review queue,
 quality manifest, document structure, the four pilot-review records (review manifest, page
-revision, agent check, and acceptance), and the projected references. All 20 families use IDs of
-the form `book-ocr.<family>`, at `1.0.0` except the pilot acceptance at `1.1.0`, which binds the
-agent check each page carried when it was accepted. Each schema has
-a URN of the form `urn:book-ocr:artifact-contract:<schema_id>:<version>`.
+revision, agent check, and acceptance), the projected references, the book ontology,
+`BookTermCandidates`, `BookTaxonomyMappings`, `BookKnowledgeGraph`
+(`book-ocr.knowledge-graph`), and `CorpusKnowledgeGraph` (`book-ocr.corpus-graph`). All 25
+families use IDs of the form `book-ocr.<family>`, at `1.0.0` except the pilot acceptance at
+`1.1.0`, which binds the agent check each page carried when it was accepted. Each schema has a
+URN of the form `urn:book-ocr:artifact-contract:<schema_id>:<version>`.
 `make check-contracts` (inside `make ci`) compares generated schemas byte for byte with
 `schemas/<schema_id>/<version>.schema.json`. `make generate-contracts` rewrites them after a
 deliberate change.
@@ -132,6 +143,8 @@ These installed fixtures generate synthetic data on the CPU.
 | `project_sample` | `sample_run` writes a finished three-page run for projection |
 | `projected` | `write_projected_document` writes Markdown with citation, reference, and metadata sidecars from `PageFragment` records that specify page, block ID, text, and preceding whitespace |
 | `flow_pilot` | `planted_run` reads the three planted flow pages with a layout engine, a line engine, or a layout engine with one planted split, join, or swap; `write_pilot` freezes them as a pilot and `write_truth` writes their true flow as a version 2 reference |
+| `taxonomy_scheme` | `planted_schemes` writes checksum-pinned Turtle and CSV manifests for the planted ontology book. |
+| `ontology_pages` | `ontology_pdf`, `ontology_run`, and `ontology_registry` read a six-page planted book with a chapter, glossary, index, acronym list, and nomenclature. The module includes accepted ontology gold. `tests/recovery/test_term_candidates.py` has the candidate gold. |
 | `review_run` | `write_run` writes a one-page run for queue building. `write_orphaned_queue` records a decision and rebuilds the page, then returns the queue path containing the orphaned decision |
 
 ## Where it lives
@@ -155,7 +168,17 @@ and the schema checks in `tests/recovery/test_block_ledger.py`, `test_resolve.py
 Run `make ci` for schema drift and integration coverage, and `make quality` for the coverage
 gate and distribution build. Install the wheel in a fresh environment and run
 `python -I /path/to/checkout/tests/wheel_smoke.py` from an empty working directory to exercise the
-installed API and CLI.
+installed API and CLI: recovery with an interruption and resume, review, the vault and its
+validation, projection, the planted ontology and graph through the API and the `ontology` and
+`knowledge-graph` commands, and the native, raster, and mixed controls through the hybrid route
+(which needs Tesseract with English data on the host). On 2026-12-01 it passed in 12.8 s with a
+289 MB peak in a fresh Python 3.12 venv outside the checkout.
+
+The `project`, `render`, and `ontology` packages export their entry points lazily: importing any
+of their modules loads only what it needs. With eager exports, importing
+`book_ocr.project.build` first -- the documented projection entry point -- failed in an import
+cycle the test suite's own import order hid. `tests/recovery/test_public_import_order.py`
+imports each public entry module first in a fresh interpreter.
 
 The baseline wheel, contract, and consumer parity measurements are recorded with their
 acceptance boundaries. [Extraction record](../../records/0030-scanned-book-recovery-book-recovery-library-extraction.md)

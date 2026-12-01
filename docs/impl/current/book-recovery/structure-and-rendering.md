@@ -41,17 +41,46 @@ series are front matter. The fit does not invent a number past the series except
 touching each end of a pure offset. A hole in the configured pages does not extend a chapter
 across the pages that were not read.
 
+The bands follow each page's own text: a folio is read within 7% of the page height below the
+page's topmost text line (and above its lowest line for a footer folio), never narrower than
+the fixed top 10% and never past a quarter of the page. A running header is read within 4.5%
+below that line. A scan whose text block sits lower on some pages than on others keeps its
+furniture. Between a top and a foot series, the one whose numerals form the longer fit wins.
+
+A scan can lose printed pages or repeat a run of them. The fit then breaks rather than giving up
+on the rest of the book: a step where the printed number jumps further than the PDF did, or
+falls back, costs four observations, so it is taken only when the run beyond it is longer, and a
+single stray numeral never opens one. Every break is a `folio-break` conflict naming both
+observations; the pages between them are unsure. A number the scan repeats is an ambiguous
+folio, so a printed page reference to it stays unresolved. A numeral beside the folio the fit
+accepted on its page -- a section number read without its point -- claims no folio, and a
+numeral the widened band reached on a page with no accepted folio stays a possible heading, as
+a bare chapter number opening a chapter does.
+
 A running header is the other short line in the top band, kept when the same text repeats. A
 section number there that disagrees with a numbered heading covering the page is a
 `header-mismatch`. It does not become a section of its own.
 
-Contents pages are the page that says so and a following page that is still mostly contents
-lines. An entry is evidence. It is never a node. A heading is a numbered line that is words rather
-than a table cell, a bare chapter number opening a page, or a front-matter name (preface, index,
-and the same short list). A taller line is not a heading. Reconciliation pairs an entry to one
-heading by number, title, and printed page, and records every entry with no heading, every heading
-with no entry, and every title or page that disagrees. The node stays on the page where the heading
-was seen.
+A front-matter name (Preface, Index, References, a term-list title) is a heading, never
+running-header text, and the same typographic heading repeated with no heading between is that
+section's page top: an index that prints `Index` atop each page is one section.
+
+Contents pages are the page that says so and a following page that is still mostly contents lines.
+An entry is evidence. It is never a node. A heading is a numbered line that is words rather than a
+table cell, a bare chapter number opening a page, or a front-matter name (preface, index, and the
+same short list). A title may hold a comma or a parenthesis -- `Mission Objectives and Constraints
+(Step 1)`, `Budgeting, Allocation, and Flow-Down` -- when it opens with a capital and keeps at least
+two words of three letters outside the parenthesis; `(kg)`, `2.1, 3.4`, and `kg, the dry mass` stay
+cells and values. A parenthetical's words do not count toward the eight words a title may have.
+Three or more numbered lines of one level whose numbers count up by one, stacked within 4.5% of the
+page height with at most one line between two of them, are the list a chapter opening prints of its
+own sections: contents, never headings, because each section's heading is where its text starts. A
+taller line is not a heading. Reconciliation pairs an entry to one heading by number, title, and
+printed page, and records every entry with no heading, every heading with no entry at a depth the
+contents prints (a contents of chapters and sections never lists a subsection), and every title or
+page that disagrees. The node stays on the page where the heading was seen. A contents column a
+layout engine reads as one block is read line by line, and a chapter printed as `2. Title` is
+chapter 2.
 
 With no headings, the book falls back to page-range children split where the running header
 changes. `fallback` is true on a page or a node the evidence did not settle.
@@ -128,8 +157,10 @@ one-page cache. Figures and review crops retain the source render's colour chann
 ### What a reader opens
 
 The vault holds `00_Table_of_Contents.md`, the figure, table, and equation lists, `content/`,
-`assets/`, `review/`, `metadata/`, and `source/`. A content note is one structure node, or one
-page-range part when the node's resolved text passes 12,000 characters. The cut falls on a
+`assets/`, `review/`, `metadata/`, `source/`, and the ontology's `ontology/`, with
+`04_Concepts.md` and `concepts/` when the book prints a glossary or an index. A content note is
+one structure node, or one page-range part when the node's resolved text passes 12,000
+characters. The cut falls on a
 block boundary. A formula, a table, and a figure with its caption stay whole. A paragraph
 splits only when it alone passes the cap. Paragraphs with review markers or a word stitched
 across columns or pages stay whole. The length of the PDF link path does not affect the cut.
@@ -196,6 +227,11 @@ Obsidian 0.10.8, released 2021-01-11, introduced
 `[[file.pdf#page=3]]`. The 1.15 help for PDF files and for embeds still documents that fragment.
 Opening the vault in the app is a later human task.
 
+Every render also writes the book's [source ontology](source-ontology.md): `ontology/ontology.json`,
+and, when the book prints a glossary or an index the ontology reads, the `04_Concepts.md` hub the
+contents links, one note per concept under `concepts/`, and `review/ontology/proposals.md`. Those
+notes link into the content notes and never change them.
+
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `BOOK_RUN` | A book-ocr run that already has a document structure | required |
@@ -228,6 +264,42 @@ the first byte for byte, symlink target included.
 kind `figure` on this slice with no crop. A numbered anchor that changes when only the block
 ordinals change. An Obsidian release that drops `#page=`: the recorded version and the link
 form change together.
+
+## Obsidian ontology profiles
+
+Select one profile with `book-ocr render --ontology-profile` or set
+`BOOK_ONTOLOGY_PROFILE` on the Make target. Omit it for a plain reading vault.
+
+```sh
+make book-ocr-render BOOK_RUN=<run-dir> BOOK_OUTPUT=<vault-dir> BOOK_ONTOLOGY_PROFILE=core
+make book-ocr-validate BOOK_DIR=<vault-dir>
+```
+
+| Profile | Metadata and files |
+| --- | --- |
+| `core` | Flat properties for Bases and the core graph, including aliases, evidence, broader, narrower, related, and accepted mapping links |
+| `tag-ontology` | Nested native tags and accepted reference facets with `tow/tag-dictionary.json` |
+| `open-ontologies` | Linked class notes, inline relation fields, typed entities, and `ontology/book.ttl` |
+| `ontomark` | Class, individual, and property notes with quoted link lists and stable IRIs |
+
+The render manifest records the selected profile. All four profiles keep the reading notes in
+`content/` byte-identical to a plain render with the same options. The Concepts hub links to
+`taxonomy/native/index.md` and the pinned scheme hubs. Reference concept notes represent
+reviewer-accepted mapping targets. The mapping review note under `review/ontology/` keeps
+every decision state and its evidence together. For Tag Ontology, a concept with a printed
+definition uses it as the dictionary description. Other concepts use their printed labels.
+Edges that would introduce a broader cycle appear with evidence under `review/ontology/`.
+Ontomark's `subclass-of` uses source-asserted broader relations. Index sub-entries, part-whole
+relations, and accepted mappings appear as annotations.
+
+The vault check reads the profile from `metadata/render.json`. It checks flat YAML, ontology
+properties and inline relations, quoted links and evidence anchors, the tag dictionary's
+references and broader hierarchy, and the Open Ontologies Turtle labels. The planted fixture
+checks accepted, rejected and proposed mappings, metadata failure cases, and byte stability
+across a ledger resume and re-render. See the
+[task record](../../records/0047-pdf-source-ontology-book-ontology-obsidian-profiles.md)
+for the full-scan check and the [review guide](../../../guide/obsidian-review.md#7-choose-a-metadata-profile)
+for use in Obsidian.
 
 ## Logical content flow
 
@@ -421,9 +493,13 @@ The report counts a gap citation under unresolved and under gaps, and warns abou
 ambiguous citations.
 
 An index note is one whose title matches an index title in the grammar. The handbook title is
-`index`. On those notes, a comma list or a dot leader at the end of a line cites a printed
-page. The same tails in any other note stay text. This 50-page slice has no index; the index
-rule is pinned by the fixture.
+`index`. On those notes, a comma list or a dot leader at the end of a line cites a printed page; a
+dot leader before a comma list (`Term ....289, 291`) cites every page of the list. Each line of the
+index is one entry. (An earlier reader also split a column glued into Python list cells; that text
+was a MinerU parser defect, fixed at parser revision 2, and the splitting was retired with it.) The
+same tails in any other note stay text. This 50-page slice has no index; the index rule is pinned by
+the fixture (`tests/recovery/test_index_terms.py`). The same index lines feed the [source
+ontology](source-ontology.md).
 
 The link keeps the cue and wraps the number. `Fig. 1-1` points at `note.md#^fig-1-1`,
 `Eq. (1-1)` points at `note.md#^eq-1-1`, and `p. 4` points at `note.md#^p0004`. From a

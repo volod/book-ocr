@@ -60,6 +60,12 @@ def _comma_tail(line: str) -> list[tuple[int, int]]:
     while index > 0 and _is_page_piece(line[parts[index][0] : parts[index][1]]):
         tokens.append(parts[index])
         index -= 1
+    if tokens:
+        # ``Term ....289, 291``: the dot leader prints the first page of the list.
+        start, end = parts[index]
+        leader = _DOT.match(line[start:end])
+        if leader is not None and _is_page_piece(leader.group("body")):
+            tokens.append((start + leader.start("body"), start + leader.end("body")))
     if not tokens or not re.search(r"[A-Za-z]", line[: tokens[-1][0]]):
         return []
     return tokens

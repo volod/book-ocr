@@ -63,5 +63,15 @@ that repository that stayed there point at its `main` branch.
 | 0039 | `book-logical-content-flow` | [0039-scanned-book-recovery-book-logical-content-flow](0039-scanned-book-recovery-book-logical-content-flow.md) |
 | 0040 | `book-pilot-flow-reference` | [0040-scanned-book-recovery-book-pilot-flow-reference](0040-scanned-book-recovery-book-pilot-flow-reference.md) |
 | 0041 | `book-pilot-agent-block-check` | [0041-scanned-book-recovery-book-pilot-agent-block-check](0041-scanned-book-recovery-book-pilot-agent-block-check.md) |
+| 0042 | `book-source-ontology` | [0042-pdf-source-ontology-book-source-ontology](0042-pdf-source-ontology-book-source-ontology.md) |
+| 0043 | `book-term-candidates` | [0043-pdf-source-ontology-book-term-candidates](0043-pdf-source-ontology-book-term-candidates.md) |
+| 0044 | `book-reference-taxonomy-alignment` | [0044-pdf-source-ontology-book-reference-taxonomy-alignment](0044-pdf-source-ontology-book-reference-taxonomy-alignment.md) |
+| 0045 | `book-ontology-recognition-cross-check` | [0045-pdf-source-ontology-book-ontology-recognition-cross-check](0045-pdf-source-ontology-book-ontology-recognition-cross-check.md) |
+| 0046 | `book-knowledge-graph-export` | [0046-pdf-source-ontology-book-knowledge-graph-export](0046-pdf-source-ontology-book-knowledge-graph-export.md) |
+| 0047 | `book-ontology-obsidian-profiles` | [0047-pdf-source-ontology-book-ontology-obsidian-profiles](0047-pdf-source-ontology-book-ontology-obsidian-profiles.md) |
+| 0048 | `book-corpus-knowledge-graph` | [0048-pdf-source-ontology-book-corpus-knowledge-graph](0048-pdf-source-ontology-book-corpus-knowledge-graph.md) |
+| 0049 | `stage-1-implementation-audit` | [0049-pdf-source-ontology-stage-1-implementation-audit](0049-pdf-source-ontology-stage-1-implementation-audit.md) |
+| 0050 | `book-pilot-reference-transcription` | [0050-scanned-book-recovery-book-pilot-reference-transcription](0050-scanned-book-recovery-book-pilot-reference-transcription.md) |
+| 0051 | `book-review-queue-resolution` | [0051-scanned-book-recovery-book-review-queue-resolution](0051-scanned-book-recovery-book-review-queue-resolution.md) |
 
-Next unused sequence is `0042`.
+Next unused sequence is `0052`.

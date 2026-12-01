@@ -7,7 +7,9 @@ PDF link may leave the vault.
 """
 
 import re
+from collections.abc import Callable
 from pathlib import Path
+from urllib.parse import unquote
 
 from book_ocr.render.constants import CONTENT_DIRNAME, TOC_FILENAME
 from book_ocr.validate.types import VaultDoc, VaultLink
@@ -49,14 +51,16 @@ def matter_int(matter: dict[str, str], key: str) -> int | None:
     return int(text)
 
 
-def load_docs(book_dir: Path) -> list[VaultDoc]:
+def load_docs(book_dir: Path, normalize: Callable[[str], str] | None = None) -> list[VaultDoc]:
     """Every Markdown file under the vault, in path order."""
     docs: list[VaultDoc] = []
     for path in sorted(book_dir.rglob("*.md")):
         if not path.is_file():
             continue
-        matter, body = split_front_matter(path.read_text(encoding="utf-8"))
-        docs.append(VaultDoc(path.relative_to(book_dir).as_posix(), path, matter, body))
+        text = path.read_text(encoding="utf-8")
+        local = normalize(text) if normalize is not None else None
+        matter, body = split_front_matter(text if local is None else local)
+        docs.append(VaultDoc(path.relative_to(book_dir).as_posix(), path, matter, body, local))
     return docs
 
 
@@ -155,6 +159,8 @@ def _relative(doc: VaultDoc, line_no: int, kind: str, label: str, raw: str) -> V
         return None
     target, _, fragment = raw.partition("#")
     located = doc.path if not target else (doc.path.parent / target).resolve()
+    if "%" in target and not located.is_file():
+        located = (doc.path.parent / unquote(target)).resolve()
     return VaultLink(
         doc.rel, doc.path, kind, label, target, fragment, line_no, located, located.is_file()
     )

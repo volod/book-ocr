@@ -200,9 +200,9 @@ engine, then variant. For a whole block it is the strongest other reading whose 
 
 ## The review queue
 
-`book-ocr review-queue` reads a finished resolve and writes three things. `review/queue.json`
+`book-ocr review-queue` reads a finished resolve and writes the queue, manifest, and crops. `review/queue.json`
 (`book-ocr.review-queue` 1.0.0) is the workbench ledger. `metadata/quality_manifest.json`
-(`book-ocr.quality-manifest` 1.0.0) lists the same spans, one page object per configured page,
+(`book-ocr.quality-manifest` 1.0.0) lists the OCR uncertainty spans, one page per configured page,
 and its `counts` equal the rows. Each page also carries `coverage`: `read`, `blank`, `omission`,
 or `failed`. Each crop is `review/<block-id>-s<start>-<end>.png`: the block region padded by 16
 pixels, clipped to the page, written as a grey PNG. The same span always gets the same name. An
@@ -231,7 +231,7 @@ entry IDs passed to `--sample` narrows navigation and writes to those entries.
 
 Opening compares the saved queue with a read-only derivation from the run and checks resolved
 anchors against the current ledger. The worksheet rejects a save if another session or the run
-has changed the queue inputs. The save endpoint sends one decision to `apply_review_decision`.
+has changed the queue inputs. The save endpoint records one decision for the selected entry.
 Read-only rows stay visible when there is no ledger block to anchor a correction.
 
 The endpoint tests compare the queue and decision bytes for all four actions with a direct
@@ -240,8 +240,9 @@ run's stored crops and original PDF page renders. [Worksheet verification](../..
 
 ### Reviewer edits
 
-A worksheet decision becomes a reviewer edit. Accept raw writes the raw slice, so an unresolved
-digit reappears. Accept candidate writes the other reading and refuses when there is none. Enter
+A worksheet decision on an OCR uncertainty becomes a reviewer edit. Accept raw writes the raw slice,
+so an unresolved digit reappears. Accept candidate writes the other reading and refuses when
+there is none. Enter
 text writes one non-empty line. Mark illegible writes an `[!unreadable]` marker, so a passage
 nobody could read stays visible. The Python writer also supports clearing an edit. The edit id is
 `reviewer:<entry-id>`,
@@ -253,6 +254,41 @@ keeps its verdict, so reopening the queue resumes at the next pending entry.
 An orphan comes back with its old decision shown and an empty verdict. When the block is still
 there, the new entry is the block's current text and current anchor, so the next decision can
 attach. When the block is gone, the old anchor stays and a new decision is refused.
+
+## Recognition cross-check
+
+Run `book-ocr structure <run-dir>` first, then build the queue with `--cross-check`.
+`book-ocr review-queue open <run-dir> --recognition` opens only the resulting flags.
+Pass `--sample <file>` with one flag ID per line to review a fixed sample.
+
+| Reason | Evidence |
+| --- | --- |
+| `mapping-gap` | The index locator's printed page has no observed, unambiguous, linkable PDF page in the run. |
+| `index-term-absent` | The mapped page has resolved text but lacks the index heading, its concept label, and its printed aliases. The worksheet links both the index evidence and the mapped scan page. |
+| `near-miss` | A phrase differs by one character in one token from a term expected on an indexed page or in a printed heading's section. Accepted taxonomy labels can extend the expected forms on indexed pages. Known spellings and conservative plurals are skipped. |
+| `acronym-expansion` | A printed expansion conflicts with an acronym list, a glossary expansion, or another explicit introduction. |
+| `symbol-unit` | An explicit unit in a running-text symbol definition differs from the listed units for that symbol. |
+
+Each flag cites projected character offsets, the supporting block and PDF page, and its vault
+anchor. The worksheet shows the primary block crop when the render and region are available.
+For short near-miss tokens, the changed character must match a dangerous-substitution class
+shared with the correction guard. An apparent mismatch can reflect shorthand in the index,
+an intentional reuse of a symbol or acronym, or a partial recovery selection. Inspect the scan
+and confirm only a recognition or mapping error.
+
+**Confirm error** and **Reject flag** save advisory verdicts in `review/recognition-decisions.json`.
+The recognition flags live in `review/queue.json`. The run's `metadata/processing_report.md` counts
+raised, confirmed, rejected, and pending flags from the queue. To edit a reading, use the ordinary
+OCR correction workflow after checking the scan. Rebuilding preserves decisions for identical
+evidence. Accepting a taxonomy mapping while cross-checking calls for a queue rebuild so the
+worksheet can derive flags from the newly accepted label.
+
+The check remains opt-in after the handbook run. Most of its 5,005 flags point to folio links.
+Set `recognition_cross_check: true` in the recovery profile to start a run's
+first queue with the check enabled. A queue build remembers its selection for subsequent builds.
+`--no-cross-check` switches it off and keeps the verdict journal for later use. The
+[task record](../../records/0045-pdf-source-ontology-book-ontology-recognition-cross-check.md)
+reports the planted checks and the reviewed handbook sample.
 
 ## Blank pages, unread regions, and failed pages
 

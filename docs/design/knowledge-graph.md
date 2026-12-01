@@ -14,7 +14,7 @@ pages map to PDF pages ([structure and the reading vault](../impl/current/book-r
 A reader can move by chapter, by printed reference, and by index term. Obsidian's core graph
 then shows mostly the chain of previous and next links and the contents hub. It cannot show
 which concepts a chapter treats, how the book's terms relate, or where a term sits in a domain
-taxonomy the reader already uses. [`book-source-ontology`](../impl/plan.md#book-source-ontology)
+taxonomy the reader already uses. The [source ontology](../impl/current/book-recovery/source-ontology.md)
 adds source-backed concepts, aliases, definitions, and explicit relationships. The extension
 adds typed term candidates, taxonomy alignment, a recognition cross-check, a typed graph, a
 corpus view across processed books, and plugin-specific metadata profiles.
@@ -39,9 +39,10 @@ Horizon exchanges no personal contact data, and a book's authors and cited peopl
 text. A model never supplies a definition, a relationship, or a type that the page does not
 support. Its output is a candidate on the same review path as a pattern match.
 
-Relationships come only from explicit source statements, under the `book-source-ontology`
-rules: "X is a Y", "X consists of Y", an index sub-entry, *see also*, a symbol definition
-after an equation, or a glossary cross-reference. Section membership and co-mention are
+Relationships come only from explicit source statements, under the
+[source ontology](../impl/current/book-recovery/source-ontology.md) rules: "X is a Y",
+"X consists of Y", an index sub-entry, *see also*, a symbol definition after an equation, or a
+glossary cross-reference. Section membership and co-mention are
 structural or mention edges. They are never published as domain statements.
 
 ## Domain taxonomy alignment
@@ -75,8 +76,9 @@ The ontology feeds recognition review. It does not feed recognition output:
   whose unit disagrees with the book's list, is flagged.
 
 Each flag is a review-queue entry with its evidence and the same crop and page link as other
-entries. Its value is measured: flags raised, flags a reviewer confirms as recognition or mapping
-errors, and flags rejected. The specification sets the floor that keeps it off by default.
+entries. A reviewer records whether it is a recognition or mapping error. The run report counts
+flags raised, confirmed, rejected, and pending. The specification sets the evidence floor for
+enabling it by default.
 
 ## Knowledge graph and corpus view
 
@@ -92,7 +94,9 @@ concept ids. Two books that print the same label for different meanings stay apa
 KN Event Horizon's rule that nothing merges by name alone.
 
 A corpus vault holds each book vault as a folder plus hub notes for the shared reference
-concepts. Book vault links are relative paths, so a book folder keeps resolving when it is nested.
+concepts. Relative Markdown links keep their targets inside the nested book. Vault-root wikilinks
+carry the nested book path, and PDF links that leave the vault resolve from the new location.
+[Cross-book corpus graph](../impl/current/book-recovery/source-ontology.md#cross-book-corpus-graph)
 
 ## Obsidian plugins
 
@@ -128,22 +132,23 @@ could not be retrieved by the automated fetch and is not used as evidence.
 Every profile writes content notes unchanged. It adds concept notes under `concepts/`, scheme
 hubs under `taxonomy/<scheme>/`, proposals under `review/ontology/`, and exports under
 `ontology/`. Properties stay flat YAML so Bases and Dataview read them. Links in lists are
-quoted strings.
+quoted strings. The [render guide](../impl/current/book-recovery/structure-and-rendering.md#obsidian-ontology-profiles)
+documents the profile switch and vault checks.
 
 | Key | `core` | `tag-ontology` | `open-ontologies` | `ontomark` |
 | --- | --- | --- | --- | --- |
-| Kind of note | `bocr_kind: concept` | `bocr_kind: concept` | `type: "[[Concept]]"` | `type: class` |
+| Kind of note | `bocr_kind: concept` | `bocr_kind: concept` | `type: "[[ontology/classes/Concept]]"` | `type: class` |
 | Class membership | `tags: [bocr/kind/concept]` | `tags`, nested by taxonomy path | `type` link | a typed entity is `type: individual` with `instance-of` |
 | Aliases | `aliases` | `aliases` | `aliases` | `aliases` |
 | Broader and narrower | `broader`, `narrower` link lists | dictionary `broader` | `broader:: [[...]]` fields | `subclass-of` for asserted is-a only; other broader links stay annotations |
 | Related | `related` link list | dictionary `related` | `related:: [[...]]` fields | annotation only |
 | Accepted mapping | `mapped_exact`, `mapped_close`, ... | facet `taxonomy` | `closeMatch:: [[...]]` | annotation only |
 | Evidence | `evidence` list of vault anchors | same | same | same |
-| Book identity | `bocr_concept_id`, `book` | same | same | `iri: urn:book-ocr:...` |
+| Book identity | `bocr_concept_id`, `book` | same | same | same, plus `iri: urn:book-ocr:...` |
 
-The exact key list is fixed by `book-ontology-obsidian-profiles` and validated by fixture tests:
-YAML parses, dictionary rules hold, Ontomark links are quoted lists, and Turtle parses. Plugins
-remain optional. A vault opened with none of them still reads as a book.
+The planted fixture checks each profile's YAML, dictionary rules, quoted Ontomark links, and
+Turtle. It checks that only accepted mappings leave the review view as profile links. Plugins
+remain optional.
 
 ## Risks
 

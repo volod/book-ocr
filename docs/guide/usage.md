@@ -63,7 +63,7 @@ make book-ocr BOOK_PDF=<scan.pdf> BOOK_CONFIG=<book-ocr.yaml>
 | `BOOK_BATCH_PAGES` | Pages per batch; each stage runs over a whole batch before the next stage | `25` |
 | `BOOK_MAX_ATTEMPTS` | Attempts per page stage before it is recorded as failed | `2` |
 | `BOOK_STAGES` | Comma-separated stage names, in order (replaces the config file's list) | `render` |
-| `BOOK_CONFIG` | YAML or JSON with `pages`, `batch_pages`, `max_attempts`, `source_policy`, `stages` | none |
+| `BOOK_CONFIG` | YAML or JSON with `pages`, `batch_pages`, `max_attempts`, `source_policy`, `stages`, `recognition_cross_check` | none |
 | `BOOK_SOURCE_POLICY` | `symlink`, `copy` (read-only copy), or `reference` (absolute path only) | `symlink` |
 | `BOOK_REUSE_FROM` | An earlier run whose stages are taken wherever the cache key matches | none |
 | `BOOK_OUT_DIR` | Parent of the run directory | `$DATA_DIR/book-ocr` |
@@ -204,19 +204,22 @@ to reuse the renders from an earlier run of the same PDF and rebuild its hybrid 
 
 The [MinerU Standard profile](../../samples/aerospace-engineering/provisional-mineru-standard.yaml)
 selects the full aerospace engineering handbook in 25-page batches. Supply your local scan as
-`BOOK_PDF`. The sample directory contains the OCR profile and pilot page-selection metadata.
-The profile reads the original render once per page and uses the resulting positioned blocks for
-recognition and resolution. Run the dry check before starting and keep the GPU dedicated to this
-run. The dry check needs access to the GPU to check its budget.
-The profile is provisional while the pilot reference and release reviews are open.
+`BOOK_PDF`. The sample directory contains the OCR profile and pilot page-selection metadata. The
+profile reads the original render once per page and uses the resulting positioned blocks for
+recognition and resolution. With `upright: true` it reads a page the `signals` stage measured as
+upside down or sideways turned upright, the same pixels, and maps the boxes back; the handbook scan
+has eighteen such pages. Build the structure before the queue, so the recognition cross-check can
+read the book's index. Run the dry check before starting and keep the GPU dedicated to this run. The
+dry check needs access to the GPU to check its budget. The profile is provisional while the pilot
+reference and release reviews are open.
 
 ```sh
 make book-ocr BOOK_PDF=<scan.pdf> BOOK_CONFIG=<provisional-profile.yaml> BOOK_DRY_RUN=1
 make book-ocr BOOK_PDF=<scan.pdf> BOOK_CONFIG=<provisional-profile.yaml>
 # After an interruption, use the same run directory.
 make book-ocr BOOK_RESUME=<run-dir>
-make book-ocr-review-queue BOOK_RUN=<run-dir>
 make book-ocr-structure BOOK_RUN=<run-dir>
+make book-ocr-review-queue BOOK_RUN=<run-dir>
 make book-ocr-render BOOK_RUN=<run-dir> BOOK_OUTPUT=<vault-dir> BOOK_PAGE_FALLBACK=1
 make book-ocr-validate BOOK_DIR=<vault-dir> BOOK_RUN=<run-dir>
 make book-ocr-project BOOK_RUN=<run-dir> BOOK_CORPUS=<corpus-dir> BOOK_LICENCE=local-only
@@ -271,6 +274,7 @@ make book-ocr-review-queue-open BOOK_RUN=<run-dir>
 | `BOOK_RUN` | A finished book-ocr run. A terminal page failure is included | required |
 | `BOOK_QUEUE_PORT` | Loopback port for the worksheet. Set to `0` for a free port | `8766` |
 | `BOOK_QUEUE_SAMPLE` | File of sampled queue entry IDs | full queue |
+| `BOOK_QUEUE_TAXONOMY` | Set to `1` to browse reference taxonomy mappings | full queue |
 
 The build command prints kind counts and coverage counts. It exits with code 2 for an invalid
 run path or an unfinished page. The standalone forms are `book-ocr review-queue build <run-dir>`
@@ -335,6 +339,7 @@ make book-ocr-render BOOK_RUN=<run-dir>
 | `BOOK_SECTION_CAP` | Resolved characters in one note. The floor is 200 | `12000` |
 | `BOOK_SLUG` | Lowercase ASCII vault name | the PDF file name |
 | `BOOK_REFERENCE_GRAMMAR` | YAML grammar that replaces the handbook cues | the handbook grammar |
+| `BOOK_ONTOLOGY_PROFILE` | Obsidian metadata profile, also available as `--ontology-profile` | plain vault |
 
 The command also prints how many citations resolved, stayed ambiguous, or stayed unresolved.
 A grammar file replaces the handbook cues entirely. What those cues match, and what the sample
@@ -342,13 +347,116 @@ scan showed, is in
 [cross-references](../impl/current/book-recovery/structure-and-rendering.md#cross-references).
 `render` then runs the vault check below. A failed check is exit code 1.
 
-To read and audit the vault in Obsidian, with the graph and ontology plugins, follow the
-[Obsidian review guide](obsidian-review.md). A re-render keeps the vault's `.obsidian/` settings
-folder and replaces every other file.
+The [Obsidian review guide](obsidian-review.md) covers opening the vault and
+[choosing a profile](obsidian-review.md#7-choose-a-metadata-profile). A re-render keeps the
+vault's `.obsidian/` settings folder and replaces every other file.
 
 After an interruption during publication, repeat `make book-ocr-render` with the same output
 path. The renderer recovers any displaced prior vault and removes abandoned staging before
 rebuilding. The fallback file is the original cached render for that PDF page.
+
+## Source ontology
+
+Every render also publishes the book's source-grounded ontology: `ontology/ontology.json`, a
+`04_Concepts.md` hub linked from the contents, one note per concept under `concepts/`, and
+`review/ontology/proposals.md` for the proposals the evidence did not settle. Concepts come from
+the book's glossary and index, and relationships from glossary and index cross-references and
+plain statements such as "X is a type of Y". Each concept note links its definition, aliases,
+relationships, and index locators to the vault anchor of the passage that prints them. An
+unresolved reading never supports a concept: fix it in the review queue and render again. A book
+with neither a glossary nor an index gets no concept notes and an empty record.
+`make book-ocr-ontology` writes the same record without rendering. It prints counts and no
+recovered text. What it accepts and what the sample scan showed is the
+[source ontology](../impl/current/book-recovery/source-ontology.md).
+
+```sh
+make book-ocr-ontology BOOK_RUN=<run-dir>
+```
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `BOOK_RUN` | A book-ocr run that already has a document structure | required |
+| `BOOK_ONTOLOGY` | Record file to write | `ontology/ontology.json` inside the run |
+| `BOOK_SECTION_CAP` | The section cap of the vault and corpus, so evidence offsets agree | `12000` |
+| `BOOK_SLUG` | Lowercase ASCII vault name | the PDF file name |
+| `BOOK_REFERENCE_GRAMMAR` | The grammar the vault and corpus use | the handbook grammar |
+
+### Typed term review
+
+Open **Term candidates** from the Concepts hub to see proposed types and their evidence links.
+To write the same record without rendering, run:
+
+```sh
+make book-ocr-term-candidates BOOK_RUN=<run-dir>
+```
+
+The record goes to `ontology/term-candidates.json` inside the run. Set
+`BOOK_TERM_CANDIDATES` to choose another path. Set `BOOK_CANDIDATE_CONFIG` on this target
+and `book-ocr-render` to share a type filter and reference labels. See
+[the candidate configuration](../impl/current/book-recovery/source-ontology.md#term-and-entity-candidates).
+
+### Align with a reference taxonomy
+
+Pin and checksum the local scheme inputs using the
+[SKOS or CSV manifest profile](../impl/current/book-recovery/source-ontology.md#reference-taxonomy-alignment).
+Add `--scheme` once per manifest. The Make target accepts one manifest through `BOOK_TAXONOMY`.
+
+```sh
+book-ocr align-taxonomy <run-dir> --scheme <scheme.yaml>
+book-ocr review-queue build <run-dir>
+book-ocr review-queue open <run-dir> --taxonomy
+```
+
+Accept or reject the proposed mappings in the worksheet. To review a subset, use `--sample`
+with the mapping IDs in `review/queue.json`. Republish the run record using
+`book-ocr align-taxonomy <run-dir>` and render the vault to publish the reviewed mappings.
+Mapping decisions take effect on publication without a recovery resume.
+
+## Export the knowledge graph
+
+With the run's structure in place, publish `ontology/graph.json` and `ontology/book.ttl`.
+Set `BOOK_GRAPH_DIR` to write both files to a different directory. Pass the same section cap,
+slug, and reference grammar used by the vault and corpus so graph evidence opens there.
+
+```sh
+make book-ocr-knowledge-graph BOOK_RUN=<run-dir> BOOK_LANGUAGE=en
+```
+
+The graph includes accepted book relationships, navigation and mention edges, and mappings
+whose evidence still matches a reviewer acceptance. Use the graph's evidence spans to inspect
+the recovered source.
+[Graph format and export options](../impl/current/book-recovery/source-ontology.md#knowledge-graph-export)
+
+## Build a cross-book corpus
+
+Use two or more standalone reading vaults. Render the affected book again after reviewing
+its mappings, then rebuild with the full input set.
+
+```sh
+make book-ocr-corpus-graph BOOK_VAULT=<first-vault> BOOK_OTHER_VAULT=<second-vault> \
+  BOOK_OUTPUT=<corpus-vault>
+make book-ocr-validate-corpus BOOK_DIR=<corpus-vault>
+```
+
+Open `index.md` in the corpus vault to browse each book and its shared reference concepts.
+Use `book-ocr corpus-graph` directly for more than two vaults.
+[Corpus graph format and reviewer decisions](../impl/current/book-recovery/source-ontology.md#cross-book-corpus-graph)
+
+## Recognition cross-check
+
+Build the document structure and opt in to review flags derived from the book's lexicon.
+
+```sh
+book-ocr structure <run-dir>
+book-ocr review-queue build <run-dir> --cross-check
+book-ocr review-queue open <run-dir> --recognition
+```
+
+Use **Confirm error** or **Reject flag** after opening the scan evidence. Use
+`--sample <file>` to review a saved list of flag IDs from the queue. The verdicts are recorded
+in the run's processing report. To enable the first queue build through a profile, set
+`recognition_cross_check: true`. To disable an existing queue's flags, rebuild with
+`--no-cross-check`. See [flag meanings and evidence](../impl/current/book-recovery/uncertainty-and-review.md#recognition-cross-check).
 
 ## Corpus projection
 
@@ -553,8 +661,20 @@ pre-draft, the reference, and every agent-check file. Keep the review bundle and
 `DATA_DIR`. Place only the acceptance record beside the frozen `pilot_pages.json` for the repository
 handoff. Pass that copy as `BOOK_ACCEPTANCE` when scoring to check that the file bytes and source
 match the recorded reference. When generating the comparison manifest with `make
-book-ocr-pilot-run`, set `BOOK_ACCEPTS` to an `accepts.json` with the `source_sha256` and one row
-per page containing `pdf_page`, `reviewer`, and `accepted: true`.
+book-ocr-pilot-run`, set `BOOK_ACCEPTS` to that finalized `acceptance.json`. The comparison then
+also checks that the manifest's reference pages are the bytes the record accepted. A hand-made
+`accepts.json` with the `source_sha256` and one row per page containing `pdf_page`, `reviewer`,
+and `accepted: true` is still read, without that check.
+
+The reviewer may be the owner or an independent model the owner designates, from another model
+family than the agent that checked the blocks. Either way the reviewer re-checks a seeded sample
+of the agent's confirmed fields against the scan, and the share they disagree with is the
+reference's error. `sample-confirmed` draws that sample: each row names the page, item, field,
+regions, and the checked value. The same seed draws the same rows for any reviewer.
+
+```sh
+book-ocr pilot-review sample-confirmed <review-bundle> --size 30 --seed 0 > sample.json
+```
 
 ## Score
 

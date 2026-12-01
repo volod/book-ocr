@@ -3,7 +3,8 @@
 .PHONY: book-ocr book-ocr-status book-ocr-engines book-ocr-score book-ocr-compare \
 	book-ocr-pilot-select book-ocr-pilot-run \
 	book-ocr-review-queue book-ocr-review-queue-open book-ocr-structure book-ocr-render \
-	book-ocr-project book-ocr-validate \
+	book-ocr-ontology book-ocr-knowledge-graph book-ocr-term-candidates book-ocr-align-taxonomy book-ocr-project book-ocr-validate \
+	book-ocr-corpus-graph book-ocr-validate-corpus \
 	book-survey-list book-survey-install book-survey-smoke book-survey-rescore book-pdf-evaluate
 
 book-ocr: ## Run (or BOOK_DRY_RUN=1 validate) a scanned-book recovery over BOOK_PDF (BOOK_PAGES=1-, BOOK_BATCH_PAGES=25, BOOK_STAGES=render, BOOK_CONFIG=yaml, BOOK_SOURCE_POLICY=symlink|copy|reference, BOOK_REUSE_FROM=run, BOOK_OUT_DIR=); BOOK_RESUME=<run-dir> continues a run
@@ -77,11 +78,12 @@ book-ocr-review-queue: ## Write uncertainty markers, crops, the quality manifest
 	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
 	@$(BOOK_OCR) review-queue "$(BOOK_RUN)"
 
-book-ocr-review-queue-open: ## Open the local worksheet for BOOK_RUN (BOOK_QUEUE_SAMPLE=, BOOK_QUEUE_PORT=8766)
+book-ocr-review-queue-open: ## Open the local worksheet for BOOK_RUN (BOOK_QUEUE_SAMPLE=, BOOK_QUEUE_TAXONOMY=1, BOOK_QUEUE_PORT=8766)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
 	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
 	@args=("$(BOOK_RUN)" --port "$(or $(BOOK_QUEUE_PORT),8766)"); \
 	if [ -n "$(BOOK_QUEUE_SAMPLE)" ]; then args+=(--sample "$(BOOK_QUEUE_SAMPLE)"); fi; \
+	if [ -n "$(BOOK_QUEUE_TAXONOMY)" ]; then args+=(--taxonomy); fi; \
 	$(BOOK_OCR) review-queue open "$${args[@]}"
 
 book-ocr-structure: ## Infer printed pages, hierarchy, and numbering inventory for BOOK_RUN
@@ -89,7 +91,7 @@ book-ocr-structure: ## Infer printed pages, hierarchy, and numbering inventory f
 	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
 	@$(BOOK_OCR) structure "$(BOOK_RUN)"
 
-book-ocr-render: ## Render BOOK_RUN as an Obsidian vault (BOOK_OUTPUT=, BOOK_SOURCE_POLICY=symlink|copy|reference, BOOK_PAGE_FALLBACK=1, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=)
+book-ocr-render: ## Render BOOK_RUN as an Obsidian vault (BOOK_OUTPUT=, BOOK_SOURCE_POLICY=symlink|copy|reference, BOOK_PAGE_FALLBACK=1, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=, BOOK_CANDIDATE_CONFIG=, BOOK_ONTOLOGY_PROFILE=)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
 	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
 	@args=("$(BOOK_RUN)" --source-policy "$(or $(BOOK_SOURCE_POLICY),symlink)"); \
@@ -98,7 +100,62 @@ book-ocr-render: ## Render BOOK_RUN as an Obsidian vault (BOOK_OUTPUT=, BOOK_SOU
 	if [ -n "$(BOOK_SECTION_CAP)" ]; then args+=(--section-cap "$(BOOK_SECTION_CAP)"); fi; \
 	if [ -n "$(BOOK_SLUG)" ]; then args+=(--slug "$(BOOK_SLUG)"); fi; \
 	if [ -n "$(BOOK_REFERENCE_GRAMMAR)" ]; then args+=(--reference-grammar "$(BOOK_REFERENCE_GRAMMAR)"); fi; \
+	if [ -n "$(BOOK_CANDIDATE_CONFIG)" ]; then args+=(--candidate-config "$(BOOK_CANDIDATE_CONFIG)"); fi; \
+	if [ -n "$(BOOK_ONTOLOGY_PROFILE)" ]; then args+=(--ontology-profile "$(BOOK_ONTOLOGY_PROFILE)"); fi; \
 	$(BOOK_OCR) render "$${args[@]}"
+
+book-ocr-ontology: ## Publish the source-grounded ontology of BOOK_RUN (BOOK_ONTOLOGY= output file, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=)
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
+	@args=("$(BOOK_RUN)"); \
+	if [ -n "$(BOOK_ONTOLOGY)" ]; then args+=(--out "$(BOOK_ONTOLOGY)"); fi; \
+	if [ -n "$(BOOK_SECTION_CAP)" ]; then args+=(--section-cap "$(BOOK_SECTION_CAP)"); fi; \
+	if [ -n "$(BOOK_SLUG)" ]; then args+=(--slug "$(BOOK_SLUG)"); fi; \
+	if [ -n "$(BOOK_REFERENCE_GRAMMAR)" ]; then args+=(--reference-grammar "$(BOOK_REFERENCE_GRAMMAR)"); fi; \
+	$(BOOK_OCR) ontology "$${args[@]}"
+
+book-ocr-knowledge-graph: ## Publish the graph and SKOS of BOOK_RUN (BOOK_GRAPH_DIR=, BOOK_LANGUAGE=, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=, BOOK_CANDIDATE_CONFIG=)
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
+	@args=("$(BOOK_RUN)"); \
+	if [ -n "$(BOOK_GRAPH_DIR)" ]; then args+=(--out "$(BOOK_GRAPH_DIR)"); fi; \
+	if [ -n "$(BOOK_LANGUAGE)" ]; then args+=(--language "$(BOOK_LANGUAGE)"); fi; \
+	if [ -n "$(BOOK_SECTION_CAP)" ]; then args+=(--section-cap "$(BOOK_SECTION_CAP)"); fi; \
+	if [ -n "$(BOOK_SLUG)" ]; then args+=(--slug "$(BOOK_SLUG)"); fi; \
+	if [ -n "$(BOOK_REFERENCE_GRAMMAR)" ]; then args+=(--reference-grammar "$(BOOK_REFERENCE_GRAMMAR)"); fi; \
+	if [ -n "$(BOOK_CANDIDATE_CONFIG)" ]; then args+=(--candidate-config "$(BOOK_CANDIDATE_CONFIG)"); fi; \
+	$(BOOK_OCR) knowledge-graph "$${args[@]}"
+
+book-ocr-corpus-graph: ## Build a corpus from BOOK_VAULT and BOOK_OTHER_VAULT (BOOK_OUTPUT=, BOOK_CORPUS_DECISIONS=)
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_VAULT)" -a -n "$(BOOK_OTHER_VAULT)" || { echo "ERROR: set BOOK_VAULT and BOOK_OTHER_VAULT"; exit 2; }
+	@args=("$(BOOK_VAULT)" "$(BOOK_OTHER_VAULT)"); \
+	if [ -n "$(BOOK_OUTPUT)" ]; then args+=(--out "$(BOOK_OUTPUT)"); fi; \
+	if [ -n "$(BOOK_CORPUS_DECISIONS)" ]; then args+=(--decisions "$(BOOK_CORPUS_DECISIONS)"); fi; \
+	$(BOOK_OCR) corpus-graph "$${args[@]}"
+
+book-ocr-validate-corpus: ## Check a corpus vault at BOOK_DIR without rewriting it
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_DIR)" || { echo "ERROR: set BOOK_DIR=<corpus-vault>"; exit 2; }
+	@$(BOOK_OCR) validate-corpus "$(BOOK_DIR)"
+
+book-ocr-term-candidates: ## Publish term proposals for BOOK_RUN (BOOK_TERM_CANDIDATES= output file, BOOK_CANDIDATE_CONFIG=, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=)
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
+	@args=("$(BOOK_RUN)"); \
+	if [ -n "$(BOOK_TERM_CANDIDATES)" ]; then args+=(--out "$(BOOK_TERM_CANDIDATES)"); fi; \
+	if [ -n "$(BOOK_CANDIDATE_CONFIG)" ]; then args+=(--candidate-config "$(BOOK_CANDIDATE_CONFIG)"); fi; \
+	if [ -n "$(BOOK_SECTION_CAP)" ]; then args+=(--section-cap "$(BOOK_SECTION_CAP)"); fi; \
+	if [ -n "$(BOOK_SLUG)" ]; then args+=(--slug "$(BOOK_SLUG)"); fi; \
+	if [ -n "$(BOOK_REFERENCE_GRAMMAR)" ]; then args+=(--reference-grammar "$(BOOK_REFERENCE_GRAMMAR)"); fi; \
+	$(BOOK_OCR) term-candidates "$${args[@]}"
+
+book-ocr-align-taxonomy: ## Align BOOK_RUN with BOOK_TAXONOMY=<scheme manifest> or reuse its pinned schemes
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
+	@args=("$(BOOK_RUN)"); \
+	if [ -n "$(BOOK_TAXONOMY)" ]; then args+=(--scheme "$(BOOK_TAXONOMY)"); fi; \
+	$(BOOK_OCR) align-taxonomy "$${args[@]}"
 
 book-ocr-project: ## Project BOOK_RUN into a retrieval corpus at BOOK_CORPUS (BOOK_LICENCE=redistributable|local-only required, BOOK_LANGUAGE=, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }

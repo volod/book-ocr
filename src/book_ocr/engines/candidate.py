@@ -17,7 +17,12 @@ from book_ocr.engines.launch import (
     require_available,
     run_command,
 )
-from book_ocr.engines.parse_common import output_present, parse_directory, parse_text
+from book_ocr.engines.parse_common import (
+    output_present,
+    parse_directory,
+    parse_text,
+    parser_revision,
+)
 from book_ocr.engines.protocol import (
     EngineRead,
     EngineRejected,
@@ -71,6 +76,7 @@ class CandidateAdapter:
         self.spec = spec
         self.engine_id = spec.engine_id
         self.gpu = spec.gpu
+        self.parser_revision = parser_revision(spec.parser)
         self._candidate = _candidate(spec.engine_id)
         self.stages = tuple(stage for stage in self._candidate.stages if stage in _RECOGNITION)
         # One command returns the whole page. Later stages reuse that reading.

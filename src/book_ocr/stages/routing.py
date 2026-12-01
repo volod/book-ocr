@@ -13,32 +13,38 @@ from typing import Any
 from book_ocr.cache import stage_dir
 from book_ocr.classes.constants import CLASSES_FILENAME, CLASSES_STAGE
 from book_ocr.classes.records import read_classes
-from book_ocr.preprocess.constants import VARIANTS_STAGE
+from book_ocr.preprocess.constants import SIGNALS_STAGE, VARIANTS_STAGE
+from book_ocr.preprocess.records import read_signals, signals_path
 from book_ocr.ranges import page_id
+from book_ocr.stages.engine_image import UPRIGHT_PARAM, UPRIGHT_TURN
 from book_ocr.stages.render import RENDER_STAGE
 
 
 def engine_inputs(
     configured_before: Sequence[str], params: Mapping[str, Any] | None
 ) -> tuple[str, ...]:
-    """`render`, `variants` when a correction may be selected, and `classes` when routing uses it."""
+    """`render`; `variants` when a correction may be selected; `classes` when routing uses it;
+    `signals` when the page is read upright by its measured orientation."""
     chosen = [RENDER_STAGE]
     if VARIANTS_STAGE in configured_before:
         chosen.append(VARIANTS_STAGE)
     if _routes(params) and CLASSES_STAGE in configured_before:
         chosen.append(CLASSES_STAGE)
+    if _upright(params) and SIGNALS_STAGE in configured_before:
+        chosen.append(SIGNALS_STAGE)
     return tuple(chosen)
 
 
 def routed_params(params: Mapping[str, Any], inputs: Mapping[str, Path]) -> dict[str, Any]:
-    """The configured parameters, with `page_class` taken from the classes stage when it ran."""
+    """The configured parameters, with `page_class` from the classes stage when it ran and the
+    upright turn from the signals stage when the stage reads pages upright."""
     routed = dict(params)
     directory = inputs.get(CLASSES_STAGE)
-    if directory is None:
-        return routed
-    path = directory / CLASSES_FILENAME
-    if path.is_file():
-        routed["page_class"] = read_classes(path).primary
+    if directory is not None and (directory / CLASSES_FILENAME).is_file():
+        routed["page_class"] = read_classes(directory / CLASSES_FILENAME).primary
+    signals = inputs.get(SIGNALS_STAGE)
+    if _upright(params) and signals is not None and signals_path(signals).is_file():
+        routed[UPRIGHT_TURN] = read_signals(signals_path(signals)).orientation_deg
     return routed
 
 
@@ -76,6 +82,10 @@ def _selected(params: Mapping[str, Any], map_key: str, default_key: str) -> str:
     if page_class and isinstance(by_class, dict) and page_class in by_class:
         return str(by_class[page_class])
     return str(params.get(default_key) or "")
+
+
+def _upright(params: Mapping[str, Any] | None) -> bool:
+    return isinstance(params, Mapping) and params.get(UPRIGHT_PARAM) is True
 
 
 def _routes(params: Mapping[str, Any] | None) -> bool:

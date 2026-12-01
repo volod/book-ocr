@@ -9,10 +9,10 @@ passages. The same report scores the existing PDF
 lane and, when the run has resolved pages, the routed pipeline. The substitution counts stay
 beside the error rates. The report has no field that folds them into one number.
 
-The harness does not read a scan and does not produce a reference. The 1,067-page target handbook
-is the book a later pilot scores; transcribing it is
-`book-pilot-reference-transcription`. `book-ocr compare` chooses a pipeline from those scores
-once every pilot page is accepted
+The harness does not read a scan and does not produce a reference. The 1,067-page target handbook's
+frozen pilot has an accepted reference
+([record 0050](../../records/0050-scanned-book-recovery-book-pilot-reference-transcription.md)).
+`book-ocr compare` chooses a pipeline from those scores once every pilot page is accepted
 ([pilot comparison](tool-selection.md#pilot-comparison)). Operator usage is the
 [book-ocr guide](../../../guide/usage.md#score).
 The contract is [Scanned book recovery](../../../design/spec.md#scanned-book-recovery).
@@ -132,7 +132,9 @@ span is `held_open`. A held-open formula submits no math and is left out of the 
 because the vault does not render it as math; its open spans are already counted as
 abstentions. A caption link is the
 figure-asset association the vault prints: the printed number, then an unambiguous nearest
-caption, never the reading-order neighbour alone. The printed page is the structure file's
+caption, never the reading-order neighbour alone. A table whose caption the vault prints from
+the table's own structure (MinerU keeps a table caption there) submits that caption as a caption
+block just before the table, as the vault prints it. The printed page is the structure file's
 mapping for that PDF page.
 
 An unresolved span counts as one abstention for each uncertainty class on the span: `digit`,
@@ -166,8 +168,15 @@ several thousand characters aligns in megabytes; the full grid of Python integer
 needed several gigabytes and ran the host out of memory on the target pilot. Its edit script is
 unchanged: `tests/recovery/test_alignment_memory.py` compares it with the full-grid backtrace on
 3,000 seeded string pairs and bounds the peak memory of a 1,200-character alignment at 8 MB
-(the full grid takes 54 MB there). Both loops are still pure Python, so a long page costs tens of
-seconds per lane.
+(the full grid takes 54 MB there).
+
+The distance itself is the bit-parallel form of the Levenshtein recurrence: one column of the
+grid is an integer. The alignment computes only the cells within `|row - column| <= distance`
+of the main diagonal, because a cell costs at least its distance from the diagonal, so no cell
+outside that band lies on an optimal path or ties a step the backtrace compares. Both equal the
+plain dynamic program (`tests/recovery/test_align_equivalence.py`). On 2026-12-01 a 25-page
+pilot lane of the target scan scored in 18 seconds, where it had taken three and a half
+minutes.
 
 ## Dangerous substitutions
 

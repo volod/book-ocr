@@ -34,6 +34,7 @@ class VaultDoc:
     path: Path
     matter: dict[str, str]
     body: str
+    text: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +118,8 @@ class BookContext:
     toc: VaultDoc | None
     content: list[VaultDoc]
     links: list[VaultLink]
+    ontology_profile: object = None
+    render_book: str = ""
 
 
 @dataclass

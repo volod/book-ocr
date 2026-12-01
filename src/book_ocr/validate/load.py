@@ -6,6 +6,7 @@ from pathlib import Path
 from book_ocr.config import read_config
 from book_ocr.ledger.manifest import read_manifest
 from book_ocr.render.constants import PDF_PAGE_FRAGMENT, RENDER_MANIFEST_FILENAME
+from book_ocr.render.corpus_links import local_wikis
 from book_ocr.structure.io import read_structure, structure_path
 from book_ocr.validate.text import content_docs, extract_links, load_docs, toc_doc
 from book_ocr.validate.types import BookContext
@@ -14,14 +15,14 @@ from book_ocr.validate.types import BookContext
 def load_context(book_dir: Path, run_dir: Path | None = None) -> BookContext:
     """The vault, its notes, and the run. Refuse a directory that is not a vault."""
     book = book_dir.resolve()
-    manifest = _render_manifest(book)
+    manifest = read_render_manifest(book)
     run = locate_run(book, run_dir, manifest)
     config = read_config(run)
     structure = read_structure(structure_path(run))
     if structure.source_sha256 != config.source.sha256:
         raise ValueError("document structure is for a different source PDF")
     fragment = manifest.get("pdf_page_fragment") or PDF_PAGE_FRAGMENT
-    docs = load_docs(book)
+    docs = load_docs(book, local_wikis(book))
     noted = [doc for doc in docs if not doc.rel.startswith("metadata/")]
     return BookContext(
         book_dir=book,
@@ -34,6 +35,8 @@ def load_context(book_dir: Path, run_dir: Path | None = None) -> BookContext:
         toc=toc_doc(docs),
         content=content_docs(docs),
         links=[link for doc in noted for link in extract_links(doc, book)],
+        ontology_profile=manifest.get("ontology_profile"),
+        render_book=str(manifest.get("book", "")),
     )
 
 
@@ -59,7 +62,8 @@ def locate_run(book_dir: Path, explicit: Path | None, manifest: dict[str, object
     raise ValueError(f"{book_dir} does not name a book-ocr run; pass --run")
 
 
-def _render_manifest(book_dir: Path) -> dict[str, object]:
+def read_render_manifest(book_dir: Path) -> dict[str, object]:
+    """Read the render settings that identify a standalone or nested reading vault."""
     path = book_dir / "metadata" / RENDER_MANIFEST_FILENAME
     if not path.is_file():
         raise ValueError(

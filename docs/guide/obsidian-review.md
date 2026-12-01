@@ -1,10 +1,9 @@
 # Reviewing a Recovered Book in Obsidian
 
 This guide shows an operator how to install Obsidian and the graph and ontology plugins, then how
-to read and audit a vault that `book-ocr render` produced. It covers what works today -- the
-reading vault, its page links, markers, cross-references, and the core graph -- and the ontology
-views that the planned [`pdf-source-ontology` tasks](../impl/plan.md#book-ontology-obsidian-profiles)
-add. The design behind those views is [the knowledge graph design](../design/knowledge-graph.md).
+to read and audit a vault that `book-ocr render` produced. The review covers page links, markers,
+cross-references, the core graph, and the selectable ontology profiles. The profile formats are
+in the [knowledge graph design](../design/knowledge-graph.md#metadata-profiles).
 
 ## Before you start
 
@@ -111,11 +110,22 @@ Open **Graph view**. Type this filter so the graph shows notes, not files:
 -path:assets -path:review -path:metadata -path:source
 ```
 
-Today the graph shows the contents hub, the previous and next chain, and printed
-cross-references, which reveal the sections a chapter cites most. Open a note's **local graph**
-from its menu and raise the depth to see its neighbours. With the planned ontology profiles,
-concept notes and taxonomy hubs appear here as well, and *Groups* colour by folder:
-`concepts/`, `taxonomy/`, `content/`.
+The graph shows the contents hub, the previous and next chain, printed
+cross-references, which reveal the sections a chapter cites most, and the concept notes under
+`concepts/`: each links the concepts the book relates it to and the passages that print it. Open
+a note's **local graph** from its menu and raise the depth to see its neighbours. When the vault
+has an ontology profile, *Groups* can colour `concepts/`, `taxonomy/`, and `content/`.
+
+Open `04_Concepts.md` from the contents to browse by concept. A concept note quotes the
+definition the glossary prints, lists the aliases, relationships, and index locators, and links
+each one to the page anchor of the passage that prints it; the passage holds the exact words.
+`review/ontology/proposals.md` lists what the evidence did not settle -- an unresolved reading,
+an ambiguous term, a target the book never defines. Fix an unresolved reading in the review
+queue and render again; nothing in that list is an accepted assertion.
+
+The same Concepts hub links to **Term candidates**. The review note groups occurrences by
+proposed type and links each one to the printed evidence. Acronym expansions and symbol
+meanings link to their printed context when present.
 
 ## 6. Install community plugins
 
@@ -142,8 +152,8 @@ Id `tag-ontology`, version 0.14.5, Obsidian 1.7.2 or later, desktop, MIT. No net
 
 - **Use it for** the taxonomy as nested tags in the graph, with a dictionary of descriptions,
   aliases, broader, and related tags.
-- **Needs** the core Graph view with its tag filter. It reads `tow/tag-dictionary.json`, which the
-  planned `tag-ontology` profile generates. A vault rendered today has no taxonomy tags.
+- **Needs** the core Graph view with its tag filter. The `tag-ontology` profile writes the
+  dictionary at the plugin's default path, `tow/tag-dictionary.json`.
 - **Check** a dictionary with its command-line tool, which npm downloads:
   `npx tag-ontology check --root <vault> --json`.
 - The plugin uses undocumented graph internals and may break after an Obsidian update.
@@ -159,7 +169,7 @@ community store, so install it through BRAT:
 3. Enable **Open Ontologies**.
 
 - **Use it for** validating `ontology/book.ttl`, browsing the ontology tree, and SPARQL
-  queries over a vault rendered with the planned `open-ontologies` profile.
+  queries over a vault rendered with the `open-ontologies` profile.
 - **Network**: on first run it downloads its engine for your platform and verifies its checksum.
   It then serves the vault graph on `127.0.0.1` with a bearer token that grants read and write
   access. Do not share the token, and regenerate it after use with an agent.
@@ -171,7 +181,7 @@ community store, so install it through BRAT:
 Id `ontomark`, version 0.6.0, Obsidian 1.7.2 or later, desktop, MIT or Apache-2.0.
 
 - **Use it for** class and individual browsing, stated and inferred parents, and SPARQL in a vault
-  rendered with the planned `ontomark` profile. It reads front matter only.
+  rendered with the `ontomark` profile. It reads front matter only.
 - **Network**: assisted ingest and *Extract facts from this note* send note text to an endpoint
   you configure. Leave every endpoint unset for a `local-only` or copyrighted book.
 - Its reviewed edits write front matter. Do not apply them to a published vault, because the next
@@ -185,8 +195,16 @@ Id `ontomark`, version 0.6.0, Obsidian 1.7.2 or later, desktop, MIT or Apache-2.
 
 ## 7. Choose a metadata profile
 
-Two plugins read the `type` key in incompatible ways, so a vault carries one profile. When
-`book-ontology-obsidian-profiles` is available, render one vault per profile you want to use:
+Two plugins read the `type` key in incompatible ways, so a vault carries one profile. Use a
+different output directory for each profile you want to open side by side.
+
+```sh
+book-ocr render <run-dir> --ontology-profile open-ontologies --output <vault-dir>
+book-ocr validate <vault-dir>
+```
+
+In the checkout, set `BOOK_ONTOLOGY_PROFILE=open-ontologies` on `make book-ocr-render`.
+Omit the option for the plain reading vault.
 
 | Profile | Works with | What it adds |
 | --- | --- | --- |
@@ -195,9 +213,35 @@ Two plugins read the `type` key in incompatible ways, so a vault carries one pro
 | `open-ontologies` | Open Ontologies | Class notes, typed relation fields, and `ontology/book.ttl` |
 | `ontomark` | Ontomark | Class, individual, and property front matter with quoted link lists |
 
-On each concept note, check that the definition is the printed text, that every evidence link
-opens the cited span, that proposed mappings sit under `review/ontology/` until accepted, and
-that no relationship appears without a cited source.
+Open **Taxonomy schemes** from the Concepts hub. For a pinned scheme, follow **Mapping review**
+to inspect proposed, accepted, and rejected rows against their page evidence. Accepted mappings
+also link to the reference concept from the published profile. If **Tag hierarchy review**
+appears, inspect the cited broader links that would form a cycle in the dictionary.
+
+On each concept note, verify that the definition matches the printed text, every evidence link
+opens the cited span, and each relationship agrees with its source. The
+[operator vault review](../impl/plan.md#book-ontology-vault-review) records plugin behavior in
+Obsidian alongside those verdicts.
+
+## Browse a cross-book corpus
+
+Render each book as a standalone vault. For the combined view, the `core` profile supplies
+the properties the built-in Graph and Bases views use. For plugin review, open the
+corresponding standalone profile vault.
+
+```sh
+book-ocr corpus-graph <first-vault> <second-vault> --out <corpus-vault>
+book-ocr validate-corpus <corpus-vault>
+```
+
+Open the corpus directory as an Obsidian vault, then open `index.md`. Under **Books**, open
+each contents note and follow a content, PDF, and concept link. Under **Shared concepts**,
+open each sampled hub, follow a member to its concept note, and open its cited evidence.
+For a reference hub, compare each member's relation with the accepted mapping in that book.
+For a reviewer hub, compare the displayed rationale and membership with the decision.
+When a book changes, re-render its standalone vault and pass the full set of book inputs
+again. The command preserves the corpus's top-level Obsidian settings.
+[Corpus graph options and decision fields](../impl/current/book-recovery/source-ontology.md#cross-book-corpus-graph)
 
 ## 8. Record the review
 
@@ -205,6 +249,14 @@ The review record lives under `samples/<book-slug>/` and holds no page content. 
 checklist item record the verdict, the vault's `metadata/render.json` checksum, the Obsidian
 version, and each plugin's version. A failed item names the file and anchor, and the fix goes to
 the task that owns that behavior.
+
+For the aerospace handbook the agent has drawn the checklists and audited the content against
+the scan beforehand, so the review is about the app: `samples/aerospace-engineering/obsidian-app-checklist.json`
+(page links, math, tables, embeds, navigation, cross-references, markers) and
+`samples/aerospace-engineering/ontology-view-checklist.json` (the profile and plugin views). The
+committed files name items by PDF page and anchor only; a local companion under `$DATA_DIR`
+beside the run evidence holds an `obsidian://` link to each item. Fill `verdict` (`pass` or
+`fail`) and `note`, and the Obsidian and plugin versions, in the committed file.
 
 ## Troubleshooting
 

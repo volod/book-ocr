@@ -10,15 +10,18 @@ from book_ocr.contracts.structure import (
     STRUCTURE_SCHEMA_ID,
     STRUCTURE_SCHEMA_VERSION,
     DocumentStructure,
+    NumberScheme,
+    StructureConflict,
 )
 from book_ocr.review.settled import terminal_failure
 from book_ocr.structure.contents import contents_entries, contents_pages
-from book_ocr.structure.furniture import header_spans, page_hits
+from book_ocr.structure.folio_chain import FolioBreak
+from book_ocr.structure.furniture import furniture_numbers, header_spans, page_hits
 from book_ocr.structure.headings import headings_of
 from book_ocr.structure.inventory import inventory_of
 from book_ocr.structure.io import structure_path, write_structure
 from book_ocr.structure.lines import Line, load_lines
-from book_ocr.structure.numbering import ambiguous_folios, printed_pages
+from book_ocr.structure.numbering import page_numbering
 from book_ocr.structure.tree import build_hierarchy
 
 _LOG = logging.getLogger(__name__)
@@ -30,9 +33,10 @@ def infer_structure(
     """The structure of these pages. `lines` may be empty; every page is still mapped."""
     grouped = _grouped(lines, pages)
     hits = page_hits(lines)
-    mapping = printed_pages(pages, hits, page_count)
+    numbering = page_numbering(pages, hits, page_count)
+    mapping = numbering.pages
     printed_of = {page.pdf_page: page.printed for page in mapping}
-    number_ids = {hit.block_id for hit in hits}
+    number_ids = furniture_numbers(hits, numbering.accepted)
     headers = header_spans(lines, number_ids, pages)
     header_ids = {block_id for span in headers for block_id in span.block_ids}
     toc = contents_pages(grouped)
@@ -45,12 +49,29 @@ def infer_structure(
         kind=STRUCTURE_KIND,
         source_sha256=source_sha256,
         pages=mapping,
-        ambiguous_folios=ambiguous_folios(hits),
+        ambiguous_folios=numbering.ambiguous,
         headers=headers,
         hierarchy=hierarchy,
         inventory=inventory_of(lines, printed_of),
-        conflicts=conflicts,
+        conflicts=[*conflicts, *(_break_conflict(*item) for item in numbering.breaks)],
         contents_pages=toc,
+    )
+
+
+def _break_conflict(scheme: NumberScheme, found: FolioBreak) -> StructureConflict:
+    """A recorded break: which printed pages the scan lacks, or which it reads a second time."""
+    before, after = found.before, found.after
+    step = (
+        f"{scheme} printed numbers go from {before.value} on PDF {before.pdf} "
+        f"to {after.value} on PDF {after.pdf}"
+    )
+    if found.kind == "missing":
+        lacking = (after.value - before.value) - (after.pdf - before.pdf)
+        detail = f"{step}: the scan lacks {lacking} printed pages there"
+    else:
+        detail = f"{step}: the scan repeats printed pages it read before"
+    return StructureConflict(
+        kind="folio-break", printed=str(after.value), pdf_page=after.pdf, detail=detail
     )
 
 

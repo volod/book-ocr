@@ -34,6 +34,8 @@ class Line:
     y1: float
     page_width: int
     page_height: int
+    # The text with its line breaks, for a reader that needs the printed lines of a block.
+    raw: str = ""
 
     @property
     def y_frac(self) -> float:
@@ -89,6 +91,7 @@ def _line(block: Block, text: str) -> Line:
         block_id=block.block_id,
         pdf_page=block.pdf_page,
         text=norm_space(text),
+        raw=text,
         kind=block.kind,
         x0=region.x0,
         y0=region.y0,

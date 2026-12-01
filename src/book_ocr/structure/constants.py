@@ -19,6 +19,19 @@ CENTER_LOW: Final = 0.35
 CENTER_HIGH: Final = 0.65
 NARROW_WIDTH: Final = 0.18
 
+# A scan can place its text block lower or higher on the image than another page of the same
+# book, so the furniture bands also follow the page's own text: a folio sits within
+# FOLIO_DEPTH, and a running header within HEADER_DEPTH, below the page's topmost text line (and
+# above its lowest line for a footer folio). The fixed bands above stay the minimum, and no band
+# reaches past FURNITURE_LIMIT of the page from its edge.
+FOLIO_DEPTH: Final = 0.07
+HEADER_DEPTH: Final = 0.045
+FURNITURE_LIMIT: Final = 0.25
+
+# A printed-page series may break where the scan lacks or repeats pages. A break costs this
+# many observations, so the run after it must be longer than that to be believed.
+FOLIO_BREAK_COST: Final = 4
+
 # A header band is real once this many pages carry a short line there. A text that
 # repeats on this many pages is a running header even in a shorter band.
 HEADER_MIN_PAGES: Final = 3

@@ -8,6 +8,7 @@ from book_ocr.validate.links import anchor_index, link_findings, repeated_anchor
 from book_ocr.validate.load import load_context
 from book_ocr.validate.markers import marker_check
 from book_ocr.validate.nav import nav_findings
+from book_ocr.validate.ontology import ontology_findings
 from book_ocr.validate.pages import page_findings
 from book_ocr.validate.references import reference_warnings
 from book_ocr.validate.report import write_report
@@ -16,8 +17,10 @@ from book_ocr.validate.types import BookContext, Finding, PageRow, RunFacts, Val
 _LOG = logging.getLogger(__name__)
 
 
-def validate_book(book_dir: Path, run_dir: Path | None = None) -> ValidationReport:
-    """Check the vault and write `metadata/processing_report.md` and `validation.json`.
+def validate_book(
+    book_dir: Path, run_dir: Path | None = None, *, write: bool = True
+) -> ValidationReport:
+    """Check the vault and optionally write `metadata/processing_report.md` and `validation.json`.
 
     A failed check is recorded and the function still returns. The caller chooses
     the exit code. Recovered text is not logged.
@@ -39,7 +42,8 @@ def validate_book(book_dir: Path, run_dir: Path | None = None) -> ValidationRepo
         facts=facts,
         context=context,
     )
-    write_report(report, open_marks)
+    if write:
+        write_report(report, open_marks)
     _LOG.info("[book-validate] %s finding(s), %s warning(s)", len(unique), len(warnings))
     return report
 
@@ -48,7 +52,9 @@ def _collect(context: BookContext, facts: RunFacts) -> tuple[list[PageRow], list
     noted = [doc for doc in context.docs if not doc.rel.startswith("metadata/")]
     findings = list(facts.findings)
     findings.extend(repeated_anchor_findings(noted))
-    findings.extend(link_findings(context, anchor_index(noted)))
+    anchors = anchor_index(noted)
+    findings.extend(link_findings(context, anchors))
+    findings.extend(ontology_findings(context, anchors))
     findings.extend(nav_findings(context))
     pages, page_problems = page_findings(context)
     findings.extend(page_problems)

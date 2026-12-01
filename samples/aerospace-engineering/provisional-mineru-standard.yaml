@@ -1,3 +1,6 @@
+# Selected on 2026-12-01 by `book-ocr compare` over the accepted pilot reference
+# (pilot-acceptance.json): MinerU Standard, read upright, wins every page class against the
+# Docling baseline and RapidOCR. Task record 0049 holds the margins.
 pages: "1-"
 batch_pages: 25
 stages:
@@ -5,7 +8,9 @@ stages:
   - name: signals
   - name: classes
   - name: layout
-    params: {engine: mineru-standard, variant: original, vram_mb: {mineru-standard: 3000}}
+    # upright: an upside-down or sideways page (orientation measured by `signals`) is read
+    # turned upright, an exact quarter turn of the same pixels, and mapped back.
+    params: {engine: mineru-standard, variant: original, upright: true, vram_mb: {mineru-standard: 3000}}
   - name: blocks
   - name: resolve
     params:

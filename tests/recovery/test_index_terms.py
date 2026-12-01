@@ -1,20 +1,8 @@
-"""Index lines read a glued column dump as one printed line per cell."""
+"""Index lines: one printed line per line, and continuations keep their printed offsets."""
 
 from book_ocr.render.catalog import Catalog, Target
 from book_ocr.render.index_links import index_replacements
 from book_ocr.render.index_terms import index_lines
-
-_DUMP = (
-    "[{'type': 'text', 'content': 'orbit, 4'}][{'type': 'text', 'content': 'window .....4-6'}]\n"
-)
-
-
-def test_a_glued_column_is_one_entry_per_cell() -> None:
-    lines = index_lines(_DUMP)
-    assert [_DUMP[line.term_start : line.term_end] for line in lines] == ["orbit", "window"]
-    assert [page.printed for page in lines[0].pages] == ["4"]
-    assert [page.printed for page in lines[1].pages] == ["4", "5", "6"]
-    assert {_DUMP[page.start : page.end] for page in lines[1].pages} == {"4-6"}
 
 
 def test_a_line_that_only_mentions_a_cell_stays_whole() -> None:

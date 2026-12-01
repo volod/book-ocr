@@ -30,6 +30,8 @@ class PipelineChoice:
     include_variants: bool
     stages: dict[str, StageRouting]
     vram_mb: dict[str, int]
+    # A winning lane read turned pages upright; the selected profile reads them the same way.
+    upright: bool = False
 
 
 def pipeline_document(choice: PipelineChoice) -> dict[str, object]:
@@ -45,6 +47,8 @@ def pipeline_document(choice: PipelineChoice) -> dict[str, object]:
             "ocr_language": choice.language,
             "vram_mb": dict(choice.vram_mb),
         }
+        if choice.upright:
+            params["upright"] = True
         if routing.by_page_class:
             params["by_page_class"] = dict(routing.by_page_class)
         if choice.variant_by_page_class:
