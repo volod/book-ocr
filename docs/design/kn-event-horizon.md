@@ -2,14 +2,16 @@
 
 This page is the design detail behind
 [Stage 3 KN Event Horizon integration](spec.md#stage-3-kn-event-horizon-integration). It records
-the contract between the two projects, how their plans depend on each other, and the tasks the
-KN Event Horizon owner is asked to add on that side. The book-ocr tasks are in the
+the contract between the two projects, how their plans depend on each other, and the KN Event
+Horizon tasks the integration relies on. The book-ocr tasks are in the
 [plan](../impl/plan.md) under `pdf-source-ontology` and `kn-event-horizon-integration`.
 
 The KN design was read from the
 [KN Event Horizon specification](https://github.com/volod/kn-event-horizon/blob/main/docs/design/spec.md)
 on its `main` branch as of 2026-11-29: its knowledge integrity rules, ontology and taxonomy,
-evidence model, source management, ingestion engine, and Obsidian export.
+evidence model, source management, ingestion engine, and Obsidian export. It was read again on
+2026-12-02 from the `kn-13-bo-integration` branch, where KN gained the `book-sources`
+capability.
 
 ## How KN uses a recovered book
 
@@ -17,10 +19,13 @@ KN aggregates domain knowledge, first for `space`, under an ontology and taxonom
 reviewed seed data. It keeps claim-level provenance and rights. A reference book such as the
 target handbook supplies documents, terminology, and source statements. It is evidence to cite,
 not an authority that writes facts. KN's ingestion prefers structured sources and treats
-document extraction last. A recovered book therefore arrives through KN's prefetched-dataset
-method as one owner-supplied package with a checksum, a package profile, and a reviewed source
-configuration. KN never runs recovery inside its ingestion engine. KN's AI extraction lane may
-later propose claims from permitted package text, under its own review and its own gates.
+document extraction last. A recovered book therefore arrives as one owner-supplied package with a
+checksum, a package profile, and a reviewed source configuration. KN's staged import,
+`kn book import`, verifies and classifies it and is the consumer check book-ocr's Stage 3
+evaluation relies on; carrying it through KN's prefetched-dataset method into the raw archive
+and evidence store is KN's own later work. KN never runs recovery inside its ingestion engine.
+KN's AI extraction lane may later propose claims from permitted package text, under its own
+review and its own gates.
 
 ## Package contract
 
@@ -29,7 +34,7 @@ later propose claims from permitted package text, under its own review and its o
 | `manifest.json` | Package writer (`book-ocr.knowledge-package`) | Snapshot identity and package profile | Package schema and version, book-ocr version, contract schema digests, source SHA-256 and page count, redistribution class, language, run id, capture time, projection options, member paths, roles, SHA-256s, and sizes |
 | `corpus/*.md` and sidecars | [Corpus projection](../impl/current/book-recovery/corpus-projection.md) | `document` entities and evidence | Locator = PDF page plus character span from the citation sidecar; origin `urn:sha256:<source>`; fetch time = capture time; parser identity = book-ocr version; contract identity = schema digest; markers stay unusable as evidence |
 | `ontology/ontology.json` | [Source ontology](../impl/current/book-recovery/source-ontology.md) record (`book-ocr.ontology`) | Concept scheme proposal | Origin `native`, state `unverified`; KN's reviewed import classifies every row; carries the class as `licence` |
-| `ontology/book.ttl` | SKOS export | Interchange copy of the same scheme | `ConceptScheme` with the class as `dcterms:accessRights`, `prefLabel` with language, `altLabel`, `definition` (printed text), `broader` and `narrower`, `notation` |
+| `ontology/book.ttl` | SKOS export | Interchange copy of the same scheme, checked against the records | `ConceptScheme` with the class as `dcterms:accessRights`; one `skos:Concept` per ontology concept and per typed term of the graph (`entity:<hash>`); `prefLabel` with language, `altLabel`, `definition` (printed text), `broader` and `narrower`, `notation` |
 | `ontology/mappings.json` | Taxonomy alignment proposals (`book-ocr.taxonomy-mappings`) | Concept mapping candidates | SKOS mapping type, method, score, and evidence; never accepted on import; empty, never absent, when no reference scheme is aligned |
 | `ontology/graph.json` | Knowledge-graph record (`book-ocr.knowledge-graph`) | Relation assertion candidates | Only `asserted` edges become reported assertions awaiting review; `structural`, `mention`, and `mapped` edges are navigation |
 | `review/summary.json` | Queue and markers (`book-ocr.review-summary`) | Import quality results | Open markers and queue size per page; a large open count is a quality result, never a silent drop |
@@ -78,34 +83,36 @@ integrity checker knows only its own plan. A prerequisite in the other repositor
 task's `Dependencies` field as repository plus task id or release tag. A change to the package
 schema version reopens the consumer acceptance on both sides.
 
+KN registers the import as its own capability, `book-sources`, with the
+[book-ocr integration design](https://github.com/volod/kn-event-horizon/blob/main/docs/design/integrations/book-ocr.md)
+on its side. The verification, locators, classification, and rights that this page proposed as
+`book-package-source`, `book-scheme-proposal-import`, and `book-evidence-locators` are available
+in KN as a staged import, `kn book import`, which writes nothing to KN's database. The engine
+path through KN's prefetched-dataset method and the export-time exclusion are KN plan tasks.
+
 ```text
 book-ocr                                   KN Event Horizon
-book-source-ontology (shipped)
-  -> book-term-candidates (shipped)
-  -> book-reference-taxonomy-alignment (shipped) <- KN SKOS export (available)
-  -> book-knowledge-graph-export (shipped)
-  -> book-kn-knowledge-package (shipped) -> package schema + book_ocr.testing fixture
-book-ocr-release-candidate (v1.0.0rc1) -> pin in KN uv.lock
-book-ocr-release (final tag)            -> re-pin in KN uv.lock
-                                           prefetched-dataset-method (open in KN)
-                                             -> book-package-source       (proposed below)
-                                             -> book-scheme-proposal-import (proposed below)
-                                             -> book-evidence-locators    (proposed below)
-book-kn-consumer-acceptance             <- KN revision with the three tasks above
+book-kn-knowledge-package (shipped) -> package schema + book_ocr.testing fixture
+book-ocr-release-candidate (v1.0.0rc1) -> dev pin in KN uv.lock (available)
+                                           kn book import, staged (available)
+                                           prefetched-dataset-method (open)
+                                             -> book-package-archive-load
+                                             -> book-export-exclusion
+book-kn-consumer-acceptance             <- a committed KN revision with the pin and the staged import
+                                           (the engine path and export checks stay KN tasks)
+book-ocr-release (final tag)            -> book-ocr-release-repin
 ```
 
-### Tasks proposed for the KN Event Horizon plan
+### KN tasks this integration relies on
 
-The KN owner adds these tasks in KN's own task shape and delivery groups. Each names the
-book-ocr release it pins in `Dependencies`.
-
-| Proposed KN task | KN capability | Requires (KN) | Dependencies (book-ocr) | Acceptance |
+| KN task | Lane | Requires (KN) | Dependencies (book-ocr) | Acceptance |
 | --- | --- | --- | --- | --- |
-| `book-package-source` | `ingestion-engine` | `prefetched-dataset-method` | A tagged book-ocr release with the knowledge package and its fixture | A `bulk_file` source with a package profile and rights block imports the fixture package; an unchanged package is `not_modified`; a member whose SHA-256 disagrees with the manifest is refused |
-| `book-scheme-proposal-import` | `ontology-taxonomy` | `book-package-source` | The package's ontology and mapping members | Every proposed concept and mapping is classified `accepted`, `duplicate`, `needs_mapping`, or `rejected` with a reason; book schemes stay `native` and `unverified` |
-| `book-evidence-locators` | `evidence-model` | `book-package-source` | The citation sidecar contract | Every document's evidence resolves to a PDF page and character span; a span over a marker is refused as evidence; `local-only` content is excluded from every export |
-| `book-obsidian-references` (optional) | `obsidian-export` | `obsidian-export-core`, `book-evidence-locators` | The vault anchor in each citation row | A KN evidence note names the book page and vault anchor as an explicit reference, never a wikilink into another vault |
-| `approve-book-source` | human lane, `source-management` | `book-package-source` | none | The owner records the rights review and enables the source |
+| staged import (KN record 0064) | available | none | `v1.0.0rc1` fixture and schema digests | The fixture imports with page-and-span evidence for every document, every row classified with a reason, `local-only` without an export audience, `not_modified` on repetition; hostile, drifted, and wider-rights packages refused |
+| `book-package-archive-load` | agent | `ingestion-engine-implementation-audit` | the package contract | `kn source run` archives the package as a blob snapshot, writes the evidence, and replays to the same keys |
+| `book-export-exclusion` | agent | `book-package-archive-load` | the declared class | No `local-only` row in any KN export |
+| `book-ocr-release-repin` | agent | none | the final tag | The final release's digests and fixture pass KN's book tests |
+| `approve-book-source` | human | none | none | The owner's rights review enables a real book |
+| `book-obsidian-references`, `book-concept-identity-matching`, `book-claim-extraction` | agent, optional | the KN audits they name | the vault anchors and permitted text | Explicit vault references, scored matches, and reviewed claim candidates |
 
 ## What would change this design
 

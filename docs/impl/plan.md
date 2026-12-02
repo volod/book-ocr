@@ -34,11 +34,12 @@ source path at a pinned release, and that check belongs to neither repository al
 - Agent status: CLEAR
 - Dependencies: The [knowledge package](current/book-recovery/knowledge-package.md) and its
   fixture, `book_ocr.testing.knowledge_package`, in the release candidate `v1.0.0rc1`
-  ([release notes](../releases/1.0.0rc1.md)). The KN owner supplies a revision that pins that tag
-  in its lockfile and lands the KN tasks proposed in the
-  [integration design](../design/kn-event-horizon.md#tasks-proposed-for-the-kn-event-horizon-plan):
-  `book-package-source`, `book-scheme-proposal-import`, and `book-evidence-locators`, with
-  `approve-book-source` recorded for any real book.
+  ([release notes](../releases/1.0.0rc1.md)). KN Event Horizon's staged book import,
+  `kn book import`, with the `v1.0.0rc1` pin, passed every gate below on the KN branch
+  `kn-13-bo-integration`
+  ([record 0056](records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)); the
+  KN owner commits that revision. KN's engine path and export checks are KN tasks
+  ([integration design](../design/kn-event-horizon.md#kn-tasks-this-integration-relies-on)).
 - User-visible outcome: KN imports the fixture package and a recovered book package from the
   pinned release with page-and-span evidence, classified concept and mapping proposals, and its
   rights intact.
@@ -50,10 +51,11 @@ source path at a pinned release, and that check belongs to neither repository al
   test results.
 - Execution path: run KN's package import tests against the pinned release and the fixture; import
   a `local-only` package of the target scan on the owner's host; repeat the import.
-- Acceptance gates: every fixture document resolves to a PDF page and character span; every
-  proposed concept and mapping is classified with a reason; no `local-only` content reaches KN's
-  dashboards, Obsidian export, or interchange packages; the repeated import is `not_modified`. A
-  KN failure keeps this task open and leaves the Stage 1 verdicts on their own evidence.
+- Acceptance gates: on a committed KN revision, every fixture document resolves to a PDF page
+  and character span; every proposed concept and mapping is classified with a reason; a
+  `local-only` package binds to KN's most restrictive export policy with no export audience;
+  the repeated import is `not_modified`. A KN failure keeps this task open and leaves the Stage 1
+  verdicts on their own evidence.
 - Documentation target: [Library interface](current/book-recovery/library-interface.md).
 
 #### stage-3-implementation-audit (optional)

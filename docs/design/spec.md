@@ -446,8 +446,9 @@ keep consumer acceptance open and leave the standalone verdict based on its own 
 [KN Event Horizon](https://github.com/volod/kn-event-horizon) aggregates domain knowledge under
 an explicit ontology and taxonomy, with claim-level provenance, rights, and read-only Obsidian
 exports. Its `space` domain uses reference books such as the target handbook. KN imports a
-recovered book as an owner-supplied prefetched dataset through its own reviewed source
-configuration. It does not run recovery inside its ingestion engine. The contract and the
+recovered book as an owner-supplied package through its own reviewed source configuration,
+first as a staged import and later through its prefetched-dataset method. It does not run
+recovery inside its ingestion engine. The contract and the
 dependencies between the two projects are in the
 [KN Event Horizon integration design](kn-event-horizon.md).
 
@@ -488,12 +489,16 @@ Neither CI reads the other's checkout. The shared boundary is a tagged wheel, th
 schema, and the fixtures.
 
 Evaluation: a synthetic book yields a package that validates against its schema, whose manifest
-hashes verify, and whose bytes repeat after resume. At a pinned book-ocr release, KN imports the
-fixture package through its prefetched dataset method. Every document gets page-and-span
-evidence, KN's reconciliation report classifies every proposed concept and mapping, a
-`local-only` package contributes nothing to KN's exports, and a repeated import of the same
-package is `not_modified`. Failures keep Stage 3 open and leave Stage 1 verdicts on their own
-evidence.
+hashes verify, and whose bytes repeat after resume. At a pinned book-ocr release, a committed KN
+revision imports the fixture package and a `local-only` package of the target scan through its
+staged book import (`kn book import`), which admits the package under a reviewed, enabled
+source configuration. Every document gets page-and-span evidence, KN's reconciliation report
+classifies every proposed concept and mapping, a `local-only` package binds to KN's most
+restrictive export policy with no export audience, and a repeated import of the same package is
+`not_modified`. Carrying the package through KN's prefetched-dataset method into its raw archive
+and evidence store, and checking each KN export against the export audience, are KN's own work:
+they belong to KN's plan and do not gate this stage. Failures keep Stage 3 open and leave Stage 1
+verdicts on their own evidence.
 
 ### Boundary
 
@@ -570,7 +575,7 @@ upstream before downstream.
 | 3 | `scanned-book-recovery` | planned | On a frozen pilot set of 20-30 difficult pages with a reference transcription checked against the scan block by block and accepted as continuous content by the owner or an independent model the owner designates: character and word error, missing and duplicated text, logical-flow order agreement with wrongly split and wrongly joined passages counted apart, formula fidelity after LaTeX normalization with every rendered formula parsing, table-structure similarity, figure-boundary overlap and caption association, and printed-page mapping accuracy, each reported per page class beside the baseline PDF lane on the same pages, with the dangerous-substitution rate (digit/letter, minus/dash, decimal point, Latin/Greek, index, unit, bracket, equation number) reported separately and never folded into an average; model-assisted correction adopted only when it lowers error on the pilot without raising the dangerous-substitution rate, with the correct raw tokens it made wrong counted apart from the errors it fixed; a full run accounts for every input page, reaches every content file from the table of contents, keeps every previous/next link reciprocal, resolves every link, anchor, and embed, renders no uncertain span without its marker and review-queue entry, and re-renders byte-identically after resuming from an interruption; the corpus projection cites a PDF page for every character, writes every unresolved span as a marker token, and carries exactly the printed references the vault links with every ambiguous or unresolved citation recorded as such and no reference the book does not print; candidate improvements are selected per page class under the [local PDF recognition evaluation](#local-pdf-recognition-evaluation); [mixed PDF fixtures](#mixed-pdf-recovery-and-visual-assets) preserve native text, recover OCR regions, and link source-backed visuals with exact provenance; a candidate without a safe gain leaves the current profile in place; a run that names a GPU engine is refused, or stops, when the GPU is unusable or an engine call held no GPU memory, and resumes without repeating committed stages; the independently installed wheel passes the public API and standalone CLI tests with committed schemas matching the models, and the required reviewer verdicts bind to the same release artifacts | [Scanned book recovery](../impl/current/book-recovery.md) |
 | 4 | `pdf-source-ontology` | planned | Planted concepts and relationships are recovered with exact evidence anchors, unresolved spans and unsupported assertions stay out of accepted output, and the Obsidian view and machine-readable export agree after resume; planted terms and typed entities are proposed with their spans, reference-taxonomy mappings match planted gold and none is accepted without review, the recognition cross-check flags planted misreadings and mapping gaps without editing text and stays off when the reviewed sample shows fewer than one confirmed error per ten flags, books group only through accepted mappings, every Obsidian profile validates mechanically, and the SKOS and graph exports parse and repeat byte for byte | [Source-grounded ontology](#source-grounded-ontology) and [knowledge graph export](../impl/current/book-recovery/source-ontology.md#knowledge-graph-export) |
 | 5 | `loc-lm-bench-integration` | shipped | The consumer pins a standalone release, passes mounted CLI parity, and reads the published citations, references, and markers with its provenance, gold-span, and egress checks | [Consumer verification](../impl/current/book-recovery/library-interface.md#consumer-verification) |
-| 6 | `kn-event-horizon-integration` | planned | The knowledge package validates against its schema, verifies its manifest hashes, and repeats byte for byte after resume; at a pinned release KN imports the fixture package with page-and-span evidence for every document, classifies every proposed concept and mapping, keeps a `local-only` package out of its exports, and reports an unchanged re-import as `not_modified` | [Stage 3 evaluation](#stage-3-kn-event-horizon-integration) |
+| 6 | `kn-event-horizon-integration` | planned | The knowledge package validates against its schema, verifies its manifest hashes, and repeats byte for byte after resume; at a pinned release a committed KN revision's staged import gives every document page-and-span evidence, classifies every proposed concept and mapping, binds a `local-only` package to no export audience, and reports an unchanged re-import as `not_modified` | [Stage 3 evaluation](#stage-3-kn-event-horizon-integration) |
 | 7 | `documentation-integrity` | shipped | Link, registry-plan, task-lane, metadata, ordering, prerequisites, forward-language, and closed-research register checks pass over fixtures and the repository tree | [Documentation checks](../guide/development.md#documentation-checks) |
 
 ## Extending This Specification

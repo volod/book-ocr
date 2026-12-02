@@ -4,8 +4,10 @@ import json
 from pathlib import Path
 
 import pytest
+from rdflib import RDF, SKOS, Graph, Literal
+from rdflib.namespace import DCTERMS
 
-from book_ocr.contracts.graph import BookKnowledgeGraph
+from book_ocr.contracts.graph import BookKnowledgeGraph, EntityNode
 from book_ocr.contracts.markers import marker_token
 from book_ocr.contracts.ontology import BookOntology
 from book_ocr.contracts.package import BookReviewSummary
@@ -95,3 +97,20 @@ def test_the_fixture_package_reads_through_public_names_only(tmp_path: Path) -> 
         # No host path or user name leaves the run: the tree it was built in is never named.
         assert str(tmp_path).encode() not in package.member(member.path)
     assert str(tmp_path).encode() not in package.files["manifest.json"]
+
+
+def test_the_fixture_skos_scheme_lists_concepts_and_typed_terms(tmp_path: Path) -> None:
+    """KN checks the SKOS copy against the records: concepts plus the graph's typed terms."""
+    package = read_package(write_fixture_package(tmp_path))
+    ontology = BookOntology.model_validate_json(package.member("ontology/ontology.json"))
+    graph = BookKnowledgeGraph.model_validate_json(package.member("ontology/graph.json"))
+    turtle = Graph().parse(data=package.member("ontology/book.ttl").decode(), format="turtle")
+    prefix = f"urn:book-ocr:ontology:{ontology.source_sha256}:"
+    listed = {
+        str(subject).removeprefix(prefix) for subject in turtle.subjects(RDF.type, SKOS.Concept)
+    }
+    entities = {node.node_id for node in graph.nodes if isinstance(node, EntityNode)}
+    assert entities
+    assert listed == {concept.concept_id for concept in ontology.concepts} | entities
+    (scheme,) = turtle.subjects(RDF.type, SKOS.ConceptScheme)
+    assert turtle.value(scheme, DCTERMS.accessRights) == Literal(package.manifest.licence)
