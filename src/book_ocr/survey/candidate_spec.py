@@ -55,8 +55,9 @@ ROTATED = "rotated"
 class EnvSpec:
     """An isolated survey environment: its interpreter and its exact top-level pins.
 
-    `index` adds a vendor package index; `undated` names packages served from it without upload
-    dates, which `--exclude-newer` would otherwise drop -- their exact pin is what fixes them.
+    `index` names a vendor package index and `undated` the packages taken from it. The vendor
+    serves them without upload dates, which `--exclude-newer` would otherwise drop, so their
+    exact pin is what fixes them. Nothing else comes from the vendor index.
     """
 
     name: str
@@ -64,6 +65,10 @@ class EnvSpec:
     python: str = SURVEY_PYTHON
     index: str | None = None
     undated: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.index and not self.undated:
+            raise ValueError(f"{self.name}: a vendor index must name the packages taken from it")
 
 
 @dataclass(frozen=True)

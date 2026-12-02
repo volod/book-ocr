@@ -27,15 +27,19 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 
 #### book-contract-namespace
 
-Verify the namespace adoption and mounted workflow against the release candidate once loc-lm-bench
-has the newer consumer checkout. [Namespace record](records/0032-scanned-book-recovery-book-contract-namespace.md)
+Verify the namespace adoption and mounted workflow against the release candidate. The consumer's
+adoption branch, its parity and contract tests, and a mounted run on the target scan pass against
+`main` ([consumer record](records/0052-loc-lm-bench-integration-book-contract-namespace.md)); what
+remains is the release-candidate pin and a repeat of those checks.
+[Namespace record](records/0032-scanned-book-recovery-book-contract-namespace.md)
 
 - Serves: `loc-lm-bench-integration` -- [Stage 2 loc-lm-bench integration](../design/spec.md#stage-2-loc-lm-bench-integration)
 - Agent status: CLEAR
 - Requires: `book-ocr-release-candidate`
-- Dependencies: The loc-lm-bench owner supplies a revision with a dependency pin to the release
-  candidate (and later to the final release), a `book_app` mount, updated export readers, and
-  parity and contract fixtures.
+- Dependencies: The loc-lm-bench owner merges the adoption branch the consumer record names and
+  moves its `book-ocr` source from `main` to the release-candidate tag (and later to the final
+  release); the consumer's comparison fixture moves onto `write_projected_document(source=...,
+  source_sha256=...)` at that pin.
 - User-visible outcome: loc-lm-bench can recover a scan through its mounted command and ingest a
   projected corpus from the pinned release.
 - Scope boundary: verify the pin, mounted parity, and the consumer's contract tests. loc-lm-bench
@@ -62,7 +66,10 @@ form the consumer fixture never plants.
 - Agent status: CLEAR
 - Requires: `book-contract-namespace`
 - Dependencies: The consumer revision, library tag, and fixture results the namespace record pins.
-  A finding inside loc-lm-bench is reported to its owner and recorded, never patched here.
+  The clause map, seam findings, and contract tests at the `main` pin are in the
+  [audit record](records/0053-loc-lm-bench-integration-stage-2-implementation-audit.md); repeat its
+  consumer tests at the release-candidate pin. A finding inside loc-lm-bench is reported to its
+  owner and recorded, never patched here.
 - User-visible outcome: every clause of the Stage 2 evaluation and registry row 5 names the
   book-ocr or consumer test that pins it, and each consumer-visible export field and mounted
   option the consumer reads is covered by a book-ocr contract test.

@@ -19,6 +19,18 @@ from book_ocr.support.fsutil import sha256_file
 from book_ocr.testing.project_sample import CHAPTER_TEXT, admit_page_two, sample_run
 
 RUNNER = CliRunner()
+# The metadata sidecar keys of a first revision; a later revision adds `revision_of`.
+_METADATA_FIELDS = {
+    "acquisition_run_id",
+    "book_logical_key",
+    "capture_id",
+    "capture_time",
+    "language",
+    "licence",
+    "payload_digest",
+    "source_system",
+    "source_uri",
+}
 
 
 def _docs(root: Path) -> list[Path]:
@@ -66,24 +78,34 @@ def test_projection_is_content_with_exact_page_spans(tmp_path: Path) -> None:
     assert "| a | b |" in body
     assert "{{book-ocr-marker:unresolved:" in body
     assert CHAPTER_TEXT in body and "TOK-BODY-SEC" in body
+    source_sha256 = sha256_file(run / "source" / "book.pdf")
     for path in _docs(out):
         text = path.read_text(encoding="utf-8")
         assert not text.startswith("---")
-        _assert_sidecar(path, text)
+        _assert_sidecar(path, text, source_sha256)
         _assert_references(path, text)
-        meta = json.loads(path.with_name(path.name + ".metadata.json").read_text(encoding="utf-8"))
-        assert meta["language"] == "en"
-        assert meta["source_system"] == "book-ocr"
-        assert meta["licence"] == "redistributable"
-        assert meta["payload_digest"] == sha256_file(run / "source" / "book.pdf")
-        assert "revision_of" not in meta
+        _assert_metadata(path, source_sha256)
 
 
-def _assert_sidecar(path: Path, text: str) -> None:
+def _assert_metadata(path: Path, source_sha256: str) -> None:
+    meta = json.loads(path.with_name(path.name + ".metadata.json").read_text(encoding="utf-8"))
+    # A consumer's governance reader keys on these names. `source_system` must stay a non-local
+    # system: a consumer keeps an acquired document's earlier revisions only then.
+    assert set(meta) == _METADATA_FIELDS
+    assert meta["language"] == "en"
+    assert meta["source_system"] == "book-ocr"
+    assert meta["licence"] == "redistributable"
+    assert meta["payload_digest"] == source_sha256
+    assert "revision_of" not in meta
+
+
+def _assert_sidecar(path: Path, text: str, source_sha256: str) -> None:
     raw = path.with_suffix(".citations.json").read_text(encoding="utf-8")
     PdfCitations.model_validate_json(raw)
     payload = json.loads(raw)
     assert payload["schema_id"] == "llb.pdf-citations"
+    # A consumer pairs the projection with its own conversion of the same scan by this digest.
+    assert payload["diagnostics"]["source_sha256"] == source_sha256
     covered = ""
     cursor = 0
     assert payload["doc_id"] == path.name
@@ -98,9 +120,15 @@ def _assert_sidecar(path: Path, text: str) -> None:
             )
             assert block["vault_anchor"]
             assert "region" in block
+            assert block["block_id"]
             for marker in block["markers"]:
+                # A consumer refuses a gold span by the row's own reason and offsets, never by
+                # re-reading the text: every field must agree with the token it locates.
                 token = text[marker["char_start"] : marker["char_end"]]
-                assert MARKER.fullmatch(token)
+                found = MARKER.fullmatch(token)
+                assert found is not None
+                assert (marker["reason"], marker["block_id"]) == (found[1], found[2])
+                assert (marker["start"], marker["end"]) == (int(found[3]), int(found[4]))
     assert covered == text
 
 

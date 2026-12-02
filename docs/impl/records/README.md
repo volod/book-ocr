@@ -73,5 +73,7 @@ that repository that stayed there point at its `main` branch.
 | 0049 | `stage-1-implementation-audit` | [0049-pdf-source-ontology-stage-1-implementation-audit](0049-pdf-source-ontology-stage-1-implementation-audit.md) |
 | 0050 | `book-pilot-reference-transcription` | [0050-scanned-book-recovery-book-pilot-reference-transcription](0050-scanned-book-recovery-book-pilot-reference-transcription.md) |
 | 0051 | `book-review-queue-resolution` | [0051-scanned-book-recovery-book-review-queue-resolution](0051-scanned-book-recovery-book-review-queue-resolution.md) |
+| 0052 | `book-contract-namespace` | [0052-loc-lm-bench-integration-book-contract-namespace](0052-loc-lm-bench-integration-book-contract-namespace.md) |
+| 0053 | `stage-2-implementation-audit` | [0053-loc-lm-bench-integration-stage-2-implementation-audit](0053-loc-lm-bench-integration-stage-2-implementation-audit.md) |
 
-Next unused sequence is `0052`.
+Next unused sequence is `0054`.

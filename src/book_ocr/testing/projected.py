@@ -1,5 +1,6 @@
 """Minimal projected documents for consumer ingestion tests."""
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from hashlib import sha256
@@ -9,6 +10,9 @@ from book_ocr.contracts.projection import LOCAL_ONLY
 from book_ocr.contracts.references import BookReferences
 from book_ocr.project.spans import Fragment, assemble
 from book_ocr.project.write import ProjectedDocument, write_document
+
+FIXTURE_SOURCE = "fixture.pdf"
+_SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,11 +32,20 @@ def write_projected_document(
     doc_id: str = "fixture.md",
     licence: str = LOCAL_ONLY,
     language: str = "en",
+    source: str = FIXTURE_SOURCE,
+    source_sha256: str | None = None,
 ) -> Path:
-    """Write one fixture document and its citation, reference, and metadata sidecars."""
+    """Write one fixture document and its citation, reference, and metadata sidecars.
+
+    ``source`` and ``source_sha256`` bind the document to a source PDF the way a real projection
+    is bound to its scan: the citation sidecar's ``source`` and ``diagnostics.source_sha256``, and
+    the metadata's payload digest. Without a digest the fixture digests its own text.
+    """
     name = Path(doc_id)
     if name.name != doc_id or name.suffix != ".md":
         raise ValueError("doc_id must be a Markdown filename")
+    if source_sha256 is not None and not _SHA256.fullmatch(source_sha256):
+        raise ValueError("source_sha256 must be 64 lowercase hex digits")
     rendered = assemble(
         [
             Fragment(
@@ -57,8 +70,8 @@ def write_projected_document(
         revision=None,
         licence=licence,
         language=language,
-        source="fixture.pdf",
-        digest=sha256(rendered.text.encode("utf-8")).hexdigest(),
+        source=source,
+        digest=source_sha256 or sha256(rendered.text.encode("utf-8")).hexdigest(),
         run_id="fixture",
         captured="2026-01-01T00:00:00Z",
         references=references + "\n",

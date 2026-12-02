@@ -1,11 +1,17 @@
 """The synthetic consumer fixtures expose the on-disk contracts through public names."""
 
+import json
 from pathlib import Path
 
 import pytest
 
 from book_ocr.contracts.markers import marker_token
-from book_ocr.contracts.projection import BOOK_OCR_PARSER, CITATION_SUFFIX, PdfCitations
+from book_ocr.contracts.projection import (
+    BOOK_OCR_PARSER,
+    CITATION_SUFFIX,
+    SOURCE_METADATA_SUFFIX,
+    PdfCitations,
+)
 from book_ocr.contracts.references import BookReferences
 from book_ocr.contracts.structure import ITEM_KINDS
 from book_ocr.project.constants import PARSER
@@ -35,6 +41,24 @@ def test_projected_document_cites_planted_fragments(tmp_path: Path) -> None:
     assert ITEM_KINDS == ("figure", "table", "equation")
     with pytest.raises(ValueError, match="Markdown filename"):
         write_projected_document(tmp_path, [], doc_id="../outside.md")
+
+
+def test_projected_document_binds_the_source_pdf_a_consumer_names(tmp_path: Path) -> None:
+    """A consumer pairs a projection with its own conversion of the same PDF by this digest."""
+    digest = "0f" * 32
+    path = write_projected_document(
+        tmp_path,
+        [PageFragment(1, "p0001-b0000", "Gauge")],
+        doc_id="bound.md",
+        source="scans/book.pdf",
+        source_sha256=digest,
+    )
+    row = PdfCitations.model_validate_json(path.with_suffix(CITATION_SUFFIX).read_bytes())
+    assert (row.source, row.diagnostics["source_sha256"]) == ("scans/book.pdf", digest)
+    meta = json.loads(path.with_name(path.name + SOURCE_METADATA_SUFFIX).read_bytes())
+    assert meta["payload_digest"] == digest
+    with pytest.raises(ValueError, match="64 lowercase hex"):
+        write_projected_document(tmp_path, [], doc_id="bad.md", source_sha256="ABC")
 
 
 def test_orphaned_fixture_can_be_reopened_and_cleared(tmp_path: Path) -> None:
