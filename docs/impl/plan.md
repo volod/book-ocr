@@ -208,10 +208,12 @@ gives both consumers that build now; the final release `book-ocr-release` follow
 
 - Serves: `scanned-book-recovery` -- [Reusable library and release gates](../design/spec.md#reusable-library-and-release-gates)
 - Agent status: HUMAN-GATED
-- Dependencies: Agent support: the candidate version (`1.0.0rc1`) in `pyproject.toml`, draft
-  release notes, `make quality`, and the clean-venv wheel smoke including the knowledge-package
-  fixture; the agent commits and opens a pull request only when the owner asks. Human step that
-  gates completion: the owner merges into `main` and pushes the candidate tag there.
+- Dependencies: Agent support is ready: the candidate version (`1.0.0rc1`) in `pyproject.toml`,
+  the [release notes](../releases/1.0.0rc1.md), and `make quality` with the clean-venv wheel smoke
+  including the knowledge-package fixture
+  ([record 0055](records/0055-scanned-book-recovery-book-ocr-release-candidate.md)); the agent
+  re-runs both on the tagged commit. Human step that gates completion: the owner merges into
+  `main` and pushes the candidate tag `v1.0.0rc1` there.
 - User-visible outcome: a tagged release candidate whose wheel, export contracts, package
   schema, and fixtures loc-lm-bench and KN Event Horizon can pin.
 - Scope boundary: the candidate version, notes, and tag. Out of scope -- the owner's Obsidian

@@ -7,11 +7,15 @@ scans and projected documents.
 ## Install
 
 ```sh
-uv pip install "book-ocr @ git+https://github.com/volod/book-ocr"
+uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v1.0.0rc1"
 ```
 
-A consumer that locks its dependencies names the repository as a uv git source and lets its
-lockfile pin the commit before the first release tag.
+A consumer that locks its dependencies pins the tag as a uv git source:
+`book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v1.0.0rc1" }` under
+`[tool.uv.sources]`. The release candidate `1.0.0rc1` is the build the Stage 2 and Stage 3
+consumers verify against; it carries no reviewer verdict. What it holds, the contract digests a
+consumer pins, and the changes from the pre-release `main` are in its
+[release notes](../../../releases/1.0.0rc1.md).
 
 | Requirement | What it is |
 | --- | --- |

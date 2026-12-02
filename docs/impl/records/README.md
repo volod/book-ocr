@@ -76,5 +76,6 @@ that repository that stayed there point at its `main` branch.
 | 0052 | `book-contract-namespace` | [0052-loc-lm-bench-integration-book-contract-namespace](0052-loc-lm-bench-integration-book-contract-namespace.md) |
 | 0053 | `stage-2-implementation-audit` | [0053-loc-lm-bench-integration-stage-2-implementation-audit](0053-loc-lm-bench-integration-stage-2-implementation-audit.md) |
 | 0054 | `book-kn-knowledge-package` | [0054-kn-event-horizon-integration-book-kn-knowledge-package](0054-kn-event-horizon-integration-book-kn-knowledge-package.md) |
+| 0055 | `book-ocr-release-candidate` | [0055-scanned-book-recovery-book-ocr-release-candidate](0055-scanned-book-recovery-book-ocr-release-candidate.md) |
 
-Next unused sequence is `0055`.
+Next unused sequence is `0056`.
