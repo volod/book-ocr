@@ -6,6 +6,7 @@ from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
 from book_ocr.contracts.ontology import Concept, EvidenceSpan, RelationKind
+from book_ocr.contracts.projection import RedistributionClass
 from book_ocr.contracts.references import ReferenceTarget
 from book_ocr.contracts.structure import NodeLevel
 from book_ocr.contracts.taxonomy import (
@@ -129,6 +130,8 @@ class BookKnowledgeGraph(ArtifactContract):
     scheme: NativeScheme
     nodes: list[GraphNode]
     edges: list[GraphEdge]
+    # Absent inside a run; the knowledge package stamps the operator's declared class.
+    licence: RedistributionClass | None = None
 
     @model_validator(mode="after")
     def _check_endpoints(self) -> Self:

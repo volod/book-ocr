@@ -4,7 +4,7 @@
 	book-ocr-pilot-select book-ocr-pilot-run \
 	book-ocr-review-queue book-ocr-review-queue-open book-ocr-structure book-ocr-render \
 	book-ocr-ontology book-ocr-knowledge-graph book-ocr-term-candidates book-ocr-align-taxonomy book-ocr-project book-ocr-validate \
-	book-ocr-corpus-graph book-ocr-validate-corpus \
+	book-ocr-corpus-graph book-ocr-validate-corpus book-ocr-package book-ocr-validate-package \
 	book-survey-list book-survey-install book-survey-smoke book-survey-rescore book-pdf-evaluate
 
 book-ocr: ## Run (or BOOK_DRY_RUN=1 validate) a scanned-book recovery over BOOK_PDF (BOOK_PAGES=1-, BOOK_BATCH_PAGES=25, BOOK_STAGES=render, BOOK_CONFIG=yaml, BOOK_SOURCE_POLICY=symlink|copy|reference, BOOK_REUSE_FROM=run, BOOK_OUT_DIR=); BOOK_RESUME=<run-dir> continues a run
@@ -168,6 +168,25 @@ book-ocr-project: ## Project BOOK_RUN into a retrieval corpus at BOOK_CORPUS (BO
 	if [ -n "$(BOOK_SLUG)" ]; then args+=(--slug "$(BOOK_SLUG)"); fi; \
 	if [ -n "$(BOOK_REFERENCE_GRAMMAR)" ]; then args+=(--reference-grammar "$(BOOK_REFERENCE_GRAMMAR)"); fi; \
 	$(BOOK_OCR) project "$${args[@]}"
+
+book-ocr-package: ## Package BOOK_RUN for a consumer at BOOK_PACKAGE (default DATA_DIR/book-ocr/packages/<run>.zip; BOOK_LICENCE=redistributable|local-only required, BOOK_LANGUAGE=, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=, BOOK_CANDIDATE_CONFIG=)
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
+	@test -n "$(BOOK_LICENCE)" || { echo "ERROR: set BOOK_LICENCE=redistributable|local-only"; exit 2; }
+	@out="$(or $(BOOK_PACKAGE),$(DATA_ROOT)/book-ocr/packages/$(notdir $(patsubst %/,%,$(BOOK_RUN))).zip)"; \
+	mkdir -p "$$(dirname "$$out")"; \
+	args=("$(BOOK_RUN)" --out "$$out" --licence "$(BOOK_LICENCE)"); \
+	if [ -n "$(BOOK_LANGUAGE)" ]; then args+=(--language "$(BOOK_LANGUAGE)"); fi; \
+	if [ -n "$(BOOK_SECTION_CAP)" ]; then args+=(--section-cap "$(BOOK_SECTION_CAP)"); fi; \
+	if [ -n "$(BOOK_SLUG)" ]; then args+=(--slug "$(BOOK_SLUG)"); fi; \
+	if [ -n "$(BOOK_REFERENCE_GRAMMAR)" ]; then args+=(--reference-grammar "$(BOOK_REFERENCE_GRAMMAR)"); fi; \
+	if [ -n "$(BOOK_CANDIDATE_CONFIG)" ]; then args+=(--candidate-config "$(BOOK_CANDIDATE_CONFIG)"); fi; \
+	$(BOOK_OCR) package "$${args[@]}"
+
+book-ocr-validate-package: ## Verify the knowledge package at BOOK_PACKAGE against its manifest, contracts, and class
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_PACKAGE)" || { echo "ERROR: set BOOK_PACKAGE=<package-dir-or-zip>"; exit 2; }
+	@$(BOOK_OCR) validate-package "$(BOOK_PACKAGE)"
 
 book-ocr-validate: ## Validate a rendered vault at BOOK_DIR and write its processing report (BOOK_RUN= when the vault is outside the run)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }

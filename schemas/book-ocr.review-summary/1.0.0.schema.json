@@ -1,0 +1,120 @@
+{
+  "$defs": {
+    "SummaryPage": {
+      "additionalProperties": false,
+      "description": "One PDF page with a queued span or an open marker in the package corpus.",
+      "properties": {
+        "markers": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Markers",
+          "type": "object"
+        },
+        "open_entries": {
+          "minimum": 0,
+          "title": "Open Entries",
+          "type": "integer"
+        },
+        "pdf_page": {
+          "minimum": 1,
+          "title": "Pdf Page",
+          "type": "integer"
+        },
+        "queue_entries": {
+          "minimum": 0,
+          "title": "Queue Entries",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pdf_page",
+        "queue_entries",
+        "open_entries"
+      ],
+      "title": "SummaryPage",
+      "type": "object"
+    }
+  },
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.review-summary:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`review/summary.json`: what is still uncertain, per page, at packaging time.\n\nA large open count is a quality result for the consumer to weigh, never a silent drop: every\nopen marker counted here is a marker token in the package corpus.",
+  "properties": {
+    "kind": {
+      "const": "book-ocr-review-summary",
+      "default": "book-ocr-review-summary",
+      "title": "Kind",
+      "type": "string"
+    },
+    "licence": {
+      "enum": [
+        "redistributable",
+        "local-only"
+      ],
+      "title": "Licence",
+      "type": "string"
+    },
+    "markers": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Markers",
+      "type": "object"
+    },
+    "open_entries": {
+      "minimum": 0,
+      "title": "Open Entries",
+      "type": "integer"
+    },
+    "open_flags": {
+      "minimum": 0,
+      "title": "Open Flags",
+      "type": "integer"
+    },
+    "open_mappings": {
+      "minimum": 0,
+      "title": "Open Mappings",
+      "type": "integer"
+    },
+    "pages": {
+      "items": {
+        "$ref": "#/$defs/SummaryPage"
+      },
+      "title": "Pages",
+      "type": "array"
+    },
+    "queue_entries": {
+      "minimum": 0,
+      "title": "Queue Entries",
+      "type": "integer"
+    },
+    "schema_id": {
+      "const": "book-ocr.review-summary",
+      "default": "book-ocr.review-summary",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source_sha256",
+    "licence",
+    "queue_entries",
+    "open_entries",
+    "open_mappings",
+    "open_flags"
+  ],
+  "title": "BookReviewSummary",
+  "type": "object"
+}

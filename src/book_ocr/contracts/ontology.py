@@ -13,6 +13,7 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
+from book_ocr.contracts.projection import RedistributionClass
 
 ONTOLOGY_SCHEMA_ID: Literal["book-ocr.ontology"] = "book-ocr.ontology"
 ONTOLOGY_SCHEMA_VERSION: Literal["1.0.0"] = "1.0.0"
@@ -135,6 +136,8 @@ class BookOntology(ArtifactContract):
     concepts: list[Concept] = Field(default_factory=list)
     relationships: list[Relationship] = Field(default_factory=list)
     proposals: list[OntologyProposal] = Field(default_factory=list)
+    # Absent inside a run; the knowledge package stamps the operator's declared class.
+    licence: RedistributionClass | None = None
 
     @model_validator(mode="after")
     def _references_are_closed(self) -> Self:

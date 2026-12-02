@@ -1,0 +1,100 @@
+# Knowledge Package
+
+One directory or ZIP that a knowledge base imports as a prefetched dataset: the projected corpus,
+the source ontology, its SKOS scheme, the reference-taxonomy mappings, the knowledge graph, a
+review summary, and a manifest that names every other file by its SHA-256. The contract between
+book-ocr and KN Event Horizon is the
+[package contract](../../../design/kn-event-horizon.md#package-contract).
+[Stage 3 specification](../../../design/spec.md#stage-3-kn-event-horizon-integration)
+
+## Members
+
+| Path | Role | Contract | Holds |
+| --- | --- | --- | --- |
+| `manifest.json` | the manifest | `book-ocr.knowledge-package` | Package schema and version, book-ocr version, the published schema digest of every member contract, the source SHA-256, its page count and the pages the run read, the declared class, language, run id, capture time, the projection options (section cap, slug, and the digests of a reference grammar or term configuration), and each member's path, role, contract, SHA-256, and size |
+| `corpus/<doc>.md` | `document` | none | A projected document; an unresolved span stays a `{{book-ocr-marker:...}}` token |
+| `corpus/<stem>.citations.json` | `citations` | `llb.pdf-citations` | The PDF page and character span of every character |
+| `corpus/<doc>.md.references.json` | `references` | `book-ocr.references` | Printed citations, index lines, hierarchy place |
+| `corpus/<doc>.md.metadata.json` | `metadata` | none | The governance sidecar, with the class as `licence` |
+| `ontology/ontology.json` | `ontology` | `book-ocr.ontology` | Accepted concepts, aliases, relationships, and open proposals |
+| `ontology/book.ttl` | `skos` | none | The SKOS scheme, with the class as `dcterms:accessRights` |
+| `ontology/mappings.json` | `mappings` | `book-ocr.taxonomy-mappings` | Reference-scheme mappings with their review state; empty when no scheme is aligned |
+| `ontology/graph.json` | `graph` | `book-ocr.knowledge-graph` | Nodes and evidenced edges |
+| `review/summary.json` | `review-summary` | `book-ocr.review-summary` | Queue entries, open entries, and open markers by reason per page, open mappings and flags |
+
+The member set is fixed, so a consumer's package profile can list it. The ontology, mapping,
+and graph records carry an optional `licence` field that a run leaves absent and the package
+sets; a run's own `ontology/` exports keep their bytes.
+
+## Guarantees
+
+- **One projection.** The corpus, the ontology, the mappings, and the graph come from one
+  projection of the run with one set of options (`ontology.graph.knowledge_records`), so every
+  evidence span names a document in the package and offsets inside it. The run's published
+  `taxonomy-mappings.json` is always built with the default cap and slug; the package rebuilds
+  the mappings with the package's options instead.
+- **The class on every member.** The manifest, every document's metadata, the four records, and
+  the SKOS scheme carry the declared class. `validate-package` refuses a member that records
+  another class.
+- **Deterministic bytes.** Canonical JSON, members in path order, and a ZIP stored uncompressed
+  with fixed timestamps and modes (deflate output varies across zlib builds). The package
+  SHA-256 is the manifest's SHA-256; it is the same for the directory and the ZIP form.
+  Republishing writes nothing and reports `unchanged`.
+- **Atomic publication.** The package is assembled in `<target>.staging` and moved into place;
+  a ZIP goes through `<target>.partial`. An interrupted run leaves the target as it was, and the
+  next run discards the leftovers. An existing target that is not a package is refused, never
+  replaced.
+- **What a consumer's unpacker refuses, the reader refuses.** `read_package` rejects a missing,
+  changed, or unlisted member, an absolute or parent path, a link, a directory entry, and a
+  duplicate name, and validates every member that has a contract.
+
+## API, commands, and fixture
+
+| Entry point | What it does |
+| --- | --- |
+| `book_ocr.package.write_package(run_dir, out, licence, language=..., section_cap=..., slug=..., reference_grammar=..., candidate_config=...)` | Write the package; returns the path, manifest, package SHA-256, archive SHA-256, and whether anything changed |
+| `book_ocr.package.read_package(path)`, `verify_package(path)` | Verify a directory or ZIP and return the package (manifest and member bytes) or its manifest; `PackageError` names every problem |
+| `book-ocr package <run-dir> --out <path> --licence <class>` | The command; `make book-ocr-package` defaults the target to `$DATA_DIR/book-ocr/packages/<run>.zip` |
+| `book-ocr validate-package <path>` | Exit 1 when the package does not verify; `make book-ocr-validate-package` |
+| `book_ocr.testing.knowledge_package.write_fixture_package(root, licence=..., archive=...)` | The planted six-page ontology book, recovered, aligned to two planted schemes, queued, and packaged on the CPU |
+
+The package needs a document structure and a review queue built from the same source; it
+refuses a run without them. It projects into its own staging directory, so the run is never
+changed.
+
+| Path | Role |
+| --- | --- |
+| `src/book_ocr/package/build.py` | Assembly, the manifest, and the class stamp |
+| `src/book_ocr/package/members.py` | Member roles and the contract digests |
+| `src/book_ocr/package/summary.py` | The review summary |
+| `src/book_ocr/package/archive.py`, `publish.py` | The deterministic ZIP, the safe reader, and atomic publication |
+| `src/book_ocr/package/verify.py` | `read_package` and `verify_package` |
+| `src/book_ocr/contracts/package.py` | `KnowledgePackageManifest` and `BookReviewSummary` |
+
+Tests: `tests/recovery/test_knowledge_package.py` (manifest, schemas, the class on every member,
+evidence opening in the package corpus, markers against the summary, records equal to the run's
+own), `tests/recovery/test_package_publication.py` (republication in both forms, an interrupted
+publication, a killed and resumed run, refusals, the reader's refusals, the commands), and
+`tests/recovery/test_consumer_fixtures.py` (the fixture read through public names only, with no
+host path in any member).
+
+## Evidence
+
+On 2026-12-02, on the RTX PRO 3000 Blackwell laptop host (Intel Core Ultra 7 265HX, CPython
+3.12.3), the planted fixture package held 25 members: 5 documents with their sidecars, 21
+accepted concepts, 8 relationships, 8 proposals, a 41-node and 39-edge graph, 12 mappings to
+two planted schemes, and 3 unresolved markers that the summary counts per page. A synthetic book
+that was killed mid-run and resumed packaged the same members, byte for byte, as one that ran
+through, apart from the run id and capture time in the metadata sidecars and the manifest.
+
+The same day, the six frozen-pilot pages of the 1,067-page handbook scan that the Stage 2 check
+recovered with MinerU Standard on the GPU (PDF 18, 131, 258, 768, 963, and 1006) packaged as 33
+members in 1.05 s with a 132 MB peak: 7 documents, 42 concepts, 5 relationships, 16 proposals, a
+55-node and 15-edge graph, no queue entry, and no marker. The ZIP was 621 KB. Packaging it
+again reported `unchanged`, the directory form had the same package SHA-256, and both verified.
+The manifest records 6 of 1,067 pages. A whole-book package has not been written on this host;
+the release candidate's run is where its size and time get measured. A republication whose
+package SHA-256 moves without a change to the run or the options would overturn the
+determinism result.
+
+[Task record](../../records/0054-kn-event-horizon-integration-book-kn-knowledge-package.md)

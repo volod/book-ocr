@@ -673,6 +673,22 @@
       "title": "Kind",
       "type": "string"
     },
+    "licence": {
+      "anyOf": [
+        {
+          "enum": [
+            "redistributable",
+            "local-only"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Licence"
+    },
     "nodes": {
       "items": {
         "discriminator": {

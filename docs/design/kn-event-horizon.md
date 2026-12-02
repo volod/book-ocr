@@ -26,17 +26,21 @@ later propose claims from permitted package text, under its own review and its o
 
 | Package member | book-ocr source | KN target | Rule |
 | --- | --- | --- | --- |
-| `manifest.json` | Package writer | Snapshot identity and package profile | Package schema and version, book-ocr version, contract schema digests, source SHA-256 and page count, redistribution class, language, run id, capture time, member SHA-256s |
+| `manifest.json` | Package writer (`book-ocr.knowledge-package`) | Snapshot identity and package profile | Package schema and version, book-ocr version, contract schema digests, source SHA-256 and page count, redistribution class, language, run id, capture time, projection options, member paths, roles, SHA-256s, and sizes |
 | `corpus/*.md` and sidecars | [Corpus projection](../impl/current/book-recovery/corpus-projection.md) | `document` entities and evidence | Locator = PDF page plus character span from the citation sidecar; origin `urn:sha256:<source>`; fetch time = capture time; parser identity = book-ocr version; contract identity = schema digest; markers stay unusable as evidence |
-| `ontology/ontology.json` | [Source ontology](../impl/current/book-recovery/source-ontology.md) record (`book-ocr.ontology`) | Concept scheme proposal | Origin `native`, state `unverified`; KN's reviewed import classifies every row |
-| `ontology/book.ttl` | SKOS export | Interchange copy of the same scheme | `ConceptScheme`, `prefLabel` with language, `altLabel`, `definition` (printed text), `broader` and `narrower`, `notation` |
-| `ontology/mappings.json` | Taxonomy alignment proposals | Concept mapping candidates | SKOS mapping type, method, score, and evidence; never accepted on import |
-| `ontology/graph.json` | Knowledge-graph record | Relation assertion candidates | Only `asserted` edges become reported assertions awaiting review; `structural`, `mention`, and `mapped` edges are navigation |
-| `review/summary.json` | Queue and markers | Import quality results | Open markers and queue size per page; a large open count is a quality result, never a silent drop |
+| `ontology/ontology.json` | [Source ontology](../impl/current/book-recovery/source-ontology.md) record (`book-ocr.ontology`) | Concept scheme proposal | Origin `native`, state `unverified`; KN's reviewed import classifies every row; carries the class as `licence` |
+| `ontology/book.ttl` | SKOS export | Interchange copy of the same scheme | `ConceptScheme` with the class as `dcterms:accessRights`, `prefLabel` with language, `altLabel`, `definition` (printed text), `broader` and `narrower`, `notation` |
+| `ontology/mappings.json` | Taxonomy alignment proposals (`book-ocr.taxonomy-mappings`) | Concept mapping candidates | SKOS mapping type, method, score, and evidence; never accepted on import; empty, never absent, when no reference scheme is aligned |
+| `ontology/graph.json` | Knowledge-graph record (`book-ocr.knowledge-graph`) | Relation assertion candidates | Only `asserted` edges become reported assertions awaiting review; `structural`, `mention`, and `mapped` edges are navigation |
+| `review/summary.json` | Queue and markers (`book-ocr.review-summary`) | Import quality results | Open markers and queue size per page; a large open count is a quality result, never a silent drop |
 
-The package bytes are deterministic: sorted members, fixed archive timestamps, and canonical
-JSON. Republishing the same inputs, including after resume, gives the same package SHA-256, so
-KN's import of an unchanged package is `not_modified`.
+The package bytes are deterministic: sorted members, canonical JSON, and a ZIP whose entries
+are stored uncompressed with fixed timestamps and modes, since deflate output varies across
+zlib builds. Republishing the same inputs, including after resume, gives the same package
+SHA-256, so KN's import of an unchanged package is `not_modified`. The ZIP holds no link, no
+directory entry, and no absolute or parent path, and `book-ocr validate-package` refuses a
+package that does, the same rules KN's unpacking applies. The fixed member set lets KN's package
+profile list the expected files.
 
 ## Rights, verification, language, identity
 
@@ -80,7 +84,7 @@ book-source-ontology (shipped)
   -> book-term-candidates (shipped)
   -> book-reference-taxonomy-alignment (shipped) <- KN SKOS export (available)
   -> book-knowledge-graph-export (shipped)
-  -> book-kn-knowledge-package          -> package schema + book_ocr.testing fixture
+  -> book-kn-knowledge-package (shipped) -> package schema + book_ocr.testing fixture
 book-ocr-release-candidate (tag)        -> pin in KN uv.lock
 book-ocr-release (final tag)            -> re-pin in KN uv.lock
                                            prefetched-dataset-method (open in KN)

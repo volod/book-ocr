@@ -6,6 +6,7 @@ from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
 from book_ocr.contracts.ontology import CONCEPT_ID_PATTERN, EvidenceSpan
+from book_ocr.contracts.projection import RedistributionClass
 
 TAXONOMY_SCHEMA_ID: Literal["book-ocr.taxonomy-mappings"] = "book-ocr.taxonomy-mappings"
 SHA256_PATTERN = r"^[0-9a-f]{64}$"
@@ -56,6 +57,8 @@ class BookTaxonomyMappings(ArtifactContract):
     source_sha256: str = Field(pattern=SHA256_PATTERN)
     schemes: list[ReferenceScheme]
     mappings: list[TaxonomyMapping]
+    # Absent inside a run; the knowledge package stamps the operator's declared class.
+    licence: RedistributionClass | None = None
 
     @model_validator(mode="after")
     def _check_keys(self) -> Self:

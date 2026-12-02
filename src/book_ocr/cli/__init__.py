@@ -22,6 +22,7 @@ import book_ocr.cli.engines  # noqa: E402
 import book_ocr.cli.info  # noqa: E402
 import book_ocr.cli.knowledge_graph  # noqa: E402
 import book_ocr.cli.ontology  # noqa: E402
+import book_ocr.cli.package  # noqa: E402
 import book_ocr.cli.pilot  # noqa: E402
 import book_ocr.cli.pilot_review  # noqa: E402
 import book_ocr.cli.pilot_run  # noqa: E402
