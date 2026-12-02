@@ -198,6 +198,31 @@ and knowledge packages written through the mount and standalone agreed in every 
 run's metadata. The final release is re-pinned the same way; a re-pin whose results differ
 reopens the check. [Consumer record](../../records/0052-loc-lm-bench-integration-book-contract-namespace.md)
 
+KN Event Horizon is the second consumer
+([Stage 3](../../../design/spec.md#stage-3-kn-event-horizon-integration)). Its `dev` extra pins
+`v1.0.0rc1` as a uv git source only for `book_ocr.testing`; its runtime never imports
+`book_ocr`. It reads the [knowledge package](knowledge-package.md) with its own reader, pins
+every member contract digest of the release notes, and refuses any other. Its staged import,
+`kn book import`, turns every document into page-and-span evidence
+(`page=<n>;chars=<start>-<end>;doc=<doc-id>`, split around markers), classifies every concept,
+typed term, open proposal, mapping, and relation with a reason, binds `local-only` to no export
+audience, and reports an unchanged package as `not_modified` in directory or ZIP form.
+
+On 2026-12-02, at KN revision `1ab0e55`, its book, package-reader, SATCOM, and CLI tests passed
+(70), and both imports reproduced: the fixture package with 5 documents and 53 evidence spans,
+and a `local-only` package of the target scan's six pilot pages with 7 documents, 80 spans, and
+no refused span; each repeat was `not_modified`. KN carries the package into its raw archive and
+evidence store, and checks its exports, as its own later work. A package schema or digest change
+reopens this check on both sides.
+[Consumer record](../../records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)
+
+The Stage 3 audit maps every clause of the evaluation to a book-ocr or KN test and pins the
+package against the vault, a review decision, and the run's own exports. It found that the
+reader accepted a package missing a member its manifest also dropped. book-ocr now refuses that
+package. KN's reader at `1ab0e55` still accepts a document without its metadata sidecar, and
+that finding was reported to KN's owner.
+[Audit record](../../records/0057-kn-event-horizon-integration-stage-3-implementation-audit.md)
+
 ## Extraction evidence
 
 Run `make ci` for schema drift and integration coverage, and `make quality` for the coverage

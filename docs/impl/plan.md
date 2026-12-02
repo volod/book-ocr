@@ -15,82 +15,15 @@ the highest-priority candidate in each lane after filtering open task prerequisi
 external and manual dependencies before starting.
 
 Stage 1 qualifies the standalone command and Python library; `stage-1-finalization` orders what
-remains of it. The release candidate `v1.0.0rc1` is the build Stage 3 verifies KN Event
-Horizon's import against. One final release follows the owner's Obsidian checks and the KN
-verification, and both consumers re-pin it.
+remains of it. KN Event Horizon's staged import passed against the release candidate
+`v1.0.0rc1` at KN revision `1ab0e55`. One final release follows the owner's Obsidian checks, and
+both consumers re-pin it.
 Prerequisites in another repository are named in `Dependencies`; the cross-project order is the
 [KN Event Horizon integration design](../design/kn-event-horizon.md#mutual-dependencies).
 
 ## Agent Implementation Tasks
 
-### Stage 3 KN Event Horizon integration -- `kn-event-horizon-integration`
-
-#### book-kn-consumer-acceptance
-
-The package contract is only proven when KN Event Horizon imports it through its own reviewed
-source path at a pinned release, and that check belongs to neither repository alone.
-
-- Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
-- Agent status: CLEAR
-- Dependencies: The [knowledge package](current/book-recovery/knowledge-package.md) and its
-  fixture, `book_ocr.testing.knowledge_package`, in the release candidate `v1.0.0rc1`
-  ([release notes](../releases/1.0.0rc1.md)). KN Event Horizon's staged book import,
-  `kn book import`, with the `v1.0.0rc1` pin, passed every gate below on the KN branch
-  `kn-13-bo-integration`
-  ([record 0056](records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)); the
-  KN owner commits that revision. KN's engine path and export checks are KN tasks
-  ([integration design](../design/kn-event-horizon.md#kn-tasks-this-integration-relies-on)).
-- User-visible outcome: KN imports the fixture package and a recovered book package from the
-  pinned release with page-and-span evidence, classified concept and mapping proposals, and its
-  rights intact.
-- Scope boundary: in scope -- verifying the pin, the fixture import, the reconciliation report,
-  the rights exclusion, and the `not_modified` re-import, and recording the KN revision and
-  book-ocr tag. Out of scope -- KN's implementation, lockfile, review decisions, and any book
-  content in either repository.
-- Data and artifact paths: the release candidate wheel, the fixture package, and the KN revision's
-  test results.
-- Execution path: run KN's package import tests against the pinned release and the fixture; import
-  a `local-only` package of the target scan on the owner's host; repeat the import.
-- Acceptance gates: on a committed KN revision, every fixture document resolves to a PDF page
-  and character span; every proposed concept and mapping is classified with a reason; a
-  `local-only` package binds to KN's most restrictive export policy with no export audience;
-  the repeated import is `not_modified`. A KN failure keeps this task open and leaves the Stage 1
-  verdicts on their own evidence.
-- Documentation target: [Library interface](current/book-recovery/library-interface.md).
-
-#### stage-3-implementation-audit (optional)
-
-The [closing audit](../guide/planning-workflow.md#closing-implementation-audit) of Stage 3. The
-package task proves its own determinism and the consumer acceptance proves one import at a pinned
-release. Neither sees the knowledge package against the Stage 1 artifacts it bundles: a member
-digest that a re-projection or ontology rebuild changes without a new package, a concept id or
-evidence locator that resolves in the package but not in the vault, or a `local-only` class that
-one member path drops.
-
-- Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
-- Agent status: CLEAR
-- Requires: `book-kn-consumer-acceptance`
-- Dependencies: The release candidate, the fixture package, and the KN revision results the
-  consumer acceptance records. A finding inside KN Event Horizon is reported to its owner and
-  recorded, never patched here.
-- User-visible outcome: every clause of the Stage 3 evaluation and registry row 6 names the test
-  or human gate that pins it, and every member of the package traces to the Stage 1 artifact,
-  page, and span it came from.
-- Scope boundary: in scope -- the clause-to-test map; a logic review of the seams: manifest
-  digests against their members across resume, re-projection, and ontology rebuild; package
-  identity against KN's `not_modified` rule; concept ids, mappings, and evidence locators
-  against the vault and corpus; and the redistribution class on every member and the manifest;
-  integration tests for each unpinned seam, extending the fixture package. Out of scope -- KN's
-  implementation and review decisions, any book content in either repository, and new capability.
-- Data and artifact paths: `src/book_ocr/package/`, `src/book_ocr/contracts/`,
-  `src/book_ocr/testing/`, `tests/`, and the audit's task record.
-- Execution path: CPU-only inside `make ci`, plus KN's package import tests against the pinned
-  release candidate.
-- Acceptance gates: `make ci` green; the map covers every Stage 3 clause; each new integration test
-  is shown once in the record to fail with its seam broken on purpose; every finding is fixed,
-  routed to a task in this group, reported to the KN owner, or sent through the spec lifecycle,
-  and listed in the record.
-- Documentation target: [Library interface](current/book-recovery/library-interface.md).
+No agent task is open. Every remaining task waits on the owner.
 
 ## Human-Assisted Tasks
 
@@ -216,28 +149,26 @@ and closes when the owner's Obsidian checks and the final release are in and wha
 is fixed. The order of work for both of us follows; each step names the task that owns its
 evidence. The agent commits and opens pull requests only when the owner asks.
 
-1. Consumer (`book-kn-consumer-acceptance`): KN pins `v1.0.0rc1` and runs its import checks;
-   its owner supplies the revision.
-2. Owner: install Obsidian from the AppImage or the `.deb` (a Snap or Flatpak install cannot
+1. Owner: install Obsidian from the AppImage or the `.deb` (a Snap or Flatpak install cannot
    follow the vault's symlinked PDF; then the agent re-renders the vault with a copied PDF and
    redraws the checklist) and note its version.
-3. Owner (`book-vault-obsidian-acceptance`): open the release vault, work the 19 items of
+2. Owner (`book-vault-obsidian-acceptance`): open the release vault, work the 19 items of
    `samples/aerospace-engineering/obsidian-app-checklist.json` through the local companion's
    links, and write `pass` or `fail`, a note, and the Obsidian version into that file.
-4. Owner (`book-ontology-vault-review`): install the four plugins of the
+3. Owner (`book-ontology-vault-review`): install the four plugins of the
    [Obsidian review guide](../guide/obsidian-review.md) without their network features, open the
    four profile vaults and the corpus vault, work the 11 items of
    `samples/aerospace-engineering/ontology-view-checklist.json`, and record the verdicts, the
    Obsidian version, and each plugin's version. Agent, in parallel: check a seeded sample of
    recognition cross-check flags against the scan and decide the check's default.
-5. Agent: fix every failed item or route it to a task in its group. A fix that changes the vault
+4. Agent: fix every failed item or route it to a task in its group. A fix that changes the vault
    re-renders it and redraws the checklist; the owner re-checks only the items it touched.
-6. Agent: fold every limitation steps 1-5 found into record 0049's map as a regression fixture
+5. Agent: fold every limitation steps 1-4 found into record 0049's map as a regression fixture
    or a stated non-goal, run `make ci`, and close the two review tasks with their records.
-7. Agent, then owner (`book-ocr-release`): the agent prepares the final version, notes, and
+6. Agent, then owner (`book-ocr-release`): the agent prepares the final version, notes, and
    checks; the owner chooses the version, merges into `main`, and pushes the tag; the consumers
    re-pin it.
-8. Agent: mark `scanned-book-recovery`, `pdf-source-ontology`, and `kn-event-horizon-integration`
+7. Agent: mark `scanned-book-recovery`, `pdf-source-ontology`, and `kn-event-horizon-integration`
    shipped once their consumers re-pinned, and close this task.
 
 - Serves: `pdf-source-ontology` -- [Source-grounded ontology](../design/spec.md#source-grounded-ontology)
@@ -247,7 +178,8 @@ evidence. The agent commits and opens pull requests only when the owner asks.
   corpus vault of the handbook and the planted companion book, the content and assertion audits,
   both checklists with their local companions under `$DATA_DIR/book-ocr/`, and the accepted pilot
   comparison ([record 0050](records/0050-scanned-book-recovery-book-pilot-reference-transcription.md)).
-  The KN revision for step 1 comes from its owner.
+  KN's consumer check passed at its revision `1ab0e55`
+  ([record 0056](records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)).
 - User-visible outcome: one tagged release whose vault, ontology views, and exports the owner has
   checked in their own Obsidian and both consumers pin, and the Stage 1 capabilities shipped.
 - Scope boundary: in scope -- the order of the steps above and the folding of their findings into
@@ -255,8 +187,8 @@ evidence. The agent commits and opens pull requests only when the owner asks.
   `book-silent-misreading-routing`, and any new capability.
 - Data and artifact paths: the two checklists and `pilot-acceptance.json` under
   `samples/aerospace-engineering/`; record 0049 and the review tasks' records.
-- Execution path: steps 1-8 above.
-- Human step: the merge and tag of step 7, and steps 2, 3, and 4.
+- Execution path: steps 1-7 above.
+- Human step: the merge and tag of step 6, and steps 1, 2, and 3.
 - Acceptance gates: `book-vault-obsidian-acceptance`, `book-ontology-vault-review`, and
   `book-ocr-release` accepted on one build; every limitation they record is a regression
   fixture or a stated non-goal in record 0049's map; `make ci` green; the registry marks
@@ -273,8 +205,7 @@ verifications. Operators install that build, and loc-lm-bench and KN re-pin it.
 
 - Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
 - Agent status: HUMAN-GATED
-- Requires: `book-vault-obsidian-acceptance`, `book-ontology-vault-review`,
-  `book-kn-consumer-acceptance`
+- Requires: `book-vault-obsidian-acceptance`, `book-ontology-vault-review`
 - Dependencies: Agent support: the changelog since the candidate, the version bump, the release
   checklist, and the clean-venv wheel run with the knowledge package; the agent commits and
   opens a pull request only when the owner asks. Human step that gates completion: the owner

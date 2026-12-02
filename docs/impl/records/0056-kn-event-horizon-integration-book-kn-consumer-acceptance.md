@@ -60,7 +60,8 @@ acceptance, fix what it finds on either side, and add book-ocr tasks to KN's pla
 
 ## Acceptance evidence
 
-Status: open. Host: the development laptop (RTX PRO 3000 Blackwell GPU, Intel Core Ultra 7
+Status: accepted at KN revision `1ab0e55` (merge of KN pull request #13 into `main`). Host:
+the development laptop (RTX PRO 3000 Blackwell GPU, Intel Core Ultra 7
 265HX), CPython 3.12.3, on 2026-12-02. Packaging and import ran on the CPU; the pages were
 recognized earlier on the GPU by the Stage 2 run.
 
@@ -75,9 +76,12 @@ recognized earlier on the GPU by the Stage 2 run.
 | KN tests | `pytest tests/books tests/engine/test_package_files.py tests/domains`: 59 passed |
 | book-ocr | `tests/recovery/test_consumer_fixtures.py`: 5 passed |
 
-What keeps the task open: the KN revision is uncommitted on `kn-13-bo-integration`, and the
-gate names a committed revision. Once it is committed, its hash goes in this record and the
-task closes on the evidence above.
+**KN revision.** The owner merged `kn-13-bo-integration` into KN's `main` as `1ab0e55`; its tree
+equals the tree measured above. Re-run at that revision in a fresh locked environment:
+`pytest tests/books tests/engine/test_package_files.py tests/domains tests/e2e/test_cli.py
+tests/i18n/test_cli.py` passed 70 tests with `book-ocr 1.0.0rc1` installed from the tag, and
+`kn book import` reproduced both imports with the counts above, export audience `none`, and
+`not_modified` on each repeat.
 
 **Specification change (2026-12-02, at the owner's request).** The Stage 3 evaluation said KN
 imports the fixture "through its prefetched dataset method" and that a `local-only` package
@@ -96,7 +100,9 @@ row without a reason, or a repeated import that is not `not_modified`.
 ## Handoff
 
 - Owner decision: the staged import counts as the Stage 3 consumer check (specification change
-  above). The only remaining step is the committed KN revision.
-- Plan counts unchanged (7 tasks: 2 agent, 5 human); this task stays open with its dependencies
-  updated. No registry change.
+  above).
+- Plan: 7 to 6 tasks (agent 2 to 1, human 5). Removed `book-kn-consumer-acceptance` and its
+  entries in the `Requires` of `stage-3-implementation-audit` and `book-ocr-release`; the
+  `stage-1-finalization` steps renumbered without the consumer step. Registry row 6 stays
+  `planned` until the final release is re-pinned by both consumers.
 - KN side: plan 106 to 115 tasks, capability `book-sources` registered.

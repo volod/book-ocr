@@ -98,7 +98,7 @@ book-ocr-release-candidate (v1.0.0rc1) -> dev pin in KN uv.lock (available)
                                            prefetched-dataset-method (open)
                                              -> book-package-archive-load
                                              -> book-export-exclusion
-book-kn-consumer-acceptance             <- a committed KN revision with the pin and the staged import
+book-kn-consumer-acceptance (accepted)  <- KN revision 1ab0e55: the pin and the staged import
                                            (the engine path and export checks stay KN tasks)
 book-ocr-release (final tag)            -> book-ocr-release-repin
 ```
@@ -107,7 +107,7 @@ book-ocr-release (final tag)            -> book-ocr-release-repin
 
 | KN task | Lane | Requires (KN) | Dependencies (book-ocr) | Acceptance |
 | --- | --- | --- | --- | --- |
-| staged import (KN record 0064) | available | none | `v1.0.0rc1` fixture and schema digests | The fixture imports with page-and-span evidence for every document, every row classified with a reason, `local-only` without an export audience, `not_modified` on repetition; hostile, drifted, and wider-rights packages refused |
+| staged import (KN record 0064, revision `1ab0e55`) | available | none | `v1.0.0rc1` fixture and schema digests | The fixture imports with page-and-span evidence for every document, every row classified with a reason, `local-only` without an export audience, `not_modified` on repetition; hostile, drifted, and wider-rights packages refused |
 | `book-package-archive-load` | agent | `ingestion-engine-implementation-audit` | the package contract | `kn source run` archives the package as a blob snapshot, writes the evidence, and replays to the same keys |
 | `book-export-exclusion` | agent | `book-package-archive-load` | the declared class | No `local-only` row in any KN export |
 | `book-ocr-release-repin` | agent | none | the final tag | The final release's digests and fixture pass KN's book tests |

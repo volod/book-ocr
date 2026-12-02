@@ -47,6 +47,14 @@ sets; a run's own `ontology/` exports keep their bytes.
 - **What a consumer's unpacker refuses, the reader refuses.** `read_package` rejects a missing,
   changed, or unlisted member, an absolute or parent path, a link, a directory entry, and a
   duplicate name, and validates every member that has a contract.
+- **The member set is fixed.** A manifest that agrees with its files is not enough: the reader
+  requires the five fixed members, the citations, references, and metadata sidecars of every
+  document, and a document for every sidecar. The metadata sidecar is the only member that binds
+  a document to the class, so a package without it is refused.
+- **The package moves exactly when its content does.** It is rebuilt from its own projection, so
+  rewriting the run's own ontology exports leaves it byte-identical. A review decision moves it
+  twice: before the next `resolve` only `review/summary.json` changes (the entry is closed, the
+  marker still counted); after it the document, its sidecars, and the records change.
 
 ## API, commands, and fixture
 
@@ -76,7 +84,10 @@ evidence opening in the package corpus, markers against the summary, records equ
 own), `tests/recovery/test_package_publication.py` (republication in both forms, an interrupted
 publication, a killed and resumed run, refusals, the reader's refusals, the commands), and
 `tests/recovery/test_consumer_fixtures.py` (the fixture read through public names only, with no
-host path in any member).
+host path in any member), and `tests/recovery/test_package_seams.py` (every evidence and citation
+anchor opens in a vault from the same run, a resolved decision publishes a new package, a run
+export rebuild leaves the package alone, and a member dropped from its own manifest is refused;
+[audit record](../../records/0057-kn-event-horizon-integration-stage-3-implementation-audit.md)).
 
 ## Evidence
 

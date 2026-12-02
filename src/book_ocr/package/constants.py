@@ -3,6 +3,7 @@
 from typing import Final
 
 CORPUS_DIR: Final = "corpus"
+DOCUMENT_SUFFIX: Final = ".md"
 ONTOLOGY_MEMBER: Final = "ontology/ontology.json"
 SKOS_MEMBER: Final = "ontology/book.ttl"
 MAPPINGS_MEMBER: Final = "ontology/mappings.json"

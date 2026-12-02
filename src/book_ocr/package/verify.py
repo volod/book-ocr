@@ -1,7 +1,8 @@
 """Read a knowledge package and refuse it unless every member is the one its manifest names.
 
 Verification is what a consumer's import relies on: each listed member exists with its recorded
-SHA-256 and size, nothing unlisted is present, each member with a contract validates as it, and
+SHA-256 and size, nothing unlisted is present, the fixed members and every document's sidecars
+are listed, each member with a contract validates as it, and
 the declared redistribution class is on the manifest and on every member that can carry it.
 """
 
@@ -13,6 +14,7 @@ from pathlib import Path
 from book_ocr.contracts.catalog import ContractError, read_current
 from book_ocr.contracts.package import MANIFEST_NAME, KnowledgePackageManifest, PackageMember
 from book_ocr.package.archive import read_files
+from book_ocr.package.members import member_set_problems
 
 _ACCESS_RIGHTS = "dcterms:accessRights"
 _LICENCE_FIELD = "licence"
@@ -65,6 +67,7 @@ def _problems(manifest: KnowledgePackageManifest, files: dict[str, bytes]) -> li
     listed = {member.path: member for member in manifest.members}
     unlisted = sorted(set(files) - set(listed) - {MANIFEST_NAME})
     problems = [f"unlisted file {name}" for name in unlisted]
+    problems.extend(member_set_problems(manifest.members))
     for member in manifest.members:
         data = files.get(member.path)
         if data is None:
