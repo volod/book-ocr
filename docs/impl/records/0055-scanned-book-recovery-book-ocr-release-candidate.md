@@ -50,34 +50,27 @@ The owner merged the knowledge package into `main` on 2026-12-02 and asked the a
 
 ## Acceptance evidence
 
-Status: open. The agent's gates pass on the candidate tree. The human step remains: merge into
-`main` and push the tag. The tagged commit's `make quality` is re-run after it.
+Status: accepted on 2026-12-02. The owner merged the candidate (pull request #8) and pushed the
+lightweight tag `v1.0.0rc1` on `main` at `4bd2b00`, the merge commit.
 
-Host: the RTX PRO 3000 Blackwell laptop (Intel Core Ultra 7 265HX), CPython 3.12.3, CPU only,
-on 2026-12-02. Branch `bo-05-release-candidate` from `main` at `d3cd014`.
+Host: the RTX PRO 3000 Blackwell laptop (Intel Core Ultra 7 265HX), CPython 3.12.3, CPU only.
 
 | Gate | Result |
 | --- | --- |
-| `make quality` | Format, lint, mypy (451 files), complexity, shell lint, 0 broken links, 0 plan and register findings, 28 contract families with 0 findings, 708 tests, 91.24% branch coverage against the 90% floor, Markdown lint, and both distributions (`book_ocr-1.0.0rc1.tar.gz`, `book_ocr-1.0.0rc1-py3-none-any.whl`) |
-| Clean-venv wheel | The wheel was installed into a fresh Python 3.12 venv and run from an empty directory outside the checkout. `book-ocr info` reported `1.0.0rc1`. `tests/wheel_smoke.py` passed in 9.3 s with a 296 MB peak. It covered recovery of the 11-page synthetic book with an interruption and resume, the review queue, a valid vault, 5 projected documents with 3 markers, and the CLI dry run, planted failure, and resume (11 cached stage results). It also covered the planted ontology (21 concepts, a 39-edge graph), the fixture knowledge package (25 members verified, `local-only`), and the native, raster, and mixed PDF controls in column order with the table |
-| Schemas and export readers agree | The installed wheel's `export_problems` against the checkout's `schemas/` found nothing, for all 28 families |
-| Install documented | The library interface and the release notes give the tag install and the uv source line |
+| `make quality` passes on the tagged commit | On a branch at `4bd2b00`, before any edit: format, lint, mypy (451 files), complexity, shell lint, 0 broken links, 0 plan and register findings, 28 contract families with 0 findings, 708 tests, 91.24% branch coverage against the 90% floor, Markdown lint, and both `1.0.0rc1` distributions |
+| The wheel passes independent API and CLI checks | The documented install, `uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v1.0.0rc1"`, went into a fresh Python 3.12 venv from GitHub and resolved commit `4bd2b00` (requested revision `v1.0.0rc1`). `book-ocr info` reported `1.0.0rc1`. `tests/wheel_smoke.py`, run from an empty directory outside the checkout, passed in 9.5 s with a 291 MB peak: recovery and resume, review, vault validation, projection, the planted ontology and graph, knowledge packaging (25 members verified), and the native, raster, and mixed controls |
+| Schemas and export readers agree | The tag-installed wheel's `export_problems` against the committed `schemas/` found nothing, for all 28 families |
+| The library interface documents the install | Its Install section and the [release notes](../../releases/1.0.0rc1.md) give the tag install and the uv source line |
 
-The wheel's SHA-256 is not recorded as an identity. It is built from a tree that includes this
-record, and wheel builds are not byte-reproducible, so the tag is the identity a consumer pins.
+The same day, loc-lm-bench pinned the tag and passed its consumer checks, which closed
+`book-contract-namespace` ([record 0052](0052-loc-lm-bench-integration-book-contract-namespace.md)).
 
 ## Handoff
 
-- **Owner:** merge `bo-05-release-candidate` into `main`, then push the tag:
-
-  ```sh
-  git tag v1.0.0rc1 <merge-commit> && git push origin v1.0.0rc1
-  ```
-
-- **Agent, after the tag:**
-  - Re-run `make quality` and the wheel smoke on the tagged commit, mark this record accepted,
-    and remove the task from the plan. That releases `book-contract-namespace` and
-    `book-kn-consumer-acceptance`.
-  - Pin loc-lm-bench to the tag and repeat its parity and contract checks
-    (`book-contract-namespace`).
-- Plan counts are unchanged until the tag: 10 tasks (4 agent, 6 human).
+- Plan: 10 tasks before (4 agent, 6 human). Closing this task, `book-contract-namespace`, and
+  `stage-2-implementation-audit` leaves 7 (2 agent, 5 human).
+- `book-kn-consumer-acceptance` no longer waits on a book-ocr task. It waits on the KN owner's
+  revision that pins `v1.0.0rc1`. The first `stage-1-finalization` step left, and the steps
+  were renumbered.
+- Next: the KN owner pins `v1.0.0rc1` (`book-kn-consumer-acceptance`); the owner works the two
+  Obsidian checklists.

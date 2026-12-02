@@ -184,17 +184,19 @@ against its token, and `diagnostics.source_sha256` as the source PDF's digest), 
 
 ## Consumer verification
 
-loc-lm-bench is the first consumer ([Stage 2](../../../design/spec.md#stage-2-loc-lm-bench-integration)).
-On 2026-12-02 it pinned this library's `main` at `a1678be` in place of the release candidate,
-which does not exist yet, and adopted the renamed contracts and the supported injection point:
-`llb book-ocr` mounts `book_app` and adds only its data root, the mounted parity test passes the
-planted engines through `cli.context.set_stage_registry`, the references sidecar is registered
-under `book-ocr.references` with a schema byte-identical to `schemas/`, and markers are read with
-`contracts.markers`. Its book seam tests passed at that pin and against this repository's working
-tree. Through the mount, the release-candidate MinerU profile recovered six pilot pages of the
-target scan on the GPU, and the standalone command reused all 36 of the mounted run's stages and
-wrote a byte-identical corpus. Pinning the release candidate and repeating those checks is what
-remains. [Consumer record](../../records/0052-loc-lm-bench-integration-book-contract-namespace.md)
+loc-lm-bench is the first consumer ([Stage 2](../../../design/spec.md#stage-2-loc-lm-bench-integration)),
+and it pins the release candidate `v1.0.0rc1` as its uv git source. Every `book_ocr` import it
+makes is on this interface: `llb book-ocr` mounts `book_app` and adds only its data root, its
+mounted parity test passes the planted engines through `cli.context.set_stage_registry`, its
+artifact registry holds `book-ocr.references` with a schema byte-identical to `schemas/`, it reads
+markers with `contracts.markers`, and its fixtures come from `book_ocr.testing`.
+
+On 2026-12-02, at the tag, its book seam tests and `make ci` passed. Through the mount, the
+release-candidate MinerU profile recovered six pilot pages of the target scan on the GPU. The
+standalone command reused all 36 of the mounted run's stages and wrote a byte-identical corpus,
+and knowledge packages written through the mount and standalone agreed in every member but the
+run's metadata. The final release is re-pinned the same way; a re-pin whose results differ
+reopens the check. [Consumer record](../../records/0052-loc-lm-bench-integration-book-contract-namespace.md)
 
 ## Extraction evidence
 

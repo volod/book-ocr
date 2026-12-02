@@ -87,4 +87,4 @@ qualification plan moves `book-contract-namespace` to Stage 2 under `loc-lm-benc
 Its consumer gate follows the first standalone release. The standalone pilot and release
 use library-side evidence. Close the Stage 2 task when loc-lm-bench adopts the public contracts
 and its mounted-command parity and contract tests pass against the pinned release.
-[Stage 2 plan](../plan.md#book-contract-namespace)
+The Stage 2 task closed at the release candidate: [record 0052](0052-loc-lm-bench-integration-book-contract-namespace.md).

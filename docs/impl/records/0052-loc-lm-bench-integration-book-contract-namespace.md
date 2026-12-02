@@ -111,8 +111,9 @@ holds its side. In summary:
 
 ## Acceptance evidence
 
-Status: open. Every gate passed at the `main` pin. The release-candidate pin is the remaining
-gate.
+Status: accepted on 2026-12-02 at the release candidate `v1.0.0rc1` (`4bd2b00`). The table
+below is the `main` pin's evidence; the [release-candidate pin](#release-candidate-pin) section
+repeats every gate at the tag.
 
 Host: the RTX PRO 3000 Blackwell Generation Laptop GPU (12 GB, driver 620.70.06) with an Intel
 Core Ultra 7 265HX, on 2026-12-02. The consumer ran on CPython 3.13.18, this repository on 3.12.3.
@@ -139,11 +140,29 @@ What would overturn these results:
 - any parity difference outside the run identity, the wall clock, or reuse provenance;
 - a consumer read that its contract test does not cover.
 
+### Release-candidate pin
+
+The owner tagged `v1.0.0rc1` on `main` at `4bd2b00`. loc-lm-bench, on branch
+`llb-58-book-ocr-rc` from its `main` at `735f55a` (uncommitted), made these changes:
+
+- It replaced the bare git source with `tag = "v1.0.0rc1"`. `make lock` moved only `book-ocr`,
+  from `a1678be` to `4bd2b00`.
+- `make venv` installed the tag. `llb book-ocr info` reports `1.0.0rc1`.
+- `tests/llb/rag/book_fixture.py` moved onto
+  `write_projected_document(source=..., source_sha256=...)`. Every `book_ocr` import of the
+  consumer is now on the library interface.
+
+| Gate at the tag | Result |
+| --- | --- |
+| Consumer tests | The book, review, RAG, graph, gold-set, artifact, and prep test directories passed, among them the parity test and every contract test. `make ci` passed: ruff, mypy (1,519 files), 0 spec-plan and toolchain findings, artifact contracts current with external validation, and 5,000 tests passed with 4 skipped |
+| Identical artifacts on both command paths, on the target scan | `make book-ocr` through the mount recovered PDF 18, 131, 258, 768, 963, and 1006 with the release-candidate MinerU Standard profile on the NVIDIA GPU (WebGPU over Vulkan, vendor 0x10de; llama.cpp under its GPU policy): 36 of 36 stages in 48.7 s wall, 44.8 s of engine time, 102 blocks. The standalone `book-ocr` of the same tag, run with `--reuse-from`, reused 36 of 36 stages. The corpus was byte-identical (28 files). The vault differed only in the processing report's reuse counts, and the run only in `reused_from` |
+| Consumer reads | The review queue, structure, render, and validate targets reported zero findings. `make book-ocr-project` wrote 7 `local-only` documents and `make ingest-corpus` ingested 7 of 7. The cited-corpus reader verified each citation partition over exactly the six pages, all 62 chunks carry PDF pages, the bundle read 7 citation and 7 references sidecars through the registry, and the egress gate refused all 7 documents |
+| Knowledge package through the mount | `llb book-ocr package` on the mounted run and `book-ocr package` on the standalone run each wrote 33 members. Every member except the metadata sidecars, which name the run, had the same SHA-256 |
+
 ## Handoff
 
-Remaining (this task): when the owner tags `1.0.0rc1` (`book-ocr-release-candidate`), the
-consumer replaces the bare git source with that tag. It then runs `make lock` and repeats its
-parity and contract tests, `make ci`, and the reuse check on the target-scan pages. Its fixture
-`tests/llb/rag/book_fixture.py` moves onto `write_projected_document(source=...,
-source_sha256=...)` at that pin. If the candidate changes nothing the consumer reads, this
-record's evidence carries over and the task closes.
+Closed. The next re-pin is the final `1.0.0` (`book-ocr-release`), and a re-pin whose results
+differ from these reopens the check. Closing this task, `stage-2-implementation-audit`, and
+`book-ocr-release-candidate` took the plan from 10 tasks (4 agent, 6 human) to 7 (2 agent,
+5 human). The registry marks `loc-lm-bench-integration` shipped, linked to
+[consumer verification](../current/book-recovery/library-interface.md#consumer-verification).

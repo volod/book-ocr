@@ -116,7 +116,11 @@ symlink`, `--show all`, `--size 25`, `--seed 0`).
 
 ## Acceptance evidence
 
-Status: open, waiting on the release-candidate pin. Every other gate holds at the `main` pin.
+Status: accepted on 2026-12-02. At the release candidate `v1.0.0rc1`, the consumer's parity and
+contract tests passed again, and so did the target-scan reuse check and the mounted knowledge
+package ([record 0052](0052-loc-lm-bench-integration-book-contract-namespace.md#release-candidate-pin)).
+No finding above reopened. Finding 2's last internal import is gone: the consumer's comparison
+fixture uses `write_projected_document(source=..., source_sha256=...)` at the tag.
 
 Each new test failed with its seam broken on purpose and passed again with the file restored
 byte for byte (checksums compared before and after). Run on 2026-12-02 on the RTX PRO 3000
@@ -140,6 +144,5 @@ the map does not list would overturn the map's completeness.
 
 ## Handoff
 
-Remaining (this task): at the release-candidate pin (`book-contract-namespace`), repeat the
-consumer's parity and contract tests and confirm that no finding above reopened. Then close this
-task with that task.
+Closed with `book-contract-namespace`. The map above is the regression map for the final
+release's re-pin.
