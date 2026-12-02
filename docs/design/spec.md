@@ -453,11 +453,16 @@ dependencies between the two projects are in the
 
 The library writes a **knowledge package**: one deterministic directory or ZIP holding the
 projected corpus with its sidecars, the ontology record, the SKOS Turtle, the taxonomy mapping
-proposals with their review state, the knowledge-graph record, and a manifest. The manifest
-names the package schema and version, the book-ocr version and contract schema digests, the
-source checksum and page count, the declared redistribution class, the language, the run id,
-the capture time, and a SHA-256 for every member. The same inputs give the same bytes, so KN's
-snapshot identity stays stable across re-publication and resume.
+proposals with their review state, the knowledge-graph record, a review summary of queued spans
+and open markers per page, and a manifest. The manifest names the package schema and version,
+the book-ocr version and contract schema digests, the source checksum and page count, the
+declared redistribution class, the language, the run id, the capture time, the projection
+options, and a SHA-256 for every member. Every member is built from one projection of the run,
+so each evidence span opens in the package's own corpus. The declared class is on the manifest
+and on every member that can carry it: each document's metadata, the ontology, mapping, graph,
+and summary records, and the SKOS scheme. The same inputs give the same bytes, so KN's snapshot
+identity stays stable across re-publication and resume. A ZIP holds no link, directory entry, or
+path outside the package, the rules KN's unpacking enforces.
 
 Each package member maps to a KN dataset without loss:
 

@@ -82,7 +82,8 @@ def alignment_for_vault(
 
 
 def taxonomy_json(record: BookTaxonomyMappings) -> str:
-    return json.dumps(record.model_dump(mode="json"), indent=2, sort_keys=True) + "\n"
+    payload = record.model_dump(mode="json", exclude_none=True)
+    return json.dumps(payload, indent=2, sort_keys=True) + "\n"
 
 
 def _relative_input(manifest: Path, run_dir: Path) -> SchemeInput:

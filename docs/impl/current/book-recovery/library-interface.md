@@ -49,6 +49,7 @@ in the repository and are also generated at runtime by `contracts.catalog.schema
 | `build_knowledge_graph(run_dir, ...)`, `write_knowledge_graph(record, directory)`, `graph_json(record)`, `skos_turtle(record)` | `book_ocr.ontology` | Build the [knowledge graph](source-ontology.md#knowledge-graph-export) and publish or serialize its JSON and Turtle. The writer returns the two paths in that order. |
 | `build_corpus(vaults, output, decisions=...)` | `book_ocr.render.corpus` | Publish the [cross-book Obsidian vault](source-ontology.md#cross-book-corpus-graph) and return its graph record |
 | `validate_corpus(root)` | `book_ocr.validate.corpus` | Check the groupings, hub notes, links, and nested reading vaults |
+| `write_package(run_dir, out, licence, ...)`, `read_package(path)`, `verify_package(path)` | `book_ocr.package` | Write the [knowledge package](knowledge-package.md) as a directory or ZIP, and verify one against its manifest |
 | `align_taxonomy(run_dir, manifests=(), output=None)`, `taxonomy_json(record)` | `book_ocr.ontology` | Pin schemes and publish [reference taxonomy mappings](source-ontology.md#reference-taxonomy-alignment) with their review state |
 | `build_term_candidates(run_dir, ...)`, `CandidateConfig`, `write_term_candidates(record, path)`, `term_candidates_json(record)` | `book_ocr.ontology` | Typed review proposals from resolved text ([term and entity candidates](source-ontology.md#term-and-entity-candidates)) |
 
@@ -73,7 +74,7 @@ and resolves a relative value against the working directory. The package ships `
 `score`, `compare`, `pilot-select`, `pilot-run`, `pilot-review`, `review-queue`, `structure`,
 `render`, `ontology`, `term-candidates`, `align-taxonomy`, `knowledge-graph`, `corpus-graph`,
 `validate`, `validate-corpus`,
-`project`, `survey`, and `info`.
+`project`, `package`, `validate-package`, `survey`, and `info`.
 `python -m book_ocr` is the same command.
 `LOG_LEVEL=debug` shows per-stage events. A consumer mounts the same app under its own CLI:
 
@@ -118,10 +119,16 @@ ledger, correction overlay, resolved page, model corrections, reviewer decisions
 quality manifest, document structure, the four pilot-review records (review manifest, page
 revision, agent check, and acceptance), the projected references, the book ontology,
 `BookTermCandidates`, `BookTaxonomyMappings`, `BookKnowledgeGraph`
-(`book-ocr.knowledge-graph`), and `CorpusKnowledgeGraph` (`book-ocr.corpus-graph`). All 25
-families use IDs of the form `book-ocr.<family>`, at `1.0.0` except the pilot acceptance at
-`1.1.0`, which binds the agent check each page carried when it was accepted. Each schema has a
-URN of the form `urn:book-ocr:artifact-contract:<schema_id>:<version>`.
+(`book-ocr.knowledge-graph`), `CorpusKnowledgeGraph` (`book-ocr.corpus-graph`), the knowledge
+package's `KnowledgePackageManifest` (`book-ocr.knowledge-package`) and `BookReviewSummary`
+(`book-ocr.review-summary`), and the shared page-citation record `PdfCitations`. All 28
+families are at `1.0.0` except the pilot acceptance at `1.1.0`, which binds the agent check each
+page carried when it was accepted. 27 use IDs of the form `book-ocr.<family>` and schema URNs
+of the form `urn:book-ocr:artifact-contract:<schema_id>:<version>`; the citation record keeps
+its shared ID `llb.pdf-citations` and the URN namespace of that ID,
+`urn:llb:artifact-contract:llb.pdf-citations:1.0.0`, so a package manifest can name the digest
+of its published schema. The ontology, mapping, and graph records carry an optional `licence`
+that a run leaves absent and the knowledge package sets.
 `make check-contracts` (inside `make ci`) compares generated schemas byte for byte with
 `schemas/<schema_id>/<version>.schema.json`. `make generate-contracts` rewrites them after a
 deliberate change.
@@ -145,6 +152,7 @@ These installed fixtures generate synthetic data on the CPU.
 | `flow_pilot` | `planted_run` reads the three planted flow pages with a layout engine, a line engine, or a layout engine with one planted split, join, or swap; `write_pilot` freezes them as a pilot and `write_truth` writes their true flow as a version 2 reference |
 | `taxonomy_scheme` | `planted_schemes` writes checksum-pinned Turtle and CSV manifests for the planted ontology book. |
 | `ontology_pages` | `ontology_pdf`, `ontology_run`, and `ontology_registry` read a six-page planted book with a chapter, glossary, index, acronym list, and nomenclature. The module includes accepted ontology gold. `tests/recovery/test_term_candidates.py` has the candidate gold. |
+| `knowledge_package` | `write_fixture_package` writes the planted ontology book's [knowledge package](knowledge-package.md) as a ZIP or directory; `planted_package_run` returns the recovered, aligned, and queued run behind it |
 | `review_run` | `write_run` writes a one-page run for queue building. `write_orphaned_queue` records a decision and rebuilds the page, then returns the queue path containing the orphaned decision |
 
 ## Where it lives
@@ -153,6 +161,7 @@ These installed fixtures generate synthetic data on the CPU.
 | --- | --- |
 | `src/book_ocr/cli/` | `book_app`, one module per command, and the console-script runtime |
 | `src/book_ocr/contracts/` | Record families, export contracts, and `catalog.py` |
+| `src/book_ocr/package/` | The knowledge package writer and its verifying reader |
 | `src/book_ocr/support/` | `paths`, `fsutil`, `pdf` diagnostics, `hardware`, `telemetry`, `vram`, `ollama` |
 | `src/book_ocr/testing/` | The consumer fixtures above |
 | `src/book_ocr/compare/docling_lane.py` | The in-process baseline PDF lane |

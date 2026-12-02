@@ -8,6 +8,7 @@ caller that does not know which family a file holds still gets a typed record or
 """
 
 import argparse
+import hashlib
 import json
 import logging
 import sys
@@ -22,6 +23,12 @@ from book_ocr.contracts.classes import PageClassRecord, PilotSelection
 from book_ocr.contracts.corpus_graph import CORPUS_GRAPH_SCHEMA_ID, CorpusKnowledgeGraph
 from book_ocr.contracts.graph import GRAPH_SCHEMA_ID, BookKnowledgeGraph
 from book_ocr.contracts.ontology import ONTOLOGY_SCHEMA_ID, BookOntology
+from book_ocr.contracts.package import (
+    PACKAGE_SCHEMA_ID,
+    SUMMARY_SCHEMA_ID,
+    BookReviewSummary,
+    KnowledgePackageManifest,
+)
 from book_ocr.contracts.pilot_review import (
     PILOT_ACCEPTANCE_VERSION,
     PILOT_AGENT_CHECK,
@@ -35,6 +42,7 @@ from book_ocr.contracts.pilot_review import (
     PilotReviewManifest,
 )
 from book_ocr.contracts.preprocess import PageSignals, VariantManifest
+from book_ocr.contracts.projection import CITATIONS_SCHEMA_ID, PdfCitations
 from book_ocr.contracts.references import REFERENCES_SCHEMA_ID, BookReferences
 from book_ocr.contracts.resolve import (
     ModelCorrections,
@@ -58,7 +66,6 @@ _LOG = logging.getLogger(__name__)
 
 CURRENT_VERSION = "1.0.0"
 SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
-SCHEMA_URN_PREFIX = "urn:book-ocr:artifact-contract"
 SCHEMA_DIRNAME = "schemas"
 
 
@@ -200,6 +207,21 @@ FAMILIES: tuple[ContractFamily, ...] = (
         "Printed citations, index lines, and hierarchy place of one projected document.",
         BookReferences,
     ),
+    ContractFamily(
+        CITATIONS_SCHEMA_ID,
+        "The PDF page every character range of one projected document came from.",
+        PdfCitations,
+    ),
+    ContractFamily(
+        PACKAGE_SCHEMA_ID,
+        "The identity, provenance, rights, and member digests of one knowledge package.",
+        KnowledgePackageManifest,
+    ),
+    ContractFamily(
+        SUMMARY_SCHEMA_ID,
+        "Queued spans and open markers per page of one knowledge package.",
+        BookReviewSummary,
+    ),
 )
 
 _BY_ID = {family.schema_id: family for family in FAMILIES}
@@ -236,8 +258,24 @@ def json_schema(found: ContractFamily) -> dict[str, object]:
     """The validation JSON Schema of one family, with its dialect and stable id."""
     schema = found.model.model_json_schema(mode="validation")
     schema["$schema"] = SCHEMA_DIALECT
-    schema["$id"] = f"{SCHEMA_URN_PREFIX}:{found.schema_id}:{found.version}"
+    schema["$id"] = schema_urn(found.schema_id, found.version)
     return schema
+
+
+def schema_urn(schema_id: str, version: str) -> str:
+    """The schema's stable id in the namespace of the id's first segment.
+
+    Every family this library owns is `urn:book-ocr:...`; the shared page-citation record keeps
+    the `llb` namespace it was defined in, as its schema id does.
+    """
+    namespace = schema_id.split(".", 1)[0]
+    return f"urn:{namespace}:artifact-contract:{schema_id}:{version}"
+
+
+def schema_digest(schema_id: str) -> str:
+    """The SHA-256 of the published JSON Schema of the family ``schema_id``."""
+    found = family(schema_id)
+    return hashlib.sha256(_json_bytes(json_schema(found))).hexdigest()
 
 
 def schema_exports() -> dict[str, bytes]:

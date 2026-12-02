@@ -31,6 +31,7 @@ CITATIONS_SCHEMA_VERSION: Final = "1.0.0"
 REDISTRIBUTABLE = "redistributable"
 LOCAL_ONLY = "local-only"
 REDISTRIBUTION_CLASSES = (REDISTRIBUTABLE, LOCAL_ONLY)
+RedistributionClass = Literal["redistributable", "local-only"]
 
 
 class PdfPageCitationRecord(StrictRow):

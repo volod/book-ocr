@@ -15,15 +15,20 @@ def test_schema_export_check_and_regeneration(tmp_path: Path) -> None:
     root = tmp_path / "schemas"
     assert catalog.main(args) == 1
     assert catalog.main([*args, "--write"]) == 0
-    assert len(catalog.schema_exports()) == 25
+    assert len(catalog.schema_exports()) == 28
+    shared = set()
     for exported in root.glob("*/*.schema.json"):
         schema_id = exported.parent.name
-        assert schema_id.startswith("book-ocr.")
+        namespace = "book-ocr" if schema_id.startswith("book-ocr.") else "llb"
+        if namespace == "llb":
+            shared.add(schema_id)
         current = json.loads(exported.read_bytes())
         version = exported.name.removesuffix(".schema.json")
         assert version == catalog.family(schema_id).version
-        assert current["$id"] == f"urn:book-ocr:artifact-contract:{schema_id}:{version}"
+        assert current["$id"] == f"urn:{namespace}:artifact-contract:{schema_id}:{version}"
         assert current["properties"]["schema_id"]["const"] == schema_id
+    # Only the page-citation record keeps the shared namespace of the PDF text lane.
+    assert shared == {"llb.pdf-citations"}
     schema = next(root.glob("*/*.schema.json"))
     schema.write_text("{}")
     orphan = root / "orphan.schema.json"

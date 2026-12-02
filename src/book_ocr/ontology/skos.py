@@ -16,6 +16,8 @@ from book_ocr.contracts.ontology import Concept
 
 _NS = "urn:book-ocr:ontology:"
 _PREFIXES = f"@prefix bocr: <{_NS}> .\n@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n"
+# Declared only when the scheme carries a redistribution class, so a run's own export is unchanged.
+_DCTERMS = "@prefix dcterms: <http://purl.org/dc/terms/> .\n"
 _ABSOLUTE_IRI = re.compile(r'^[A-Za-z][A-Za-z0-9+.-]*:[^\x00-\x20<>"{}|^\\\x60]*$')
 _NON_ASCII = re.compile(r"[^\x00-\x7e]")
 _NOTATIONS = frozenset({"acronym", "symbol", "unit"})
@@ -30,6 +32,8 @@ def skos_turtle(graph: BookKnowledgeGraph) -> str:
         (scheme, "a", "skos:ConceptScheme"),
         (scheme, "bocr:verificationState", _literal(graph.scheme.verification)),
     }
+    if graph.licence is not None:
+        triples.add((scheme, "dcterms:accessRights", _literal(graph.licence)))
     terms: dict[str, str] = {}
     references: dict[str, str] = {}
     for node in graph.nodes:
@@ -43,7 +47,8 @@ def skos_turtle(graph: BookKnowledgeGraph) -> str:
             triples.update((subject, prop, obj) for prop, obj in _labels(node, language))
     for edge in graph.edges:
         triples.update(_relations(edge, terms, references))
-    return _PREFIXES + "\n" + "".join(f"{s} {p} {o} .\n" for s, p, o in sorted(triples))
+    prefixes = _PREFIXES + (_DCTERMS if graph.licence is not None else "")
+    return prefixes + "\n" + "".join(f"{s} {p} {o} .\n" for s, p, o in sorted(triples))
 
 
 def _labels(node: ConceptNode | EntityNode, language: str) -> Iterator[tuple[str, str]]:

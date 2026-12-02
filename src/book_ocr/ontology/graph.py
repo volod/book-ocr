@@ -1,9 +1,12 @@
 """Build and publish the accepted graph of one resolved recovery run."""
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 from book_ocr.contracts.graph import BookKnowledgeGraph, EntityNode, NativeScheme
+from book_ocr.contracts.ontology import BookOntology
+from book_ocr.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.ontology.apparatus import apparatus_claims
 from book_ocr.ontology.build import ONTOLOGY_DIRNAME, ontology_from_source, write_record
 from book_ocr.ontology.candidate_config import load_candidate_config
@@ -29,6 +32,19 @@ GRAPH_FILENAME = "graph.json"
 SKOS_FILENAME = "book.ttl"
 
 
+@dataclass(frozen=True, slots=True)
+class KnowledgeRecords:
+    """The ontology, the mappings, and the graph of one run, from one projection.
+
+    Every evidence span in the three names a document and offsets of that same projection, so a
+    consumer that holds the corpus projected with the same options can open each one.
+    """
+
+    ontology: BookOntology
+    alignment: BookTaxonomyMappings | None
+    graph: BookKnowledgeGraph
+
+
 def build_knowledge_graph(
     run_dir: Path,
     *,
@@ -39,6 +55,26 @@ def build_knowledge_graph(
     candidate_config: Path | None = None,
 ) -> BookKnowledgeGraph:
     """Rebuild from resolved text and currently applicable reviewer mapping decisions."""
+    return knowledge_records(
+        run_dir,
+        language=language,
+        section_cap=section_cap,
+        slug=slug,
+        reference_grammar=reference_grammar,
+        candidate_config=candidate_config,
+    ).graph
+
+
+def knowledge_records(
+    run_dir: Path,
+    *,
+    language: str | None = None,
+    section_cap: int = SECTION_CHAR_CAP,
+    slug: str | None = None,
+    reference_grammar: Path | None = None,
+    candidate_config: Path | None = None,
+) -> KnowledgeRecords:
+    """The ontology, its reference mappings, and the graph, built over one projection."""
     if section_cap < SECTION_CAP_FLOOR:
         raise ValueError(f"section cap must be at least {SECTION_CAP_FLOOR}")
     if slug is not None and slug != book_slug(slug):
@@ -64,7 +100,7 @@ def build_knowledge_graph(
     edges.extend(cross_reference_edges(projection, grammar, sections))
     edges.extend(mention_edges(source, ontology.concepts, sections.by_doc))
     edges.extend(entity_edges(entities, sections.by_doc))
-    return BookKnowledgeGraph(
+    graph = BookKnowledgeGraph(
         source_sha256=source.source_sha256,
         scheme=terms.scheme,
         nodes=sorted(
@@ -73,6 +109,7 @@ def build_knowledge_graph(
         ),
         edges=sorted(edges, key=edge_order),
     )
+    return KnowledgeRecords(ontology, alignment, graph)
 
 
 def graph_json(graph: BookKnowledgeGraph) -> str:

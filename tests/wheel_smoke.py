@@ -22,6 +22,7 @@ from book_ocr.contracts.projection import (
 from book_ocr.contracts.references import BookReferences
 from book_ocr.contracts.structure import ITEM_KINDS
 from book_ocr.ontology import build_knowledge_graph, build_ontology
+from book_ocr.package import read_package
 from book_ocr.project.build import project_corpus
 from book_ocr.render.build import RenderOptions, build_vault
 from book_ocr.resolve.io import read_resolved
@@ -32,6 +33,7 @@ from book_ocr.review.io import read_queue
 from book_ocr.runner import resume_run
 from book_ocr.structure.build import build_structure
 from book_ocr.testing import ontology_pages
+from book_ocr.testing.knowledge_package import write_fixture_package
 from book_ocr.testing.pdf_recognition import COLUMN_ORDER, LINES, TABLE, write_controls
 from book_ocr.testing.projected import PageFragment, write_projected_document
 from book_ocr.testing.review_run import write_orphaned_queue
@@ -159,6 +161,17 @@ def verify_ontology(root: Path) -> None:
     print(f"Ontology: {len(record.concepts)} planted concepts, graph {len(graph.edges)} edges")
 
 
+def verify_package(root: Path) -> None:
+    """The consumer fixture package through the installed API and `validate-package`."""
+    archive = write_fixture_package(root / "package")
+    package = read_package(archive)
+    assert package.manifest.licence == LOCAL_ONLY
+    assert package.package_sha256 in command("validate-package", archive)
+    roles = {member.role for member in package.manifest.members}
+    assert {"document", "ontology", "skos", "mappings", "graph", "review-summary"} <= roles
+    print(f"Package: {len(package.manifest.members)} members verified, {package.manifest.licence}")
+
+
 def verify_pdf_forms(root: Path) -> None:
     """Native, raster, and mixed controls through the installed hybrid route."""
     controls = write_controls(root / "controls")
@@ -192,6 +205,7 @@ def main() -> None:
     verify_fixtures(root)
     verify_cli(root)
     verify_ontology(root)
+    verify_package(root)
     verify_pdf_forms(root)
 
 

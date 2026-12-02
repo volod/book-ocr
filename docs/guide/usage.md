@@ -488,6 +488,35 @@ A missing structure, a missing licence, or an output that would replace the run 
 An unchanged ledger projects to the same files. A changed text is a new file whose
 `revision_of` names the previous one.
 
+## Knowledge package
+
+`book-ocr package` writes what a knowledge base such as KN Event Horizon imports: the corpus,
+the ontology, the SKOS scheme, the taxonomy mappings, the graph, a review summary, and a
+manifest that names every file by its SHA-256. Build the structure and the review queue first,
+and align taxonomies if the book has reference schemes. A target ending in `.zip` writes a ZIP;
+any other target writes a directory. `BOOK_LICENCE` is required, and the class is stamped on
+every member. Pass the vault's section cap, slug, grammar, and term configuration so evidence
+spans match the vault.
+
+```sh
+make book-ocr-package BOOK_RUN=<run-dir> BOOK_LICENCE=local-only BOOK_LANGUAGE=en
+make book-ocr-validate-package BOOK_PACKAGE=<package>
+```
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `BOOK_RUN` | A run with a document structure and a review queue | required |
+| `BOOK_LICENCE` | `redistributable` or `local-only` | required |
+| `BOOK_PACKAGE` | The package path; `.zip` writes a ZIP | `$DATA_DIR/book-ocr/packages/<run>.zip` |
+| `BOOK_LANGUAGE` | Language of the documents and the scheme | detected from the text |
+| `BOOK_SECTION_CAP`, `BOOK_SLUG`, `BOOK_REFERENCE_GRAMMAR`, `BOOK_CANDIDATE_CONFIG` | The vault's projection options | as for the vault |
+
+The command prints the package SHA-256 and, for a ZIP, the archive SHA-256. Packaging the same
+run again with the same options writes nothing and reports `unchanged`. An interrupted package
+leaves the existing target in place, and the next run discards the leftover. `validate-package`
+exits 1 when a member does not match the manifest, its contract, or the declared class.
+[Package format](../impl/current/book-recovery/knowledge-package.md)
+
 ## Vault check
 
 `book-ocr validate` checks a rendered vault and writes `metadata/processing_report.md` and
