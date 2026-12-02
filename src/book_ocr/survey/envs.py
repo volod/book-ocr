@@ -97,13 +97,24 @@ def tool_environment(data_dir: Path, bin_dir: Path | None = None) -> dict[str, s
 
 
 def install_command(spec: EnvSpec, python: Path) -> list[str]:
-    """The uv command that installs `spec` into the environment at `python`."""
+    """The uv command that installs `spec` into the environment at `python`.
+
+    A vendor index supplies only the undated packages it is named for: each enters through its
+    own project page (`--find-links`), never the whole index. The PyTorch and PaddlePaddle indexes
+    also mirror common packages (Pillow, SymPy, NumPy) without upload dates; as a full index every
+    such file drew a `missing an upload date` warning, and a vendor copy could win over PyPI.
+    """
     argv = ["uv", "pip", "install", "--python", str(python), "--exclude-newer", EXCLUDE_NEWER]
     for package in spec.undated:
         argv += ["--exclude-newer-package", f"{package}=false"]
-    if spec.index:
-        argv += ["--index", spec.index, "--index-strategy", "unsafe-best-match"]
+        if spec.index:
+            argv += ["--find-links", vendor_page(spec.index, package)]
     return [*argv, *spec.requirements]
+
+
+def vendor_page(index: str, package: str) -> str:
+    """The PEP 503 project page of `package` on the vendor `index`."""
+    return f"{index.rstrip('/')}/{package}/"
 
 
 def _run(argv: list[str], env: Mapping[str, str]) -> None:

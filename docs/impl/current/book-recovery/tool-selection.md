@@ -64,6 +64,17 @@ one package is exempted (`--exclude-newer-package paddlepaddle-gpu=false`) and i
 what fixes it. torch 2.15.0 ships CUDA 13.2 kernels that run on this host's sm_120 (Blackwell) GPU;
 no source build was needed for any candidate.
 
+The PDF-evaluation environments `pdf-docling`, `pdf-unstructured`, and `pdf-markitdown`
+([usage](../../../guide/usage.md)) install the same way. The first two take CPU `torch` and
+`torchvision` from the PyTorch index, exempted from the cutoff like the PaddlePaddle build. A
+vendor index supplies only the packages it is named for, each through its own project page
+(`--find-links`, `survey/envs.py`). Both vendor indexes also mirror common packages (Pillow,
+SymPy, NetworkX, NumPy) without upload dates. Used as a full `--index` with `unsafe-best-match`,
+uv warned `missing an upload date` for every such file and dropped it, and a dated vendor copy
+could outrank PyPI's. On 2026-12-02, `pdf-docling`, `pdf-unstructured`, and `paddle-fw` resolved
+to the same 106, 124, and 119 packages at the same versions both ways, with 93, 95, and 33
+warnings as a full index and none through project pages.
+
 **vLLM in Docker.** The vLLM-served candidates need a CUDA host with Docker and the NVIDIA
 Container Toolkit (Docker's `nvidia` runtime). The survey serves a vLLM-only model from
 `vllm/vllm-openai:v0.25.1` -- the image Marker 2.2 pins, 27.8 GB unpacked -- in its OWN container:

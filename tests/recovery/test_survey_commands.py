@@ -4,6 +4,7 @@ import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
@@ -36,7 +37,8 @@ def test_survey_cli_install_uses_isolated_interpreter(tmp_path: Path, monkeypatc
     assert installed.freeze.name == "book-ocr-freeze.txt"
     assert calls[0][:3] == ["uv", "venv", "--allow-existing"]
     assert calls[1][:5] == ["uv", "pip", "install", "--python", str(installed.python)]
-    assert "--exclude-newer-package" in calls[1] and "--index" in calls[1]
+    assert "--exclude-newer-package" in calls[1] and "--find-links" in calls[1]
+    assert "--index" not in calls[1]
     assert calls[2] == ["uv", "pip", "freeze", "--python", str(installed.python)]
 
 
@@ -75,3 +77,24 @@ def test_install_reports_subprocess_and_uv_errors(tmp_path, monkeypatch) -> None
     monkeypatch.setattr(envs.subprocess, "run", lambda *_a, **_k: SimpleNamespace(returncode=1))
     result = _invoke("install", "--envs", "light")
     assert result.exit_code == 1 and "command failed (1)" in result.output
+
+
+def test_a_vendor_index_supplies_only_the_packages_it_is_named_for() -> None:
+    """Regression: as a full index, the PyTorch and PaddlePaddle mirrors of Pillow, SymPy, and
+    NumPy drew a `missing an upload date` warning per file and could outrank PyPI."""
+    for name in ("pdf-docling", "pdf-unstructured", "paddle-fw"):
+        spec = envs.ENVS[name]
+        argv = envs.install_command(spec, Path("/env/bin/python"))
+        assert spec.index and spec.undated
+        assert "--index" not in argv and "--index-strategy" not in argv
+        pages = [argv[i + 1] for i, flag in enumerate(argv) if flag == "--find-links"]
+        assert pages == [envs.vendor_page(spec.index, package) for package in spec.undated]
+        assert all(page.startswith(spec.index.rstrip("/") + "/") for page in pages)
+        exempt = [argv[i + 1] for i, flag in enumerate(argv) if flag == "--exclude-newer-package"]
+        assert exempt == [f"{package}=false" for package in spec.undated]
+        assert argv[argv.index("--exclude-newer") + 1] == envs.EXCLUDE_NEWER
+    assert envs.vendor_page("https://example.test/simple/", "torch") == (
+        "https://example.test/simple/torch/"
+    )
+    with pytest.raises(ValueError, match="must name the packages"):
+        envs.EnvSpec("bad", ("x==1",), index="https://example.test/simple/")

@@ -64,7 +64,9 @@ def test_every_environment_pins_exactly_and_resolves_at_the_cutoff(tmp_path):
         # A vendor index without upload dates is exempted per package, never globally.
         exempt = [argv[i + 1] for i, arg in enumerate(argv) if arg == "--exclude-newer-package"]
         assert exempt == [f"{package}=false" for package in spec.undated]
-        assert ("--index" in argv) == bool(spec.index)
+        # A vendor index supplies only those packages, through their own project pages.
+        assert "--index" not in argv
+        assert ("--find-links" in argv) == bool(spec.index)
 
 
 def test_tool_environment_keeps_every_cache_under_the_data_dir(tmp_path):

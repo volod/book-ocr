@@ -141,7 +141,7 @@ These installed fixtures generate synthetic data on the CPU.
 | `synthetic_book` | `write_scan`, `make_registry`, `stage_specs`, and `begin` exercise an 11-page recovery with a planted failure and an open dispute |
 | `synthetic_pages` | Ground-truth constants and `Plant`, `line`, and `folio` for extending the synthetic book |
 | `project_sample` | `sample_run` writes a finished three-page run for projection |
-| `projected` | `write_projected_document` writes Markdown with citation, reference, and metadata sidecars from `PageFragment` records that specify page, block ID, text, and preceding whitespace |
+| `projected` | `write_projected_document` writes Markdown with citation, reference, and metadata sidecars from `PageFragment` records that specify page, block ID, text, and preceding whitespace. `source` and `source_sha256` bind the document to a source PDF as a real projection is bound to its scan, so a consumer can pair it with its own conversion of that PDF |
 | `flow_pilot` | `planted_run` reads the three planted flow pages with a layout engine, a line engine, or a layout engine with one planted split, join, or swap; `write_pilot` freezes them as a pilot and `write_truth` writes their true flow as a version 2 reference |
 | `taxonomy_scheme` | `planted_schemes` writes checksum-pinned Turtle and CSV manifests for the planted ontology book. |
 | `ontology_pages` | `ontology_pdf`, `ontology_run`, and `ontology_registry` read a six-page planted book with a chapter, glossary, index, acronym list, and nomenclature. The module includes accepted ontology gold. `tests/recovery/test_term_candidates.py` has the candidate gold. |
@@ -161,7 +161,27 @@ These installed fixtures generate synthetic data on the CPU.
 
 Tests: `tests/test_cli.py`, the export-contract step of `tests/recovery/test_synthetic_book.py`,
 and the schema checks in `tests/recovery/test_block_ledger.py`, `test_resolve.py`, and
-`test_structure.py`.
+`test_structure.py`. The consumer seams have their own pins:
+`tests/recovery/test_mounted_parity.py` (a mount whose callback moves `DATA_DIR` publishes the
+same run, vault, and corpus bytes as the library's own command),
+`tests/recovery/test_project.py` (the metadata sidecar's exact keys with a non-local
+`source_system`, every citation block's id, every marker row's reason, block, and offsets
+against its token, and `diagnostics.source_sha256` as the source PDF's digest), and
+`tests/recovery/test_consumer_fixtures.py`.
+
+## Consumer verification
+
+loc-lm-bench is the first consumer ([Stage 2](../../../design/spec.md#stage-2-loc-lm-bench-integration)).
+On 2026-12-02 it pinned this library's `main` at `a1678be` in place of the release candidate,
+which does not exist yet, and adopted the renamed contracts and the supported injection point:
+`llb book-ocr` mounts `book_app` and adds only its data root, the mounted parity test passes the
+planted engines through `cli.context.set_stage_registry`, the references sidecar is registered
+under `book-ocr.references` with a schema byte-identical to `schemas/`, and markers are read with
+`contracts.markers`. Its book seam tests passed at that pin and against this repository's working
+tree. Through the mount, the release-candidate MinerU profile recovered six pilot pages of the
+target scan on the GPU, and the standalone command reused all 36 of the mounted run's stages and
+wrote a byte-identical corpus. Pinning the release candidate and repeating those checks is what
+remains. [Consumer record](../../records/0052-loc-lm-bench-integration-book-contract-namespace.md)
 
 ## Extraction evidence
 
