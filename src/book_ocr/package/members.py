@@ -23,6 +23,7 @@ from book_ocr.contracts.references import REFERENCES_SCHEMA_ID
 from book_ocr.contracts.taxonomy import TAXONOMY_SCHEMA_ID
 from book_ocr.package.constants import (
     CORPUS_DIR,
+    DOCUMENT_SUFFIX,
     GRAPH_MEMBER,
     MAPPINGS_MEMBER,
     ONTOLOGY_MEMBER,
@@ -41,8 +42,9 @@ _CORPUS: tuple[tuple[str, MemberRole, str | None], ...] = (
     (CITATION_SUFFIX, "citations", CITATIONS_SCHEMA_ID),
     (REFERENCE_SIDECAR_SUFFIX, "references", REFERENCES_SCHEMA_ID),
     (SOURCE_METADATA_SUFFIX, "metadata", None),
-    (".md", "document", None),
+    (DOCUMENT_SUFFIX, "document", None),
 )
+_SIDECAR_ROLES: frozenset[MemberRole] = frozenset(("citations", "references", "metadata"))
 # Every contract a member validates as, and the manifest's own.
 PACKAGE_CONTRACTS = (
     CITATIONS_SCHEMA_ID,
@@ -65,6 +67,35 @@ def member_role(path: str) -> tuple[MemberRole, str | None]:
             if name.endswith(suffix) and len(name) > len(suffix):
                 return role, schema_id
     raise ValueError(f"{path} is not a knowledge package member")
+
+
+def member_set_problems(members: list[PackageMember]) -> list[str]:
+    """What the listed members lack: a fixed member, or a document's sidecar, or its document.
+
+    Every document carries its citations, references, and metadata sidecars; the metadata is the
+    only member that binds a document to the declared class, so a package without it is refused.
+    """
+    paths = {member.path for member in members}
+    problems = [f"missing member {path}" for path in _FIXED if path not in paths]
+    expected: set[str] = set()
+    for member in members:
+        if member.role == "document":
+            stem = member.path.removesuffix(DOCUMENT_SUFFIX)
+            sidecars = (
+                stem + CITATION_SUFFIX,
+                member.path + REFERENCE_SIDECAR_SUFFIX,
+                member.path + SOURCE_METADATA_SUFFIX,
+            )
+            expected.update(sidecars)
+            problems += [
+                f"{member.path} lacks its sidecar {path}" for path in sidecars if path not in paths
+            ]
+    strays = sorted(
+        member.path
+        for member in members
+        if member.role in _SIDECAR_ROLES and member.path not in expected
+    )
+    return problems + [f"{path} has no document" for path in strays]
 
 
 def describe(path: str, data: bytes) -> PackageMember:
