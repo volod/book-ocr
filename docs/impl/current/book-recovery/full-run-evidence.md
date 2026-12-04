@@ -237,11 +237,11 @@ GPU memory 89% of the time, at most 6,216 MiB, and peak RSS was 4.1 GB. The
 [engine comparison](tool-selection.md#mineru-standard-on-a-cuda-host) shows its readings equal
 the Vulkan ones word for word on the six frozen-pilot pages.
 
-The structure has 924 numbered pages, 649 hierarchy nodes, and 176 conflicts, three of them the
-`folio-break` conflicts above. Validation now names each folio break in the processing report
-and no longer only counts it. The queue is empty. The vault has 1,175 content notes, 698 figure
-assets, and 1,435 concept notes, and validates with 0 findings and 7 warnings. Printed references
-resolve 8,541 times, with 2,581 ambiguous and 1,769 unresolved.
+The structure had 924 numbered pages, 649 hierarchy nodes, and 176 conflicts (641 and 115 after the
+fifth re-render below), three of them the `folio-break` conflicts above. Validation now names each
+folio break in the processing report and no longer only counts it. The queue is empty. The vault has
+1,175 content notes, 698 figure assets, and 1,435 concept notes, and validates with 0 findings and 7
+warnings. Printed references resolve 8,541 times, with 2,581 ambiguous and 1,769 unresolved.
 
 The owner's first app check, A01, found the page link labelled `PDF 69-69, printed 52`. The link
 opened PDF page 69 correctly, but the label put the PDF page first, and the scan shows 52. The
@@ -315,11 +315,30 @@ breaks the audit does not count; each was read, and each joins the two halves of
 A link between unrelated passages, or a cut sentence a reader finds without a link, would
 overturn this.
 
-On PDF 957 and 958, a header that disagrees with the heading opens a `chapter-29` note inside
-section 30.4, so the vault shows that section as three notes.
+On that vault, PDF 957 and 958 opened a `chapter-29` note inside section 30.4, because chapter 30
+had no node. The fifth re-render below files them under chapter 30.
+
+A fifth re-render on 2026-12-04, from the same run with no recognition rerun, rebuilt the
+structure with [contents-anchored chapter headings](structure-and-rendering.md#how-a-node-is-earned):
+chapters 16, 20, 22, 28, and 30 and appendices A, B, E, and F open their own notes at their printed
+page; chapter-opening outlines and another chapter's table rows are no longer headings; and every
+node id is unique, so the contents entry for chapter 17 opens chapter 17 rather than the
+References note on PDF 370. Content notes went from 843 to 833, flow joins from 822 to 818, and
+printed references now resolve 8,777 times (8,541 before), with 2,514 ambiguous (2,581) and 1,600
+unresolved (1,769), because citations such as `Sec. 1.5` and `Chap. 20` now have one target.
+Validation is unchanged at 0 findings and 7 warnings, and the vault reports no unrecognized
+chapter heading and no heading out of section order. The content digest is `d560b232...` over
+4,149 files; a second render to another directory gave the same digest, and the same script gave
+`53101e76...` for a render of the previous structure. The corpus projection holds 833 documents
+with the same 13,449 ledger blocks once each, no logical key twice, and all 13,585 citations
+resolving in the new vault. Figures of the anchored chapters moved from `assets/references/` to
+their chapter's folder.
 
 **App checklist.** On 2026-12-04 all 21 items of the app checklist passed against the vault bound
-to `c1c58c47...`, and were rebound to `53101e76...` after the fourth re-render. That re-render
+to `c1c58c47...`, were rebound to `53101e76...` after the fourth re-render, and to `d560b232...`
+after the fifth: there, 12 anchored items read as before in their new notes, A01 and A07 differ
+only in a citation that now resolves, A02 and A10 only in their figure's asset folder, and the
+vault-wide items were recounted. The fourth re-render
 renamed notes and merged the parent notes into their sections. Each anchored item's page reads as
 before in its new note, link targets aside, except A12 and A13, whose notes were merged; their
 references were re-checked and resolve. The vault-wide items were recounted. The owner judged the
@@ -328,10 +347,11 @@ against the vault files: link targets and anchors, the folio on each linked PDF 
 structure for MathJax 3, table structure, embeds, and next/previous reciprocity over the whole
 vault. The `#page=` link form rests on the owner's own check in Obsidian 1.15.1. A MathJax
 render, an Obsidian release that handles `#page=` differently, or a re-render that changes a
-checked note would reopen the affected items. The unrecognized chapter headings are an open
-task the final release requires ([record 0058](../../records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md));
-the paragraph splits at note boundaries are fixed
-([record 0059](../../records/0059-scanned-book-recovery-book-note-boundary-continuity.md)).
+checked note would reopen the affected items. The paragraph splits at note boundaries
+([record 0059](../../records/0059-scanned-book-recovery-book-note-boundary-continuity.md)) and
+the unrecognized chapter headings
+([record 0060](../../records/0060-scanned-book-recovery-book-chapter-heading-recovery.md)) that
+the checklist round found are fixed.
 
 ## Full hybrid CPU run
 

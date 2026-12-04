@@ -81,5 +81,6 @@ that repository that stayed there point at its `main` branch.
 | 0057 | `stage-3-implementation-audit` | [0057-kn-event-horizon-integration-stage-3-implementation-audit](0057-kn-event-horizon-integration-stage-3-implementation-audit.md) |
 | 0058 | `book-vault-obsidian-acceptance` | [0058-scanned-book-recovery-book-vault-obsidian-acceptance](0058-scanned-book-recovery-book-vault-obsidian-acceptance.md) |
 | 0059 | `book-note-boundary-continuity` | [0059-scanned-book-recovery-book-note-boundary-continuity](0059-scanned-book-recovery-book-note-boundary-continuity.md) |
+| 0060 | `book-chapter-heading-recovery` | [0060-scanned-book-recovery-book-chapter-heading-recovery](0060-scanned-book-recovery-book-chapter-heading-recovery.md) |
 
-Next unused sequence is `0060`.
+Next unused sequence is `0061`.

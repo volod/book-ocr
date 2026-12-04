@@ -1,5 +1,5 @@
 {
-  "vault_digest": "53101e766c81ced81a306ac55daa8c633902549700a26c774b6dc3fad3a70dfc",
+  "vault_digest": "d560b2322390ccc7b3ca1c3d5bf73768fee3eb9d5ae3bf8dad64500d66d97153",
   "digest_method": "sha256 over 'path<TAB>sha256(bytes)<LF>' for every regular file in the vault, sorted by POSIX path, skipping dot entries (Obsidian's .obsidian/) and symlinks (the source PDF, which metadata/render.json pins by source_sha256)",
   "seed": 0,
   "obsidian_version": "1.15.1",
@@ -44,7 +44,7 @@
       "id": "A05",
       "kind": "display-math",
       "pdf_page": 786,
-      "anchor": "p0786-note-639",
+      "anchor": "p0786-note-628",
       "check": "The display formula renders as math, with its equation number.",
       "verdict": "pass",
       "note": "Two display blocks; the second carries \\tag{24-21}, as printed. Structurally valid MathJax TeX; the text matches the scan. Spaces between letters vanish in math mode, so E[%Objectives] renders as printed."
@@ -71,7 +71,7 @@
       "id": "A08",
       "kind": "html-table",
       "pdf_page": 965,
-      "anchor": "p0965-note-785",
+      "anchor": "p0965-note-775",
       "check": "The HTML table renders with its merged cells.",
       "verdict": "pass",
       "note": "HTML table balanced, 299 cells, 5 with rowspan or colspan."
@@ -92,7 +92,7 @@
       "anchor": "p0477",
       "check": "The figure image shows, with its printed caption beside it.",
       "verdict": "pass",
-      "note": "Embed assets/references/pdf0477_p460_0002_figure_16-4.png (541x412 PNG) resolves; the printed caption Fig. 16-4 follows it."
+      "note": "Embed assets/ch16_communications-payloads/pdf0477_p460_0002_figure_16-4.png (541x412 PNG) resolves; the printed caption Fig. 16-4 follows it."
     },
     {
       "id": "A11",
@@ -107,10 +107,10 @@
       "id": "A12",
       "kind": "cross-reference",
       "pdf_page": 271,
-      "anchor": "p0271-note-199",
+      "anchor": "p0271-note-202",
       "check": "Click the reference: Obsidian jumps to the cited table, figure, equation, or section.",
       "verdict": "pass",
-      "note": "Reference [14.5] opens 0368_...#^sec-14-5; the anchor exists."
+      "note": "Reference [14.5] opens 0361_...#^sec-14-5; the anchor exists."
     },
     {
       "id": "A13",
@@ -125,7 +125,7 @@
       "id": "A14",
       "kind": "cross-reference",
       "pdf_page": 735,
-      "anchor": "p0735-note-598",
+      "anchor": "p0735-note-586",
       "check": "Click the reference: Obsidian jumps to the cited table, figure, equation, or section.",
       "verdict": "pass",
       "note": "Three references, e.g. [23-8] -> #^fig-23-9-p0736; every anchor exists."
@@ -137,7 +137,7 @@
       "anchor": null,
       "check": "Open the contents note, follow Next three times and Previous three times: each link is reciprocal.",
       "verdict": "pass",
-      "note": "Across the vault, 842 Next and 842 Previous links, all reciprocal."
+      "note": "Across the vault, 832 Next and 832 Previous links, all reciprocal."
     },
     {
       "id": "A16",
@@ -146,7 +146,7 @@
       "anchor": null,
       "check": "From the contents note, open a chapter, then a section under it.",
       "verdict": "pass",
-      "note": "847 contents links to notes (812 before this render, counted the same way), none broken; chapter 17 nests 17.1 under it. Its own entry opens the References note on PDF 370, whose structure node shares the id book/chapter-17 (as before; routed to book-chapter-heading-recovery)."
+      "note": "840 contents links to notes (852 before this render, counted the same way), none broken; chapter 17 nests 17.1 under it, and its entry opens its own note on PDF 510 (the scan's repeated copy opens the note on PDF 544). Chapters 16, 20, 22, 28, 30 and appendices A, B, E, F each open their own note at their printed page."
     },
     {
       "id": "A17",
@@ -155,7 +155,7 @@
       "anchor": null,
       "check": "Open the Concepts hub, open a concept note, and follow one evidence link to its page anchor.",
       "verdict": "pass",
-      "note": "The concepts hub links 1,435 concept notes, as before; the first concept note's evidence link opens 0805_index_...#^p1012, which exists."
+      "note": "The concepts hub links 1,435 concept notes, as before; the first concept note's evidence link opens 0795_index_...#^p1012, which exists."
     },
     {
       "id": "A18",
@@ -164,7 +164,7 @@
       "anchor": null,
       "check": "Open the global graph view: the book's notes and concept notes appear and are navigable.",
       "verdict": "pass",
-      "note": "2,288 notes, 2,287 with resolving links. The graph view itself was not opened: the owner delegated the check to the link graph."
+      "note": "2,278 notes, 2,277 with resolving links (2,288 and 2,287 before, counted the same way). The graph view itself was not opened: the owner delegated the check to the link graph."
     },
     {
       "id": "A19",
@@ -200,9 +200,9 @@
     "method": "each item checked against the vault files bound by vault_digest: link targets and anchors resolve, the folio of the PDF page, formulas structurally valid for MathJax 3 (balanced braces, environments, left/right; known commands), HTML tables balanced with merged cells, Markdown table column counts, embeds are PNGs, and next/previous reciprocity; formulas and figures compared with the scan by eye",
     "rebound": {
       "date": "2026-12-04",
-      "after": "book-note-boundary-continuity (record 0059)",
-      "previous_digest": "c1c58c47d7e6463795a4c4694820b5c3825da276147b85a7295469a5b2e437ee",
-      "method": "the re-render renamed notes and merged parent-span notes into the sections they continue. For each anchored item the page's content in its new note equals the previous one with link targets set aside, except A12 and A13, whose notes were merged and were re-checked: each reference resolves to an existing anchor. Vault-wide items A15-A19 were recounted; validation reports 0 findings."
+      "after": "book-chapter-heading-recovery (record 0060)",
+      "previous_digest": "53101e766c81ced81a306ac55daa8c633902549700a26c774b6dc3fad3a70dfc",
+      "method": "the re-render gave chapters 16, 20, 22, 28, 30 and appendices A, B, E, F their own notes, dropped chapter-opening outlines and table rows from the hierarchy, and renumbered the notes. Every anchored item was compared with the previous vault, link targets set aside: 12 read the same in their new notes; A01 and A07 differ only in a citation that now resolves (Sec. 1.5, Chap. 20), A02 and A10 only in the figure's asset folder (now the chapter's, not references); each was re-checked. A05, A08, A12, A14 carry their new note anchors. Vault-wide items A15-A19 were recounted with one script that reproduces the previous counts on the previous vault; validation reports 0 findings."
     }
   }
 }

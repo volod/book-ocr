@@ -47,19 +47,26 @@ Swapped pages are out of order, not missing: a gap names only numbers that no pa
 Roman front matter is not checked for gaps. A gap stays `missing` unless all three signs that
 nothing is lost hold: telling a reader pages exist that do not is the worse mistake.
 
-A heading out of order is rarely a misplaced page. On the target book most are a chapter's
+A heading out of order is rarely a misplaced page. On the target book most were a chapter's
 opening outline (`17.1`, `17.3`, `17.4` listed on its first page) or numbered table rows (a
-cost model's `7.1`-`7.3` inside chapter 11) that recognition took for headings. The wording names
-both causes because the scan alone does not tell them apart; either way the note's place in the
-hierarchy may be wrong, and that is what the reader needs to know.
+cost model's `7.1`-`7.3` inside chapter 11) that recognition took for headings. The structure now
+keeps both out of the hierarchy
+([how a node is earned](structure-and-rendering.md#how-a-node-is-earned)), and anchors a contents
+chapter whose heading recognition missed on the page of its printed number, so the two marks below
+are left for what those rules cannot settle. The wording still names both causes because the scan
+alone does not tell them apart; either way the note's place in the hierarchy may be wrong, and
+that is what the reader needs to know.
 
-The target book's full run, re-rendered on 2026-12-03, finds 56 duplicate pages in two runs
+The target book's full run, re-rendered on 2026-12-03, found 56 duplicate pages in two runs
 (PDF 544-577 repeat PDF 510-543; PDF 1046-1067 repeat PDF 100-121), one gap (printed 527-565),
 chapter 18 inside it, four chapters whose heading was not recognized (16, 20, 22, 28), 26
 headings out of section order on 13 pages, and 18 turned pages (PDF 126-143, tables printed
-sideways). The one gap stays `missing`: the contents lists chapter 18 inside it. It finds no
-skipped numbers and no dark or partial page; every render is 1241 x 1755 px. A detector change
-or a book with dark or cropped pages would change these counts.
+sideways). The one gap stays `missing`: the contents lists chapter 18 in it. It finds no
+skipped numbers and no dark or partial page; every render is 1241 x 1755 px. After the
+structure rebuild of 2026-12-04 ([record 0060](../../records/0060-scanned-book-recovery-book-chapter-heading-recovery.md))
+the same vault reports no chapter heading not recognized and no heading out of section order;
+the duplicates, the gap with chapter 18, and the turned pages are unchanged. A detector change or
+a book with dark or cropped pages would change these counts.
 
 ## Designed, not yet detected
 

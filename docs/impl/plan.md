@@ -23,43 +23,6 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 
 ## Agent Implementation Tasks
 
-### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
-
-#### book-chapter-heading-recovery
-
-The contents lists chapters whose headings recognition missed. On the target run chapters 16,
-20, 22, and 28 have no chapter node, so their notes are named `references` after the part
-before them, and chapter 30's sections are filed under chapter 29 (PDF 950-958), whose contents
-entry did not match either. Chapter-opening outlines and numbered table rows become headings:
-26 headings out of section order on 13 pages. The vault marks each case
-([scan and book defects](current/book-recovery/scan-defects.md)); the hierarchy is still wrong.
-The References heading on PDF 370 also takes the node id `book/chapter-17`, so the contents
-entry for chapter 17 opens that References note ([record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md)).
-
-- Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
-- Agent status: RUN NEEDED
-- Dependencies: the target book's CUDA run of record 0058 under `$DATA_DIR`; the structure stage is
-  rebuilt from its ledger, with no recognition rerun.
-- User-visible outcome: every chapter the contents lists that the scan holds opens its own note
-  at its printed page, its sections nest under it, and an outline or a table row is not a
-  heading.
-- Scope boundary: in scope -- anchoring an unmatched contents chapter at the page carrying its
-  printed number and a heading-like block there, matching contents entries whose OCR differs
-  from the heading, and keeping chapter-opening outlines and numbered table rows out of the
-  hierarchy, and a node id no other node holds. Out of scope -- page identity (anchors stay PDF
-  pages), the review queue, and the package record that `book-package-scan-defects` owns.
-- Data and artifact paths: `src/book_ocr/structure/`, synthetic fixtures in `tests/recovery/`,
-  the rebuilt structure and re-rendered vault under `$DATA_DIR`.
-- Execution path: fixtures with an unrecognized chapter heading, an opening outline, and a
-  numbered table; rebuild the target run's structure; re-render in place; compare the defect
-  counts; rebind the app checklist.
-- Acceptance gates: the fixtures give the expected hierarchy; on the target run no chapter whose
-  page is in the scan is reported unrecognized, chapter 30 holds 30.1-30.6, and each heading
-  still out of section order is explained in the record; validation is clean; the checklist
-  items whose notes moved are re-verified; `make ci` passes.
-- Documentation target: [Structure and rendering](current/book-recovery/structure-and-rendering.md)
-  and [scan and book defects](current/book-recovery/scan-defects.md).
-
 ### Stage 3 KN Event Horizon integration -- `kn-event-horizon-integration`
 
 #### book-package-scan-defects
@@ -107,7 +70,8 @@ pp. 527-565 finds nothing, with no record that the scan lacks them.
 ### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
 
 The owner's Obsidian gate is accepted ([record 0058](records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md));
-its remaining finding is `book-chapter-heading-recovery` above, which the final release requires.
+its findings are fixed ([record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md),
+[record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md)).
 
 #### book-silent-misreading-routing (optional)
 
@@ -161,9 +125,11 @@ reader understand the book's domain and move through it.
   [ontology profile](current/book-recovery/structure-and-rendering.md#obsidian-ontology-profiles),
   prepare a [corpus vault](current/book-recovery/source-ontology.md#cross-book-corpus-graph)
   with a second processed book, audit a seeded sample of accepted concepts, aliases, and
-  relationships against their cited spans, re-render those vaults after
-  [record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md)'s note
-  boundaries and redraw the checklist on their new digests, measure the
+  relationships against their cited spans, re-render those vaults after the note boundaries of
+  [record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md) and the
+  chapter headings of
+  [record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md) and redraw
+  the checklist on their new digests, measure the
   [recognition cross-check](current/book-recovery/uncertainty-and-review.md#recognition-cross-check)
   flags on a seeded sample against the scan, and draw the plugin-view checklist. Human step that
   gates completion: the operator follows the [Obsidian review guide](../guide/obsidian-review.md)
@@ -196,24 +162,20 @@ evidence. The agent commits and opens pull requests only when the owner asks.
 1. Owner: install Obsidian from the AppImage or the `.deb` (a Snap or Flatpak install cannot
    follow the vault's symlinked PDF; then the agent re-renders the vault with a copied PDF and
    redraws the checklist) and note its version.
-2. Agent (`book-chapter-heading-recovery`): fix what the app checklist of
-   [record 0058](records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md) found and
-   [record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md) did not,
-   re-render the vault, and re-verify the items whose notes changed.
-3. Owner (`book-ontology-vault-review`): install the four plugins of the
+2. Owner (`book-ontology-vault-review`): install the four plugins of the
    [Obsidian review guide](../guide/obsidian-review.md) without their network features, open the
    four profile vaults and the corpus vault, work the 11 items of
    `samples/aerospace-engineering/ontology-view-checklist.json`, and record the verdicts, the
    Obsidian version, and each plugin's version. Agent, in parallel: check a seeded sample of
    recognition cross-check flags against the scan and decide the check's default.
-4. Agent: fix every failed item or route it to a task in its group. A fix that changes the vault
+3. Agent: fix every failed item or route it to a task in its group. A fix that changes the vault
    re-renders it and redraws the checklist; the owner re-checks only the items it touched.
-5. Agent: fold every limitation steps 1-4 found into record 0049's map as a regression fixture
+4. Agent: fold every limitation steps 1-3 found into record 0049's map as a regression fixture
    or a stated non-goal, run `make ci`, and close the two review tasks with their records.
-6. Agent, then owner (`book-ocr-release`): the agent prepares the final version, notes, and
+5. Agent, then owner (`book-ocr-release`): the agent prepares the final version, notes, and
    checks; the owner chooses the version, merges into `main`, and pushes the tag; the consumers
    re-pin it.
-7. Agent: mark `scanned-book-recovery`, `pdf-source-ontology`, and `kn-event-horizon-integration`
+6. Agent: mark `scanned-book-recovery`, `pdf-source-ontology`, and `kn-event-horizon-integration`
    shipped once their consumers re-pinned, and close this task.
 
 - Serves: `pdf-source-ontology` -- [Source-grounded ontology](../design/spec.md#source-grounded-ontology)
@@ -224,8 +186,10 @@ evidence. The agent commits and opens pull requests only when the owner asks.
   both checklists with their local companions under `$DATA_DIR/book-ocr/`, and the accepted pilot
   comparison ([record 0050](records/0050-scanned-book-recovery-book-pilot-reference-transcription.md)).
   The profile and corpus vaults predate the note boundaries of
-  [record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md) and are
-  re-rendered before step 3.
+  [record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md) and the
+  chapter headings of
+  [record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md) and are
+  re-rendered before step 2.
   KN's consumer check passed at its revision `1ab0e55`
   ([record 0056](records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)).
 - User-visible outcome: one tagged release whose vault, ontology views, and exports the owner has
@@ -235,8 +199,8 @@ evidence. The agent commits and opens pull requests only when the owner asks.
   `book-silent-misreading-routing`, and any new capability.
 - Data and artifact paths: the two checklists and `pilot-acceptance.json` under
   `samples/aerospace-engineering/`; record 0049 and the review tasks' records.
-- Execution path: steps 1-7 above.
-- Human step: the merge and tag of step 6, and steps 1 and 3.
+- Execution path: steps 1-6 above.
+- Human step: the merge and tag of step 5, and steps 1 and 2.
 - Acceptance gates: `book-vault-obsidian-acceptance` (accepted in record 0058),
   `book-ontology-vault-review`, and `book-ocr-release` accepted on one build; every limitation
   they record is a regression fixture or a stated non-goal in record 0049's map; `make ci` green;
@@ -254,14 +218,15 @@ verifications. Operators install that build, and loc-lm-bench and KN re-pin it.
 
 - Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
 - Agent status: HUMAN-GATED
-- Requires: `book-chapter-heading-recovery`, `book-ontology-vault-review`
+- Requires: `book-ontology-vault-review`
 - Dependencies: Agent support: the changelog since the candidate, the version bump, the release
   checklist, and the clean-venv wheel run with the knowledge package; the agent commits and
   opens a pull request only when the owner asks. Human step that gates completion: the owner
   reviews the checklist -- every acceptance on the same build, schemas and contracts frozen,
   the wheel run green -- merges into `main`, and pushes the tag there. The corpus projection's
-  documents changed after the candidate
-  ([record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md)), so KN's
+  documents and node ids changed after the candidate
+  ([record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md),
+  [record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md)), so KN's
   consumer check runs again on the final build.
 - User-visible outcome: a tagged version whose wheel, package schema, ontology contracts, and
   fixture package operators install and both consumers pin.

@@ -76,6 +76,12 @@ HEADING_JOIN_GAP: Final = 0.025
 # A page with this many caption lines is a list of figures or tables, not a page of them.
 LIST_CAPTION_MIN: Final = 8
 
+# A contents entry with no heading is looked for on its printed page; a chapter opens in the
+# top part of that page. A chapter whose own contents line was not read opens on its first
+# section's page or up to this many printed pages before it.
+ANCHOR_CHAPTER_MAX_Y: Final = 0.30
+ANCHOR_IMPLIED_BACK: Final = 2
+
 # Reconciliation. A number match alone is enough. A title match also needs the page.
 TITLE_JACCARD: Final = 0.50
 TITLE_MISMATCH: Final = 0.34

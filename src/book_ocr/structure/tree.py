@@ -18,6 +18,9 @@ from book_ocr.structure.draft import RANK, Draft, evidence_of, level_of
 from book_ocr.structure.headings import Heading
 from book_ocr.structure.reconcile import reconcile, unmatched_contents
 
+# An unnumbered node's id carries at most this many characters of its title.
+_TITLE_SLUG_LIMIT = 40
+
 
 def build_hierarchy(
     pages: list[int],
@@ -140,10 +143,7 @@ def _range(text: str, group: list[int]) -> Draft:
     return Draft("page-range", "", title, group[0], group[-1], None, evidence, True)
 
 
-def _model(
-    node: Draft, printed_of: dict[int, str | None], parent: str = "", ordinal: int = 0
-) -> StructureNode:
-    node_id = "book" if node.level == "book" else _child_id(parent, node, ordinal)
+def _model(node: Draft, printed_of: dict[int, str | None], node_id: str = "book") -> StructureNode:
     return StructureNode(
         node_id=node_id,
         level=level_of(node.level),
@@ -157,16 +157,52 @@ def _model(
         evidence=[evidence_of(name) for name in _order(node.evidence)],
         fallback=node.fallback,
         children=[
-            _model(child, printed_of, node_id, index)
-            for index, child in enumerate(node.children, start=1)
+            _model(child, printed_of, child_id)
+            for child, child_id in zip(
+                node.children, _child_ids(node_id, node.children), strict=True
+            )
         ],
     )
 
 
-def _child_id(parent: str, node: Draft, ordinal: int) -> str:
-    raw = node.number.lower().replace(".", "-") if node.number else f"{ordinal:02d}"
-    slug = re.sub(r"[^a-z0-9-]", "", raw) or f"{ordinal:02d}"
-    return f"{parent}/{node.level}-{slug}"
+def _child_ids(parent: str, children: list[Draft]) -> list[str]:
+    """One id per child that no sibling, and so no other node, holds.
+
+    A numbered node is named by its number (`chapter-17`, `section-17-1`, `chapter-c`) and keeps
+    that name: a contents link to chapter 17 must reach it. An unnumbered one is named by its
+    title (`chapter-references`). A name already taken, by a number the scan repeats or a title
+    the book repeats, takes the next free `-2`, `-3` in reading order.
+    """
+    stems = [_stem(child, index) for index, child in enumerate(children, start=1)]
+    taken = {stem for stem, child in zip(stems, children, strict=True) if child.number}
+    used: set[str] = set()
+    found: list[str] = []
+    for stem, child in zip(stems, children, strict=True):
+        name = stem
+        if stem in used or (not child.number and stem in taken):
+            name = _free(stem, used | taken)
+        used.add(name)
+        found.append(f"{parent}/{name}")
+    return found
+
+
+def _stem(node: Draft, ordinal: int) -> str:
+    if node.number:
+        slug = _slug(node.number.replace(".", "-"))
+    else:
+        slug = _slug(node.title)[:_TITLE_SLUG_LIMIT].strip("-")
+    return f"{node.level}-{slug or f'{ordinal:02d}'}"
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def _free(stem: str, taken: set[str]) -> str:
+    suffix = 2
+    while f"{stem}-{suffix}" in taken:
+        suffix += 1
+    return f"{stem}-{suffix}"
 
 
 def _order(names: list[str]) -> list[str]:

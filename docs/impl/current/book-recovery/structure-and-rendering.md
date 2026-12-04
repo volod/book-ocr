@@ -66,21 +66,51 @@ running-header text, and the same typographic heading repeated with no heading b
 section's page top: an index that prints `Index` atop each page is one section.
 
 Contents pages are the page that says so and a following page that is still mostly contents lines.
-An entry is evidence. It is never a node. A heading is a numbered line that is words rather than a
-table cell, a bare chapter number opening a page, or a front-matter name (preface, index, and the
-same short list). A title may hold a comma or a parenthesis -- `Mission Objectives and Constraints
-(Step 1)`, `Budgeting, Allocation, and Flow-Down` -- when it opens with a capital and keeps at least
-two words of three letters outside the parenthesis; `(kg)`, `2.1, 3.4`, and `kg, the dry mass` stay
-cells and values. A parenthetical's words do not count toward the eight words a title may have.
-Three or more numbered lines of one level whose numbers count up by one, stacked within 4.5% of the
-page height with at most one line between two of them, are the list a chapter opening prints of its
-own sections: contents, never headings, because each section's heading is where its text starts. A
-taller line is not a heading. Reconciliation pairs an entry to one heading by number, title, and
-printed page, and records every entry with no heading, every heading with no entry at a depth the
-contents prints (a contents of chapters and sections never lists a subsection), and every title or
-page that disagrees. The node stays on the page where the heading was seen. A contents column a
-layout engine reads as one block is read line by line, and a chapter printed as `2. Title` is
-chapter 2.
+An entry is evidence. It is never a node by itself. A heading is a numbered line that is words
+rather than a table cell, a bare chapter number opening a page, or a front-matter name (preface,
+index, and the same short list). A title may hold a comma or a parenthesis -- `Mission Objectives
+and Constraints (Step 1)`, `Budgeting, Allocation, and Flow-Down` -- when it opens with a capital
+and keeps at least two words of three letters outside the parenthesis; `(kg)`, `2.1, 3.4`, and `kg,
+the dry mass` stay cells and values. A parenthetical's words do not count toward the eight words a
+title may have. Three or more numbered lines of one level whose numbers count up by one, stacked
+within 4.5% of the page height with at most one line between two of them, are the list a chapter
+opening prints of its own sections: contents, never headings, because each section's heading is
+where its text starts. A taller line is not a heading. Reconciliation pairs an entry to one heading
+by number, title, and printed page, and records every entry with no heading, every heading with no
+entry at a depth the contents prints (a contents of chapters and sections never lists a subsection),
+and every title or page that disagrees. The node stays on the page where the heading was seen. A
+contents column a layout engine reads as one block is read line by line, and a chapter printed as
+`2. Title` is chapter 2. Under an `Appendices` title, a line `A Title .... 947` is appendix A.
+
+A chapter opening is often read as one block: the number and title, the byline, and the
+chapter's outline. That block is too long to be a heading line. A contents entry that no heading
+matched is therefore looked for on the page carrying its printed number, then a page either side
+(`src/book_ocr/structure/anchors.py`): the first printed line of a block that opens with the
+entry's number is its heading -- in the top 30% of the page for a chapter (`16 Communications
+Payloads`, `Appendix E`, or the bare number), anywhere for a section, and the last such line on the
+page, since an opening's outline lists its sections above the first one's heading. The node takes
+the contents title, which the opening block does not run together with the byline. A chapter
+whose own contents line OCR lost, but whose sections the contents lists, is looked for in the same
+way on its first section's page or up to two printed pages before it, with the title the page
+prints. An entry with no such line stays a `contents-without-heading` conflict. A recognized
+heading whose title is its contents title followed by more words -- the byline or outline its
+block also holds -- takes the contents title.
+
+Two kinds of numbered line name a section without opening it
+(`src/book_ocr/structure/previews.py`). On a chapter's opening page, a line numbered under that
+chapter is its outline when the contents puts that section more than a page later, or the same
+number heads a later line of the chapter. Inside chapter 11, a line numbered `7.1` whose title is
+not section 7.1's contents title is a table row, and so are the subsections under it; a section
+that repeats an earlier chapter's contents title, as a scan's repeated pages do, stays a heading.
+Chapters are anchored first, outlines and rows are dropped, and sections whose only heading was an
+outline line are then anchored on their own page.
+
+A node id names the node's level and number under its parent (`book/chapter-17/section-17-1`,
+`book/chapter-c`); an unnumbered node is named by its title (`book/chapter-references`). No two
+nodes share an id: a numbered node keeps the id its number gives, and a later node that would
+take the same id -- a chapter the scan repeats, or a second References section -- takes the next
+free `-2`, `-3` in reading order (`book/chapter-17-2`). A chapter number never has a point, so
+`chapter-17-2` cannot be a section.
 
 With no headings, the book falls back to page-range children split where the running header
 changes. `fallback` is true on a page or a node the evidence did not settle.
@@ -114,6 +144,24 @@ disagreements are recorded. The inventory holds 97 figure, table, and equation n
 **What would overturn it.** An observed body numeral on this scan that is not 17 behind its PDF
 page. A heading on these pages that the file omits, or a node whose text is not on that page. A
 second run over the same ledgers that is not byte-identical.
+
+**Chapter openings, whole book.** On 2026-12-04 the structure of the 2026-12-02 CUDA run of all
+1,067 pages ([full-run evidence](full-run-evidence.md#cuda-run-of-the-branch-code-2026-12-02)) was
+rebuilt from its ledgers with the anchoring, outline, and id rules above, with no recognition
+rerun. Chapters 16, 20, 22, and 28 and appendices A, B, E, and F are anchored on the page of their
+printed number; chapter 30, whose contents line OCR lost, is found from its sections' entries and
+holds 30.1-30.6. Twelve section entries are anchored the same way, among them 7.3, which a table
+row in chapter 11 had matched before. 29 nodes are gone: 18 outline lines on 11 chapter-opening
+pages (three of them on the scan's repeated opening of chapter 17), the 9 numbered rows of a cost
+table in chapter 11 (`7.1`-`7.3.4`), and an example document's `3.2.2` and `3.3` in chapter 6.
+Each real section they previewed still has its node, and no heading is out of section order.
+Nodes went from 649 to 641 and conflicts from 176 to 115; contents entries with no heading from
+31 to 12: chapter 18 and its eight sections, which the scan lacks, the Part I and Part III titles
+(the structure has no part nodes on this scan), and appendix G, printed "Web only". No two nodes
+share an id; before, 49 ids were each held by two to four nodes. A contents chapter whose printed
+page holds no line opening with its number -- recognition dropping the number itself -- would stay
+unanchored, and an outline line whose section the contents does not list and no later heading
+repeats would stay a node.
 
 ## Reading vault
 
@@ -184,8 +232,8 @@ each way.
   closing heading, still belongs to the node. A section's last sentence that turns the page
   stays in the section's note, and the [flow builder](#logical-content-flow) joins it there.
   Before this rule, that text went to the parent node, and the vault opened a note of the parent
-  that held only the end of the section. A scan that repeats a run of pages repeats node ids, so
-  the closing heading is found by position in the hierarchy, not by id.
+  that held only the end of the section. The closing heading is found by position in the
+  hierarchy, not by id.
 - **Length splits** (`src/book_ocr/render/segment.py`). When the character cap closes a part
   before a passage that finishes an open passage of that part, the open passage moves into the
   next part, together with any open passages before it that it finishes in turn. The figures,

@@ -104,8 +104,18 @@ def _agree(
 ) -> None:
     add_evidence(node, "contents")
     node.fallback = "numbered-heading" not in node.evidence and "contents" not in node.evidence
+    _trim_title(entry, node)
     _title_conflict(entry, node, conflicts)
     _page_conflict(entry, node, printed_of, conflicts)
+
+
+def _trim_title(entry: Entry, node: Draft) -> None:
+    """A heading block that also holds the chapter's byline or outline reads as the contents
+    title and more. The contents title is the heading's title."""
+    same_number = entry.number and entry.number.casefold() == node.number.casefold()
+    listed = norm_space(entry.title)
+    if same_number and listed and node.title.casefold().startswith(f"{listed.casefold()} "):
+        node.title = listed
 
 
 def _title_conflict(entry: Entry, node: Draft, conflicts: list[StructureConflict]) -> None:

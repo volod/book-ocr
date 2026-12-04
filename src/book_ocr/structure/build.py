@@ -15,6 +15,7 @@ from book_ocr.contracts.structure import (
     StructureConflict,
 )
 from book_ocr.review.settled import terminal_failure
+from book_ocr.structure.anchors import anchor_headings
 from book_ocr.structure.contents import contents_entries, contents_pages
 from book_ocr.structure.folio_chain import FolioBreak
 from book_ocr.structure.furniture import furniture_numbers, header_spans, page_hits
@@ -23,6 +24,7 @@ from book_ocr.structure.inventory import inventory_of
 from book_ocr.structure.io import structure_path, write_structure
 from book_ocr.structure.lines import Line, load_lines
 from book_ocr.structure.numbering import page_numbering
+from book_ocr.structure.previews import drop_previews
 from book_ocr.structure.tree import build_hierarchy
 
 _LOG = logging.getLogger(__name__)
@@ -42,7 +44,13 @@ def infer_structure(
     header_ids = {block_id for span in headers for block_id in span.block_ids}
     toc = contents_pages(grouped)
     entries = contents_entries(grouped, set(toc))
-    headings = headings_of(grouped, set(toc), number_ids | header_ids)
+    furniture = number_ids | header_ids
+    headings = headings_of(grouped, set(toc), furniture)
+    # Chapters first, so their opening outlines can be told apart; then the sections an outline
+    # line stood in for.
+    headings = anchor_headings(grouped, headings, entries, printed_of, furniture)
+    headings = drop_previews(headings, entries, printed_of)
+    headings = anchor_headings(grouped, headings, entries, printed_of, furniture)
     hierarchy, conflicts = build_hierarchy(pages, headings, entries, headers, printed_of)
     return DocumentStructure(
         schema_id=STRUCTURE_SCHEMA_ID,
