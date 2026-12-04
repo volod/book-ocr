@@ -9,7 +9,6 @@ import re
 
 from book_ocr.contracts.structure import DocumentStructure, StructureNode
 from book_ocr.render.constants import (
-    FILE_INDEX_WIDTH,
     HEADING_LEVEL,
     ITEM_ANCHOR,
     LEVEL_ANCHOR,
@@ -46,43 +45,13 @@ def node_label(node: StructureNode) -> str:
     return node.title or node.number or node.level
 
 
-def node_slug(node: StructureNode, book: str) -> str:
-    """The file-name slug of one node. The book falls back to the vault slug."""
-    if node.level == "book":
-        title = ascii_slug(node.title)
-        return book if not title or title == "book" else title
-    parts: list[str] = [node.level]
-    if node.number:
-        parts.append(node.number)
-    if node.title:
-        parts.append(node.title)
-    return ascii_slug("-".join(parts)) or node.level
-
-
-def content_stem(
-    index: int,
-    node: StructureNode,
-    book: str,
-    pdf_start: int,
-    pdf_end: int,
-    part_no: int,
-    part_count: int,
-    span_count: int,
-) -> str:
-    """``0003_section-1-1-purpose`` or, once a section is split, a page-range suffix."""
-    stem = f"{index:0{FILE_INDEX_WIDTH}d}_{node_slug(node, book)}"
-    if part_count > 1 or span_count > 1:
-        stem += f"_p{pdf_start:04d}-p{pdf_end:04d}-{part_no}"
-    return stem
-
-
-def figure_asset(chapter: str, page_id: str, ordinal: int, kind: str, number: str) -> str:
-    """``assets/<chapter>/p0007_0003_figure`` plus a number slug when one is known."""
-    stem = f"{page_id}_{ordinal:0{ORDINAL_WIDTH}d}_{ascii_slug(kind) or 'figure'}"
+def figure_asset(folder: str, page_stem: str, ordinal: int, kind: str, number: str) -> str:
+    """``assets/<folder>/pdf0007_p5_0003_figure`` plus a number slug when one is known."""
+    stem = f"{page_stem}_{ordinal:0{ORDINAL_WIDTH}d}_{ascii_slug(kind) or 'figure'}"
     slug = ascii_slug(number)
     if slug:
         stem = f"{stem}_{slug}"
-    return f"assets/{ascii_slug(chapter) or 'book'}/{stem}.png"
+    return f"assets/{folder}/{stem}.png"
 
 
 def anchor_map(structure: DocumentStructure) -> dict[str, str]:
@@ -153,16 +122,6 @@ def parents_of(root: StructureNode) -> dict[str, StructureNode | None]:
 
     visit(root)
     return found
-
-
-def chapter_slug(node: StructureNode, parents: dict[str, StructureNode | None], book: str) -> str:
-    """The chapter directory a figure in this node is filed under."""
-    current: StructureNode | None = node
-    while current is not None:
-        if current.level == "chapter":
-            return node_slug(current, book)
-        current = parents.get(current.node_id)
-    return node_slug(node, book)
 
 
 def _level(level: str, number: str) -> str:

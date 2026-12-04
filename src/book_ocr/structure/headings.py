@@ -95,7 +95,7 @@ def _once(found: list[Heading]) -> list[Heading]:
 
 
 def _page(lines: list[Line], furniture_ids: set[str]) -> list[Heading]:
-    body = [line for line in lines if _body(line, furniture_ids)]
+    body = [line for line in lines if is_body(line, furniture_ids)]
     found: list[tuple[int, Heading]] = []
     index = 0
     while index < len(body):
@@ -117,7 +117,8 @@ def _numbered_lines(body: list[Line]) -> list[tuple[int, str, str, float]]:
     return rows
 
 
-def _body(line: Line, furniture_ids: set[str]) -> bool:
+def is_body(line: Line, furniture_ids: set[str]) -> bool:
+    """A line of the page's text: not furniture, and inside the header and footer bands."""
     if line.block_id in furniture_ids:
         return False
     if line.y_frac <= HEADER_BAND or line.y_frac >= FOOTER_BAND:

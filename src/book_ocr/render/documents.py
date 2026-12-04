@@ -16,54 +16,71 @@ from book_ocr.render.constants import (
     LIST_FILENAMES,
     TOC_FILENAME,
 )
+from book_ocr.render.continuity import cut_links, note_cuts
+from book_ocr.render.defect_notes import note_callout
 from book_ocr.render.flow_record import attach_flow
 from book_ocr.render.grammar import ReferenceGrammar
 from book_ocr.render.lists import render_lists
-from book_ocr.render.names import content_stem, node_label
+from book_ocr.render.names import node_label
+from book_ocr.render.page_index import (
+    PAGE_INDEX_FILENAME,
+    PAGE_INDEX_TITLE,
+    Holders,
+    page_holders,
+    page_link,
+    render_page_index,
+)
 from book_ocr.render.prose import render_units
 from book_ocr.render.references import ReferenceCounts, apply_references
 from book_ocr.render.segment import Span, pack_flow
 from book_ocr.render.types import RenderContext, Unit, VaultFile
 from book_ocr.review.markers import parse_markers
+from book_ocr.structure.page_labels import UNNUMBERED_LABEL, PageLabels
 
 
 def layout_files(spans: list[Span], cap: int, book: str, ctx: RenderContext) -> list[VaultFile]:
     """One note per section part, in reading order, with its body already rendered."""
+    ruled = [(span, _rules(span, ctx)) for span in spans]
     packed = [
-        (span, *pack_flow(span, cap, ctx.content_href, _rules(span, ctx), ctx.flow_numbers))
-        for span in spans
+        (span, rules, *pack_flow(span, cap, ctx.content_href, rules, ctx.flow_numbers))
+        for span, rules in ruled
     ]
-    span_count: dict[str, int] = {}
-    for span, _parts, _entries in packed:
-        span_count[span.node.node_id] = span_count.get(span.node.node_id, 0) + 1
     files: list[VaultFile] = []
     used: set[str] = set()
     seen: set[int] = set()
     opened: set[str] = set()
+    joins: list[bool] = []
     index = 1
-    for span, parts, entries in packed:
+    for span, rules, parts, entries in packed:
         opening = span.node.node_id not in opened
         first = len(files)
-        for part_no, units in enumerate(parts, start=1):
-            files.append(
-                _file(
-                    index,
-                    span,
-                    units,
-                    part_no,
-                    len(parts),
-                    span_count,
-                    book,
-                    ctx,
-                    used,
-                    seen,
-                    opening,
-                )
-            )
+        for units in parts:
+            files.append(_file(index, span, units, ctx, used, seen, opening))
+            joins.append(rules.joins)
             index += 1
         attach_flow(files[first:], entries)
         opened.add(span.node.node_id)
+    _render_bodies(files, joins, ctx)
     return files
+
+
+def _render_bodies(files: list[VaultFile], joins: list[bool], ctx: RenderContext) -> None:
+    """Each note's body, with links where a paragraph continues in another note."""
+    cites = (ctx.flow_rules or FlowRules()).cites
+    cuts = note_cuts([file.units for file in files], joins, cites)
+    after, before = cut_links(cuts, files, ctx.labels)
+    for number, file in enumerate(files):
+        body = render_units(
+            file.units,
+            ctx,
+            file.page_anchors,
+            before={unit: line for (note, unit), line in before.items() if note == number},
+            after={unit: line for (note, unit), line in after.items() if note == number},
+        )
+        if file.opening and not any(unit.role == "heading" for unit in file.units):
+            body = _title(file.node, body)
+        file.body = body
+        file.review_count = _reviews(body)
 
 
 def _rules(span: Span, ctx: RenderContext) -> FlowRules:
@@ -86,9 +103,12 @@ def render_markdown(
     """
     counts, catalog = apply_references(files, structure, grammar)
     docs = {TOC_FILENAME: _toc(files, structure, ctx, hubs)}
-    docs.update(render_lists(catalog))
+    docs.update(render_lists(catalog, ctx.labels))
+    pages = [(page.pdf_page, page.page_id) for page in structure.pages]
+    holders = page_holders(files)
+    docs[PAGE_INDEX_FILENAME] = render_page_index(holders, ctx, pages)
     for index, file in enumerate(files):
-        docs[f"{CONTENT_DIRNAME}/{file.stem}.md"] = _wrap(index, files, structure, ctx)
+        docs[f"{CONTENT_DIRNAME}/{file.stem}.md"] = _wrap(index, files, structure, ctx, holders)
     return docs, counts
 
 
@@ -120,33 +140,16 @@ def _file(
     index: int,
     span: Span,
     units: list[Unit],
-    part_no: int,
-    part_count: int,
-    span_count: dict[str, int],
-    book: str,
     ctx: RenderContext,
     used: set[str],
     seen: set[int],
     opening: bool,
 ) -> VaultFile:
     start, end = _range(units, span.node)
-    stem = content_stem(
-        index,
-        span.node,
-        book,
-        start,
-        end,
-        part_no,
-        part_count,
-        span_count[span.node.node_id],
-    )
-    stem = _unique(stem, used)
+    stem = _unique(ctx.names.note(index, span.node, start, end), used)
     page_anchors = _local_page_anchors(units, seen, index)
-    body = render_units(units, ctx, page_anchors)
-    if opening and not any(unit.role == "heading" for unit in units):
-        body = _title(span.node, body)
     return VaultFile(
-        stem, span.node, units, start, end, span.depth, body, _reviews(body), opening, page_anchors
+        stem, span.node, units, start, end, span.depth, opening=opening, page_anchors=page_anchors
     )
 
 
@@ -163,7 +166,11 @@ def _local_page_anchors(units: list[Unit], seen: set[int], note_index: int) -> d
 
 
 def _wrap(
-    index: int, files: list[VaultFile], structure: DocumentStructure, ctx: RenderContext
+    index: int,
+    files: list[VaultFile],
+    structure: DocumentStructure,
+    ctx: RenderContext,
+    holders: Holders,
 ) -> str:
     file = files[index]
     printed_start, printed_end = _printed(structure, file.pdf_start, file.pdf_end)
@@ -177,7 +184,11 @@ def _wrap(
         file.review_count,
     )
     nav = _nav(index, files, structure, ctx)
-    return f"{matter}\n\n{nav}\n\n{file.body}\n\n{nav}\n"
+    held = {page for page, (holder, _anchor) in holders.items() if holder is file}
+    link = page_link(holders, ctx.labels, "")
+    callout = note_callout(held, ctx.defects, ctx.labels, link)
+    body = f"{callout}\n\n{file.body}" if callout else file.body
+    return f"{matter}\n\n{nav}\n\n{body}\n\n{nav}\n"
 
 
 def _nav(
@@ -189,8 +200,7 @@ def _nav(
         bits.append(f"[Previous]({files[index - 1].stem}.md)")
     if index + 1 < len(files):
         bits.append(f"[Next]({files[index + 1].stem}.md)")
-    label = f"PDF {file.pdf_start}-{file.pdf_end}"
-    label += _printed_label(*_printed(structure, file.pdf_start, file.pdf_end))
+    label = ctx.labels.span(file.pdf_start, file.pdf_end)
     bits.append(f"[{label}]({ctx.content_href(file.pdf_start)})")
     if ctx.fallback:
         bits.extend(_page_links(file, ctx))
@@ -208,7 +218,7 @@ def _toc(
     printed_start, printed_end = _printed(structure, start, end)
     matter = front_matter(ctx.book, "book", start, end, printed_start, printed_end, 0)
     nav = _toc_nav(files, ctx, start, end, structure)
-    lines = _toc_lines(structure.hierarchy, _by_node(files))
+    lines = _toc_lines(structure.hierarchy, _by_node(files), ctx.labels)
     hierarchy = "\n".join(lines) if lines else "No sections were rendered."
     links = [*_list_links(), *(f"- [{title}]({filename})" for title, filename in hubs)]
     body = "# Contents\n\n" + "\n".join(links) + "\n\n" + hierarchy
@@ -225,41 +235,45 @@ def _toc_nav(
     bits: list[str] = []
     if files:
         bits.append(f"[Next]({CONTENT_DIRNAME}/{files[0].stem}.md)")
-    label = f"PDF {start}-{end}" + _printed_label(*_printed(structure, start, end))
-    bits.append(f"[{label}]({ctx.toc_href(start)})")
+    bits.append(f"[{ctx.labels.span(start, end)}]({ctx.toc_href(start)})")
     return " | ".join(bits)
 
 
-def _toc_lines(node: StructureNode, by_node: dict[str, list[VaultFile]]) -> list[str]:
+def _toc_lines(
+    node: StructureNode, by_node: dict[str, list[VaultFile]], labels: PageLabels
+) -> list[str]:
     lines: list[str] = []
     if node.level == "book":
-        lines.extend(_book_items(by_node.get(node.node_id, [])))
+        lines.extend(_book_items(by_node.get(node.node_id, []), labels))
         child_depth = 0
     else:
-        lines.extend(_item(node, by_node.get(node.node_id, []), 0))
+        lines.extend(_item(node, by_node.get(node.node_id, []), 0, labels))
         child_depth = 1
     for child in node.children:
-        lines.extend(_child_lines(child, by_node, child_depth))
+        lines.extend(_child_lines(child, by_node, child_depth, labels))
     return lines
 
 
-def _child_lines(node: StructureNode, by_node: dict[str, list[VaultFile]], depth: int) -> list[str]:
-    lines = _item(node, by_node.get(node.node_id, []), depth)
+def _child_lines(
+    node: StructureNode, by_node: dict[str, list[VaultFile]], depth: int, labels: PageLabels
+) -> list[str]:
+    lines = _item(node, by_node.get(node.node_id, []), depth, labels)
     for child in node.children:
-        lines.extend(_child_lines(child, by_node, depth + 1))
+        lines.extend(_child_lines(child, by_node, depth + 1, labels))
     return lines
 
 
 def _list_links() -> list[str]:
-    return [f"- [{title}]({filename})" for _kind, filename, title in LIST_FILENAMES]
+    lists = [f"- [{title}]({filename})" for _kind, filename, title in LIST_FILENAMES]
+    return [*lists, f"- [{PAGE_INDEX_TITLE} and scan condition]({PAGE_INDEX_FILENAME})"]
 
 
-def _book_items(files: list[VaultFile]) -> list[str]:
+def _book_items(files: list[VaultFile], labels: PageLabels) -> list[str]:
     shown = [file for file in files if file.opening] or files
-    return [f"- [{_note_label(file)}]({CONTENT_DIRNAME}/{file.stem}.md)" for file in shown]
+    return [f"- [{_note_label(file, labels)}]({CONTENT_DIRNAME}/{file.stem}.md)" for file in shown]
 
 
-def _item(node: StructureNode, files: list[VaultFile], depth: int) -> list[str]:
+def _item(node: StructureNode, files: list[VaultFile], depth: int, labels: PageLabels) -> list[str]:
     pad = "  " * depth
     label = node_label(node)
     shown = [file for file in files if file.opening]
@@ -268,14 +282,15 @@ def _item(node: StructureNode, files: list[VaultFile], depth: int) -> list[str]:
     lines = [f"{pad}- [{label}]({CONTENT_DIRNAME}/{shown[0].stem}.md)"]
     for extra in shown[1:]:
         lines.append(
-            f"{pad}  - [PDF {extra.pdf_start}-{extra.pdf_end}]({CONTENT_DIRNAME}/{extra.stem}.md)"
+            f"{pad}  - [{labels.span(extra.pdf_start, extra.pdf_end)}]"
+            f"({CONTENT_DIRNAME}/{extra.stem}.md)"
         )
     return lines
 
 
-def _note_label(file: VaultFile) -> str:
+def _note_label(file: VaultFile, labels: PageLabels) -> str:
     if file.node.level == "book":
-        return f"PDF {file.pdf_start}-{file.pdf_end}"
+        return labels.span(file.pdf_start, file.pdf_end)
     return node_label(file.node)
 
 
@@ -293,21 +308,20 @@ def _page_links(file: VaultFile, ctx: RenderContext) -> list[str]:
             if block.page_id in seen or block.pdf_page not in ctx.pages_with_images:
                 continue
             seen.append(block.page_id)
-            links.append(f"[{block.page_id}](../source/pages/{block.page_id}.png)")
+            folio = ctx.labels.folio(block.pdf_page)
+            text = (
+                f"scan {folio}"
+                if folio and folio != UNNUMBERED_LABEL
+                else f"scan PDF {block.pdf_page}"
+            )
+            name = ctx.names.page_image(block.pdf_page, block.page_id)
+            links.append(f"[{text}](../source/pages/{name})")
     return links
 
 
 def _printed(structure: DocumentStructure, start: int, end: int) -> tuple[str | None, str | None]:
     by_page = {page.pdf_page: page.printed for page in structure.pages}
     return by_page.get(start), by_page.get(end)
-
-
-def _printed_label(start: str | None, end: str | None) -> str:
-    if start and end and start != end:
-        return f", printed {start}-{end}"
-    if start or end:
-        return f", printed {start or end}"
-    return ""
 
 
 def _reviews(body: str) -> int:

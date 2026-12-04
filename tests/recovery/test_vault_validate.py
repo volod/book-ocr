@@ -23,11 +23,13 @@ from book_ocr.contracts.review import (
     ReviewQueue,
     ReviewQueueEntry,
 )
+from book_ocr.contracts.structure import StructureConflict
 from book_ocr.render.constants import RENDER_MANIFEST_FILENAME
 from book_ocr.resolve.constants import OVERLAY_KIND, OVERLAY_SCHEMA_ID, SCHEMA_VERSION
 from book_ocr.resolve.io import write_overlay
 from book_ocr.review.io import queue_path, read_queue, write_queue
 from book_ocr.review.markers import ParsedMarker, parse_markers, render_marker
+from book_ocr.structure.io import read_structure, structure_path, write_structure
 from book_ocr.validate import validate_book
 from book_ocr.validate.constants import (
     BLOCK_WITHOUT_PAGE,
@@ -426,3 +428,18 @@ def _entry(marker: ParsedMarker, ordinal: int) -> ReviewQueueEntry:
         verdict="",
         block_present=True,
     )
+
+
+def test_each_folio_break_is_listed_in_the_processing_report(tmp_path: Path) -> None:
+    run, vault = _ready(tmp_path)
+    structure = read_structure(structure_path(run))
+    detail = "arabic printed numbers go from 26 on PDF 3 to 4 on PDF 5: the scan repeats pages"
+    breaks = [StructureConflict(kind="folio-break", printed="4", pdf_page=5, detail=detail)]
+    other = StructureConflict(kind="header-mismatch", pdf_page=2, detail="header differs")
+    conflicts = [*structure.conflicts, other, *breaks]
+    write_structure(structure_path(run), structure.model_copy(update={"conflicts": conflicts}))
+    report = validate_book(vault)
+    assert report.ok
+    assert f"folio break at PDF 5: {detail}" in report.warnings
+    assert not any("header differs" in item for item in report.warnings)
+    assert f"- folio break at PDF 5: {detail}" in _report_text(vault)

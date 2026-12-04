@@ -72,3 +72,14 @@ ITEM_ANCHOR: Final = {"figure": "fig", "table": "tbl", "equation": "eq"}
 FILE_INDEX_WIDTH: Final = 4
 ORDINAL_WIDTH: Final = 4
 SLUG_LIMIT: Final = 60
+# Scan-defect cuts. A pixel below DARK_LEVEL (of 255) is dark; a page this dark is lost ink.
+DARK_LEVEL: Final = 64
+DARK_PAGE_SHARE: Final = 0.85
+# A page whose area is under this share of the book's median page is a partial scan.
+PARTIAL_PAGE_AREA: Final = 0.6
+# Two pages whose word 5-grams overlap this much hold the same text: the scan repeats a page.
+DUPLICATE_OVERLAP: Final = 0.8
+DUPLICATE_SHINGLE: Final = 5
+DUPLICATE_MIN_WORDS: Final = 40
+# Characters of a heading a scan-defect line quotes; a misread heading can run on for a page.
+HEADING_TITLE_LIMIT: Final = 60

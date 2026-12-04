@@ -81,6 +81,22 @@ class VllmServer:
 
 
 @dataclass(frozen=True)
+class LocalServer:
+    """A model server started from the candidate's own environment and shared by many reads.
+
+    A per-page engine that starts its model on every call spends longer loading than reading. This
+    server starts once for a smoke or a batch of pages and stops after it. `argv` and `env` take
+    the smoke's placeholders plus `{port}`, a free loopback port; the server must listen on
+    127.0.0.1 only and answer `health` with 200 once it can read.
+    """
+
+    argv: tuple[str, ...]
+    env: tuple[tuple[str, str], ...] = ()
+    health: str = "/health"
+    load_timeout_s: float = 900.0
+
+
+@dataclass(frozen=True)
 class Smoke:
     """How a candidate runs on one page.
 
@@ -90,8 +106,9 @@ class Smoke:
     `image_output` globs a preprocessed image, which is then read by Tesseract so a preprocessing
     candidate is judged by what it does to recognition. `fail_on` is a log pattern that marks
     a run failed although it exited 0 -- a tool that silently falls back to a weaker mode.
-    `server` starts a vLLM container before the smoke and stops it after; its URL is `{server}`,
-    usable in `argv` and in `env` (extra process variables, formatted the same way).
+    `server` starts a vLLM container, or a `LocalServer` from the candidate's environment, before
+    the smoke and stops it after; its URL is `{server}`, usable in `argv` and in `env` (extra
+    process variables, formatted the same way).
     """
 
     kind: str
@@ -102,7 +119,7 @@ class Smoke:
     prompt: str | None = None
     timeout_s: float = 900.0
     fail_on: str | None = None
-    server: VllmServer | None = None
+    server: VllmServer | LocalServer | None = None
     env: tuple[tuple[str, str], ...] = ()
     max_image_side: int | None = (
         None  # a served read scales the page down to this, as the tool does

@@ -65,7 +65,8 @@ def docker_problem(image: str) -> str | None:
     return None
 
 
-def _free_port() -> int:
+def free_port() -> int:
+    """A free TCP port on the loopback interface."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.bind(("127.0.0.1", 0))
         port: int = probe.getsockname()[1]
@@ -138,7 +139,7 @@ def running_server(server: VllmServer, label: str, data_dir: Path, log_path: Pat
     """Start the container, yield its base URL once healthy, and always stop it."""
     hf_home = data_dir / CACHE_DIRNAME / SURVEY_CACHE_DIRNAME / "huggingface"
     hf_home.mkdir(parents=True, exist_ok=True)
-    name, port = f"{CONTAINER_PREFIX}{label}", _free_port()
+    name, port = f"{CONTAINER_PREFIX}{label}", free_port()
     _docker("rm", "-f", name)  # a leftover from an interrupted smoke
     if _docker("image", "inspect", server.image).returncode != 0:
         pulled = _docker("pull", server.image, timeout=LOAD_TIMEOUT_S)

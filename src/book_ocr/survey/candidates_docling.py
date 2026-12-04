@@ -15,10 +15,29 @@ from book_ocr.survey.candidate_spec import (
     TABLE,
     TWO_COLUMN,
     Candidate,
+    LocalServer,
     Smoke,
 )
 
 _MARKDOWN = "**/*.md"
+_MINERU_STANDARD_SMOKE = (
+    "{bin}/mineru-kit",
+    "parse",
+    "{pdf}",
+    "-o",
+    "{out}/page.md",
+    "--tier",
+    "standard",
+    "--ocr-mode",
+    "ocr",
+)
+# MinerU's own line when it picks its VLM engine; on the CUDA candidate llama.cpp is a fallback.
+MINERU_LLAMA_FALLBACK = "Using llama-cpp-engine as the inference engine"
+MINERU_CUDA_ENV: tuple[tuple[str, str], ...] = (
+    ("MINERU_MODEL_VLM_ENGINE", "vllm"),
+    ("MINERU_MODEL_SMALL_BACKEND", "torch"),
+    ("MINERU_DEVICE_MODE", "cuda"),
+)
 
 DOCLING_CANDIDATES: tuple[Candidate, ...] = (
     # --- whole-page converters (layout + OCR + formula + table) --------------------------------
@@ -62,19 +81,44 @@ DOCLING_CANDIDATES: tuple[Candidate, ...] = (
         claims=(BODY, TWO_COLUMN, FORMULA, TABLE, FIGURE),
         smoke=Smoke(
             SMOKE_COMMAND,
-            (
-                "{bin}/mineru-kit",
-                "parse",
-                "{pdf}",
-                "-o",
-                "{out}/page.md",
-                "--tier",
-                "standard",
-                "--ocr-mode",
-                "ocr",
-            ),
+            _MINERU_STANDARD_SMOKE,
             reading="page.md",
             timeout_s=1800,
+        ),
+    ),
+    Candidate(
+        id="mineru-standard-cuda",
+        name="MinerU standard tier on CUDA (VLM on vLLM, Torch small models)",
+        stages=(STAGE_LAYOUT, STAGE_OCR, STAGE_FORMULA, STAGE_TABLE, STAGE_CONVERT),
+        version="4.2.3",
+        licence="MinerU Open Source License; MinerU2.5 VLM weights AGPL-3.0; vLLM Apache-2.0",
+        locality=LOCAL,
+        route=ROUTE_VENV,
+        env="mineru-cuda",
+        source="https://github.com/opendatalab/MinerU",
+        claims=(BODY, TWO_COLUMN, FORMULA, TABLE, FIGURE),
+        smoke=Smoke(
+            SMOKE_COMMAND,
+            _MINERU_STANDARD_SMOKE,
+            reading="page.md",
+            timeout_s=1800,
+            # The full-precision MinerU2.5-Pro weights on vLLM, never the Q8_0 GGUF on llama.cpp.
+            fail_on=MINERU_LLAMA_FALLBACK,
+            # One vLLM server per smoke or batch: starting vLLM in each page's process costs about
+            # 25 s of a 32 s page. Each page's command reaches it through MinerU's HTTP client.
+            server=LocalServer(
+                (
+                    "{bin}/mineru-openai-server",
+                    "--engine",
+                    "vllm",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "{port}",
+                ),
+                env=MINERU_CUDA_ENV,
+            ),
+            env=(*MINERU_CUDA_ENV, ("MINERU_MODEL_VLM_SERVER_URL", "{server}")),
         ),
     ),
     Candidate(

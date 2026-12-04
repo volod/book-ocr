@@ -9,7 +9,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from book_ocr.survey import vllm_server
+from book_ocr.survey import local_server, vllm_server
 from book_ocr.survey.candidates import Candidate, Smoke
 from book_ocr.survey.fixture import SmokePage
 from book_ocr.survey.measure import DeviceRiseSampler
@@ -65,14 +65,16 @@ def run_with_server(
     baseline: int | None,
     execute: Execute,
 ) -> SmokeResult:
-    """Start the smoke's vLLM container, run the smoke against it, and always stop it."""
+    """Start the smoke's server, run the smoke against it, and always stop it."""
     assert smoke.server is not None
     server_log = out_dir / SERVER_LOG_NAME
     start, sampler = time.monotonic(), DeviceRiseSampler(baseline)
     try:
         with (
             sampler,
-            vllm_server.running_server(smoke.server, candidate.id, data_dir, server_log) as base,
+            local_server.running_server(
+                smoke.server, candidate.id, data_dir, server_log, values
+            ) as base,
         ):
             load_s = round(time.monotonic() - start, 1)
             result = execute(

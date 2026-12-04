@@ -160,7 +160,7 @@ def test_vllm_container_lifecycle_uses_loopback_and_keeps_logs(tmp_path, monkeyp
     from book_ocr.survey.candidates import VllmServer
 
     calls = []
-    monkeypatch.setattr(server, "_free_port", lambda: 8123)
+    monkeypatch.setattr(server, "free_port", lambda: 8123)
     monkeypatch.setattr(httpx, "get", lambda *_a, **_k: httpx.Response(200))
 
     def docker(*args, **_kwargs):
@@ -218,7 +218,7 @@ def test_vllm_startup_reports_the_failing_boundary(tmp_path, monkeypatch, failur
     from book_ocr.survey import vllm_server as server
     from book_ocr.survey.candidates import VllmServer
 
-    monkeypatch.setattr(server, "_free_port", lambda: 8123)
+    monkeypatch.setattr(server, "free_port", lambda: 8123)
     calls = []
 
     def docker(*args, **_kwargs):

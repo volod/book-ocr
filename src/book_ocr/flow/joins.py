@@ -23,12 +23,11 @@ any other candidate whose tail does not open as a continuation. The skipped
 items of a join follow the joined passage, in their printed order.
 """
 
-import re
 from dataclasses import replace
 
 from book_ocr.flow.constants import BROKEN_WORD_RISE, JOIN_UNCLEAR
 from book_ocr.flow.geometry import PageText, between
-from book_ocr.flow.lines import column_turn, hyphenated, is_open, prose
+from book_ocr.flow.lines import column_turn, continues_text, hyphenated, is_open, prose
 from book_ocr.flow.types import FlowBlock, FlowItem
 
 # Items a passage may run past. A lone caption is passed but makes the join unclear.
@@ -36,14 +35,6 @@ _INTERRUPTERS = frozenset({"figure", "table", "aside", "footnote", "furniture"})
 _UNCLEAR_INTERRUPTERS = frozenset({"caption"})
 # A list entry often ends without a full stop, so only a passage starts a join.
 _JOINABLE = frozenset({"passage"})
-# A numbered entry, such as ``4. The`` or ``(2) the``, starts a new item even after an open one.
-_ENUMERATOR = re.compile(r"^\(?\d{1,3}[.)]\s")
-# A lone letter other than ``a`` opening the tail is a word the scan's edge cut, such as
-# ``n invention`` for ``An invention``: not a continuation.
-_CUT_LETTER = re.compile(r"^(?!a\s)[a-z]\s")
-# A tail that opens with a number continues only into a lowercase word: ``715.2 days``, not a
-# heading number such as ``105 Parking``.
-_DIGIT_TAIL = re.compile(r"^[\d.,]+\s+[a-z]")
 
 
 def join_passages(
@@ -89,7 +80,7 @@ def _chain(
             break
         seam_head, seam_tail = blocks[current.members[-1]], blocks[items[target].members[0]]
         supported = page_text.regions(seam_head) and page_text.regions(seam_tail)
-        if unclear or not supported or not _continues_text(seam_tail.text):
+        if unclear or not supported or not continues_text(seam_tail.text):
             current = replace(current, flags=(*current.flags, JOIN_UNCLEAR))
             break
         tail = items[target]
@@ -206,12 +197,3 @@ def _runs(head: FlowItem, tail: FlowItem) -> tuple[tuple[int, ...], ...]:
     if head.kind == "list":
         return (*head.runs[:-1], head.runs[-1] + tail.members)
     return head.runs + tail.runs
-
-
-def _continues_text(text: str) -> bool:
-    stripped = text.lstrip()
-    if _ENUMERATOR.match(stripped) or _CUT_LETTER.match(stripped):
-        return False
-    if stripped[:1].isdigit() and not _DIGIT_TAIL.match(stripped):
-        return False
-    return bool(stripped) and (stripped[0].islower() or stripped[0].isdigit())

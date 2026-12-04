@@ -68,8 +68,8 @@ A formula keeps a crop beside that math when it is below the validity bar or the
 bar. Validity is the parser accepting the body. Agreement fails when the reading's confidence
 is under the review cut (0.9), the block has an uncertainty span, or two formula readings
 disagree on the canonical LaTeX or the equation number. The crop is
-`review/<block-id>-formula.png`, padded like the other review crops. The corpus has no page
-assets, so it does not embed that crop.
+`review/pdf<NNNN>_<book page>_b<ord>_formula.png`, padded like the other review crops. The
+corpus has no page assets, so it does not embed that crop.
 
 A printed number the engine spaced out, or wrapped as `\text{(10-5)}`, is still the equation
 number. A trailing parenthetical in the equation-number slot (after `\quad` or `&`) may use
@@ -79,9 +79,10 @@ read as a number.
 
 A table with one header row, a rectangular grid, and no span other than 1 is Markdown, and
 an empty cell stays an empty cell. Any other faithful grid is HTML. An unfaithful grid is
-the page image under `assets/<chapter>/`, and the export does not also print the grid. A
-cell dispute keeps `review/<block-id>-table.png` beside the table, whose disputed cell is a
-marker. The corpus has no assets: an unfaithful table contributes its caption only.
+the page image under `assets/<chapter folder>/`, and the export does not also print the grid.
+A cell dispute keeps `review/pdf<NNNN>_<book page>_b<ord>_table.png` beside the table, whose
+disputed cell is a marker. The corpus has no assets: an unfaithful table contributes its
+caption only.
 
 The caption is printed above the grid when no other block already has that text. A `Table`
 line that is its own block is not repeated.
@@ -148,13 +149,19 @@ no separate command. The ledger schema stays `book-ocr.block-ledger` 1.0.0. Sour
 regions are recorded in the vault, not as a new ledger field. The corpus projection does not
 write these assets, and it does not suppress captions.
 
-The asset is `assets/<chapter-slug>/p<NNNN>_<ord>_figure`, plus `_<number>` only when the
+The asset is `assets/<chapter folder>/pdf<NNNN>_<book page>_<ord>_figure`, plus `_<number>`
+only when the
 number is reliable. `<ord>` is the primary region's reading order, zero-padded to 4, so the
-names sort as the figures appear. The chapter slug is the chapter above that region. When
+names sort as the figures appear. The chapter folder is the chapter above that region, named as in
+[file names](structure-and-rendering.md#what-a-reader-opens). When
 the hierarchy has no chapter there, the directory is the owning node's slug. A second render
 of the same run writes the same bytes. The embed sits at the primary region's reading
 position, then the printed caption once, then a source-page link labelled with the page id.
 The caption is printed as its passage, so a span still open in it keeps its marker.
+
+A small decorative region, such as a margin icon beside the text, is also kept as a figure: it
+has no caption, and its crop can take in fragments of the neighbouring text (PDF 645 of the
+target book). The embed shows what the page shows; nothing filters such regions out.
 
 Regions on one page whose edges are within 2% of the shorter side, clamped to 8-40 px, and
 that do not carry conflicting printed numbers, become one asset. The record lists every

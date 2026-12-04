@@ -7,6 +7,7 @@ grid, and caption association the vault actually emits.
 """
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -129,7 +130,7 @@ def test_an_ambiguous_index_and_sign_stay_open_in_both_renderings(book: Book) ->
     assert [set(row[3]) for row in rows] == [{"digit", "symbol"}, {"sign"}, {"symbol"}]
     for text in (book.vault_text, book.corpus_text):
         assert "v_1" not in text and "v_i" not in text and "v_l" not in text
-    assert f"review/{formula.block_id}-formula.png" in book.vault_text
+    assert _crop(formula.block_id, "formula").search(book.vault_text)
     assert "$$\nv_" not in book.vault_text
     agreed = r"E = mc^2 \tag{2-5}"
     assert agreed in book.vault_text and agreed in book.corpus_text
@@ -161,7 +162,7 @@ def test_a_disputed_cell_is_a_marker_in_the_grid_and_a_merge_is_not_a_dispute(bo
     assert [(span.start, span.end) for span in omitted.spans] == [(0, len(omitted.primary_text))]
     assert omitted.text == ""
     assert "| V1 |" not in book.vault_text and "Count" not in book.vault_text
-    assert f"review/{omitted.block_id}-table.png" in book.vault_text
+    assert _crop(omitted.block_id, "table").search(book.vault_text)
     captioned = block_by_text(book.run, "p0002", "a | b")
     assert next(row for row in book.queue if row[0] == captioned.block_id)[3] == ("digit",)
     for caption in ("Table 2-1", "Table 2-7"):
@@ -213,3 +214,9 @@ def test_every_marker_has_its_queue_entry(book: Book) -> None:
     report = validate_book(book.vault, book.run)
     assert report.findings == ()
     assert len(book.queue) == 9
+
+
+def _crop(block_id: str, kind: str) -> re.Pattern[str]:
+    """`review/pdf0001_<book page>_b0002_formula.png` for block `p0001-b0002`."""
+    page, block = block_id.split("-", 1)
+    return re.compile(rf"review/pdf{page[1:]}_[a-z0-9-]+_{block}_{kind}\.png")

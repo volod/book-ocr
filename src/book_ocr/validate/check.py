@@ -3,6 +3,7 @@
 import logging
 from pathlib import Path
 
+from book_ocr.contracts.structure import FOLIO_BREAK
 from book_ocr.validate.ledger import scan_run
 from book_ocr.validate.links import anchor_index, link_findings, repeated_anchor_findings
 from book_ocr.validate.load import load_context
@@ -66,6 +67,12 @@ def _structure_warnings(context: BookContext) -> list[str]:
     conflicts = len(context.structure.conflicts)
     if conflicts:
         warnings.append(f"{conflicts} structure conflict(s) remain")
+    # A folio break leaves the printed pages around it unsure, so the report names each one.
+    warnings.extend(
+        f"folio break at PDF {conflict.pdf_page}: {conflict.detail}"
+        for conflict in context.structure.conflicts
+        if conflict.kind == FOLIO_BREAK
+    )
     fallback = sum(1 for page in context.structure.pages if page.fallback)
     if fallback:
         warnings.append(f"{fallback} printed page(s) used a fallback mapping")

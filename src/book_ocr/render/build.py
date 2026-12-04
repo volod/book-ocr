@@ -32,6 +32,7 @@ from book_ocr.render.constants import (
     VAULT_DIRNAME,
 )
 from book_ocr.render.documents import layout_files, render_markdown
+from book_ocr.render.file_names import vault_names
 from book_ocr.render.flow_record import flow_line, flow_record, flow_totals
 from book_ocr.render.flow_units import citation_reader, flow_numbers
 from book_ocr.render.grammar import ReferenceGrammar, load_grammar
@@ -46,6 +47,7 @@ from book_ocr.render.names import (
 from book_ocr.render.ontology_metadata import OntologyProfile
 from book_ocr.render.publish import Asset, Crop, publish
 from book_ocr.render.references import reference_json, reference_line
+from book_ocr.render.scan_defects import scan_defects
 from book_ocr.render.segment import Span, prepare, section_spans
 from book_ocr.render.technical_assets import technical_assets
 from book_ocr.render.types import BookLoad, RenderBlock, RenderContext, VaultFile
@@ -193,6 +195,8 @@ def _context(
         flow_rules=FlowRules(citation_reader(grammar), turned=loaded.turned),
         flow_numbers=flow_numbers(loaded.structure),
         index_titles=grammar.index_titles,
+        names=vault_names(loaded.structure),
+        defects=scan_defects(loaded),
     )
 
 
@@ -239,9 +243,10 @@ def _pages(loaded: BookLoad, opts: RenderOptions) -> dict[str, Asset]:
         return {}
     blobs: dict[str, Asset] = {}
     width = loaded.config.source.page_count
+    names = vault_names(loaded.structure)
     for pdf_page, image in sorted(loaded.images.items()):
-        pid = page_id(pdf_page, width)
-        blobs[f"{SOURCE_DIRNAME}/{SOURCE_PAGES_DIRNAME}/{pid}.png"] = image
+        name = names.page_image(pdf_page, page_id(pdf_page, width))
+        blobs[f"{SOURCE_DIRNAME}/{SOURCE_PAGES_DIRNAME}/{name}"] = image
     return blobs
 
 

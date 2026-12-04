@@ -40,7 +40,10 @@ class _Pages:
         kind: str = "body",
         w: float = 240,
         h: float = 24,
+        raw: str = "",
     ) -> None:
+        """`raw`, when given, is a block of several printed lines; `text` is its lines joined."""
+        text = " ".join(raw.split()) if raw else text
         index = self._count.get(pdf, 0)
         self._count[pdf] = index + 1
         self.lines.append(
@@ -55,6 +58,7 @@ class _Pages:
                 y1=y + h,
                 page_width=_W,
                 page_height=_H,
+                raw=raw or text,
             )
         )
 

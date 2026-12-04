@@ -228,6 +228,26 @@ make book-ocr-project BOOK_RUN=<run-dir> BOOK_CORPUS=<corpus-dir> BOOK_LICENCE=l
 Keep the handbook outputs local. The [full-run evidence](../impl/current/book-recovery/full-run-evidence.md)
 records the profile, review load, and acceptance checks.
 
+On a CUDA host, run the [CUDA variant](../../samples/aerospace-engineering/mineru-standard-cuda.yaml)
+of the same profile. MinerU's bundled llama.cpp has only Vulkan and CPU backends, so this
+profile reads with the same MinerU release through its vLLM engine and Torch small models on
+CUDA. One vLLM server starts per batch, and every page reaches it over the loopback. vLLM compiles
+its FlashInfer kernels at run time with the CUDA toolkit that `CUDA_HOME` names; a Blackwell GPU
+(sm_120) needs CUDA 12.9 or newer. Install the environment and its weights once:
+
+```sh
+make book-survey-install BOOK_SURVEY_ENVS=mineru-cuda
+cache="$DATA_DIR/cache/book-survey"
+HF_HOME="$cache/huggingface" MINERU_HOME="$cache/mineru" \
+  "$DATA_DIR/venvs/book-mineru-cuda/bin/mineru-models-download" \
+  --tier standard --small-backend torch --vlm-engine vllm --source huggingface
+export CUDA_HOME=/usr/local/cuda   # a toolkit of CUDA 12.9 or newer
+make book-ocr BOOK_PDF=<scan.pdf> BOOK_CONFIG=samples/aerospace-engineering/mineru-standard-cuda.yaml
+```
+
+[MinerU on a CUDA host](../impl/current/book-recovery/tool-selection.md#mineru-standard-on-a-cuda-host)
+records how its readings compare with the selected profile's.
+
 ## Run directory
 
 ```text

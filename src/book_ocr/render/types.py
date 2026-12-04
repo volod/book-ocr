@@ -9,8 +9,11 @@ from book_ocr.contracts.resolve import ResolvedBlock
 from book_ocr.contracts.run import BookOcrRunConfig
 from book_ocr.contracts.structure import DocumentStructure, StructureNode
 from book_ocr.flow.types import FlowRules, NumberKey
+from book_ocr.render.defect_types import ScanDefects
+from book_ocr.render.file_names import VaultNames
 from book_ocr.resolve.numbers import number_text
 from book_ocr.review.marks import SpanMark
+from book_ocr.structure.page_labels import PageLabels
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +101,16 @@ class VaultFile:
 
 
 @dataclass(frozen=True, slots=True)
+class PageScan:
+    """What the render of one page shows about the scan itself."""
+
+    width: int
+    height: int
+    # The share of pixels darker than the dark cut: near 1 for a black page.
+    dark_share: float
+
+
+@dataclass(frozen=True, slots=True)
 class RenderContext:
     """Lookups the Markdown writer needs. Built once for a vault."""
 
@@ -121,6 +134,15 @@ class RenderContext:
     flow_numbers: dict[str, NumberKey] = field(default_factory=dict)
     # Titles of index nodes, whose entries the flow never joins.
     index_titles: frozenset[str] = field(default_factory=frozenset)
+    # File names and the page labels a reader sees: the book's page beside the PDF page.
+    names: VaultNames = field(default_factory=VaultNames)
+    # Defects of the scan and the book, marked where a reader meets them.
+    defects: ScanDefects = field(default_factory=ScanDefects)
+
+    @property
+    def labels(self) -> PageLabels:
+        """The page labels the names were built from."""
+        return self.names.labels
 
 
 @dataclass
@@ -134,3 +156,5 @@ class BookLoad:
     images: dict[int, Path]
     # Pages scanned upside down or sideways, from their signals; the flow reads no geometry there.
     turned: frozenset[int] = frozenset()
+    # Each rendered page's size and how much of it is dark, for the scan-defect marks.
+    scans: dict[int, "PageScan"] = field(default_factory=dict)

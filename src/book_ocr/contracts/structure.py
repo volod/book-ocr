@@ -56,6 +56,8 @@ CONFLICT_KINDS: tuple[ConflictKind, ...] = (
     "header-mismatch",
     "folio-break",
 )
+# The scan lacks or repeats printed pages here, so the folios around it are unsure.
+FOLIO_BREAK: Final[ConflictKind] = "folio-break"
 ItemKind = Literal["figure", "table", "equation"]
 ITEM_KINDS: tuple[ItemKind, ...] = ("figure", "table", "equation")
 ItemEvidence = Literal["caption", "page-footer", "display-number"]

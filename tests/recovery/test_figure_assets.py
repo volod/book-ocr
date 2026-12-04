@@ -131,18 +131,19 @@ def test_split_figure_is_one_asset_and_names_follow_reading_order(tmp_path: Path
     )
     assert len(record["figures"]) == 2
     split, separate = record["figures"]
-    assert split["asset"].endswith("p0001_0001_figure_2-1.png")
+    assert split["asset"].endswith("pdf0001_p1_0001_figure_2-1.png")
     assert len(split["regions"]) == 2
     assert {region["block_id"] for region in split["regions"]} == {upper.block_id, lower.block_id}
     assert split["caption_block_id"] == caption.block_id
-    assert separate["asset"].endswith("p0001_0004_figure_2-2.png")
+    assert separate["asset"].endswith("pdf0001_p1_0004_figure_2-2.png")
     assert separate["caption_block_id"] == other_caption.block_id
     body = _body(first)
     # The citation pass links "Figure 2-1", so the caption remainder is what stays whole.
     assert body.count("The plot") == 1
     assert body.count("The other") == 1
     assert body.count("![[") == 2
-    assert "[p0001](" in body
+    # The source-page link under a figure reads as the book numbers the page.
+    assert "[p. 1 (PDF 1)](" in body
     _same_bytes(first, second)
 
 

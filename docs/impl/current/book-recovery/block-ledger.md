@@ -73,14 +73,16 @@ dry-run and at execution. An adapter that runs but writes nothing usable, or tha
 back to a weaker mode, raises `EngineRejected`. A process that crashes after writing its output
 file is accepted. Heavy libraries stay in the survey's own environment or in a vLLM container;
 importing the engine package does not import them. A server an engine needs is started once per
-batch and stopped before the next stage.
+batch and stopped before the next stage: a vLLM container, or a server from the engine's own
+environment (`LocalServer`, in `src/book_ocr/survey/local_server.py`) that listens on the loopback
+and is stopped with its whole process group, so a crashed server leaves no child on the GPU.
 
 The registered engines are the survey shortlist plus the `fake` engine CI uses:
 
 | Engine | Stages it serves |
 | --- | --- |
 | `rapidocr` | ocr |
-| `mineru-basic`, `mineru-standard` | layout, ocr, formula, table |
+| `mineru-basic`, `mineru-standard`, `mineru-standard-cuda` | layout, ocr, formula, table |
 | `docling`, `docling-vlm-mineru2-pro`, `docling-vlm-surya-ocr2-5` | layout, ocr, formula, table |
 | `paddleocr-vl` | layout, ocr, formula, table |
 | `marker-balanced` | layout, ocr, formula, table |

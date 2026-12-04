@@ -39,7 +39,8 @@ from book_ocr.survey.candidates import (
     Candidate,
     Smoke,
 )
-from book_ocr.survey.vllm_server import ServerError, running_server, sent_size
+from book_ocr.survey.local_server import running_server
+from book_ocr.survey.vllm_server import ServerError, sent_size
 
 _RECOGNITION = ("layout", "ocr", "formula", "table")
 _DOCLING = "docling"
@@ -88,10 +89,10 @@ class CandidateAdapter:
         require_available(self._candidate, resolve_data_dir())
 
     def open(self) -> None:
-        """Start the vLLM server this engine needs, if it needs one and none is running."""
+        """Start the server this engine needs, if it needs one and none is running."""
         if not self._needs_server() or self._base is not None:
             return
-        self.available()
+        values = require_available(self._candidate, resolve_data_dir())
         smoke = self._smoke()
         server = smoke.server
         if server is None:
@@ -101,7 +102,9 @@ class CandidateAdapter:
         log_path.parent.mkdir(parents=True, exist_ok=True)
         try:
             base = stack.enter_context(
-                running_server(server, f"book-{self.engine_id}", resolve_data_dir(), log_path)
+                running_server(
+                    server, f"book-{self.engine_id}", resolve_data_dir(), log_path, values
+                )
             )
         except (ServerError, TimeoutError) as exc:
             stack.close()

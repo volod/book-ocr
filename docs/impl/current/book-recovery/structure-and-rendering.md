@@ -66,21 +66,51 @@ running-header text, and the same typographic heading repeated with no heading b
 section's page top: an index that prints `Index` atop each page is one section.
 
 Contents pages are the page that says so and a following page that is still mostly contents lines.
-An entry is evidence. It is never a node. A heading is a numbered line that is words rather than a
-table cell, a bare chapter number opening a page, or a front-matter name (preface, index, and the
-same short list). A title may hold a comma or a parenthesis -- `Mission Objectives and Constraints
-(Step 1)`, `Budgeting, Allocation, and Flow-Down` -- when it opens with a capital and keeps at least
-two words of three letters outside the parenthesis; `(kg)`, `2.1, 3.4`, and `kg, the dry mass` stay
-cells and values. A parenthetical's words do not count toward the eight words a title may have.
-Three or more numbered lines of one level whose numbers count up by one, stacked within 4.5% of the
-page height with at most one line between two of them, are the list a chapter opening prints of its
-own sections: contents, never headings, because each section's heading is where its text starts. A
-taller line is not a heading. Reconciliation pairs an entry to one heading by number, title, and
-printed page, and records every entry with no heading, every heading with no entry at a depth the
-contents prints (a contents of chapters and sections never lists a subsection), and every title or
-page that disagrees. The node stays on the page where the heading was seen. A contents column a
-layout engine reads as one block is read line by line, and a chapter printed as `2. Title` is
-chapter 2.
+An entry is evidence. It is never a node by itself. A heading is a numbered line that is words
+rather than a table cell, a bare chapter number opening a page, or a front-matter name (preface,
+index, and the same short list). A title may hold a comma or a parenthesis -- `Mission Objectives
+and Constraints (Step 1)`, `Budgeting, Allocation, and Flow-Down` -- when it opens with a capital
+and keeps at least two words of three letters outside the parenthesis; `(kg)`, `2.1, 3.4`, and `kg,
+the dry mass` stay cells and values. A parenthetical's words do not count toward the eight words a
+title may have. Three or more numbered lines of one level whose numbers count up by one, stacked
+within 4.5% of the page height with at most one line between two of them, are the list a chapter
+opening prints of its own sections: contents, never headings, because each section's heading is
+where its text starts. A taller line is not a heading. Reconciliation pairs an entry to one heading
+by number, title, and printed page, and records every entry with no heading, every heading with no
+entry at a depth the contents prints (a contents of chapters and sections never lists a subsection),
+and every title or page that disagrees. The node stays on the page where the heading was seen. A
+contents column a layout engine reads as one block is read line by line, and a chapter printed as
+`2. Title` is chapter 2. Under an `Appendices` title, a line `A Title .... 947` is appendix A.
+
+A chapter opening is often read as one block: the number and title, the byline, and the
+chapter's outline. That block is too long to be a heading line. A contents entry that no heading
+matched is therefore looked for on the page carrying its printed number, then a page either side
+(`src/book_ocr/structure/anchors.py`): the first printed line of a block that opens with the
+entry's number is its heading -- in the top 30% of the page for a chapter (`16 Communications
+Payloads`, `Appendix E`, or the bare number), anywhere for a section, and the last such line on the
+page, since an opening's outline lists its sections above the first one's heading. The node takes
+the contents title, which the opening block does not run together with the byline. A chapter
+whose own contents line OCR lost, but whose sections the contents lists, is looked for in the same
+way on its first section's page or up to two printed pages before it, with the title the page
+prints. An entry with no such line stays a `contents-without-heading` conflict. A recognized
+heading whose title is its contents title followed by more words -- the byline or outline its
+block also holds -- takes the contents title.
+
+Two kinds of numbered line name a section without opening it
+(`src/book_ocr/structure/previews.py`). On a chapter's opening page, a line numbered under that
+chapter is its outline when the contents puts that section more than a page later, or the same
+number heads a later line of the chapter. Inside chapter 11, a line numbered `7.1` whose title is
+not section 7.1's contents title is a table row, and so are the subsections under it; a section
+that repeats an earlier chapter's contents title, as a scan's repeated pages do, stays a heading.
+Chapters are anchored first, outlines and rows are dropped, and sections whose only heading was an
+outline line are then anchored on their own page.
+
+A node id names the node's level and number under its parent (`book/chapter-17/section-17-1`,
+`book/chapter-c`); an unnumbered node is named by its title (`book/chapter-references`). No two
+nodes share an id: a numbered node keeps the id its number gives, and a later node that would
+take the same id -- a chapter the scan repeats, or a second References section -- takes the next
+free `-2`, `-3` in reading order (`book/chapter-17-2`). A chapter number never has a point, so
+`chapter-17-2` cannot be a section.
 
 With no headings, the book falls back to page-range children split where the running header
 changes. `fallback` is true on a page or a node the evidence did not settle.
@@ -114,6 +144,24 @@ disagreements are recorded. The inventory holds 97 figure, table, and equation n
 **What would overturn it.** An observed body numeral on this scan that is not 17 behind its PDF
 page. A heading on these pages that the file omits, or a node whose text is not on that page. A
 second run over the same ledgers that is not byte-identical.
+
+**Chapter openings, whole book.** On 2026-12-04 the structure of the 2026-12-02 CUDA run of all
+1,067 pages ([full-run evidence](full-run-evidence.md#cuda-run-of-the-branch-code-2026-12-02)) was
+rebuilt from its ledgers with the anchoring, outline, and id rules above, with no recognition
+rerun. Chapters 16, 20, 22, and 28 and appendices A, B, E, and F are anchored on the page of their
+printed number; chapter 30, whose contents line OCR lost, is found from its sections' entries and
+holds 30.1-30.6. Twelve section entries are anchored the same way, among them 7.3, which a table
+row in chapter 11 had matched before. 29 nodes are gone: 18 outline lines on 11 chapter-opening
+pages (three of them on the scan's repeated opening of chapter 17), the 9 numbered rows of a cost
+table in chapter 11 (`7.1`-`7.3.4`), and an example document's `3.2.2` and `3.3` in chapter 6.
+Each real section they previewed still has its node, and no heading is out of section order.
+Nodes went from 649 to 641 and conflicts from 176 to 115; contents entries with no heading from
+31 to 12: chapter 18 and its eight sections, which the scan lacks, the Part I and Part III titles
+(the structure has no part nodes on this scan), and appendix G, printed "Web only". No two nodes
+share an id; before, 49 ids were each held by two to four nodes. A contents chapter whose printed
+page holds no line opening with its number -- recognition dropping the number itself -- would stay
+unanchored, and an outline line whose section the contents does not list and no later heading
+repeats would stay a node.
 
 ## Reading vault
 
@@ -158,17 +206,102 @@ one-page cache. Figures and review crops retain the source render's colour chann
 
 The vault holds `00_Table_of_Contents.md`, the figure, table, and equation lists, `content/`,
 `assets/`, `review/`, `metadata/`, `source/`, and the ontology's `ontology/`, with
-`04_Concepts.md` and `concepts/` when the book prints a glossary or an index. A content note is
+`04_Concepts.md` and `concepts/` when the book prints a glossary or an index, and `05_Pages.md`.
+A content note is
 one structure node, or one page-range part when the node's resolved text passes 12,000
 characters. The cut falls on a
 block boundary. A formula, a table, and a figure with its caption stay whole. A paragraph
 splits only when it alone passes the cap. Paragraphs with review markers or a word stitched
-across columns or pages stay whole. The length of the PDF link path does not affect the cut.
+across columns or pages stay whole. A cut never falls between a passage and the passage that
+finishes its sentence ([note boundaries](#note-boundaries)). The length of the PDF link path
+does not affect the cut.
 
 A node that resumes after one of its children becomes a later file. Previous and next reach it.
 The contents lists the node's first span, including the parts the character cap made. Each note
 opens and closes with the same links: the contents, the neighbouring notes, and the PDF page
 the note starts on. The page link is a relative path plus `#page=<n>`, counted from 1.
+
+#### Note boundaries
+
+A sentence that crosses a page break reads whole in the note where it starts, or carries a link
+each way.
+
+- **Ownership** (`src/book_ocr/render/ownership.py`). A block belongs to the deepest node whose
+  heading it follows. The structure ends a node's page range on the page before the heading that
+  closes it -- the next heading outside its subtree -- so the top of that page, above the
+  closing heading, still belongs to the node. A section's last sentence that turns the page
+  stays in the section's note, and the [flow builder](#logical-content-flow) joins it there.
+  Before this rule, that text went to the parent node, and the vault opened a note of the parent
+  that held only the end of the section. The closing heading is found by position in the
+  hierarchy, not by id.
+- **Length splits** (`src/book_ocr/render/segment.py`). When the character cap closes a part
+  before a passage that finishes an open passage of that part, the open passage moves into the
+  next part, together with any open passages before it that it finishes in turn. The figures,
+  tables, and furniture between them stay in the earlier part. The vault marks some figures as
+  ornaments and the corpus does not, so the units between can differ between the two, and the
+  moved passages cannot: both cut at the same place, and the corpus citations keep naming the
+  vault note and anchor that hold each block.
+- **Links** (`src/book_ocr/render/continuity.py`). Where a heading or a span boundary still lies
+  between the two halves, the open passage ends with
+  `*Continues in* [<section>, <page label>](<note>#^<page anchor>)`, and the continuation opens
+  with `*Continued from* [...]` back to the open passage's page. The links are vault text only;
+  the corpus document has neither.
+
+A passage, or a list entry, is open when it does not end in `.`, `?`, `!`, or `:`, the rule the
+flow builder joins by. Its continuation is the next passage, past furniture, figures, tables,
+asides, footnotes, captions, and, across a note boundary, headings. It starts on the same PDF
+page or the next one and opens as the rest of a sentence: lowercase or a number running into a
+word, as a flow join requires; a printed citation the reference grammar reads (`Table 21-18 with
+...`); or, with no heading between, the rest of a capitalized name the open text ends in
+(`Isotropically` then `Radiated Power`). Past a heading a capitalized opening is the section's
+own first sentence: chapter outlines and bylines end in a capitalized word. A list, a formula,
+or a marker in between ends the search. A list entry whose bullet is followed by a figure or
+table number (`- 19-8. Slewing ...`) is a caption whose label was misread as a bullet: it is
+passed like a caption and never opens a cut. An index never continues a passage.
+
+Tests: `tests/recovery/test_note_continuity.py` -- a synthetic run whose section turns the page
+above the next heading reads whole and validates, one whose sentence resumes below a heading
+carries both links, a length split moves only the open passages, and the openings that are not
+continuations. The [CUDA run](full-run-evidence.md#cuda-run-of-the-branch-code-2026-12-02)
+has the counts on the target scan.
+
+**Page labels.** Every page label a reader sees gives the book's own page first and the PDF
+page beside it: `p. 52 (PDF 69)`, `pp. 52-53 (PDF 69-70)`, `p. v (PDF 6)`,
+`front matter 3 (PDF 3)` for an unnumbered page before the first folio, and
+`unnumbered (PDF 18)` for one later in the book. A span that crosses numberings names both ends,
+such as `front matter 1 to p. vi (PDF 1-7)`. The navigation link, the contents entries of a note's
+later parts, the figure, table, and equation lists, the page-image links (`scan p. 52`), and the
+concept notes' evidence links all use these labels (`src/book_ocr/structure/page_labels.py`).
+Identity stays on the PDF page: the `^pNNNN` anchor and the `#page=` target. A printed folio
+cannot be an identity, because a scan can hold pages twice: in the target book PDF 545-577 are
+pixel-identical copies of PDF 511-543 (printed 494-526), and PDF 1047-1067 repeat printed 84-104.
+
+**File names.** Every name a reader browses follows one pattern
+(`src/book_ocr/render/file_names.py`): the part of the book, the section, the title, the book
+pages, then the PDF pages.
+
+| File | Pattern | Example |
+| --- | --- | --- |
+| Content note | `content/<serial>_<part>[_<number>]_<title>_<book pages>_pdf<pdf pages>.md` | `0659_ch17_17-1-1_electro-optical-observation-payloads_p500-503_pdf551-554.md` |
+| Page scan | `source/pages/pdf<NNNN>_<book page>.png` | `pdf0552_p501.png` |
+| Formula or table crop | `review/pdf<NNNN>_<book page>_b<ord>_<kind>.png` | `review/pdf0795_p778_b0012_formula.png` |
+| Figure or table asset | `assets/<chapter folder>/pdf<NNNN>_<book page>_<ord>_<kind>[_<number>].png` | `assets/ch17_observation-payloads/pdf0552_p501_0003_figure_17-5.png` |
+
+The part is `front` for untitled pages before the first chapter, `chNN` for a numbered chapter,
+`app-x` for a lettered appendix, the title of an unnumbered one (`preface`, `references`,
+`index`), and `book` for untitled pages after the first chapter. A chapter's own note carries
+its title without repeating the number. Book pages are `p52` or `pv`, `fm3` for front matter
+without a folio, and `un` for an unnumbered page; a range keeps one prefix (`p500-503`) unless
+it crosses numberings (`fm1-pvi`). The serial keeps notes in reading order and unique, and the
+PDF page keeps two pages with the same folio apart. The review queue's own crops,
+`review/<block-id>-s<start>-<end>.png`, keep their names: the queue and its markers read them.
+
+`05_Pages.md`, linked from the contents, lists every PDF page in order with its book page, the
+note that holds it (at its `^pNNNN` anchor), its scan, and its
+[scan condition](scan-defects.md); a note whose pages have a defect opens with a callout. A
+reader with the printed book looks a page up there. `ontology/Ontology_records.md` lists the
+machine-readable records in `ontology/`, which Obsidian does not show, with their counts, and
+links the concept, proposal, and term-candidate notes.
 
 Front matter holds `book`, `node_id`, `pdf_start`, `pdf_end`, `printed_start`, `printed_end`,
 and `review_count`. Printed numbers stay strings, so a roman numeral is not read as an integer.
@@ -176,7 +309,7 @@ and `review_count`. Printed numbers stay strings, so a roman numeral is not read
 A numbered target's anchor is its printed number: `^ch-1`, `^sec-1-1`, `^sub-1-2-2`,
 `^fig-1-1`, `^tbl-2-1`, `^eq-1-1`. The first block of a PDF page carries `^p0007`. Changing
 block ordinals leaves those anchors in place. A block whose ledger kind is `figure` is one
-padded asset at `assets/<chapter-slug>/p<NNNN>_<ord>_figure`, plus a number slug only when
+padded asset named by the pattern above, with a number slug only when
 the caption association is reliable. The rules are in
 [figure assets](formulas-tables-figures.md#figure-assets). Review crops keep the queue's
 16-pixel padding. A line engine that labels every block `body` yields the anchors and no
@@ -214,7 +347,8 @@ paragraph, and a cited table or figure follows the passage that first cites it.
 
 `source/` follows the run's three policies. `symlink` is the default. `copy` writes a read-only
 PDF. `reference` writes `source/reference.txt` and points the page links at the PDF where it
-already is. `BOOK_PAGE_FALLBACK=1` adds `source/pages/<page-id>.png` and a link on each note.
+already is. `BOOK_PAGE_FALLBACK=1` adds `source/pages/pdf<NNNN>_<book page>.png` and a link on
+each note.
 The fallback and the source policy leave content file names unchanged.
 When a page spans multiple notes, the first note carries the canonical PDF-page anchor and
 subsequent notes carry their own local anchors. Page citations in the book open at the first
@@ -318,6 +452,7 @@ it. No text is rewritten: an item only names the blocks it is made of, in order.
 | `src/book_ocr/flow/place.py` | A cited table, figure, or numbered formula moved after its first citing passage |
 | `src/book_ocr/render/flow_units.py` | The vault and corpus adapter: units, the citation reader, the number each block prints |
 | `src/book_ocr/render/flow_record.py` | `metadata/flow.json` and the render log's flow counts |
+| `src/book_ocr/render/continuity.py` | A passage that a note boundary cuts: moved whole in a length split, or linked both ways ([note boundaries](#note-boundaries)) |
 | `src/book_ocr/flow/page.py` | One page's flow on its own, for the pilot pre-draft and the scorer's flow metrics |
 | `src/book_ocr/pilot_review/flow_order.py` | The pilot pre-draft as version 2 reference items, with a note per move and flag |
 

@@ -225,6 +225,134 @@ MinerU reports no confidence. The
 [audit record](../../records/0049-pdf-source-ontology-stage-1-implementation-audit.md#release-candidate-run-on-the-target-scan)
 has the table.
 
+### CUDA run of the branch code, 2026-12-02
+
+The [CUDA variant](../../../../samples/aerospace-engineering/mineru-standard-cuda.yaml) of the
+same profile, from the branch after the release candidate, ran over all 1,067 pages on the RTX
+PRO 3000 Blackwell laptop (12 GB, driver 620.70.06, CUDA 13.2 toolkit) in 3 h 00 min: 6,402 of
+6,402 stages, none failed. Only `layout` used the GPU: MinerU 4.2.3 through one vLLM 0.30.0
+server per 25-page batch. Each of the 43 servers was healthy 27.1 s after it started. A page then
+took 8.4 s at the median and 9.9 s at the 90th percentile. In five-second samples the server held
+GPU memory 89% of the time, at most 6,216 MiB, and peak RSS was 4.1 GB. The
+[engine comparison](tool-selection.md#mineru-standard-on-a-cuda-host) shows its readings equal
+the Vulkan ones word for word on the six frozen-pilot pages.
+
+The structure had 924 numbered pages, 649 hierarchy nodes, and 176 conflicts (641 and 115 after the
+fifth re-render below), three of them the `folio-break` conflicts above. Validation now names each
+folio break in the processing report and no longer only counts it. The queue is empty. The vault has
+1,175 content notes, 698 figure assets, and 1,435 concept notes, and validates with 0 findings and 7
+warnings. Printed references resolve 8,541 times, with 2,581 ambiguous and 1,769 unresolved.
+
+The owner's first app check, A01, found the page link labelled `PDF 69-69, printed 52`. The link
+opened PDF page 69 correctly, but the label put the PDF page first, and the scan shows 52. The
+vault was re-rendered from the same run on 2026-12-03 with
+[page labels](structure-and-rendering.md) that give the book's page first (`p. 52 (PDF 69)`);
+its counts and validation are unchanged. That re-render also showed that `metadata/render.json`
+hashes the same before and after, because it records the run, the options, and the file names,
+not their contents. The checklist is therefore bound to a content digest of the vault, whose
+method the checklist file states. A second re-render the same day gave every note, scan, crop,
+and asset a [book-ordered name](structure-and-rendering.md#what-a-reader-opens) and added the
+`05_Pages.md` page index; counts and validation are again unchanged, and the checklist is bound
+to its 4,491 files. The page index shows that PDF 545-577 are pixel-identical copies of PDF
+511-543 and that printed 527-565 are absent from the scan: a defect of the source PDF, which the
+folio-break warnings already report. A third re-render added the
+[scan-defect marks](scan-defects.md): 56 duplicate pages in two runs, one gap with chapter 18
+inside it, four chapters whose heading was not recognized, 26 headings out of section order on
+13 pages, and 18 turned pages, each a callout in its notes and a line or row in `05_Pages.md`.
+The gap stays missing pages, not skipped numbers, because the contents lists chapter 18 in it.
+Validation is unchanged, and the checklist was bound to `c1c58c47...`.
+
+A fourth re-render on 2026-12-04, from the same run with no recognition rerun, applied the
+[note boundaries](structure-and-rendering.md#note-boundaries): a section keeps its text above the
+next heading on that heading's page, a length split moves an open passage on with the passage that
+finishes it, and a sentence still cut by a note boundary carries a link each way. The vault went
+from 1,175 to 843 content notes: the 332 that went away were notes of a parent node holding only
+the end of a section. Flow joins rose from 674 to 822, moved assets from 244 to 281, and
+join-unclear flags from 112 to 138, because passages that had been in different notes now meet in
+one flow. Printed references resolve exactly as before, and validation is unchanged at 0 findings
+and 7 warnings. The content digest is `53101e76...` over 4,159 files, and a second render to
+another directory gave the same digest. The corpus projection of the run changed with the notes:
+1,173 documents became 843, holding the same 13,449 ledger blocks once each, and all 13,571
+vault-file and anchor citations of the new projection resolve in the new vault. The knowledge
+package built from it is therefore not the one KN Event Horizon checked at the release candidate.
+
+**Content audit (agent).** A seeded sample (seed 0) of 4 body passages, 4 formulas, 3 captions, 3
+headings, and a table with 17 rows and its caption was read against its scan crops. 14 of 15
+blocks agree. All 85 table cells, the table's caption, every formula, and every equation number
+agree. The one fault is `Chaps,` for `Chaps.` on PDF 729. Two of the table's five column-header
+symbols are too faint on the scan to judge. **Paragraph continuity:** 447 page breaks end a body
+block in lowercase or with a comma. The heuristic also counts lists. Of those breaks:
+
+- 147 continue in the same paragraph;
+- 190 continue in the next note, because a note ends at that page;
+- 47 are interrupted in the same note by a caption, table, footnote, formula, or heading placed at
+  the page edge;
+- 23 have only page furniture between them, mostly lists;
+- 32 were not found verbatim, because a reference link rewrote the text.
+
+A reproduction of that count found 195 breaks continuing in another note: 176 in a later note
+of an ancestor node, the section's tail above its sibling's heading; 11 after a heading the
+layout placed above the continuation; and 8 at character-cap splits of one section. After the fourth
+re-render the audit was rerun, this
+time from `metadata/flow.json` rather than the ledger, so a caption or a furniture block is no
+longer read as the next page's text. It compares the last passage or list fragment of each page
+with the first one of the next page: 444 breaks end in lowercase or a comma. On the vault before
+the change, 159 of them joined in one paragraph, 91 stayed apart in one note, and 194
+continued in another note. On the current vault:
+
+| Mid-sentence page break | Before | After |
+| --- | --- | --- |
+| Joined in one paragraph | 159 | 274 |
+| Apart in the same note | 91 | 157 |
+| In another note, with both links | 0 | 9 |
+| In another note, without a link | 194 | 4 |
+
+None of the four is a cut sentence. One is a preface signature before chapter 1's heading read
+as body (PDF 17); one is a run of bullets the layout read as one passage (PDF 326); one is a list
+entry without a full stop before a new paragraph (PDF 375); and one is the end of appendix I
+before the scan's repeated pages (PDF 1045). The vault holds 11 link pairs, two of them across
+breaks the audit does not count; each was read, and each joins the two halves of one sentence.
+A link between unrelated passages, or a cut sentence a reader finds without a link, would
+overturn this.
+
+On that vault, PDF 957 and 958 opened a `chapter-29` note inside section 30.4, because chapter 30
+had no node. The fifth re-render below files them under chapter 30.
+
+A fifth re-render on 2026-12-04, from the same run with no recognition rerun, rebuilt the
+structure with [contents-anchored chapter headings](structure-and-rendering.md#how-a-node-is-earned):
+chapters 16, 20, 22, 28, and 30 and appendices A, B, E, and F open their own notes at their printed
+page; chapter-opening outlines and another chapter's table rows are no longer headings; and every
+node id is unique, so the contents entry for chapter 17 opens chapter 17 rather than the
+References note on PDF 370. Content notes went from 843 to 833, flow joins from 822 to 818, and
+printed references now resolve 8,777 times (8,541 before), with 2,514 ambiguous (2,581) and 1,600
+unresolved (1,769), because citations such as `Sec. 1.5` and `Chap. 20` now have one target.
+Validation is unchanged at 0 findings and 7 warnings, and the vault reports no unrecognized
+chapter heading and no heading out of section order. The content digest is `d560b232...` over
+4,149 files; a second render to another directory gave the same digest, and the same script gave
+`53101e76...` for a render of the previous structure. The corpus projection holds 833 documents
+with the same 13,449 ledger blocks once each, no logical key twice, and all 13,585 citations
+resolving in the new vault. Figures of the anchored chapters moved from `assets/references/` to
+their chapter's folder.
+
+**App checklist.** On 2026-12-04 all 21 items of the app checklist passed against the vault bound
+to `c1c58c47...`, were rebound to `53101e76...` after the fourth re-render, and to `d560b232...`
+after the fifth: there, 12 anchored items read as before in their new notes, A01 and A07 differ
+only in a citation that now resolves, A02 and A10 only in their figure's asset folder, and the
+vault-wide items were recounted. The fourth re-render
+renamed notes and merged the parent notes into their sections. Each anchored item's page reads as
+before in its new note, link targets aside, except A12 and A13, whose notes were merged; their
+references were re-checked and resolve. The vault-wide items were recounted. The owner judged the
+checklist a mechanical check and had the agent work it
+against the vault files: link targets and anchors, the folio on each linked PDF page, formula
+structure for MathJax 3, table structure, embeds, and next/previous reciprocity over the whole
+vault. The `#page=` link form rests on the owner's own check in Obsidian 1.15.1. A MathJax
+render, an Obsidian release that handles `#page=` differently, or a re-render that changes a
+checked note would reopen the affected items. The paragraph splits at note boundaries
+([record 0059](../../records/0059-scanned-book-recovery-book-note-boundary-continuity.md)) and
+the unrecognized chapter headings
+([record 0060](../../records/0060-scanned-book-recovery-book-chapter-heading-recovery.md)) that
+the checklist round found are fixed.
+
 ## Full hybrid CPU run
 
 On 2026-11-29, on the ASUS V16 V3607VH with the Intel Core 5 210H, the

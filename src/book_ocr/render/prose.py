@@ -4,7 +4,7 @@ Formulas become display math with the printed equation number. Tables become
 Markdown or HTML. Figures become embeds. Furniture stays visible and labelled.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from book_ocr.render.structured import formula_text, table_text
 from book_ocr.render.types import RenderBlock, RenderContext, Unit
@@ -54,18 +54,32 @@ def join_lines(blocks: tuple[RenderBlock, ...] | list[RenderBlock], href: Href) 
     return text
 
 
-def render_units(units: list[Unit], ctx: RenderContext, page_anchors: dict[int, str]) -> str:
-    """Render one note with a local anchor at the first unit from each of its pages."""
+def render_units(
+    units: list[Unit],
+    ctx: RenderContext,
+    page_anchors: dict[int, str],
+    before: Mapping[int, str] | None = None,
+    after: Mapping[int, str] | None = None,
+) -> str:
+    """Render one note with a local anchor at the first unit from each of its pages.
+
+    ``before`` and ``after`` are lines placed around the unit at that index: the
+    links that join a paragraph cut by a note boundary.
+    """
     chunks: list[str] = []
     seen: set[int] = set()
-    for unit in units:
+    for index, unit in enumerate(units):
         for block in unit.blocks:
             if block.pdf_page not in seen:
                 seen.add(block.pdf_page)
                 chunks.append(f"^{page_anchors[block.pdf_page]}")
+        if before and index in before:
+            chunks.append(before[index])
         body = render_unit(unit, ctx)
         if body:
             chunks.append(body)
+        if after and index in after:
+            chunks.append(after[index])
     return "\n\n".join(chunks)
 
 
@@ -178,7 +192,7 @@ def _figure_block(block: RenderBlock, ctx: RenderContext) -> str:
     if caption and caption != piece:
         lines.append(caption)
     if path:
-        lines.append(f"[{block.page_id}]({ctx.content_href(block.pdf_page)})")
+        lines.append(f"[{ctx.labels.page(block.pdf_page)}]({ctx.content_href(block.pdf_page)})")
     if lines:
         return "\n\n".join(lines)
     href = ctx.content_href(block.pdf_page)

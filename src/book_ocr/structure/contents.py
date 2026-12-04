@@ -27,6 +27,9 @@ _CONTENTS_TITLE = re.compile(r"^(?:table\s+of\s+)?contents$", re.IGNORECASE)
 _LEADERS = re.compile(r"\.{2,}|…")
 _BARE_NUMBER = re.compile(r"^\d+(?:\.\d+)*$")
 _NUMBER_PERIOD = re.compile(r"^(\d+(?:\.\d+)*)\.\s+(?=[A-Z])")
+# Under an "Appendices" title a contents prints each appendix as its letter and title.
+_APPENDICES = re.compile(r"^appendi(?:x|ces)$", re.IGNORECASE)
+_LETTER_ENTRY = re.compile(r"^([A-Z])\.?\s+(?=[A-Z])")
 
 
 @dataclass(frozen=True)
@@ -94,10 +97,11 @@ def contents_pages(grouped: list[tuple[int, list[Line]]]) -> list[int]:
 def contents_entries(grouped: list[tuple[int, list[Line]]], pages: set[int]) -> list[Entry]:
     """Contents entries in reading order. Pages that are not contents contribute none."""
     entries: list[Entry] = []
+    appendices = [False]
     for pdf, lines in grouped:
         if pdf not in pages:
             continue
-        entries.extend(_page_entries(printed_lines(lines)))
+        entries.extend(_page_entries(printed_lines(lines), appendices))
     return entries
 
 
@@ -117,11 +121,28 @@ def _entryish(text: str) -> bool:
     return page_token(text, 1.0) is not None
 
 
-def _page_entries(lines: list[Line]) -> list[Entry]:
+def _page_entries(lines: list[Line], appendices: list[bool]) -> list[Entry]:
+    """`appendices` holds one flag: an "Appendices" title was read, so the rows after it on
+    this and later contents pages are appendices."""
     entries: list[Entry] = []
     for column in _columns(lines):
-        entries.extend(_stitch(_rows(column)))
+        entries.extend(_stitch(_appendix_rows(_rows(column), appendices)))
     return entries
+
+
+def _appendix_rows(rows: list[_Row], appendices: list[bool]) -> list[_Row]:
+    found: list[_Row] = []
+    for row in rows:
+        if row.kind == "title" and _APPENDICES.match(row.title):
+            appendices[0] = True
+            continue
+        letter = _LETTER_ENTRY.match(row.title) if appendices[0] and row.kind == "title" else None
+        if letter is None:
+            found.append(row)
+            continue
+        title = clean_title(row.title[letter.end() :])
+        found.append(replace(row, kind="heading", number=letter.group(1), title=title))
+    return found
 
 
 def _columns(lines: list[Line]) -> list[list[Line]]:

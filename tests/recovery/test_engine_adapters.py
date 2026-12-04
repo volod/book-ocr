@@ -29,6 +29,7 @@ _SHORTLIST = {
     "rapidocr",
     "mineru-basic",
     "mineru-standard",
+    "mineru-standard-cuda",
     "docling",
     "docling-vlm-mineru2-pro",
     "docling-vlm-surya-ocr2-5",

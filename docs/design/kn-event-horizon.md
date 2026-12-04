@@ -101,6 +101,7 @@ book-ocr-release-candidate (v1.0.0rc1) -> dev pin in KN uv.lock (available)
 book-kn-consumer-acceptance (accepted)  <- KN revision 1ab0e55: the pin and the staged import
                                            (the engine path and export checks stay KN tasks)
 book-ocr-release (final tag)            -> book-ocr-release-repin
+book-package-scan-defects (open)        -> book-package-scan-condition (package schema change)
 ```
 
 ### KN tasks this integration relies on
