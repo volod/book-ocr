@@ -164,12 +164,58 @@ one structure node, or one page-range part when the node's resolved text passes 
 characters. The cut falls on a
 block boundary. A formula, a table, and a figure with its caption stay whole. A paragraph
 splits only when it alone passes the cap. Paragraphs with review markers or a word stitched
-across columns or pages stay whole. The length of the PDF link path does not affect the cut.
+across columns or pages stay whole. A cut never falls between a passage and the passage that
+finishes its sentence ([note boundaries](#note-boundaries)). The length of the PDF link path
+does not affect the cut.
 
 A node that resumes after one of its children becomes a later file. Previous and next reach it.
 The contents lists the node's first span, including the parts the character cap made. Each note
 opens and closes with the same links: the contents, the neighbouring notes, and the PDF page
 the note starts on. The page link is a relative path plus `#page=<n>`, counted from 1.
+
+#### Note boundaries
+
+A sentence that crosses a page break reads whole in the note where it starts, or carries a link
+each way.
+
+- **Ownership** (`src/book_ocr/render/ownership.py`). A block belongs to the deepest node whose
+  heading it follows. The structure ends a node's page range on the page before the heading that
+  closes it -- the next heading outside its subtree -- so the top of that page, above the
+  closing heading, still belongs to the node. A section's last sentence that turns the page
+  stays in the section's note, and the [flow builder](#logical-content-flow) joins it there.
+  Before this rule, that text went to the parent node, and the vault opened a note of the parent
+  that held only the end of the section. A scan that repeats a run of pages repeats node ids, so
+  the closing heading is found by position in the hierarchy, not by id.
+- **Length splits** (`src/book_ocr/render/segment.py`). When the character cap closes a part
+  before a passage that finishes an open passage of that part, the open passage moves into the
+  next part, together with any open passages before it that it finishes in turn. The figures,
+  tables, and furniture between them stay in the earlier part. The vault marks some figures as
+  ornaments and the corpus does not, so the units between can differ between the two, and the
+  moved passages cannot: both cut at the same place, and the corpus citations keep naming the
+  vault note and anchor that hold each block.
+- **Links** (`src/book_ocr/render/continuity.py`). Where a heading or a span boundary still lies
+  between the two halves, the open passage ends with
+  `*Continues in* [<section>, <page label>](<note>#^<page anchor>)`, and the continuation opens
+  with `*Continued from* [...]` back to the open passage's page. The links are vault text only;
+  the corpus document has neither.
+
+A passage, or a list entry, is open when it does not end in `.`, `?`, `!`, or `:`, the rule the
+flow builder joins by. Its continuation is the next passage, past furniture, figures, tables,
+asides, footnotes, captions, and, across a note boundary, headings. It starts on the same PDF
+page or the next one and opens as the rest of a sentence: lowercase or a number running into a
+word, as a flow join requires; a printed citation the reference grammar reads (`Table 21-18 with
+...`); or, with no heading between, the rest of a capitalized name the open text ends in
+(`Isotropically` then `Radiated Power`). Past a heading a capitalized opening is the section's
+own first sentence: chapter outlines and bylines end in a capitalized word. A list, a formula,
+or a marker in between ends the search. A list entry whose bullet is followed by a figure or
+table number (`- 19-8. Slewing ...`) is a caption whose label was misread as a bullet: it is
+passed like a caption and never opens a cut. An index never continues a passage.
+
+Tests: `tests/recovery/test_note_continuity.py` -- a synthetic run whose section turns the page
+above the next heading reads whole and validates, one whose sentence resumes below a heading
+carries both links, a length split moves only the open passages, and the openings that are not
+continuations. The [CUDA run](full-run-evidence.md#cuda-run-of-the-branch-code-2026-12-02)
+has the counts on the target scan.
 
 **Page labels.** Every page label a reader sees gives the book's own page first and the PDF
 page beside it: `p. 52 (PDF 69)`, `pp. 52-53 (PDF 69-70)`, `p. v (PDF 6)`,
@@ -358,6 +404,7 @@ it. No text is rewritten: an item only names the blocks it is made of, in order.
 | `src/book_ocr/flow/place.py` | A cited table, figure, or numbered formula moved after its first citing passage |
 | `src/book_ocr/render/flow_units.py` | The vault and corpus adapter: units, the citation reader, the number each block prints |
 | `src/book_ocr/render/flow_record.py` | `metadata/flow.json` and the render log's flow counts |
+| `src/book_ocr/render/continuity.py` | A passage that a note boundary cuts: moved whole in a length split, or linked both ways ([note boundaries](#note-boundaries)) |
 | `src/book_ocr/flow/page.py` | One page's flow on its own, for the pilot pre-draft and the scorer's flow metrics |
 | `src/book_ocr/pilot_review/flow_order.py` | The pilot pre-draft as version 2 reference items, with a note per move and flag |
 

@@ -2,18 +2,20 @@
 
 Each span is read through the flow builder first. A formula, a table, and a
 figure with its caption stay whole. A paragraph is split only when that
-paragraph alone is longer than the cap. Furniture on a page stays with the
-section that owns the page's text.
+paragraph alone is longer than the cap, and a part never ends on a passage that
+the next part finishes: that passage moves into the next part. Which node owns
+each block is decided in `ownership`.
 """
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 
 from book_ocr.contracts.structure import DocumentStructure, StructureNode
-from book_ocr.flow.types import FlowRules, NumberKey
-from book_ocr.render.constants import FURNITURE_ROLES
+from book_ocr.flow.types import Cites, FlowRules, NumberKey, no_cites
+from book_ocr.render.continuity import held_passages
 from book_ocr.render.flow_units import flow_units
 from book_ocr.render.names import structure_roles
+from book_ocr.render.ownership import block_owners
 from book_ocr.render.types import FlowEntry, RenderBlock, Unit
 from book_ocr.review.markers import marker_layout_size
 
@@ -43,14 +45,13 @@ def prepare(blocks: list[RenderBlock], structure: DocumentStructure) -> list[Ren
 
 
 def section_spans(blocks: list[RenderBlock], structure: DocumentStructure) -> list[Span]:
-    """Each block belongs to the deepest node that has started by that block."""
-    nodes = _walk(structure.hierarchy)
-    depth = _depths(structure.hierarchy)
-    index = {
-        block.block_id: (block.pdf_page, block.reading_order) for block in blocks if block.block_id
-    }
-    owners = [_owner(block, nodes, depth, index) for block in blocks]
-    owners = _move_furniture(blocks, owners)
+    """Each block belongs to the deepest node that has started by that block.
+
+    A node's page range ends on the page before the heading that closes it, so
+    the top of that page, above the closing heading, is still the node's text:
+    the sentence that crosses the page break stays in the note where it starts.
+    """
+    owners, depth = block_owners(blocks, structure)
     return _spans(blocks, owners, depth)
 
 
@@ -74,23 +75,23 @@ def pack_flow(
 ) -> tuple[list[list[Unit]], list[FlowEntry]]:
     """The packed parts of the span's flow, and the flow items they render."""
     units, entries = flow_units(span.blocks, href, rules, numbers)
-    return pack(units, cap), entries
+    return pack(units, cap, rules.cites if rules is not None else no_cites), entries
 
 
-def pack(units: list[Unit], cap: int) -> list[list[Unit]]:
+def pack(units: list[Unit], cap: int, cites: Cites = no_cites) -> list[list[Unit]]:
     """Greedy parts. An atomic unit that does not fit starts a part and stays whole."""
     parts: list[list[Unit]] = []
     current: list[Unit] = []
     size = 0
     for unit in units:
-        current, size = _place(parts, current, size, unit, cap)
+        current, size = _place(parts, current, size, unit, cap, cites)
     if current:
         parts.append(current)
     return parts
 
 
 def _place(
-    parts: list[list[Unit]], current: list[Unit], size: int, unit: Unit, cap: int
+    parts: list[list[Unit]], current: list[Unit], size: int, unit: Unit, cap: int, cites: Cites
 ) -> tuple[list[Unit], int]:
     length = marker_layout_size(unit.text)
     if unit.splittable and length > cap:
@@ -100,10 +101,21 @@ def _place(
         parts.extend([piece] for piece in pieces[:-1])
         return [pieces[-1]], len(pieces[-1].text)
     if current and size + length > cap:
-        parts.append(current)
-        current, size = [], 0
+        current = _close_part(parts, current, unit, cites)
+        size = sum(marker_layout_size(item.text) for item in current)
     current.append(unit)
     return current, size + length
+
+
+def _close_part(
+    parts: list[list[Unit]], current: list[Unit], unit: Unit, cites: Cites
+) -> list[Unit]:
+    """Close the part before ``unit``. A passage that ``unit`` finishes moves on with it."""
+    held = held_passages(current, unit, cites)
+    if len(held) == len(current):
+        held = []
+    parts.append([item for index, item in enumerate(current) if index not in held])
+    return [current[index] for index in held]
 
 
 def _split(unit: Unit, cap: int) -> list[Unit]:
@@ -134,68 +146,6 @@ def _cuts(text: str, cap: int) -> list[tuple[int, int]]:
     return pieces
 
 
-def _owner(
-    block: RenderBlock,
-    nodes: list[StructureNode],
-    depth: dict[str, int],
-    index: dict[str, tuple[int, int]],
-) -> StructureNode:
-    if block.failed:
-        return _deepest(nodes, depth, block.pdf_page)
-    started = [node for node in nodes if _covers(node, block, index)]
-    if not started:
-        return nodes[0]
-    return max(started, key=lambda node: _rank(node, depth, index))
-
-
-def _covers(node: StructureNode, block: RenderBlock, index: dict[str, tuple[int, int]]) -> bool:
-    if block.pdf_page < node.pdf_start or block.pdf_page > node.pdf_end:
-        return False
-    if not node.block_id or node.block_id not in index:
-        return True
-    return (block.pdf_page, block.reading_order) >= index[node.block_id]
-
-
-def _deepest(nodes: list[StructureNode], depth: dict[str, int], pdf_page: int) -> StructureNode:
-    covering = [node for node in nodes if node.pdf_start <= pdf_page <= node.pdf_end]
-    if not covering:
-        return nodes[0]
-    return max(covering, key=lambda node: _rank(node, depth, {}))
-
-
-def _rank(
-    node: StructureNode, depth: dict[str, int], index: dict[str, tuple[int, int]]
-) -> tuple[int, int, int]:
-    """Deeper wins. A later sibling wins a tie, so its heading takes the blocks after it."""
-    start = index.get(node.block_id or "", (node.pdf_start, -1))
-    return (depth[node.node_id], start[0], start[1])
-
-
-def _move_furniture(blocks: list[RenderBlock], owners: list[StructureNode]) -> list[StructureNode]:
-    result = list(owners)
-    groups: dict[int, list[int]] = {}
-    for index, block in enumerate(blocks):
-        groups.setdefault(block.pdf_page, []).append(index)
-    for indexes in groups.values():
-        _attach(blocks, result, indexes)
-    return result
-
-
-def _attach(blocks: list[RenderBlock], owners: list[StructureNode], indexes: list[int]) -> None:
-    content = [index for index in indexes if _content(blocks[index])]
-    if not content:
-        return
-    for index in indexes:
-        if _content(blocks[index]):
-            continue
-        earlier = [item for item in content if item <= index]
-        owners[index] = owners[earlier[-1] if earlier else content[0]]
-
-
-def _content(block: RenderBlock) -> bool:
-    return block.role not in FURNITURE_ROLES and not block.failed
-
-
 def _spans(
     blocks: list[RenderBlock], owners: list[StructureNode], depth: dict[str, int]
 ) -> list[Span]:
@@ -206,22 +156,3 @@ def _spans(
         else:
             spans.append(Span(owner, depth[owner.node_id], [block]))
     return spans
-
-
-def _walk(node: StructureNode) -> list[StructureNode]:
-    found = [node]
-    for child in node.children:
-        found.extend(_walk(child))
-    return found
-
-
-def _depths(node: StructureNode) -> dict[str, int]:
-    found: dict[str, int] = {}
-
-    def visit(current: StructureNode, depth: int) -> None:
-        found[current.node_id] = depth
-        for child in current.children:
-            visit(child, depth + 1)
-
-    visit(node, 0)
-    return found

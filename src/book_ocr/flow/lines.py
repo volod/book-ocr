@@ -35,6 +35,14 @@ _CAPTION_LINE = re.compile(r"^\W*(?:Figs?[.,]|Figure|Table)\s*[A-Z]?\d+[-.]\d+[.
 _INDEX_ECHO = re.compile(r"\bT?ables?\s+\S+\s*,?\s*Figs?[.,]?\s+\S+\s*,?\s*[EB]qs?[.,]?\s+[\w.\-]+")
 # A block whose top sits this many pixels above the previous one went back up the page.
 _RISE_PX = 4
+# A numbered entry, such as ``4. The`` or ``(2) the``, starts a new item even after an open one.
+_ENUMERATOR = re.compile(r"^\(?\d{1,3}[.)]\s")
+# A lone letter other than ``a`` opening the tail is a word the scan's edge cut, such as
+# ``n invention`` for ``An invention``: not a continuation.
+_CUT_LETTER = re.compile(r"^(?!a\s)[a-z]\s")
+# A tail that opens with a number continues only into a lowercase word: ``715.2 days``, not a
+# heading number such as ``105 Parking``.
+_DIGIT_TAIL = re.compile(r"^[\d.,]+\s+[a-z]")
 
 
 def line_runs(blocks: list[FlowBlock], turned: frozenset[int] = frozenset()) -> list[list[int]]:
@@ -88,6 +96,20 @@ def is_open(text: str) -> bool:
     """The text stops mid-sentence: no full stop, question, exclamation, or colon."""
     stripped = text.rstrip().rstrip(_TRAILING)
     return bool(stripped) and not stripped.endswith(_CLOSED)
+
+
+def continues_text(text: str) -> bool:
+    """The text opens as the rest of a sentence: lowercase, or a number running into a word.
+
+    A numbered entry (``4.``, ``(2)``), a heading number (``105 Parking``), and a lone
+    letter the scan's edge cut (``n invention``) do not.
+    """
+    stripped = text.lstrip()
+    if _ENUMERATOR.match(stripped) or _CUT_LETTER.match(stripped):
+        return False
+    if stripped[:1].isdigit() and not _DIGIT_TAIL.match(stripped):
+        return False
+    return bool(stripped) and (stripped[0].islower() or stripped[0].isdigit())
 
 
 def ends_sentence(text: str) -> bool:
