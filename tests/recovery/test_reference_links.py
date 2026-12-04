@@ -228,6 +228,7 @@ def test_a_bad_grammar_is_refused(tmp_path: Path) -> None:
 
 
 _LINK = re.compile(r"\[([^\[\]\n]+)\]\(([^)#\s]+)#\^([A-Za-z0-9-]+)\)")
+_SCAN_CALLOUT = re.compile(r"(?m)^> \[!(?:warning|info)\] Scan[^\n]*\n(?:> [^\n]*\n?)*")
 
 
 def test_the_sidecar_names_the_citations_the_vault_links(tmp_path: Path) -> None:
@@ -329,7 +330,8 @@ def _identity(root: Path, item) -> tuple:
 def _vault_links(vault: Path) -> Counter:
     counts: Counter = Counter()
     for path in sorted((vault / "content").glob("*.md")):
-        text = path.read_text(encoding="utf-8")
+        # A scan-defect callout links pages to explain the scan; it cites nothing.
+        text = _SCAN_CALLOUT.sub("", path.read_text(encoding="utf-8"))
         index_note = "orbit," in text
         for match in _LINK.finditer(text):
             token, anchor = match.group(1), match.group(3)

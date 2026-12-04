@@ -20,7 +20,8 @@ from book_ocr.cache import page_dir
 from book_ocr.contracts.structure import DocumentStructure, NumberedItem
 from book_ocr.hybrid import HYBRID_STAGE
 from book_ocr.hybrid.geometry import asset_name
-from book_ocr.render.names import chapter_slug, figure_asset, parents_of
+from book_ocr.render.file_names import vault_names
+from book_ocr.render.names import figure_asset
 from book_ocr.render.publish import Asset, Crop
 from book_ocr.render.segment import Span
 from book_ocr.render.types import BookLoad, RenderBlock
@@ -71,7 +72,7 @@ def caption_links(
     pieces: list[Piece] = []
     captions: list[RenderBlock] = []
     for block in blocks:
-        _take(pieces, captions, block, "")
+        _take(pieces, captions, block, "", "")
     groups, _ornaments, _noise = select_figures(_ordered(pieces), _by_order(captions), inventory)
     return {group.primary.block_id: group.caption_id for group in groups if group.caption_id}
 
@@ -79,13 +80,13 @@ def caption_links(
 def _collect(
     spans: list[Span], book: str, structure: DocumentStructure
 ) -> tuple[list[Piece], list[RenderBlock]]:
-    parents = parents_of(structure.hierarchy)
+    names = vault_names(structure)
     pieces: list[Piece] = []
     captions: list[RenderBlock] = []
     for span in spans:
-        chapter = chapter_slug(span.node, parents, book)
         for block in span.blocks:
-            _take(pieces, captions, block, chapter)
+            chapter = names.asset_folder(span.node, block.pdf_page)
+            _take(pieces, captions, block, chapter, names.page_stem(block.pdf_page, block.page_id))
     return _ordered(pieces), _by_order(captions)
 
 
@@ -101,12 +102,16 @@ def _by_order(captions: list[RenderBlock]) -> list[RenderBlock]:
 
 
 def _take(
-    pieces: list[Piece], captions: list[RenderBlock], block: RenderBlock, chapter: str
+    pieces: list[Piece],
+    captions: list[RenderBlock],
+    block: RenderBlock,
+    chapter: str,
+    page_stem: str,
 ) -> None:
     if block.failed or block.region is None:
         return
     if block.kind == "figure":
-        pieces.append(Piece(block, chapter))
+        pieces.append(Piece(block, chapter, page_stem))
     elif block.kind == "caption":
         captions.append(block)
 
@@ -171,7 +176,7 @@ def _store(
     number = group.number or ""
     rel = figure_asset(
         group.pieces[0].chapter,
-        group.primary.page_id,
+        group.pieces[0].page_stem,
         group.primary.reading_order,
         "figure",
         number,

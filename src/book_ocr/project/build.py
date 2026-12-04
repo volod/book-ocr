@@ -28,6 +28,7 @@ from book_ocr.project.write import ProjectedDocument, redeclare_licence, write_d
 from book_ocr.render.catalog import build_catalog
 from book_ocr.render.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP
 from book_ocr.render.documents import layout_files
+from book_ocr.render.file_names import vault_names
 from book_ocr.render.flow_units import citation_reader, flow_numbers
 from book_ocr.render.grammar import ReferenceGrammar, load_grammar
 from book_ocr.render.load import load_book
@@ -172,6 +173,7 @@ def _context(loaded: BookLoad, slug: str, grammar: ReferenceGrammar) -> RenderCo
         flow_rules=FlowRules(citation_reader(grammar), turned=loaded.turned),
         flow_numbers=flow_numbers(loaded.structure),
         index_titles=grammar.index_titles,
+        names=vault_names(loaded.structure),
     )
 
 

@@ -61,9 +61,9 @@ def _assert_placement(text: str) -> None:
     # Table 1-2 is printed on page 2 and cited on page 1: it follows Delta.
     assert at("Delta passage") < at("| load | 40 |") < at("Epsilon passage")
     # The uncited Figure 1-2 stays between the passages it was printed between.
-    assert at("Gamma passage") < at("p0001_0012_figure") < at("Delta passage")
+    assert at("Gamma passage") < at("_0012_figure") < at("Delta passage")
     # The figure that interrupts Alpha follows the whole passage.
-    assert at("without a break.") < at("p0001_0002_figure") < at("Beta passage")
+    assert at("without a break.") < at("_0002_figure") < at("Beta passage")
 
 
 def _assert_record(vault: Path) -> None:

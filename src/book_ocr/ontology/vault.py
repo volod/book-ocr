@@ -15,6 +15,7 @@ from book_ocr.contracts.ontology import BookOntology, Concept, EvidenceSpan, Rel
 from book_ocr.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.contracts.term_candidates import BookTermCandidates
 from book_ocr.render.names import ascii_slug
+from book_ocr.structure.page_labels import PageLabels
 
 CONCEPTS_DIRNAME = "concepts"
 CONCEPTS_HUB = "04_Concepts.md"
@@ -32,7 +33,11 @@ PageHref = Callable[[int], str]
 
 
 def ontology_notes(
-    record: BookOntology, book: str, page_href: PageHref, candidates: BookTermCandidates
+    record: BookOntology,
+    book: str,
+    page_href: PageHref,
+    candidates: BookTermCandidates,
+    labels: PageLabels,
 ) -> dict[str, str]:
     """Relative path to Markdown. Empty when the book prints no concept and no proposal."""
     if not record.concepts and not record.proposals and not candidates.candidates:
@@ -42,16 +47,20 @@ def ontology_notes(
     by_id = {concept.concept_id: concept for concept in record.concepts}
     for concept in record.concepts:
         path = f"{CONCEPTS_DIRNAME}/{names[concept.concept_id]}.md"
-        notes[path] = _concept(concept, record.relationships, by_id, names, book, page_href)
+        notes[path] = _concept(concept, record.relationships, by_id, names, book, page_href, labels)
     if record.proposals:
-        notes[PROPOSALS_NOTE] = _proposals(record, names)
+        notes[PROPOSALS_NOTE] = _proposals(record, names, labels)
     if candidates.candidates:
-        notes[CANDIDATES_NOTE] = _candidates(candidates)
+        notes[CANDIDATES_NOTE] = _candidates(candidates, labels)
     return notes
 
 
 def add_mapping_notes(
-    notes: dict[str, str], concepts: list[Concept], record: BookTaxonomyMappings, path: str
+    notes: dict[str, str],
+    concepts: list[Concept],
+    record: BookTaxonomyMappings,
+    path: str,
+    labels: PageLabels,
 ) -> None:
     """Add reviewed reference mappings to concept notes and link the full alignment."""
     names = note_names(concepts)
@@ -61,7 +70,7 @@ def add_mapping_notes(
         if mapping.state != "accepted":
             continue
         scheme = schemes[mapping.scheme_id]
-        citation = _evidence(mapping.evidence)
+        citation = _evidence(mapping.evidence, labels)
         label = note_text(mapping.reference_label)
         publication = note_text(f"{scheme.publisher}, {scheme.edition}, {scheme.verification}")
         line = f"- {mapping.kind} {label} ({publication}) -- {citation}"
@@ -116,6 +125,7 @@ def _concept(
     names: dict[str, str],
     book: str,
     page_href: PageHref,
+    labels: PageLabels,
 ) -> str:
     rows = [
         *_front(concept, book),
@@ -131,34 +141,34 @@ def _concept(
             "",
             _quote(concept.definition),
             "",
-            *_links(concept.evidence, "definition"),
+            *_links(concept.evidence, "definition", labels),
             "",
         ]
     if concept.aliases:
         rows += ["## Aliases", ""]
         rows += [
-            f"- {note_text(alias.label)} -- {_evidence(alias.evidence)}"
+            f"- {note_text(alias.label)} -- {_evidence(alias.evidence, labels)}"
             for alias in concept.aliases
         ]
         rows.append("")
-    related = _relations(concept, relationships, by_id, names)
+    related = _relations(concept, relationships, by_id, names, labels)
     if related:
         rows += ["## Relationships", "", *related, ""]
     if concept.locators:
         rows += ["## Index", ""]
         for locator in concept.locators:
             where = (
-                f"[PDF {locator.pdf_page}]({page_href(locator.pdf_page)})"
+                f"[{labels.page(locator.pdf_page)}]({page_href(locator.pdf_page)})"
                 if locator.pdf_page
                 else "unmapped"
             )
             label = ", ".join(
                 note_text(part) for part in (locator.heading, locator.subentry) if part
             )
-            evidence = _evidence([locator.evidence])
-            rows.append(f"- {label}: printed {locator.printed}, {where} -- {evidence}")
+            evidence = _evidence([locator.evidence], labels)
+            rows.append(f"- {label}: index cites p. {locator.printed}, {where} -- {evidence}")
         rows.append("")
-    rows += ["## Evidence", "", *_links(concept.evidence, None)]
+    rows += ["## Evidence", "", *_links(concept.evidence, None, labels)]
     return "\n".join(rows) + "\n"
 
 
@@ -179,6 +189,7 @@ def _relations(
     relationships: list[Relationship],
     by_id: dict[str, Concept],
     names: dict[str, str],
+    labels: PageLabels,
 ) -> list[str]:
     rows: list[str] = []
     for relation in relationships:
@@ -188,32 +199,34 @@ def _relations(
         other = by_id[relation.object if outgoing else relation.subject]
         word = _WORDS[relation.kind][0 if outgoing else 1]
         link = f"[{note_text(display(other))}]({names[other.concept_id]}.md)"
-        rows.append(f"- {word}: {link} ({relation.basis}) -- {_evidence(relation.evidence)}")
+        rows.append(
+            f"- {word}: {link} ({relation.basis}) -- {_evidence(relation.evidence, labels)}"
+        )
     return rows
 
 
-def _links(evidence: list[EvidenceSpan], role: str | None) -> list[str]:
+def _links(evidence: list[EvidenceSpan], role: str | None, labels: PageLabels) -> list[str]:
     rows: list[str] = []
     for item in evidence:
         if role is not None and item.role != role:
             continue
-        line = f"- {item.role}: {_evidence([item])}"
+        line = f"- {item.role}: {_evidence([item], labels)}"
         if line not in rows:
             rows.append(line)
     return rows
 
 
-def _evidence(evidence: list[EvidenceSpan], up: str = "../") -> str:
+def _evidence(evidence: list[EvidenceSpan], labels: PageLabels, up: str = "../") -> str:
     """Links to each evidence anchor, from a note ``up`` below the vault root."""
     links: list[str] = []
     for item in evidence:
-        link = f"[PDF {item.pdf_page}]({up}{item.vault_file}#^{item.vault_anchor})"
+        link = f"[{labels.page(item.pdf_page)}]({up}{item.vault_file}#^{item.vault_anchor})"
         if link not in links:
             links.append(link)
     return ", ".join(links)
 
 
-def _proposals(record: BookOntology, names: dict[str, str]) -> str:
+def _proposals(record: BookOntology, names: dict[str, str], labels: PageLabels) -> str:
     by_id = {concept.concept_id: concept for concept in record.concepts}
     up = "../" * PROPOSALS_NOTE.count("/")
     rows = [
@@ -237,7 +250,7 @@ def _proposals(record: BookOntology, names: dict[str, str]) -> str:
                 for cid in proposal.candidates
             )
             rows.append(f"  - candidates: {links}")
-        rows.append(f"  - evidence: {_evidence(proposal.evidence, up)}")
+        rows.append(f"  - evidence: {_evidence(proposal.evidence, labels, up)}")
     return "\n".join(rows) + "\n"
 
 
@@ -246,7 +259,7 @@ def _shown(text: str) -> str:
     return MARKER.sub("[unresolved]", text)
 
 
-def _candidates(record: BookTermCandidates) -> str:
+def _candidates(record: BookTermCandidates, labels: PageLabels) -> str:
     up = "../" * CANDIDATES_NOTE.count("/")
     rows = [f"[Contents]({up}{_TOC}) | [Concepts]({up}{CONCEPTS_HUB})", "", "# Term candidates"]
     current = ""
@@ -258,10 +271,10 @@ def _candidates(record: BookTermCandidates) -> str:
             note_text(candidate.label).encode("ascii", errors="xmlcharrefreplace").decode("ascii")
         )
         rows.append(
-            f"- {label} ({candidate.evidence.method}) {_evidence([candidate.evidence], up)}"
+            f"- {label} ({candidate.evidence.method}) {_evidence([candidate.evidence], labels, up)}"
         )
         if candidate.support:
-            rows.append(f"  - Printed context {_evidence(candidate.support, up)}")
+            rows.append(f"  - Printed context {_evidence(candidate.support, labels, up)}")
     return "\n".join(rows) + "\n"
 
 

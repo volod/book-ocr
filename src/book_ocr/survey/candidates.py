@@ -35,6 +35,7 @@ from book_ocr.survey.candidate_spec import (
     SURVEY_DATE,
     Candidate,
     EnvSpec,
+    LocalServer,
     Smoke,
     VllmServer,
 )
@@ -58,6 +59,10 @@ ENVS: dict[str, EnvSpec] = {
             ),
         ),
         EnvSpec("mineru", ("mineru==4.2.3",)),
+        # The same MinerU on CUDA: the bundled llama.cpp ships only Vulkan and CPU backends and
+        # refuses CUDA, so the CUDA route is MinerU's vLLM engine with Torch small models.
+        # mineru-vl-utils' logits processor needs vLLM >=0.19.1,<0.31.0.
+        EnvSpec("mineru-cuda", ("mineru[torch]==4.2.3", "vllm==0.30.0")),
         EnvSpec("docling", ("docling==2.150.1",)),
         EnvSpec(
             "pdf-docling",
@@ -132,6 +137,7 @@ __all__ = [
     "SURVEY_DATE",
     "Candidate",
     "EnvSpec",
+    "LocalServer",
     "Smoke",
     "VllmServer",
 ]

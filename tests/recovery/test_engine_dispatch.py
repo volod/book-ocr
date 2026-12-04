@@ -85,7 +85,7 @@ def test_served_adapter_opens_once_and_closes_on_rejection(request_for_page, mon
     monkeypatch.setattr(candidate, "require_available", lambda *_: {})
 
     @contextmanager
-    def run_server(spec, label, _data_dir, _log_path):
+    def run_server(spec, label, _data_dir, _log_path, _values):
         assert spec.model and label.endswith("dots-ocr")
         events.append("open")
         try:

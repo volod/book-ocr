@@ -72,13 +72,16 @@ Repeat the `rsync` after each re-render. Your notes live in `<review-dir>/_workb
 ## 4. Read and audit the book
 
 These checks work on every vault today and form the
-[Obsidian acceptance](../impl/plan.md#book-vault-obsidian-acceptance) checklist.
+[Obsidian acceptance](../impl/records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md) checklist.
 
 | What to open | What to check |
 | --- | --- |
 | `00_Table_of_Contents.md` and the figure, table, and equation lists | Every entry opens its note; the hierarchy matches the printed contents |
-| The links at the top and bottom of each note | Contents, previous, and next are reciprocal; the PDF link opens the built-in viewer at the cited page |
-| The page-image link beside each PDF link | Opens `source/pages/<page-id>.png` when the `#page=` link does not reach the right page |
+| `05_Pages.md` | Find a printed page: each row gives the book page, the PDF page, the note that holds it, and its scan. Note names follow the same order: part, section, title, book pages, PDF pages, as in `0659_ch17_17-1-1_electro-optical-observation-payloads_p500-503_pdf551-554` |
+| `05_Pages.md`, `Scan condition` | Every scan and book defect in one list: repeated pages with their first copy, printed pages the scan lacks and the chapters inside them, skipped numbers, unrecognized chapter headings, headings out of section order, and blank, dark, partial, or turned pages. The page map gives each page a condition and a row for each gap |
+| A `Scan defects on these pages` or `Scan notes` callout at the top of a note | The note's defects in words, book page first, with what to do: read the first copy, continue where the book continues, or check the scan. A warning means text is lost or may be misplaced; an info callout loses nothing. See [scan and book defects](../impl/current/book-recovery/scan-defects.md) |
+| The links at the top and bottom of each note | Contents, previous, and next are reciprocal; the page link, such as `p. 52 (PDF 69)`, opens the built-in viewer at PDF page 69, which shows printed page 52 |
+| The page-image link beside each page link | `scan p. 52` opens `source/pages/pdf0069_p52.png` when the `#page=` link does not reach the right page |
 | Paragraphs | Text continues across columns and pages in source order; no column is missing; a paragraph a figure, table, or aside interrupted reads as one, and the item follows it |
 | `metadata/flow.json` | Items flagged `join-unclear` or `placement-unclear` are where the renderer kept two passages, or an item, apart; open their regions on the scan |
 | Formulas | Display and inline math render; equation numbers appear as tags and match the scan |

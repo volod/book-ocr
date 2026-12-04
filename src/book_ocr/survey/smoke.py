@@ -22,6 +22,7 @@ from book_ocr.survey.candidates import (
     SMOKE_SERVED,
     Candidate,
     Smoke,
+    VllmServer,
 )
 from book_ocr.survey.fixture import SmokePage
 from book_ocr.survey.measure import (
@@ -88,7 +89,7 @@ def _smoke_problem(candidate: Candidate, smoke: Smoke) -> str | None:
     """Why the smoke's system binary, vLLM server, or Ollama model is unavailable."""
     if candidate.route == ROUTE_SYSTEM and shutil.which(smoke.argv[0]) is None:
         return f"{smoke.argv[0]} is not on PATH; install it with your system package manager"
-    if smoke.server is not None:
+    if isinstance(smoke.server, VllmServer):
         return vllm_server.docker_problem(smoke.server.image)
     if candidate.route == ROUTE_OLLAMA:
         problem = model_problem(f"ollama:{smoke.model}")

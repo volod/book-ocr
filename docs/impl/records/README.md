@@ -79,5 +79,6 @@ that repository that stayed there point at its `main` branch.
 | 0055 | `book-ocr-release-candidate` | [0055-scanned-book-recovery-book-ocr-release-candidate](0055-scanned-book-recovery-book-ocr-release-candidate.md) |
 | 0056 | `book-kn-consumer-acceptance` | [0056-kn-event-horizon-integration-book-kn-consumer-acceptance](0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md) |
 | 0057 | `stage-3-implementation-audit` | [0057-kn-event-horizon-integration-stage-3-implementation-audit](0057-kn-event-horizon-integration-stage-3-implementation-audit.md) |
+| 0058 | `book-vault-obsidian-acceptance` | [0058-scanned-book-recovery-book-vault-obsidian-acceptance](0058-scanned-book-recovery-book-vault-obsidian-acceptance.md) |
 
-Next unused sequence is `0058`.
+Next unused sequence is `0059`.

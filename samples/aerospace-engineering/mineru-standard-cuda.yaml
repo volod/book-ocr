@@ -1,0 +1,25 @@
+# The selected profile (provisional-mineru-standard.yaml) on a CUDA host. MinerU's bundled
+# llama.cpp has only Vulkan and CPU backends, so this profile reads with the same MinerU 4.2.3
+# standard tier through its vLLM engine and Torch small models on CUDA
+# (engine `mineru-standard-cuda`): the full-precision MinerU2.5-Pro weights instead of their
+# Q8_0 GGUF. vLLM's FlashInfer kernels compile at run time and need CUDA 12.9 or newer on a
+# Blackwell GPU (sm_120); CUDA_HOME names the toolkit.
+pages: "1-"
+batch_pages: 25
+stages:
+  - name: render
+  - name: signals
+  - name: classes
+  - name: layout
+    # upright: an upside-down or sideways page (orientation measured by `signals`) is read
+    # turned upright, an exact quarter turn of the same pixels, and mapped back.
+    params:
+      engine: mineru-standard-cuda
+      variant: original
+      upright: true
+      # vLLM held about 5 GB on a 12 GB RTX PRO 3000 (model 2.2 GiB plus KV cache).
+      vram_mb: {mineru-standard-cuda: 6000}
+  - name: blocks
+  - name: resolve
+    params:
+      primary: {stage: layout, engine: mineru-standard-cuda, variant: original}

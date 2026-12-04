@@ -12,7 +12,9 @@ class Piece:
     """One ledger region that a detector called a figure."""
 
     block: RenderBlock
+    # The asset folder of the chapter it sits in, and its page's file-name stem.
     chapter: str
+    page_stem: str
     number: str | None = None
     caption_id: str | None = None
 

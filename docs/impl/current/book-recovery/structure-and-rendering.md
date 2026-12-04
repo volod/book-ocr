@@ -158,7 +158,8 @@ one-page cache. Figures and review crops retain the source render's colour chann
 
 The vault holds `00_Table_of_Contents.md`, the figure, table, and equation lists, `content/`,
 `assets/`, `review/`, `metadata/`, `source/`, and the ontology's `ontology/`, with
-`04_Concepts.md` and `concepts/` when the book prints a glossary or an index. A content note is
+`04_Concepts.md` and `concepts/` when the book prints a glossary or an index, and `05_Pages.md`.
+A content note is
 one structure node, or one page-range part when the node's resolved text passes 12,000
 characters. The cut falls on a
 block boundary. A formula, a table, and a figure with its caption stay whole. A paragraph
@@ -170,13 +171,51 @@ The contents lists the node's first span, including the parts the character cap 
 opens and closes with the same links: the contents, the neighbouring notes, and the PDF page
 the note starts on. The page link is a relative path plus `#page=<n>`, counted from 1.
 
+**Page labels.** Every page label a reader sees gives the book's own page first and the PDF
+page beside it: `p. 52 (PDF 69)`, `pp. 52-53 (PDF 69-70)`, `p. v (PDF 6)`,
+`front matter 3 (PDF 3)` for an unnumbered page before the first folio, and
+`unnumbered (PDF 18)` for one later in the book. A span that crosses numberings names both ends,
+such as `front matter 1 to p. vi (PDF 1-7)`. The navigation link, the contents entries of a note's
+later parts, the figure, table, and equation lists, the page-image links (`scan p. 52`), and the
+concept notes' evidence links all use these labels (`src/book_ocr/structure/page_labels.py`).
+Identity stays on the PDF page: the `^pNNNN` anchor and the `#page=` target. A printed folio
+cannot be an identity, because a scan can hold pages twice: in the target book PDF 545-577 are
+pixel-identical copies of PDF 511-543 (printed 494-526), and PDF 1047-1067 repeat printed 84-104.
+
+**File names.** Every name a reader browses follows one pattern
+(`src/book_ocr/render/file_names.py`): the part of the book, the section, the title, the book
+pages, then the PDF pages.
+
+| File | Pattern | Example |
+| --- | --- | --- |
+| Content note | `content/<serial>_<part>[_<number>]_<title>_<book pages>_pdf<pdf pages>.md` | `0659_ch17_17-1-1_electro-optical-observation-payloads_p500-503_pdf551-554.md` |
+| Page scan | `source/pages/pdf<NNNN>_<book page>.png` | `pdf0552_p501.png` |
+| Formula or table crop | `review/pdf<NNNN>_<book page>_b<ord>_<kind>.png` | `review/pdf0795_p778_b0012_formula.png` |
+| Figure or table asset | `assets/<chapter folder>/pdf<NNNN>_<book page>_<ord>_<kind>[_<number>].png` | `assets/ch17_observation-payloads/pdf0552_p501_0003_figure_17-5.png` |
+
+The part is `front` for untitled pages before the first chapter, `chNN` for a numbered chapter,
+`app-x` for a lettered appendix, the title of an unnumbered one (`preface`, `references`,
+`index`), and `book` for untitled pages after the first chapter. A chapter's own note carries
+its title without repeating the number. Book pages are `p52` or `pv`, `fm3` for front matter
+without a folio, and `un` for an unnumbered page; a range keeps one prefix (`p500-503`) unless
+it crosses numberings (`fm1-pvi`). The serial keeps notes in reading order and unique, and the
+PDF page keeps two pages with the same folio apart. The review queue's own crops,
+`review/<block-id>-s<start>-<end>.png`, keep their names: the queue and its markers read them.
+
+`05_Pages.md`, linked from the contents, lists every PDF page in order with its book page, the
+note that holds it (at its `^pNNNN` anchor), its scan, and its
+[scan condition](scan-defects.md); a note whose pages have a defect opens with a callout. A
+reader with the printed book looks a page up there. `ontology/Ontology_records.md` lists the
+machine-readable records in `ontology/`, which Obsidian does not show, with their counts, and
+links the concept, proposal, and term-candidate notes.
+
 Front matter holds `book`, `node_id`, `pdf_start`, `pdf_end`, `printed_start`, `printed_end`,
 and `review_count`. Printed numbers stay strings, so a roman numeral is not read as an integer.
 
 A numbered target's anchor is its printed number: `^ch-1`, `^sec-1-1`, `^sub-1-2-2`,
 `^fig-1-1`, `^tbl-2-1`, `^eq-1-1`. The first block of a PDF page carries `^p0007`. Changing
 block ordinals leaves those anchors in place. A block whose ledger kind is `figure` is one
-padded asset at `assets/<chapter-slug>/p<NNNN>_<ord>_figure`, plus a number slug only when
+padded asset named by the pattern above, with a number slug only when
 the caption association is reliable. The rules are in
 [figure assets](formulas-tables-figures.md#figure-assets). Review crops keep the queue's
 16-pixel padding. A line engine that labels every block `body` yields the anchors and no
@@ -214,7 +253,8 @@ paragraph, and a cited table or figure follows the passage that first cites it.
 
 `source/` follows the run's three policies. `symlink` is the default. `copy` writes a read-only
 PDF. `reference` writes `source/reference.txt` and points the page links at the PDF where it
-already is. `BOOK_PAGE_FALLBACK=1` adds `source/pages/<page-id>.png` and a link on each note.
+already is. `BOOK_PAGE_FALLBACK=1` adds `source/pages/pdf<NNNN>_<book page>.png` and a link on
+each note.
 The fallback and the source policy leave content file names unchanged.
 When a page spans multiple notes, the first note carries the canonical PDF-page anchor and
 subsequent notes carry their own local anchors. Page citations in the book open at the first

@@ -26,10 +26,11 @@ from book_ocr.render.bars import (
     table_needs_evidence,
     table_needs_image,
 )
+from book_ocr.render.constants import DARK_LEVEL
 from book_ocr.render.emitted import emitted_caption, emitted_structure
 from book_ocr.render.flow_units import turned_pages
 from book_ocr.render.omissions import with_coverage
-from book_ocr.render.types import BookLoad, RenderBlock
+from book_ocr.render.types import BookLoad, PageScan, RenderBlock
 from book_ocr.resolve.constants import (
     OVERLAY_FILENAME,
     OVERLAY_KIND,
@@ -67,6 +68,7 @@ def load_book(run_dir: Path) -> BookLoad:
     edits = reviewer_edits(run_dir)
     blocks: list[RenderBlock] = []
     images: dict[int, Path] = {}
+    scans: dict[int, PageScan] = {}
     for pdf_page in config.pages:
         pid = page_id(pdf_page, config.source.page_count)
         path = page_dir(run_dir, pid) / RENDER_STAGE / PAGE_IMAGE_FILENAME
@@ -75,10 +77,13 @@ def load_book(run_dir: Path) -> BookLoad:
             images[pdf_page] = path
             width, height = png_size(path)
             shape = (height, width)
-        blocks.extend(_page(run_dir, pid, pdf_page, edits, shape))
+        page_blocks, scan = _page(run_dir, pid, pdf_page, edits, shape)
+        blocks.extend(page_blocks)
+        if scan is not None:
+            scans[pdf_page] = scan
     blocks.sort(key=lambda block: (block.pdf_page, block.reading_order, block.ordinal))
     turned = turned_pages(run_dir, config.pages, config.source.page_count)
-    return BookLoad(config, structure, pdf, blocks, images, turned)
+    return BookLoad(config, structure, pdf, blocks, images, turned, scans)
 
 
 def _page(
@@ -87,11 +92,11 @@ def _page(
     pdf_page: int,
     edits: list[CorrectionEdit],
     shape: tuple[int, int] | None,
-) -> list[RenderBlock]:
+) -> tuple[list[RenderBlock], PageScan | None]:
     base = page_dir(run_dir, pid)
     resolved_path = base / RESOLVED_FILENAME
     if not resolved_path.is_file():
-        return [_failed(pid, pdf_page, failure_reason(run_dir, pid), shape)]
+        return [_failed(pid, pdf_page, failure_reason(run_dir, pid), shape)], None
     ledger_path = base / BLOCKS_FILENAME
     if not ledger_path.is_file():
         raise ValueError(f"{pid} has resolved text and no block ledger")
@@ -101,7 +106,11 @@ def _page(
     marks = _marks(pid, ledger, resolved, overlay, edits)
     built = _blocks(pid, ledger, resolved, marks, shape)
     image = read_grey(base / RENDER_STAGE / PAGE_IMAGE_FILENAME) if shape is not None else None
-    return with_coverage(built, image, ledger, base)
+    scan = None
+    if image is not None:
+        height, width = image.shape[:2]
+        scan = PageScan(width, height, round(float((image < DARK_LEVEL).mean()), 4))
+    return with_coverage(built, image, ledger, base), scan
 
 
 def _blocks(

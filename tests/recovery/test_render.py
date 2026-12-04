@@ -517,7 +517,8 @@ def test_vault_preserves_color_channels_in_crops_and_fallback(tmp_path: Path) ->
     write_png(source, color)
     write_png(run / "pages/p0002/render/page.png", color)
     vault = _vault(run, tmp_path / "color", page_fallback=True)
-    assert (vault / "source/pages/p0001.png").read_bytes() == source.read_bytes()
+    # The scan is named by its PDF page, then its book page.
+    assert (vault / "source/pages/pdf0001_p1.png").read_bytes() == source.read_bytes()
     for directory in ("assets", "review"):
         crop = read_pixels(next((vault / directory).rglob("*.png")))
         assert crop.shape[2] == 3

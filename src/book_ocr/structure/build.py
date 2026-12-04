@@ -6,6 +6,7 @@ from pathlib import Path
 
 from book_ocr.config import read_config
 from book_ocr.contracts.structure import (
+    FOLIO_BREAK,
     STRUCTURE_KIND,
     STRUCTURE_SCHEMA_ID,
     STRUCTURE_SCHEMA_VERSION,
@@ -71,7 +72,7 @@ def _break_conflict(scheme: NumberScheme, found: FolioBreak) -> StructureConflic
     else:
         detail = f"{step}: the scan repeats printed pages it read before"
     return StructureConflict(
-        kind="folio-break", printed=str(after.value), pdf_page=after.pdf, detail=detail
+        kind=FOLIO_BREAK, printed=str(after.value), pdf_page=after.pdf, detail=detail
     )
 
 

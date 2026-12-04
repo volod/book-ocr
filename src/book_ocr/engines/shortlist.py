@@ -65,6 +65,7 @@ _SPECS: tuple[tuple[str, str, tuple[str, ...] | None], ...] = (
     ("rapidocr", "raw-json", _RAPID),
     ("mineru-basic", "files", _mineru("basic")),
     ("mineru-standard", "files", _mineru("standard")),
+    ("mineru-standard-cuda", "files", _mineru("standard")),
     ("docling", "docling-json", _DOCLING),
     ("docling-vlm-mineru2-pro", "docling-json", _vlm("mineru2_pro")),
     ("docling-vlm-surya-ocr2-5", "docling-json", _vlm("surya_ocr2_5")),
@@ -79,7 +80,7 @@ _SPECS: tuple[tuple[str, str, tuple[str, ...] | None], ...] = (
 
 
 # Engines that read on the CPU. Every other shortlisted engine runs its model on the GPU --
-# llama.cpp on Vulkan, ONNX on WebGPU, Torch on CUDA, vLLM, or Ollama -- and a run that names
+# llama.cpp on Vulkan, ONNX on WebGPU, Torch or vLLM on CUDA, or Ollama -- and a run that names
 # one fails when the GPU is unusable instead of reading on the CPU.
 CPU_ENGINES = frozenset({"rapidocr"})
 

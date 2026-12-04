@@ -178,7 +178,7 @@ def _figure_block(block: RenderBlock, ctx: RenderContext) -> str:
     if caption and caption != piece:
         lines.append(caption)
     if path:
-        lines.append(f"[{block.page_id}]({ctx.content_href(block.pdf_page)})")
+        lines.append(f"[{ctx.labels.page(block.pdf_page)}]({ctx.content_href(block.pdf_page)})")
     if lines:
         return "\n\n".join(lines)
     href = ctx.content_href(block.pdf_page)

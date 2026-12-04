@@ -122,7 +122,7 @@ def _fallback_pixels(scan: Path, run: Path, vault: Path) -> None:
     with pymupdf.open(scan) as document:
         for page in range(1, _LONG + 1):
             pid = f"p{page:04d}"
-            fallback = vault / "source" / "pages" / f"{pid}.png"
+            (fallback,) = (vault / "source" / "pages").glob(f"pdf{page:04d}*.png")
             assert fallback.read_bytes() == (run / "pages" / pid / "render/page.png").read_bytes()
             if page in (FAILED_PAGE, _REPEATED_FOLIO_PAGE, _LONG):
                 color = pymupdf.csRGB if page == _LONG else pymupdf.csGRAY
@@ -168,9 +168,10 @@ def _source_block(corpus: Path, vault: Path, source_name: str) -> None:
     note = (vault / block["vault_file"]).read_text()
     assert block["vault_anchor"].startswith(f"p{_LONG:04d}-note-")
     assert f"^{block['vault_anchor']}\n" in note
-    assert f"../source/pages/p{_LONG:04d}.png" in note
+    assert f"../source/pages/pdf{_LONG:04d}_" in note
     x0, y0, x1, y1 = block["region"]
-    pixels = images.read_pixels(vault / f"source/pages/p{_LONG:04d}.png")
+    (scan_image,) = (vault / "source" / "pages").glob(f"pdf{_LONG:04d}_*.png")
+    pixels = images.read_pixels(scan_image)
     height, width = pixels.shape[:2]
     assert 0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height
     crop = pixels[int(y0) : int(y1), int(x0) : int(x1)]

@@ -313,6 +313,41 @@ make book-ocr-compare BOOK_MANIFEST=<manifest.yaml> \
   BOOK_COMPARE_OUT=<report.json> BOOK_COMPARE_CONFIG=<book-ocr.yaml>
 ```
 
+### MinerU standard on a CUDA host
+
+The selected profile reads with MinerU `standard`: MinerU2.5-Pro as a Q8_0 GGUF on MinerU's
+bundled llama.cpp (`mineru-llama-cpp` 0.2.3). That library builds only CPU and Vulkan backends
+and refuses CUDA by design. On the RTX PRO 3000 laptop its Vulkan device 0 is the Intel iGPU and
+the NVIDIA card is device 1. `mineru-standard-cuda` reads with the same MinerU 4.2.3 through its
+vLLM engine (`vllm` 0.30.0; `mineru-vl-utils`' logits processor needs `<0.31.0`) and Torch small
+models on CUDA, with the full-precision MinerU2.5-Pro weights. Its environment is `mineru-cuda`,
+and its profile is `samples/aerospace-engineering/mineru-standard-cuda.yaml`. vLLM's FlashInfer
+sampler compiles at run time with the toolkit at `CUDA_HOME`, which must be CUDA 12.9 or newer
+on sm_120. With CUDA 12.8 it fails at startup with `SM 12.x requires CUDA >= 12.9`.
+
+Starting vLLM inside each page's process took about 25 s of a 32 s page. The candidate instead
+declares a `LocalServer`: `mineru-openai-server --engine vllm` from its own environment, started
+once per batch on a loopback port, with each page's `mineru-kit` attached through
+`MINERU_MODEL_VLM_SERVER_URL`. A log line that MinerU chose llama.cpp refuses the read.
+
+On 2026-12-02, on the RTX PRO 3000 Blackwell laptop (12 GB, driver 620.70.06, CUDA 13.2
+toolkit), the six frozen-pilot pages (PDF 18, 131, 258, 768, 963, 1006) were read from the same
+renders three ways and compared word by word:
+
+| Reading | Layout time | Peak GPU memory | Tokens differing from the Vulkan run |
+| --- | --- | --- | --- |
+| Vulkan, `mineru-standard` (the Stage 2 check's run) | -- | -- | -- |
+| CUDA, vLLM started per page | 271 s (36 s a page after the first) | 6.4 GB | 19 of 10,498 (0.18%) |
+| CUDA, one shared vLLM server | 184 s in all; 8.4 to 10.2 s a page after the server's start | 6.2 GB | 13 of 10,498 (0.12%) |
+
+Every difference is notation, not a word: straight for curly quotes, and the macros of one
+formula on PDF 258 (`\mathrm` or none, `\operatorname` or `\text`, `\left`/`\right`). The shared
+server and the per-page CUDA reading differ only in that formula. A smoke of PDF 131 through
+`mineru-kit`'s own rasterizing gave the same reading on Vulkan and on CUDA. The Vulkan run also
+segfaulted at teardown (exit -11) after writing its output. A page where the two engines differ in
+a word, or a CUDA reading scored lower on the accepted pilot reference, would overturn the
+equivalence; the full reference was not on this host, so the pilot was not rescored.
+
 The package is `src/book_ocr/compare/`. The commands are `src/book_ocr/cli/compare.py` and
 `src/book_ocr/cli/pilot_run.py`. Tests are `tests/recovery/test_pilot_comparison.py`,
 `test_pilot_comparison_config.py`, and `test_pilot_campaign.py`.

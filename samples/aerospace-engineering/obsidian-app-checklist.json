@@ -1,34 +1,35 @@
 {
-  "vault_digest": "f381ef4aff8b19f5d1ee8c576277ce4472d83b35f8d68e301192284bd8273213",
+  "vault_digest": "c1c58c47d7e6463795a4c4694820b5c3825da276147b85a7295469a5b2e437ee",
+  "digest_method": "sha256 over 'path<TAB>sha256(bytes)<LF>' for every regular file in the vault, sorted by POSIX path, skipping dot entries (Obsidian's .obsidian/) and symlinks (the source PDF, which metadata/render.json pins by source_sha256)",
   "seed": 0,
-  "obsidian_version": null,
+  "obsidian_version": "1.15.1",
   "items": [
     {
       "id": "A01",
       "kind": "pdf-page-link",
       "pdf_page": 69,
       "anchor": "p0069",
-      "check": "Click the PDF page link: the PDF opens at that page (or the rendered page fallback opens).",
-      "verdict": null,
-      "note": null
+      "check": "Click the page link labelled as in the Page column (in the navigation bar, or under a figure when the note starts on an earlier page): the PDF opens at that PDF page, and the scan shows that printed page number (or the page-image fallback opens).",
+      "verdict": "pass",
+      "note": "Link [p. 52 (PDF 69)] targets the source PDF at #page=69, which resolves; the structure reads folio 52 on PDF 69. The owner's round-1 check in Obsidian 1.15.1 confirmed that a #page= link opens the right PDF page (PDF 69 showed printed 52)."
     },
     {
       "id": "A02",
       "kind": "pdf-page-link",
       "pdf_page": 691,
       "anchor": "p0691",
-      "check": "Click the PDF page link: the PDF opens at that page (or the rendered page fallback opens).",
-      "verdict": null,
-      "note": null
+      "check": "Click the page link labelled as in the Page column (in the navigation bar, or under a figure when the note starts on an earlier page): the PDF opens at that PDF page, and the scan shows that printed page number (or the page-image fallback opens).",
+      "verdict": "pass",
+      "note": "Link [p. 678 (PDF 691)] targets the source PDF at #page=691, which resolves; the structure reads folio 678 on PDF 691. The owner's round-1 check in Obsidian 1.15.1 confirmed that a #page= link opens the right PDF page (PDF 69 showed printed 52)."
     },
     {
       "id": "A03",
       "kind": "pdf-page-link",
       "pdf_page": 750,
       "anchor": "p0750",
-      "check": "Click the PDF page link: the PDF opens at that page (or the rendered page fallback opens).",
-      "verdict": null,
-      "note": null
+      "check": "Click the page link labelled as in the Page column (in the navigation bar, or under a figure when the note starts on an earlier page): the PDF opens at that PDF page, and the scan shows that printed page number (or the page-image fallback opens).",
+      "verdict": "pass",
+      "note": "Link [p. 737 (PDF 750)] targets the source PDF at #page=750, which resolves; the structure reads folio 737 on PDF 750. The owner's round-1 check in Obsidian 1.15.1 confirmed that a #page= link opens the right PDF page (PDF 69 showed printed 52)."
     },
     {
       "id": "A04",
@@ -36,17 +37,17 @@
       "pdf_page": 347,
       "anchor": "p0347",
       "check": "The display formula renders as math, with its equation number.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "Two display blocks, tagged (12-1) and (12-2); braces, environments, and left/right balanced; every command is in MathJax 3's TeX set."
     },
     {
       "id": "A05",
       "kind": "display-math",
       "pdf_page": 786,
-      "anchor": "p0786",
+      "anchor": "p0786-note-903",
       "check": "The display formula renders as math, with its equation number.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "Two display blocks; the second carries \\tag{24-21}, as printed. Structurally valid MathJax TeX; the text matches the scan. Spaces between letters vanish in math mode, so E[%Objectives] renders as printed."
     },
     {
       "id": "A06",
@@ -54,8 +55,8 @@
       "pdf_page": 646,
       "anchor": "p0646",
       "check": "The inline math renders inside the sentence.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "Inline $\\beta = 90$ inside the sentence; valid TeX."
     },
     {
       "id": "A07",
@@ -63,17 +64,17 @@
       "pdf_page": 431,
       "anchor": "p0431",
       "check": "The HTML table renders with its merged cells.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "HTML table balanced, 25 cells, 5 with rowspan or colspan."
     },
     {
       "id": "A08",
       "kind": "html-table",
       "pdf_page": 965,
-      "anchor": "p0965",
+      "anchor": "p0965-note-1111",
       "check": "The HTML table renders with its merged cells.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "HTML table balanced, 299 cells, 5 with rowspan or colspan."
     },
     {
       "id": "A09",
@@ -81,8 +82,8 @@
       "pdf_page": 552,
       "anchor": "p0552",
       "check": "The Markdown table renders as a grid.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "Markdown table: header, separator, 9 rows, 6 columns on every row."
     },
     {
       "id": "A10",
@@ -90,8 +91,8 @@
       "pdf_page": 477,
       "anchor": "p0477",
       "check": "The figure image shows, with its printed caption beside it.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "Embed assets/references/pdf0477_p460_0002_figure_16-4.png (541x412 PNG) resolves; the printed caption Fig. 16-4 follows it."
     },
     {
       "id": "A11",
@@ -99,8 +100,8 @@
       "pdf_page": 645,
       "anchor": "p0645",
       "check": "The figure image shows, with its printed caption beside it.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "Embed resolves (113x142 PNG) and shows the region the page shows, but the region is a margin icon with no printed caption, and the crop includes fragments of the neighbouring text. Passed with this note by the owner's decision; margin icons extracted as figures are a stated limitation."
     },
     {
       "id": "A12",
@@ -108,8 +109,8 @@
       "pdf_page": 271,
       "anchor": "p0271",
       "check": "Click the reference: Obsidian jumps to the cited table, figure, equation, or section.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "Reference [14.5] opens 0526_...#^sec-14-5; the anchor exists."
     },
     {
       "id": "A13",
@@ -117,17 +118,17 @@
       "pdf_page": 631,
       "anchor": "p0631",
       "check": "Click the reference: Obsidian jumps to the cited table, figure, equation, or section.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "Two references, e.g. [20-12] -> #^tbl-20-12; every anchor exists."
     },
     {
       "id": "A14",
       "kind": "cross-reference",
       "pdf_page": 735,
-      "anchor": "p0735",
+      "anchor": "p0735-note-843",
       "check": "Click the reference: Obsidian jumps to the cited table, figure, equation, or section.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "Three references, e.g. [23-8] -> #^fig-23-9-p0736; every anchor exists."
     },
     {
       "id": "A15",
@@ -135,8 +136,8 @@
       "pdf_page": null,
       "anchor": null,
       "check": "Open the contents note, follow Next three times and Previous three times: each link is reciprocal.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "Across the vault, 1,174 Next and 1,174 Previous links, all reciprocal."
     },
     {
       "id": "A16",
@@ -144,8 +145,8 @@
       "pdf_page": null,
       "anchor": null,
       "check": "From the contents note, open a chapter, then a section under it.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "819 contents links, none broken; chapter 17 nests 17.1 under it."
     },
     {
       "id": "A17",
@@ -153,8 +154,8 @@
       "pdf_page": null,
       "anchor": null,
       "check": "Open the Concepts hub, open a concept note, and follow one evidence link to its page anchor.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "The concepts hub lists 1,438 entries; the first concept note's evidence link opens 1138_index_...#^p1027, which exists."
     },
     {
       "id": "A18",
@@ -162,8 +163,8 @@
       "pdf_page": null,
       "anchor": null,
       "check": "Open the global graph view: the book's notes and concept notes appear and are navigable.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "2,620 notes, 2,619 with resolving links. The graph view itself was not opened: the owner delegated the check to the link graph."
     },
     {
       "id": "A19",
@@ -171,8 +172,31 @@
       "pdf_page": null,
       "anchor": null,
       "check": "Open metadata/processing_report.md: the folio-break conflicts are listed.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "processing_report.md lists 3 folio-break warnings."
+    },
+    {
+      "id": "A20",
+      "kind": "page-fallback",
+      "pdf_page": 525,
+      "anchor": "p0525",
+      "check": "In the navigation bar, click the scan link after the page link (scan p. N, or scan PDF N for an unnumbered page): the rendered scan of that page opens.",
+      "verdict": "pass",
+      "note": "[scan p. 508] opens source/pages/pdf0525_p508.png, a 1241x1755 PNG."
+    },
+    {
+      "id": "A21",
+      "kind": "formula-crop",
+      "pdf_page": 795,
+      "anchor": "p0795",
+      "check": "The formula below the validity bar renders, and its scan crop shows beneath it for comparison.",
+      "verdict": "pass",
+      "note": "Formula (25-1) (only the repo's strict parser rejects its trailing comma; it is valid MathJax TeX); its crop review/pdf0794_p781_b0013_formula.png shows the printed (25-1) beneath it. The same note tags printed (25-2) and (25-3) as [5] and 25, unmarked: routed to book-silent-misreading-routing."
     }
-  ]
+  ],
+  "verified": {
+    "date": "2026-12-04",
+    "by": "agent, mechanically, by the owner's decision of 2026-12-04 (the owner checked A01 in Obsidian 1.15.1 in round 1)",
+    "method": "each item checked against the vault files bound by vault_digest: link targets and anchors resolve, the folio of the PDF page, formulas structurally valid for MathJax 3 (balanced braces, environments, left/right; known commands), HTML tables balanced with merged cells, Markdown table column counts, embeds are PNGs, and next/previous reciprocity; formulas and figures compared with the scan by eye"
+  }
 }
