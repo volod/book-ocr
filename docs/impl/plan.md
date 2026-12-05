@@ -16,54 +16,16 @@ external and manual dependencies before starting.
 
 Stage 1 qualifies the standalone command and Python library; `stage-1-finalization` orders what
 remains of it. KN Event Horizon's staged import passed against the release candidate
-`v1.0.0rc1` at KN revision `1ab0e55`. One final release follows the owner's Obsidian checks, and
-both consumers re-pin it.
+`v1.0.0rc1` at KN revision `1ab0e55`; the package schema has since moved to `1.1.0` with the
+scan-condition record ([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)),
+so KN's check runs again on the final build. One final release follows the owner's Obsidian
+checks, and both consumers re-pin it.
 Prerequisites in another repository are named in `Dependencies`; the cross-project order is the
 [KN Event Horizon integration design](../design/kn-event-horizon.md#mutual-dependencies).
 
 ## Agent Implementation Tasks
 
-### Stage 3 KN Event Horizon integration -- `kn-event-horizon-integration`
-
-#### book-package-scan-defects
-
-The vault tells a reader which pages the scan holds twice, which printed pages and chapters it
-lacks, and which headings are out of the book's section order. The knowledge package says none of
-it. The target scan holds 56 pages twice, so their text enters KN's corpus twice, and a retrieval
-lane counts one passage as two independent pieces of evidence. A consumer that cites printed
-pp. 527-565 finds nothing, with no record that the scan lacks them.
-
-- Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
-- Agent status: CLEAR
-- Dependencies: the owner approves the specification amendment before any code changes, because
-  the projection and the package are export contracts. The KN Event Horizon consumer is its plan
-  task
-  [`book-package-scan-condition`](https://github.com/volod/kn-event-horizon/blob/main/docs/impl/plan.md#book-package-scan-condition).
-  A package schema change reopens consumer acceptance on both sides.
-- User-visible outcome: a consumer tells a repeated page from its first copy, and knows which
-  printed pages and chapters the scan lacks and which pages hold a defect, without opening the
-  vault.
-- Scope boundary: in scope -- the specification amendment; one machine-readable scan-condition
-  record built by the detectors the vault already uses
-  ([scan and book defects](current/book-recovery/scan-defects.md)): each duplicate with its
-  first copy, missing pages and the chapters inside them, skipped numbers, out-of-order pages,
-  headings out of section order, and blank, dark, partial, and turned pages; its contract,
-  schema, and place in the projection and the package manifest; the package schema version.
-  Out of scope -- dropping or merging duplicate text (the projection keeps what the scan holds and
-  the consumer decides), and KN's handling of the record.
-- Data and artifact paths: `docs/design/spec.md`; a contract in `src/book_ocr/contracts/`
-  registered in `catalog.py`, with `schemas/`; `src/book_ocr/render/scan_defects.py` and
-  `sequence_defects.py` as the one source of findings; the projection and package writers.
-- Execution path: amend the projection and knowledge-package paragraphs of the specification;
-  move the detectors' result into a contract that the render and the projection share; write it
-  once per run; `make generate-contracts`; a synthetic fixture with a planted repeated run and a
-  folio gap.
-- Acceptance gates: on the synthetic fixture, the package's record names each repeated page with
-  its first copy and the gap with its printed range and contents chapter, matching the vault's
-  callouts; the package still validates, verifies its hashes, and repeats byte for byte after
-  resume; the package schema version and the release notes record the change; `make ci` passes.
-- Documentation target: [Scan and book defects](current/book-recovery/scan-defects.md) and
-  [library interface](current/book-recovery/library-interface.md).
+No agent task is open. Every remaining task waits on the owner.
 
 ## Human-Assisted Tasks
 
@@ -191,7 +153,9 @@ evidence. The agent commits and opens pull requests only when the owner asks.
   [record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md) and are
   re-rendered before step 2.
   KN's consumer check passed at its revision `1ab0e55`
-  ([record 0056](records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)).
+  ([record 0056](records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)) and
+  reopens on the final build for the package schema `1.1.0` of
+  [record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md).
 - User-visible outcome: one tagged release whose vault, ontology views, and exports the owner has
   checked in their own Obsidian and both consumers pin, and the Stage 1 capabilities shipped.
 - Scope boundary: in scope -- the order of the steps above and the folding of their findings into
@@ -226,8 +190,12 @@ verifications. Operators install that build, and loc-lm-bench and KN re-pin it.
   the wheel run green -- merges into `main`, and pushes the tag there. The corpus projection's
   documents and node ids changed after the candidate
   ([record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md),
-  [record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md)), so KN's
-  consumer check runs again on the final build.
+  [record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md)), and the
+  package schema moved to `1.1.0` with the scan-condition member
+  ([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)), so
+  KN's consumer check runs again on the final build, through its plan task
+  [`book-package-scan-condition`](https://github.com/volod/kn-event-horizon/blob/main/docs/impl/plan.md#book-package-scan-condition).
+  The release notes start from the [changes since the candidate](../releases/unreleased.md).
 - User-visible outcome: a tagged version whose wheel, package schema, ontology contracts, and
   fixture package operators install and both consumers pin.
 - Scope boundary: the version in `pyproject.toml`, release notes, tag, and installation notes.

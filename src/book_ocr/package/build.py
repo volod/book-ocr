@@ -14,7 +14,6 @@ import os
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
 
 from book_ocr.config import read_config
 from book_ocr.contracts.package import (
@@ -77,7 +76,7 @@ def write_package(
     candidate_config: Path | None = None,
 ) -> PackageResult:
     """Package ``run_dir`` at ``out``: a ZIP when it ends in `.zip`, else a directory."""
-    chosen = cast(RedistributionClass, require_licence(licence))
+    chosen = require_licence(licence)
     refuse_target(out, run_dir)
     staging = out.with_name(out.name + STAGING_SUFFIX)
     for suffix in (STAGING_SUFFIX, PARTIAL_SUFFIX, REPLACED_SUFFIX):

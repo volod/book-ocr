@@ -11,9 +11,10 @@ not make every later one look misplaced.
 import bisect
 import re
 
+from book_ocr.contracts.scan_condition import ScanDefect, severity
 from book_ocr.contracts.structure import DocumentStructure, StructureNode
 from book_ocr.render.constants import HEADING_TITLE_LIMIT
-from book_ocr.render.defect_types import CONTENTS_MISSING, ScanDefect
+from book_ocr.render.defect_types import CONTENTS_MISSING, defect, within
 from book_ocr.render.types import RenderBlock
 
 _SECTION_NUMBER = re.compile(r"\d+(?:\.\d+)*")
@@ -36,12 +37,12 @@ def skipped_numbers(
             pages.setdefault(block.pdf_page, []).append(block)
     found: list[ScanDefect] = []
     for gap in gaps:
-        before = gap.other
+        before = gap.other_pdf_page
         adjacent = before is not None and gap.pdf_page == before + 1
-        first, _, last = gap.printed.partition("-")
-        empty = not any(int(first) <= number <= int(last or first) for number in listed)
+        empty = not any(within(number, gap) for number in listed)
         if adjacent and empty and before is not None and _runs_on(pages, before, gap.pdf_page):
-            found.append(ScanDefect("skipped-numbers", gap.pdf_page, before, gap.printed))
+            skipped = {"kind": "skipped-numbers", "severity": severity("skipped-numbers")}
+            found.append(ScanDefect.model_validate({**gap.model_dump(), **skipped}))
         else:
             found.append(gap)
     return found
@@ -82,7 +83,7 @@ def heading_order(structure: DocumentStructure, skip: set[int]) -> list[ScanDefe
         following = min((k for k in kept if k > index), default=None)
         title = f"{node.number} {node.title}".strip()[:HEADING_TITLE_LIMIT].rstrip()
         found.append(
-            ScanDefect(
+            defect(
                 "heading-order",
                 node.pdf_start,
                 title=title,

@@ -107,6 +107,7 @@ These modules provide the data a consumer reads when ingesting a projection.
 | `book_ocr.contracts.projection` | The sidecar suffixes (`.citations.json`, `.references.json`, `.metadata.json`), `PdfCitations` and its page record, the redistribution classes, and `BOOK_OCR_PARSER` for recovered-book citations |
 | `book_ocr.contracts.structure` | `ITEM_KINDS`, the technical reference kinds (figure, table, equation) |
 | `book_ocr.contracts.references` | `BookReferences` (`book-ocr.references` 1.0.0) carries printed citations, index lines, and hierarchy place |
+| `book_ocr.contracts.scan_condition` | `ScanCondition` (`book-ocr.scan-condition` 1.0.0), the projection's `scan-condition-<source-sha256>.json`: each page the scan repeats with its first copy, each run of printed pages it lacks with the contents chapters inside, and the other [scan and book defects](scan-defects.md), with `DEFECT_KINDS` and `INFO_KINDS` ([fields](corpus-projection.md#scan-condition)) |
 | `book_ocr.contracts.markers` | `MARKER` matches `{{book-ocr-marker:<reason>:<block-id>:<start>-<end>}}` and `MARKER_REASONS` enumerates reasons a consumer can apply in its gold-span policy |
 | `book_ocr.contracts.catalog` | `read_current(record)` and the JSON Schema of every record family |
 
@@ -125,10 +126,13 @@ revision, agent check, and acceptance), the projected references, the book ontol
 `BookTermCandidates`, `BookTaxonomyMappings`, `BookKnowledgeGraph`
 (`book-ocr.knowledge-graph`), `CorpusKnowledgeGraph` (`book-ocr.corpus-graph`), the knowledge
 package's `KnowledgePackageManifest` (`book-ocr.knowledge-package`) and `BookReviewSummary`
-(`book-ocr.review-summary`), and the shared page-citation record `PdfCitations`. All 28
-families are at `1.0.0` except the pilot acceptance at `1.1.0`, which binds the agent check each
-page carried when it was accepted. 27 use IDs of the form `book-ocr.<family>` and schema URNs
-of the form `urn:book-ocr:artifact-contract:<schema_id>:<version>`; the citation record keeps
+(`book-ocr.review-summary`), the projection's `ScanCondition` (`book-ocr.scan-condition`), and
+the shared page-citation record `PdfCitations`. All 29 families are at `1.0.0` except the pilot
+acceptance at `1.1.0`, which binds the agent check each page carried when it was accepted, and
+the knowledge package at `1.1.0`, which added the scan-condition member
+([record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)).
+28 use IDs of the form `book-ocr.<family>` and schema URNs of the form
+`urn:book-ocr:artifact-contract:<schema_id>:<version>`; the citation record keeps
 its shared ID `llb.pdf-citations` and the URN namespace of that ID,
 `urn:llb:artifact-contract:llb.pdf-citations:1.0.0`, so a package manifest can name the digest
 of its published schema. The ontology, mapping, and graph records carry an optional `licence`
@@ -157,6 +161,7 @@ These installed fixtures generate synthetic data on the CPU.
 | `taxonomy_scheme` | `planted_schemes` writes checksum-pinned Turtle and CSV manifests for the planted ontology book. |
 | `ontology_pages` | `ontology_pdf`, `ontology_run`, and `ontology_registry` read a six-page planted book with a chapter, glossary, index, acronym list, and nomenclature. The module includes accepted ontology gold. `tests/recovery/test_term_candidates.py` has the candidate gold. |
 | `knowledge_package` | `write_fixture_package` writes the planted ontology book's [knowledge package](knowledge-package.md) as a ZIP or directory; `planted_package_run` returns the recovered, aligned, and queued run behind it |
+| `scan_condition_pages` | `condition_run` recovers, structures, and queues a sixteen-page planted book whose scan repeats five pages (PDF 7-11 repeat PDF 2-6) and lacks printed pp. 6-8, with chapter 3 inside the gap; `write_condition_package` packages it; `REPEATED`, `GAP_PDF`, `GAP_BEFORE_PDF`, `GAP_PRINTED`, `GAP_CHAPTER`, and `GAP_CHAPTER_PRINTED` are what its scan-condition record must name |
 | `review_run` | `write_run` writes a one-page run for queue building. `write_orphaned_queue` records a decision and rebuilds the page, then returns the queue path containing the orphaned decision |
 
 ## Where it lives
@@ -215,6 +220,16 @@ no refused span; each repeat was `not_modified`. KN carries the package into its
 evidence store, and checks its exports, as its own later work. A package schema or digest change
 reopens this check on both sides.
 [Consumer record](../../records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)
+
+That check is reopened. After the candidate, the package schema moved to `1.1.0`: one
+`corpus/scan-condition-<source-sha256>.json` member (`book-ocr.scan-condition`) per package joined
+the manifest's contract list, and the manifest's own schema digest changed. KN's reader at `1ab0e55`
+pins package version `1.0.0` and every contract digest, so it refuses a `1.1.0` package until its
+plan task
+[`book-package-scan-condition`](https://github.com/volod/kn-event-horizon/blob/main/docs/impl/plan.md#book-package-scan-condition)
+reads the record and re-pins the final release. Its fixture is
+`book_ocr.testing.scan_condition_pages`.
+[Record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)
 
 The Stage 3 audit maps every clause of the evaluation to a book-ocr or KN test and pins the
 package against the vault, a review decision, and the run's own exports. It found that the

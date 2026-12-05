@@ -91,9 +91,10 @@ def test_the_declared_class_is_on_the_manifest_and_every_member(package: Knowled
     classed = [
         member
         for member in package.manifest.members
-        if member.role in ("metadata", "ontology", "graph", "mappings", "review-summary")
+        if member.role
+        in ("metadata", "ontology", "graph", "mappings", "review-summary", "scan-condition")
     ]
-    assert len(classed) == roles["document"] + 4
+    assert len(classed) == roles["document"] + 5
     assert all(_json(package, member.path)["licence"] == _CLASS for member in classed)
     turtle = Graph().parse(data=package.member("ontology/book.ttl").decode(), format="turtle")
     (scheme,) = turtle.subjects(RDF.type, SKOS.ConceptScheme)

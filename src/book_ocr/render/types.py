@@ -7,9 +7,9 @@ from pathlib import Path
 from book_ocr.contracts.blocks import FormulaReading, Region, TableReading
 from book_ocr.contracts.resolve import ResolvedBlock
 from book_ocr.contracts.run import BookOcrRunConfig
+from book_ocr.contracts.scan_condition import ScanDefect
 from book_ocr.contracts.structure import DocumentStructure, StructureNode
 from book_ocr.flow.types import FlowRules, NumberKey
-from book_ocr.render.defect_types import ScanDefects
 from book_ocr.render.file_names import VaultNames
 from book_ocr.resolve.numbers import number_text
 from book_ocr.review.marks import SpanMark
@@ -136,8 +136,8 @@ class RenderContext:
     index_titles: frozenset[str] = field(default_factory=frozenset)
     # File names and the page labels a reader sees: the book's page beside the PDF page.
     names: VaultNames = field(default_factory=VaultNames)
-    # Defects of the scan and the book, marked where a reader meets them.
-    defects: ScanDefects = field(default_factory=ScanDefects)
+    # The scan-condition rows: defects of the scan and the book, marked where a reader meets them.
+    defects: tuple[ScanDefect, ...] = ()
 
     @property
     def labels(self) -> PageLabels:

@@ -25,6 +25,7 @@ from book_ocr.contracts.graph import GRAPH_SCHEMA_ID, BookKnowledgeGraph
 from book_ocr.contracts.ontology import ONTOLOGY_SCHEMA_ID, BookOntology
 from book_ocr.contracts.package import (
     PACKAGE_SCHEMA_ID,
+    PACKAGE_SCHEMA_VERSION,
     SUMMARY_SCHEMA_ID,
     BookReviewSummary,
     KnowledgePackageManifest,
@@ -57,6 +58,7 @@ from book_ocr.contracts.review import (
     ReviewQueue,
 )
 from book_ocr.contracts.run import BookOcrRunConfig, BookPageManifest, BookStageRecord
+from book_ocr.contracts.scan_condition import SCAN_CONDITION_SCHEMA_ID, ScanCondition
 from book_ocr.contracts.structure import STRUCTURE_SCHEMA_ID, DocumentStructure
 from book_ocr.contracts.taxonomy import TAXONOMY_SCHEMA_ID, BookTaxonomyMappings
 from book_ocr.contracts.term_candidates import TERM_CANDIDATES_SCHEMA_ID, BookTermCandidates
@@ -213,9 +215,15 @@ FAMILIES: tuple[ContractFamily, ...] = (
         PdfCitations,
     ),
     ContractFamily(
+        SCAN_CONDITION_SCHEMA_ID,
+        "Pages a projected scan holds twice, lacks, or misorders, and pages in poor condition.",
+        ScanCondition,
+    ),
+    ContractFamily(
         PACKAGE_SCHEMA_ID,
         "The identity, provenance, rights, and member digests of one knowledge package.",
         KnowledgePackageManifest,
+        PACKAGE_SCHEMA_VERSION,
     ),
     ContractFamily(
         SUMMARY_SCHEMA_ID,

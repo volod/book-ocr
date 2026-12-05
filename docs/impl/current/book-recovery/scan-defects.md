@@ -25,8 +25,12 @@ callout, not a review marker.
 
 ## Detected today
 
-`src/book_ocr/render/scan_defects.py` and `sequence_defects.py` find these at render time;
-`src/book_ocr/render/defect_notes.py` words them. Tests: `tests/recovery/test_scan_defects.py`.
+`src/book_ocr/render/scan_defects.py` and `sequence_defects.py` find these once per vault or
+projection, as the rows of one `book-ocr.scan-condition` record
+(`src/book_ocr/contracts/scan_condition.py`); `src/book_ocr/render/defect_notes.py` words those
+rows for the vault, and the projection writes the record itself
+([outside the vault](#outside-the-vault)). Tests: `tests/recovery/test_scan_defects.py` and
+`tests/recovery/test_scan_condition.py`.
 
 | Defect | Evidence | What the reader sees |
 | --- | --- | --- |
@@ -66,7 +70,27 @@ skipped numbers and no dark or partial page; every render is 1241 x 1755 px. Aft
 structure rebuild of 2026-12-04 ([record 0060](../../records/0060-scanned-book-recovery-book-chapter-heading-recovery.md))
 the same vault reports no chapter heading not recognized and no heading out of section order;
 the duplicates, the gap with chapter 18, and the turned pages are unchanged. A detector change or
-a book with dark or cropped pages would change these counts.
+a book with dark or cropped pages would change these counts. On 2026-12-05 a package of the
+2026-12-01 run of the same scan, its structure rebuilt with the current code, carried the same
+56 duplicates in two runs, the gap with chapter 18, and the 18 turned pages in its
+scan-condition record, row for row with its vault's summary
+([record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)).
+
+## Outside the vault
+
+The corpus projection writes the same rows as `scan-condition-<source-sha256>.json` beside its documents,
+and the knowledge package carries it as `corpus/scan-condition-<source-sha256>.json`
+([fields](corpus-projection.md#scan-condition)). The projection still keeps what the scan holds:
+a repeated page's text stays in the corpus, so a consumer that counts evidence reads the
+record to count it once, and a citation of a printed page inside a `missing-pages` range
+resolves to "not in the scan". The record names a gap's contents chapters as `missing-chapter`
+rows on the gap's pages. A one-page gap is worded `p. 12`, not `pp. 12`, in the vault too.
+
+Designed so that the vault and a consumer cannot disagree: both read one record from one
+function, and `test_the_record_is_what_the_vault_tells_its_reader` pins the vault's callouts
+and Pages rows against it on a planted book whose scan repeats five pages and lacks three
+printed pages with a chapter inside them
+([record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)).
 
 ## Designed, not yet detected
 
@@ -80,4 +104,3 @@ has a test and a measured run.
 | Hard-to-read page (blur, low contrast, bleed-through) | The page signals `blur`, `contrast`, `bleed`, once calibrated against pilot error rates | `... is hard to read in the scan; its recovered text is less certain`, tied to the review queue |
 | Foreign insert | A run whose running header and vocabulary match neither neighbour | `PDF a-b may come from another book or edition` |
 | Reference into missing pages | A printed page citation whose page is in a gap | The citation stays plain with `(p. 540 is not in the scan)`, not an unresolved link |
-| Defects in the corpus projection and the knowledge package | The findings above, as a record | The plan task `book-package-scan-defects` amends the specification first: the projection repeats a duplicate's text today and says nothing of gaps |

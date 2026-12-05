@@ -15,7 +15,7 @@ def test_schema_export_check_and_regeneration(tmp_path: Path) -> None:
     root = tmp_path / "schemas"
     assert catalog.main(args) == 1
     assert catalog.main([*args, "--write"]) == 0
-    assert len(catalog.schema_exports()) == 28
+    assert len(catalog.schema_exports()) == 29
     shared = set()
     for exported in root.glob("*/*.schema.json"):
         schema_id = exported.parent.name

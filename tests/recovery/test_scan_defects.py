@@ -2,11 +2,14 @@
 
 from pathlib import Path
 
+from book_ocr.contracts.scan_condition import ScanDefect
 from book_ocr.contracts.structure import DocumentStructure, StructureConflict, StructureNode
 from book_ocr.render.defect_notes import note_callout, summary_lines
-from book_ocr.render.defect_types import ScanDefect, ScanDefects
+from book_ocr.render.defect_types import defect
+from book_ocr.render.file_names import VaultNames
+from book_ocr.render.page_index import render_page_index
 from book_ocr.render.scan_defects import scan_defects
-from book_ocr.render.types import BookLoad, PageScan, RenderBlock
+from book_ocr.render.types import BookLoad, PageScan, RenderBlock, RenderContext
 from book_ocr.structure.page_labels import page_labels
 from tests.recovery.test_page_labels import _page
 
@@ -72,8 +75,10 @@ def _node(number: str, pdf: int, children: list[StructureNode] | None = None) ->
     )
 
 
-def _kinds(defects: ScanDefects) -> list[tuple[str, int, int | None, str]]:
-    return [(item.kind, item.pdf_page, item.other, item.printed) for item in defects.items]
+def _kinds(defects: list[ScanDefect]) -> list[tuple[str, int, int | None, str]]:
+    return [
+        (item.kind, item.pdf_page, item.other_pdf_page, item.printed_span()) for item in defects
+    ]
 
 
 def test_a_repeated_run_is_a_duplicate_of_its_first_copy_not_a_numbering_break() -> None:
@@ -122,7 +127,7 @@ def test_blank_dark_partial_and_turned_pages_are_each_marked() -> None:
         4: PageScan(1000, 1400, 0.1),
     }
     loaded = _load(["1", "2", "3", "4"], {}, scans=scans, blank=(4,), turned=frozenset({1}))
-    assert [(item.kind, item.pdf_page) for item in scan_defects(loaded).items] == [
+    assert [(item.kind, item.pdf_page) for item in scan_defects(loaded)] == [
         ("turned", 1),
         ("dark", 2),
         ("partial", 3),
@@ -136,13 +141,11 @@ def test_the_reader_is_told_what_is_wrong_where_and_which_copy_to_read() -> None
             pages=[_page(pdf, str(pdf + 10), "arabic", "observed") for pdf in range(1, 9)]
         )
     )
-    defects = ScanDefects(
-        (
-            ScanDefect("duplicate", 5, 2),
-            ScanDefect("duplicate", 6, 3),
-            ScanDefect("missing-pages", 8, 7, "18-30"),
-            ScanDefect("blank", 1),
-        )
+    defects = (
+        defect("duplicate", 5, 2),
+        defect("duplicate", 6, 3),
+        defect("missing-pages", 8, 7, (18, 30)),
+        defect("blank", 1),
     )
 
     def link(pdf: int) -> str:
@@ -199,8 +202,10 @@ def test_a_heading_outside_the_book_section_order_is_marked_and_the_rest_are_not
     # A chapter-3 opening outline lists 3.3 before 3.1, and a stray 7.1 sits inside 3.2.
     headings = [("3", 1), ("3.3", 1), ("3.1", 2), ("3.2", 3), ("7.1", 4), ("3.3", 5), ("4", 6)]
     loaded = _load(["1", "2", "3", "4", "5", "6"], {}, headings=headings)
-    found = [item for item in scan_defects(loaded).items if item.kind == "heading-order"]
-    assert [(item.pdf_page, item.title, item.between) for item in found] == [
+    found = [item for item in scan_defects(loaded) if item.kind == "heading-order"]
+    assert [
+        (item.pdf_page, item.title, (item.section_before, item.section_after)) for item in found
+    ] == [
         (1, "3.3 Title 3.3", ("3", "3.1")),
         (4, "7.1 Title 7.1", ("3.2", "3.3")),
     ]
@@ -210,14 +215,49 @@ def test_a_heading_outside_the_book_section_order_is_marked_and_the_rest_are_not
         text
     )
     assert "comes after 3.2 and before 3.3" in text
-    two = ScanDefects(
-        tuple(
-            ScanDefect("heading-order", 4, title=title, between=("3.2", "3.3"))
-            for title in ("7.1 Space", "7.2 Ground")
-        )
+    two = tuple(
+        defect("heading-order", 4, title=title, between=("3.2", "3.3"))
+        for title in ("7.1 Space", "7.2 Ground")
     )
     grouped = note_callout({4}, two, labels, labels.page)
     assert "Headings 7.1 Space; 7.2 Ground on p. 4 (PDF 4) are out of the book's section" in grouped
     assert "in the scan they come after 3.2 and before 3.3" in grouped
     summary = summary_lines(scan_defects(loaded), labels, labels.page)
     assert summary[-1].endswith(": 3.3 on p. 1 (PDF 1), 7.1 on p. 4 (PDF 4).")
+
+
+def test_a_one_page_gap_reads_as_one_page_and_pages_lists_each_gaps_own_chapters() -> None:
+    labels = page_labels(
+        DocumentStructure.model_construct(
+            pages=[_page(pdf, str(pdf + 10), "arabic", "observed") for pdf in range(1, 9)]
+        )
+    )
+    one = (defect("missing-pages", 4, 3, (14, 14)),)
+    assert "Printed p. 14 is not in the scan. They belong" in note_callout(
+        {4}, one, labels, labels.page
+    )
+    assert "printed p. 14 is not in the scan. The book continues" in note_callout(
+        {3}, one, labels, labels.page
+    )
+    # Two gaps end on one page; each Pages row lists only the chapter inside it.
+    two = (
+        defect("missing-pages", 4, 3, (14, 16)),
+        defect("missing-pages", 4, 3, (18, 20)),
+        defect("missing-chapter", 4, 3, (15, 15), title="5 Power"),
+        defect("missing-chapter", 4, 3, (19, 19), title="6 Heat"),
+    )
+    ctx = RenderContext(
+        book="book",
+        fallback=False,
+        anchors={},
+        equations={},
+        assets={},
+        levels={},
+        content_href=str,
+        toc_href=str,
+        names=VaultNames(labels=labels),
+        defects=two,
+    )
+    rows = render_page_index({}, ctx, [(4, "p0004")]).splitlines()
+    assert "| pp. 14-16 | - | not in the scan; holds chapter 5 Power | - | missing |" in rows
+    assert "| pp. 18-20 | - | not in the scan; holds chapter 6 Heat | - | missing |" in rows

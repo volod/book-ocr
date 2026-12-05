@@ -1,8 +1,8 @@
 """The knowledge package a consumer imports: its manifest and its review summary.
 
 A package is one directory or one ZIP holding `manifest.json`, the projected corpus under
-`corpus/`, the ontology, SKOS, mapping, and graph records under `ontology/`, and
-`review/summary.json`. The manifest names every other member with its SHA-256 and size, so a
+`corpus/` with its `scan-condition-<source-sha256>.json`, the ontology, SKOS, mapping, and graph records under
+`ontology/`, and `review/summary.json`. The manifest names every other member with its SHA-256 and size, so a
 reader verifies the package before it trusts a member. The same run and options give the same
 bytes, which keeps a consumer's snapshot identity stable across republication and resume.
 """
@@ -23,7 +23,7 @@ from book_ocr.contracts.projection import RedistributionClass
 from book_ocr.contracts.taxonomy import SHA256_PATTERN
 
 PACKAGE_SCHEMA_ID: Final = "book-ocr.knowledge-package"
-PACKAGE_SCHEMA_VERSION: Final = "1.0.0"
+PACKAGE_SCHEMA_VERSION: Final = "1.1.0"
 SUMMARY_SCHEMA_ID: Final = "book-ocr.review-summary"
 SUMMARY_SCHEMA_VERSION: Final = "1.0.0"
 MANIFEST_NAME: Final = "manifest.json"
@@ -40,6 +40,7 @@ MemberRole = Literal[
     "mappings",
     "graph",
     "review-summary",
+    "scan-condition",
 ]
 
 
@@ -88,7 +89,7 @@ class KnowledgePackageManifest(ArtifactContract):
     """`manifest.json`: the package's identity, provenance, rights, and member digests."""
 
     schema_id: Literal["book-ocr.knowledge-package"] = PACKAGE_SCHEMA_ID
-    schema_version: Literal["1.0.0"] = PACKAGE_SCHEMA_VERSION
+    schema_version: Literal["1.1.0"] = PACKAGE_SCHEMA_VERSION
     kind: Literal["book-ocr-knowledge-package"] = "book-ocr-knowledge-package"
     book_ocr_version: str = Field(min_length=1)
     contracts: list[ContractDigest] = Field(min_length=1)

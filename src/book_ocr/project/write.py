@@ -14,6 +14,7 @@ from book_ocr.contracts.projection import (
     PdfCitations,
     PdfPageCitationRecord,
 )
+from book_ocr.contracts.scan_condition import ScanCondition, scan_condition_name
 from book_ocr.project.constants import LOGICAL_KEY_FIELD, SOURCE_SYSTEM
 from book_ocr.project.spans import PageSpan
 from book_ocr.support.fsutil import atomic_write_text
@@ -105,6 +106,17 @@ def _metadata(
     if revision:
         row["revision_of"] = revision
     return json.dumps(row, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+
+
+def write_scan_condition(out_dir: Path, record: ScanCondition) -> Path:
+    """Write the source's scan-condition record beside the documents; return its path.
+
+    The name carries the source digest, so books projected into one directory keep their own.
+    """
+    path = out_dir / scan_condition_name(record.source_sha256)
+    payload = record.model_dump(mode="json")
+    _write(path, json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    return path
 
 
 def redeclare_licence(out_dir: Path, doc_id: str, licence: str) -> None:

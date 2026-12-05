@@ -1,8 +1,9 @@
 # Knowledge Package
 
-One directory or ZIP that a knowledge base imports as a prefetched dataset: the projected corpus,
-the source ontology, its SKOS scheme, the reference-taxonomy mappings, the knowledge graph, a
-review summary, and a manifest that names every other file by its SHA-256. The contract between
+One directory or ZIP that a knowledge base imports as a prefetched dataset: the projected corpus
+with its scan-condition record, the source ontology, its SKOS scheme, the reference-taxonomy
+mappings, the knowledge graph, a review summary, and a manifest that names every other file by
+its SHA-256. The contract between
 book-ocr and KN Event Horizon is the
 [package contract](../../../design/kn-event-horizon.md#package-contract).
 [Stage 3 specification](../../../design/spec.md#stage-3-kn-event-horizon-integration)
@@ -16,24 +17,28 @@ book-ocr and KN Event Horizon is the
 | `corpus/<stem>.citations.json` | `citations` | `llb.pdf-citations` | The PDF page and character span of every character |
 | `corpus/<doc>.md.references.json` | `references` | `book-ocr.references` | Printed citations, index lines, hierarchy place |
 | `corpus/<doc>.md.metadata.json` | `metadata` | none | The governance sidecar, with the class as `licence` |
+| `corpus/scan-condition-<source-sha256>.json` | `scan-condition` | `book-ocr.scan-condition` | Each page the scan repeats with its first copy, each run of printed pages it lacks with the contents chapters inside, and the other [scan and book defects](scan-defects.md) ([fields](corpus-projection.md#scan-condition)); its rows are empty, never absent, for a clean scan |
 | `ontology/ontology.json` | `ontology` | `book-ocr.ontology` | Accepted concepts, aliases, relationships, and open proposals |
 | `ontology/book.ttl` | `skos` | none | The SKOS scheme, with the class as `dcterms:accessRights` |
 | `ontology/mappings.json` | `mappings` | `book-ocr.taxonomy-mappings` | Reference-scheme mappings with their review state; empty when no scheme is aligned |
 | `ontology/graph.json` | `graph` | `book-ocr.knowledge-graph` | Nodes and evidenced edges |
 | `review/summary.json` | `review-summary` | `book-ocr.review-summary` | Queue entries, open entries, and open markers by reason per page, open mappings and flags |
 
-The member set is fixed, so a consumer's package profile can list it. The ontology, mapping,
+The member set is fixed, so a consumer's package profile can list it: five fixed paths, the
+scan condition named by the source digest the manifest carries, and the corpus documents with
+their sidecars. The ontology, mapping,
 and graph records carry an optional `licence` field that a run leaves absent and the package
 sets; a run's own `ontology/` exports keep their bytes.
 
 ## Guarantees
 
-- **One projection.** The corpus, the ontology, the mappings, and the graph come from one
-  projection of the run with one set of options (`ontology.graph.knowledge_records`), so every
-  evidence span names a document in the package and offsets inside it. The run's published
+- **One projection.** The corpus, its scan condition, the ontology, the mappings, and the graph
+  come from one projection of the run with one set of options
+  (`ontology.graph.knowledge_records`), so every evidence span names a document in the package
+  and offsets inside it. The run's published
   `taxonomy-mappings.json` is always built with the default cap and slug; the package rebuilds
   the mappings with the package's options instead.
-- **The class on every member.** The manifest, every document's metadata, the four records, and
+- **The class on every member.** The manifest, every document's metadata, the five records, and
   the SKOS scheme carry the declared class. `validate-package` refuses a member that records
   another class.
 - **Deterministic bytes.** Canonical JSON, members in path order, and a ZIP stored uncompressed
@@ -48,9 +53,15 @@ sets; a run's own `ontology/` exports keep their bytes.
   changed, or unlisted member, an absolute or parent path, a link, a directory entry, and a
   duplicate name, and validates every member that has a contract.
 - **The member set is fixed.** A manifest that agrees with its files is not enough: the reader
-  requires the five fixed members, the citations, references, and metadata sidecars of every
+  requires the five fixed members, exactly one scan-condition record named for the manifest's
+  source, the citations, references, and metadata sidecars of every
   document, and a document for every sidecar. The metadata sidecar is the only member that binds
   a document to the class, so a package without it is refused.
+- **The scan condition is this scan's.** Its record comes from the projection, so it is the one
+  the vault's callouts are worded from. The reader refuses a record whose source digest or page
+  count differs from the manifest's, or that names a page past that count. A page the scan
+  repeats keeps its text in the corpus; the record names its first copy, so a consumer counts
+  it once.
 - **The package moves exactly when its content does.** It is rebuilt from its own projection, so
   rewriting the run's own ontology exports leaves it byte-identical. A review decision moves it
   twice: before the next `resolve` only `review/summary.json` changes (the entry is closed, the
@@ -65,6 +76,7 @@ sets; a run's own `ontology/` exports keep their bytes.
 | `book-ocr package <run-dir> --out <path> --licence <class>` | The command; `make book-ocr-package` defaults the target to `$DATA_DIR/book-ocr/packages/<run>.zip` |
 | `book-ocr validate-package <path>` | Exit 1 when the package does not verify; `make book-ocr-validate-package` |
 | `book_ocr.testing.knowledge_package.write_fixture_package(root, licence=..., archive=...)` | The planted six-page ontology book, recovered, aligned to two planted schemes, queued, and packaged on the CPU |
+| `book_ocr.testing.scan_condition_pages.write_condition_package(root, licence=..., archive=...)` | A sixteen-page planted book whose scan repeats five pages and lacks three printed pages with a contents chapter inside them, packaged on the CPU |
 
 The package needs a document structure and a review queue built from the same source; it
 refuses a run without them. It projects into its own staging directory, so the run is never
@@ -78,6 +90,7 @@ changed.
 | `src/book_ocr/package/archive.py`, `publish.py` | The deterministic ZIP, the safe reader, and atomic publication |
 | `src/book_ocr/package/verify.py` | `read_package` and `verify_package` |
 | `src/book_ocr/contracts/package.py` | `KnowledgePackageManifest` and `BookReviewSummary` |
+| `src/book_ocr/contracts/scan_condition.py` | `ScanCondition`, written by the projection |
 
 Tests: `tests/recovery/test_knowledge_package.py` (manifest, schemas, the class on every member,
 evidence opening in the package corpus, markers against the summary, records equal to the run's

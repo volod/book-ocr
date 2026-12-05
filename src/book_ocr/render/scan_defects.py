@@ -10,8 +10,9 @@ says "may" where the evidence is a measurement rather than a fact.
 import re
 from itertools import pairwise
 from statistics import median
-from typing import get_args
 
+from book_ocr.contracts.projection import RedistributionClass
+from book_ocr.contracts.scan_condition import ScanCondition, ScanDefect
 from book_ocr.contracts.structure import DocumentStructure
 from book_ocr.render.constants import (
     DARK_PAGE_SHARE,
@@ -20,17 +21,32 @@ from book_ocr.render.constants import (
     DUPLICATE_SHINGLE,
     PARTIAL_PAGE_AREA,
 )
-from book_ocr.render.defect_types import CONTENTS_MISSING, DefectKind, ScanDefect, ScanDefects
+from book_ocr.render.defect_types import CONTENTS_MISSING, PrintedRange, defect, within
 from book_ocr.render.sequence_defects import heading_order, skipped_numbers
 from book_ocr.render.types import BookLoad, PageScan, RenderBlock
 
 _WORD = re.compile(r"[a-z0-9]+")
 
 
-def scan_defects(loaded: BookLoad) -> ScanDefects:
-    """Run every detector over one loaded book."""
+def scan_condition(loaded: BookLoad, licence: RedistributionClass | None = None) -> ScanCondition:
+    """The record of one loaded run: what the vault tells its reader and the projection carries."""
+    found = scan_defects(loaded)
+    counts: dict[str, int] = {}
+    for item in found:
+        counts[item.kind] = counts.get(item.kind, 0) + 1
+    return ScanCondition(
+        source_sha256=loaded.config.source.sha256,
+        page_count=loaded.config.source.page_count,
+        licence=licence,
+        counts=counts,
+        defects=found,
+    )
+
+
+def scan_defects(loaded: BookLoad) -> list[ScanDefect]:
+    """Run every detector over one loaded book; the rows in PDF order."""
     duplicates = _duplicates(loaded.blocks)
-    found = [ScanDefect("duplicate", page, other) for page, other in sorted(duplicates.items())]
+    found = [defect("duplicate", page, other) for page, other in sorted(duplicates.items())]
     numbering = _numbering(loaded.structure, duplicates)
     gaps = skipped_numbers(
         [item for item in numbering if item.kind == "missing-pages"],
@@ -44,9 +60,8 @@ def scan_defects(loaded: BookLoad) -> ScanDefects:
     found.extend(heading_order(loaded.structure, told))
     found.extend(_condition(loaded))
     # On one page, a gap reads before the chapter it swallowed: the order DefectKind lists.
-    rank = {kind: index for index, kind in enumerate(get_args(DefectKind))}
-    found.sort(key=lambda item: (item.pdf_page, rank[item.kind]))
-    return ScanDefects(tuple(found))
+    found.sort(key=ScanDefect.order)
+    return found
 
 
 def _duplicates(blocks: list[RenderBlock]) -> dict[int, int]:
@@ -113,23 +128,23 @@ def _step(before: tuple[int, int], current: tuple[int, int], seen: set[int]) -> 
     (before_pdf, previous), (pdf_page, number) = before, current
     if number > previous + 1:
         missing = [value for value in range(previous + 1, number) if value not in seen]
-        return [ScanDefect("missing-pages", pdf_page, before_pdf, span) for span in _spans(missing)]
+        return [defect("missing-pages", pdf_page, before_pdf, span) for span in _spans(missing)]
     if number == previous:
-        return [ScanDefect("repeated-folio", pdf_page, before_pdf)]
+        return [defect("repeated-folio", pdf_page, before_pdf)]
     if number < previous:
-        return [ScanDefect("out-of-order", pdf_page, before_pdf)]
+        return [defect("out-of-order", pdf_page, before_pdf)]
     return []
 
 
-def _spans(values: list[int]) -> list[str]:
-    """`[3, 4, 5, 9]` as `["3-5", "9"]`."""
+def _spans(values: list[int]) -> list[PrintedRange]:
+    """`[3, 4, 5, 9]` as `[(3, 5), (9, 9)]`."""
     spans: list[list[int]] = []
     for value in values:
         if spans and value == spans[-1][-1] + 1:
             spans[-1].append(value)
         else:
             spans.append([value])
-    return [f"{run[0]}-{run[-1]}" if len(run) > 1 else str(run[0]) for run in spans]
+    return [(run[0], run[-1]) for run in spans]
 
 
 def _chapters(structure: DocumentStructure, gaps: list[ScanDefect]) -> list[ScanDefect]:
@@ -140,13 +155,15 @@ def _chapters(structure: DocumentStructure, gaps: list[ScanDefect]) -> list[Scan
             first_pdf.setdefault(page.printed, page.pdf_page)
     found: list[ScanDefect] = []
     for printed, title in _contents_chapters(structure):
-        gap = next((gap for gap in gaps if _within(int(printed), gap.printed)), None)
+        number = int(printed)
+        at = (number, number)
+        gap = next((gap for gap in gaps if within(number, gap)), None)
         if gap is not None:
-            found.append(ScanDefect("missing-chapter", gap.pdf_page, gap.other, printed, title))
-        elif printed in first_pdf:
             found.append(
-                ScanDefect("unrecognized-chapter", first_pdf[printed], None, printed, title)
+                defect("missing-chapter", gap.pdf_page, gap.other_pdf_page, at, title=title)
             )
+        elif printed in first_pdf:
+            found.append(defect("unrecognized-chapter", first_pdf[printed], None, at, title=title))
     return found
 
 
@@ -161,17 +178,10 @@ def _contents_chapters(structure: DocumentStructure) -> list[tuple[str, str]]:
     return found
 
 
-def _within(number: int, span: str) -> bool:
-    first, _, last = span.partition("-")
-    return int(first) <= number <= int(last or first)
-
-
 def _condition(loaded: BookLoad) -> list[ScanDefect]:
     """Blank, dark, partial, and turned pages, from the render and the page signals."""
-    found = [
-        ScanDefect("blank", block.pdf_page) for block in loaded.blocks if block.role == "blank"
-    ]
-    found.extend(ScanDefect("turned", page) for page in sorted(loaded.turned))
+    found = [defect("blank", block.pdf_page) for block in loaded.blocks if block.role == "blank"]
+    found.extend(defect("turned", page) for page in sorted(loaded.turned))
     scans = loaded.scans
     if not scans:
         return found
@@ -180,9 +190,9 @@ def _condition(loaded: BookLoad) -> list[ScanDefect]:
     height = int(median(scan.height for scan in scans.values()))
     for page, scan in sorted(scans.items()):
         if scan.dark_share >= DARK_PAGE_SHARE:
-            found.append(ScanDefect("dark", page, measure=f"{round(scan.dark_share * 100)}%"))
+            found.append(defect("dark", page, measure=f"{round(scan.dark_share * 100)}%"))
         if scan.width * scan.height < PARTIAL_PAGE_AREA * area:
-            found.append(ScanDefect("partial", page, measure=_size(scan, width, height)))
+            found.append(defect("partial", page, measure=_size(scan, width, height)))
     return found
 
 

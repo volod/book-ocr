@@ -1,6 +1,7 @@
 """What each package member is, and the contracts the manifest names."""
 
 import hashlib
+import re
 from pathlib import Path
 
 from book_ocr.contracts.catalog import family, schema_digest
@@ -20,6 +21,11 @@ from book_ocr.contracts.projection import (
     SOURCE_METADATA_SUFFIX,
 )
 from book_ocr.contracts.references import REFERENCES_SCHEMA_ID
+from book_ocr.contracts.scan_condition import (
+    SCAN_CONDITION_NAME_PATTERN,
+    SCAN_CONDITION_SCHEMA_ID,
+    scan_condition_name,
+)
 from book_ocr.contracts.taxonomy import TAXONOMY_SCHEMA_ID
 from book_ocr.package.constants import (
     CORPUS_DIR,
@@ -45,6 +51,7 @@ _CORPUS: tuple[tuple[str, MemberRole, str | None], ...] = (
     (DOCUMENT_SUFFIX, "document", None),
 )
 _SIDECAR_ROLES: frozenset[MemberRole] = frozenset(("citations", "references", "metadata"))
+_SCAN_CONDITION = re.compile(SCAN_CONDITION_NAME_PATTERN)
 # Every contract a member validates as, and the manifest's own.
 PACKAGE_CONTRACTS = (
     CITATIONS_SCHEMA_ID,
@@ -53,8 +60,14 @@ PACKAGE_CONTRACTS = (
     TAXONOMY_SCHEMA_ID,
     GRAPH_SCHEMA_ID,
     SUMMARY_SCHEMA_ID,
+    SCAN_CONDITION_SCHEMA_ID,
     PACKAGE_SCHEMA_ID,
 )
+
+
+def scan_condition_member(source_sha256: str) -> str:
+    """The package path of the scan-condition record of the source with this SHA-256."""
+    return f"{CORPUS_DIR}/{scan_condition_name(source_sha256)}"
 
 
 def member_role(path: str) -> tuple[MemberRole, str | None]:
@@ -63,6 +76,8 @@ def member_role(path: str) -> tuple[MemberRole, str | None]:
         return _FIXED[path]
     folder, _, name = path.partition("/")
     if folder == CORPUS_DIR and "/" not in name:
+        if _SCAN_CONDITION.match(name):
+            return "scan-condition", SCAN_CONDITION_SCHEMA_ID
         for suffix, role, schema_id in _CORPUS:
             if name.endswith(suffix) and len(name) > len(suffix):
                 return role, schema_id
