@@ -141,7 +141,8 @@ export async function anchorAudit() {
   const B = window.__bocr;
   const ID_LINE = /^\^([A-Za-z0-9-]+)$/;
   const PAGE = /^p\d{4}(-note-\d+)?$/;
-  const out = { notes: 0, ids: 0, indexed: 0, shadowed: 0, shadowed_by_kind: {}, shadowed_examples: [], page_anchors: 0, page_anchor_on_previous_block: 0, page_examples: [] };
+  const CARRIER = '<div></div>';
+  const out = { notes: 0, ids: 0, indexed: 0, shadowed: 0, shadowed_by_kind: {}, shadowed_examples: [], page_anchors: 0, page_anchor_on_carrier: 0, page_anchor_on_previous_block: 0, page_examples: [] };
   for (const file of app.vault.getMarkdownFiles().filter((f) => f.path.startsWith('content/'))) {
     const lines = (await app.vault.cachedRead(file)).split('\n');
     const blocks = B.fileCache(file).blocks ?? {};
@@ -161,7 +162,8 @@ export async function anchorAudit() {
       }
       if (PAGE.test(id)) {
         out.page_anchors += 1;
-        if (block && block.position.end.line < i) {
+        if (block && lines[block.position.start.line].trim() === CARRIER) out.page_anchor_on_carrier += 1;
+        else if (block && block.position.end.line < i) {
           out.page_anchor_on_previous_block += 1;
           if (out.page_examples.length < 5) out.page_examples.push(id);
         }

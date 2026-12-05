@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 
 from book_ocr.contracts.structure import FOLIO_BREAK
+from book_ocr.validate.block_ids import block_id_findings
 from book_ocr.validate.ledger import scan_run
 from book_ocr.validate.links import anchor_index, link_findings, repeated_anchor_findings
 from book_ocr.validate.load import load_context
@@ -53,6 +54,7 @@ def _collect(context: BookContext, facts: RunFacts) -> tuple[list[PageRow], list
     noted = [doc for doc in context.docs if not doc.rel.startswith("metadata/")]
     findings = list(facts.findings)
     findings.extend(repeated_anchor_findings(noted))
+    findings.extend(block_id_findings(noted))
     anchors = anchor_index(noted)
     findings.extend(link_findings(context, anchors))
     findings.extend(ontology_findings(context, anchors))

@@ -88,6 +88,17 @@ def block_anchor_names(body: str) -> list[str]:
     return names
 
 
+def anchor_line_name(line: str) -> str | None:
+    """The block id a line of its own declares, or None for any other line."""
+    matched = _ANCHOR_LINE.match(line)
+    return matched.group(1) if matched else None
+
+
+def plain_lines(body: str) -> list[str]:
+    """Note lines outside fenced samples, without display-math delimiters."""
+    return _plain_lines(body)
+
+
 def page_anchor_number(name: str) -> int | None:
     """The PDF page a `p0007` anchor names, or None for any other anchor."""
     matched = _PAGE_ANCHOR.match(name)

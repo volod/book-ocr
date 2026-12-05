@@ -18,52 +18,12 @@ Stage 1 qualifies the standalone command and Python library; `stage-1-finalizati
 remains of it. KN Event Horizon's staged import passed against the release candidate
 `v1.0.0rc1` at KN revision `1ab0e55`; the package schema has since moved to `1.1.0` with the
 scan-condition record ([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)),
-so KN's check runs again on the final build. One final release follows the anchor fix the app
-check found and the two ontology fixes the Obsidian checklists routed, and both consumers
-re-pin it.
+so KN's check runs again on the final build. One final release follows the two ontology fixes
+the Obsidian checklists routed, and both consumers re-pin it.
 Prerequisites in another repository are named in `Dependencies`; the cross-project order is the
 [KN Event Horizon integration design](../design/kn-event-horizon.md#mutual-dependencies).
 
 ## Agent Implementation Tasks
-
-### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
-
-#### book-vault-block-anchors
-
-Obsidian does not keep two kinds of the vault's block anchors where the renderer writes them
-([record 0064](records/0064-scanned-book-recovery-book-obsidian-app-harness.md)). The app files a
-block id written on a line of its own under the block before it, and keeps one id per block. The
-renderer writes a page anchor before the page's text. On the target scan's core vault, 1,830 of
-1,847 page anchors belong to the previous page's last block. A page link, an index locator, or a
-concept's evidence link therefore highlights the end of the previous page, and checklist items
-A17 and V01 fail in the app. Where a figure, table, or subsection anchor is followed directly by
-another anchor line, the app keeps only the last. 392 of 3,897 ids are missing from its block
-index, and 729 links (313 table, 252 figure, 108 subsection, 38 page, 18 section) open their note
-without reaching the cited item. File checks pass both, because the ids are in the text.
-
-- Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
-- Agent status: CLEAR
-- Dependencies: the [Obsidian app check](current/book-recovery/structure-and-rendering.md#obsidian-app-check)
-  (`make book-obsidian-harness`) and its planted shadowed-anchor case.
-- User-visible outcome: in Obsidian, a link to a page anchor lands on that page's first block,
-  and every id the renderer writes is in the app's block index, so each printed cross-reference
-  reaches its item.
-- Scope boundary: in scope -- where the renderer writes page, figure, table, equation, section,
-  and subsection ids, and a vault validation check for the two placements Obsidian cannot index.
-  Out of scope -- anchor names, which the projection and package cite and which stay stable, and
-  Obsidian's own rule.
-- Data and artifact paths: `src/book_ocr/render/`, `src/book_ocr/validate/`; tests under
-  `tests/recovery/`; the re-rendered profile vaults under `$DATA_DIR`.
-- Execution path: plant pages that open with a paragraph, a heading, a table, and a figure, and
-  a figure or table that ends a page; write each id where Obsidian files it on its intended
-  block; add the validation check; re-render the target scan's profile vaults; run
-  `make book-obsidian-harness`.
-- Acceptance gates: under Obsidian's rule, every planted id attaches to its intended block, and
-  validation flags a planted misplacement; each new test fails on the current tree. On the
-  re-rendered target vaults, the harness's anchor audit reports no id missing from the block
-  index and no page anchor on the previous page's block, A17 and V01 pass in the app, and the
-  projection's anchor citations still resolve. The change is listed in the release notes.
-- Documentation target: [Structure and the reading vault](current/book-recovery/structure-and-rendering.md#reading-vault).
 
 ### Stage 1 PDF source ontology -- `pdf-source-ontology`
 
@@ -82,8 +42,9 @@ sampled mapping-gap flags.
 
 - Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
 - Agent status: CLEAR
-- Requires: `book-vault-block-anchors`
-- Dependencies: none beyond the required task, whose page anchors the locators target.
+- Dependencies: page anchors open their page in Obsidian
+  ([record 0065](records/0065-scanned-book-recovery-book-vault-block-anchors.md)), so a locator
+  that links one lands on the cited page.
 - User-visible outcome: every index locator whose printed page the scan holds once links that
   page's vault anchor (`^pNNNN`) beside its PDF page, a fitted folio says so, and the core graph
   connects a concept to the passages the index cites.
@@ -151,10 +112,12 @@ allowed, and the agent re-checked every item against the files and the plugins' 
 rules. The order of work that remains follows; each step names the task that owns its
 evidence. The agent commits and opens pull requests only when the owner asks.
 
-1. Agent (`book-vault-block-anchors`, `book-concept-locator-navigation`,
-   `book-index-entry-attribution`): fix the anchor placement the app check found and the two
+1. Agent (`book-concept-locator-navigation`, `book-index-entry-attribution`): fix the two
    routed V11 failures, re-render the release and profile vaults, and rerun both checklists in
-   the app with `make book-obsidian-harness` on the new digests.
+   the app with `make book-obsidian-harness` on the new digests. The anchor placement the app
+   check found is fixed
+   ([record 0065](records/0065-scanned-book-recovery-book-vault-block-anchors.md)); its rerun
+   on the re-rendered vaults passes A17 and V01.
 2. Agent: fold what those reruns find into record 0049's map as a regression fixture or a stated
    non-goal, run `make ci`, and close the two fix tasks with their records.
 3. Agent, then owner (`book-ocr-release`): the agent prepares the final version, notes, and
@@ -207,8 +170,7 @@ verifications. Operators install that build, and loc-lm-bench and KN re-pin it.
 
 - Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
 - Agent status: HUMAN-GATED
-- Requires: `book-vault-block-anchors`, `book-concept-locator-navigation`,
-  `book-index-entry-attribution`
+- Requires: `book-concept-locator-navigation`, `book-index-entry-attribution`
 - Dependencies: Agent support: the changelog since the candidate, the version bump, the release
   checklist, and the clean-venv wheel run with the knowledge package; the agent commits and
   opens a pull request only when the owner asks. Human step that gates completion: the owner

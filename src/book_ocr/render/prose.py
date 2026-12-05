@@ -6,6 +6,7 @@ Markdown or HTML. Figures become embeds. Furniture stays visible and labelled.
 
 from collections.abc import Callable, Mapping
 
+from book_ocr.render.block_ids import BlockIds
 from book_ocr.render.structured import formula_text, table_text
 from book_ocr.render.types import RenderBlock, RenderContext, Unit
 from book_ocr.review.markers import render_marker, render_passage
@@ -64,29 +65,30 @@ def render_units(
     """Render one note with a local anchor at the first unit from each of its pages.
 
     ``before`` and ``after`` are lines placed around the unit at that index: the
-    links that join a paragraph cut by a note boundary.
+    links that join a paragraph cut by a note boundary. Every block id lands on a
+    section of its own (`book_ocr.render.block_ids`).
     """
-    chunks: list[str] = []
+    ids = BlockIds()
     seen: set[int] = set()
     for index, unit in enumerate(units):
         for block in unit.blocks:
             if block.pdf_page not in seen:
                 seen.add(block.pdf_page)
-                chunks.append(f"^{page_anchors[block.pdf_page]}")
+                ids.page(page_anchors[block.pdf_page])
         if before and index in before:
-            chunks.append(before[index])
+            ids.text(before[index])
         body = render_unit(unit, ctx)
-        if body:
-            chunks.append(body)
+        ids.text(body)
+        for name in _anchor_names(unit, ctx):
+            ids.item(name, rendered=bool(body))
         if after and index in after:
-            chunks.append(after[index])
-    return "\n\n".join(chunks)
+            ids.text(after[index])
+    return ids.markdown()
 
 
 def render_unit(unit: Unit, ctx: RenderContext) -> str:
-    """One unit, then the numbered-target anchors that belong to its blocks."""
-    body = _BODY.get(unit.role, _paragraph)(unit, ctx)
-    return _with_anchors(body, unit, ctx)
+    """One unit's Markdown, without its block ids."""
+    return _BODY.get(unit.role, _paragraph)(unit, ctx)
 
 
 def _append(text: str, piece: str) -> str:
@@ -99,18 +101,16 @@ def _append(text: str, piece: str) -> str:
     return f"{text} {piece}"
 
 
-def _with_anchors(body: str, unit: Unit, ctx: RenderContext) -> str:
+def _anchor_names(unit: Unit, ctx: RenderContext) -> list[str]:
+    """The numbered-target ids that belong to the unit's blocks, in order."""
     if not unit.keep_anchors:
-        return body
+        return []
     names: list[str] = []
     for block in unit.blocks:
         name = ctx.anchors.get(block.block_id, "")
         if name and name not in names:
             names.append(name)
-    if not names:
-        return body
-    tail = "\n\n".join(f"^{name}" for name in names)
-    return f"{body}\n\n{tail}" if body else tail
+    return names
 
 
 def _paragraph(unit: Unit, ctx: RenderContext) -> str:

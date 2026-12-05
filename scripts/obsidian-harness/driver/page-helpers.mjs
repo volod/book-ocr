@@ -4,6 +4,7 @@ export function installHelpers() {
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const PAGE_ANCHOR = /^p\d{4}(-note-\d+)?$/;
   const RENDER_TRIES = 40;
+  const CARRIER = '<div></div>';
 
   const fileCache = (file) => app.metadataCache.getFileCache(file) ?? {};
 
@@ -34,7 +35,9 @@ export function installHelpers() {
     const line = idLine(lines, id);
     if (!block) return { anchor_line: line, block: null };
     const own = block.position.start.line <= line && line <= block.position.end.line;
-    return { anchor_line: line, block_start: block.position.start.line, block_end: block.position.end.line, on_own_block: own };
+    // The renderer's carrier: an empty block written just before a page's first block.
+    const onCarrier = lines[block.position.start.line].trim() === CARRIER;
+    return { anchor_line: line, block_start: block.position.start.line, block_end: block.position.end.line, on_own_block: own, on_carrier: onCarrier };
   }
 
   async function openPreview(file, subpath) {
@@ -126,13 +129,23 @@ export function installHelpers() {
     };
     const id = decodeURI(linktext).split('#^')[1];
     if (id && PAGE_ANCHOR.test(id) && view.file) {
-      // A page anchor opens its page: the flashed block must start after the anchor's own line,
-      // not be the previous page's last block that Obsidian files the id under.
+      // A page anchor opens its page: Obsidian must file it on the carrier just before the page,
+      // or on a block of the page itself, not on the previous page's last block.
       const where = await placement(view.file, id);
       out.anchor_line = where.anchor_line;
-      out.page_anchor_lands_on_page = section ? section.start.line > where.anchor_line : null;
+      out.anchor_on_carrier = where.on_carrier;
+      out.page_anchor_lands_on_page = section ? where.on_carrier || section.start.line > where.anchor_line : null;
+      out.first_visible_line = firstVisibleLine(view);
     }
     return out;
+  }
+
+  // The first line the reader sees at the top of the reading view.
+  function firstVisibleLine(view) {
+    const top = view.previewMode.containerEl.getBoundingClientRect().top + 1;
+    const shown = view.previewMode.renderer.sections.find((s) => s.el?.isConnected && s.html !== ''
+      && s.el.getBoundingClientRect().height > 0 && s.el.getBoundingClientRect().bottom > top);
+    return shown ? shown.start.line : null;
   }
 
   function notices() {

@@ -109,8 +109,13 @@ bocr_harness_run() {
     node /harness/driver/main.mjs "$run/out" | tee "$run/out/check.log"
   bocr_harness_docker -v "$run/out:$run/out" -v "$samples:/samples:ro" "$HARNESS_IMAGE" \
     node /harness/driver/summarize.mjs "$run/out" > "$run/out/obsidian-harness-verdicts.json"
-  cp "$run/out/obsidian-harness-verdicts.json" "$samples/obsidian-harness-verdicts.json"
-  echo "[obsidian-harness] verdicts -> samples/$slug/obsidian-harness-verdicts.json (run $run)"
+  # Only a run of every session replaces the committed verdicts.
+  if [ -z "$HARNESS_SESSIONS" ]; then
+    cp "$run/out/obsidian-harness-verdicts.json" "$samples/obsidian-harness-verdicts.json"
+    echo "[obsidian-harness] verdicts -> samples/$slug/obsidian-harness-verdicts.json (run $run)"
+  else
+    echo "[obsidian-harness] partial run ($HARNESS_SESSIONS): verdicts -> $run/out/obsidian-harness-verdicts.json"
+  fi
 }
 
 case "${1:-}" in

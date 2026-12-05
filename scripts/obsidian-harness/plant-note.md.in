@@ -1,0 +1,115 @@
+---
+book: "planted"
+node_id: "harness/plants"
+---
+
+[Contents](../00_Table_of_Contents.md)
+
+CARRIER
+
+^p9001
+
+$$
+E = m c^{2} \tag{P-1}
+$$
+
+CARRIER
+
+^p9002
+
+$$
+\frac{a}{b \tag{P-2}
+$$
+
+CARRIER
+
+^p9003
+
+The planted angle $\beta = 90$ holds inside the sentence.
+
+CARRIER
+
+^p9004
+
+<table><tr><th rowspan="2">A</th><th colspan="2">B</th></tr><tr><td>1</td><td>2</td></tr></table>
+
+CARRIER
+
+^p9005
+
+| a | b | c |
+| --- | --- | --- |
+| 1 | 2 | 3 |
+| 4 | 5 | 6 |
+
+CARRIER
+
+^p9006
+
+![[FIGURE]]
+
+Fig. P-1 A planted figure.
+
+^fig-p-1
+
+The planted figure ends here.
+
+CARRIER
+
+^p9007
+
+See [Fig. P-1](9001_harness-plants.md#^fig-p-1).
+
+CARRIER
+
+^p9008
+
+See [Fig. P-9](9001_harness-plants.md#^fig-p-9).
+
+CARRIER
+
+^p9009
+
+[p. 3 (PDF 3)](../source/planted.pdf#page=3) | [scan p. 3](../source/pages/pdf0003_p3.png)
+
+CARRIER
+
+^p9010
+
+![[FIGURE]]
+
+Fig. P-2 A planted figure that ends a page.
+
+^fig-p-2
+
+^p9011
+
+See [Fig. P-2](9001_harness-plants.md#^fig-p-2).
+
+CARRIER
+
+^p9012
+
+![[FIGURE]]
+
+Fig. P-3 A planted figure that ends a page before a carried page anchor.
+
+^fig-p-3
+
+CARRIER
+
+^p9013
+
+See [Fig. P-3](9001_harness-plants.md#^fig-p-3).
+
+The last paragraph of the page before a page whose anchor has no carrier.
+
+^p9014
+
+The first paragraph of a page whose anchor has no carrier.
+
+CARRIER
+
+^p9015
+
+The first paragraph of a page whose anchor is on a carrier.

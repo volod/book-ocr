@@ -11,8 +11,8 @@
       "open-ontologies": "1.2.0"
     },
     "network": "none (container --network none; the app's update check is refused)",
-    "started": "2026-12-05T18:40:30.549Z",
-    "finished": "2026-12-05T18:43:01.110Z",
+    "started": "2026-12-05T20:08:01.576Z",
+    "finished": "2026-12-05T20:10:58.480Z",
     "reviewer": "agent, through the app (scripts/obsidian-harness)",
     "method": "Each item ran in the pinned Obsidian on a hardlinked copy of the vault, read-only but for its own .obsidian/, in a container with --network none under Xvfb, driven over the DevTools protocol. A verdict comes from the app's own state: the metadata cache's links and block anchors, the reading view's rendered sections (MathJax output, tables, loaded images), the workspace after a link is followed (the PDF viewer's page, the image view, the flashed anchor), the graph renderer, the Bases controller, and each plugin's loaded model, validation result, or index."
   },
@@ -350,20 +350,18 @@
           "app": "fail",
           "agrees": false,
           "evidence": {
-            "note": "content/0522_...",
-            "images": [
-              {
-                "src": "assets/.../pdf0645_p632_0013_figure.png",
-                "width": 113,
-                "height": 142
-              }
-            ],
+            "note": "content/0523_...",
+            "images": [],
             "caption_label": null,
-            "anchor_used": "p0645",
+            "anchor_used": "p0645-note-523",
             "rebound": false,
             "candidates": [
               {
                 "anchor": "p0645",
+                "verdict": "fail"
+              },
+              {
+                "anchor": "p0645-note-523",
                 "verdict": "fail"
               }
             ]
@@ -386,8 +384,8 @@
               "file": "content/0362_...",
               "flashed": 1,
               "flashed_lines": [
-                20,
-                20
+                22,
+                22
               ],
               "subpath": "#^sec-14-5"
             },
@@ -418,8 +416,8 @@
               "file": "content/0510_...",
               "flashed": 1,
               "flashed_lines": [
-                30,
-                34
+                34,
+                38
               ],
               "subpath": "#^tbl-20-12"
             },
@@ -450,8 +448,8 @@
               "file": "content/0590_...",
               "flashed": 1,
               "flashed_lines": [
-                75,
-                75
+                81,
+                81
               ],
               "subpath": "#^fig-23-9-p0736"
             },
@@ -514,8 +512,8 @@
           "id": "A17",
           "kind": "concept-note",
           "recorded": "pass",
-          "app": "fail",
-          "agrees": false,
+          "app": "pass",
+          "agrees": true,
           "evidence": {
             "concept_links": 1382,
             "first_evidence": {
@@ -526,11 +524,13 @@
                 "file": "content/0808_...",
                 "flashed": 1,
                 "flashed_lines": [
-                  74,
-                  74
+                  78,
+                  78
                 ],
-                "anchor_line": 76,
-                "page_anchor_lands_on_page": false
+                "anchor_line": 80,
+                "anchor_on_carrier": true,
+                "page_anchor_lands_on_page": true,
+                "first_visible_line": 82
               }
             }
           },
@@ -650,8 +650,8 @@
           "id": "V01",
           "kind": "concept-note",
           "recorded": "pass",
-          "app": "fail",
-          "agrees": false,
+          "app": "pass",
+          "agrees": true,
           "evidence": {
             "properties_shown": [
               "bocr_concept_id",
@@ -670,11 +670,13 @@
               "file": "content/0819_...",
               "flashed": 1,
               "flashed_lines": [
-                260,
-                260
+                266,
+                266
               ],
-              "anchor_line": 262,
-              "page_anchor_lands_on_page": false
+              "anchor_line": 268,
+              "anchor_on_carrier": true,
+              "page_anchor_lands_on_page": true,
+              "first_visible_line": 270
             }
           },
           "screenshot": true
@@ -761,7 +763,7 @@
             "valid": true,
             "triples": 7618,
             "errors": [],
-            "engine": "Engine v1.2.0 ready on port 27125",
+            "engine": "Engine ready on port 27125",
             "notices": []
           },
           "screenshot": true
@@ -1037,8 +1039,8 @@
           "file": "content/9001_...",
           "flashed": 1,
           "flashed_lines": [
-            38,
-            38
+            50,
+            50
           ],
           "subpath": "#^fig-p-1"
         },
@@ -1072,8 +1074,8 @@
           "file": "content/9001_...",
           "flashed": 1,
           "flashed_lines": [
-            46,
-            46
+            62,
+            62
           ],
           "subpath": "#^fig-p-9"
         },
@@ -1162,8 +1164,8 @@
           "file": "content/9001_...",
           "flashed": 1,
           "flashed_lines": [
-            60,
-            60
+            80,
+            80
           ],
           "subpath": "#^fig-p-2"
         },
@@ -1182,6 +1184,107 @@
       "caught": true
     },
     {
+      "id": "P15",
+      "kind": "cross-reference",
+      "recorded": null,
+      "app": "pass",
+      "evidence": {
+        "note": "content/9001_...",
+        "references": 1,
+        "broken": [],
+        "followed": {
+          "viewType": "markdown",
+          "file": "content/9001_...",
+          "flashed": 1,
+          "flashed_lines": [
+            94,
+            94
+          ],
+          "subpath": "#^fig-p-3"
+        },
+        "anchor_used": "p9013",
+        "rebound": false,
+        "candidates": [
+          {
+            "anchor": "p9013",
+            "verdict": "pass"
+          }
+        ]
+      },
+      "screenshot": true,
+      "plant": null,
+      "expect": "pass",
+      "caught": true
+    },
+    {
+      "id": "P16",
+      "kind": "page-anchor",
+      "recorded": null,
+      "app": "fail",
+      "evidence": {
+        "note": "content/9001_...",
+        "followed": {
+          "viewType": "markdown",
+          "file": "content/9001_...",
+          "flashed": 1,
+          "flashed_lines": [
+            104,
+            104
+          ],
+          "anchor_line": 106,
+          "anchor_on_carrier": false,
+          "page_anchor_lands_on_page": false,
+          "first_visible_line": 92
+        },
+        "anchor_used": "p9014",
+        "rebound": false,
+        "candidates": [
+          {
+            "anchor": "p9014",
+            "verdict": "fail"
+          }
+        ]
+      },
+      "screenshot": true,
+      "plant": "page anchor before its page without a carrier",
+      "expect": "fail",
+      "caught": true
+    },
+    {
+      "id": "P17",
+      "kind": "page-anchor",
+      "recorded": null,
+      "app": "pass",
+      "evidence": {
+        "note": "content/9001_...",
+        "followed": {
+          "viewType": "markdown",
+          "file": "content/9001_...",
+          "flashed": 1,
+          "flashed_lines": [
+            110,
+            110
+          ],
+          "anchor_line": 112,
+          "anchor_on_carrier": true,
+          "page_anchor_lands_on_page": true,
+          "first_visible_line": 92
+        },
+        "anchor_used": "p9015",
+        "rebound": false,
+        "candidates": [
+          {
+            "anchor": "p9015",
+            "verdict": "pass"
+          }
+        ]
+      },
+      "screenshot": true,
+      "plant": null,
+      "expect": "pass",
+      "caught": true
+    },
+    {
       "id": "P11",
       "kind": "dictionary",
       "recorded": null,
@@ -1194,9 +1297,7 @@
         "roots": [],
         "reachable": 0,
         "unregistered": 0,
-        "notices": [
-          "Could not open the graph: Cycle in broader relations: bocr/native/circular-orbit, bocr/native/orbit"
-        ]
+        "notices": []
       },
       "screenshot": true,
       "plant": "dictionary with a cycle",
@@ -1214,7 +1315,7 @@
         "errors": [
           "Parser error between line 144 column 38 and line 145 column 1: Unexpected end of file"
         ],
-        "engine": "Engine v1.2.0 ready on port 39703",
+        "engine": "Engine ready on port 40313",
         "notices": []
       },
       "screenshot": true,
@@ -1244,11 +1345,9 @@
   ],
   "summary": {
     "items_checked": 31,
-    "agree": 28,
+    "agree": 30,
     "disagree": [
-      "A11: recorded pass, app fail",
-      "A17: recorded pass, app fail",
-      "V01: recorded pass, app fail"
+      "A11: recorded pass, app fail"
     ],
     "not_app_checkable": [
       {
@@ -1257,12 +1356,13 @@
         "reason": "judgement, not an app state"
       }
     ],
-    "plants": 14,
-    "plants_as_expected": 14,
+    "plants": 17,
+    "plants_as_expected": 17,
     "planted_failures_reported": [
       "malformed formula",
       "broken anchor",
       "figure anchor followed directly by a page anchor",
+      "page anchor before its page without a carrier",
       "dictionary with a cycle",
       "Turtle that does not parse",
       "unquoted Ontomark link"
@@ -1273,8 +1373,8 @@
       "name": "core",
       "plant": false,
       "digests": {
-        "app": "a5f02ba5c136649cd9ccaf39c334426e407d0882eb0a9bdeceee21f974b0e11b",
-        "view": "db3290b575c70d717d1030ccb1e3191631a2e9f8b72badcef9851ccf9a20fc8e",
+        "app": "b8925f1ab29a36c75b5da10cf07475d34e1edd3e706d9e1233bb2b9cd7d9366d",
+        "view": "7eac9adeb2b31343a21f4d1c65b74ec1efd8fcd5f643ca1a1cadef93cb8c40be",
         "files": 4118
       },
       "obsidian_version": "1.15.1",
@@ -1283,60 +1383,33 @@
           "version": "0.6.7"
         }
       },
-      "index_ms": 7184,
-      "ms": 69251,
+      "index_ms": 8190,
+      "ms": 71585,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
       "anchor_audit": {
         "notes": 853,
         "ids": 3897,
-        "indexed": 3505,
-        "shadowed": 392,
-        "shadowed_by_kind": {
-          "fig": 154,
-          "tbl": 173,
-          "sub": 41,
-          "eq": 3,
-          "p": 17,
-          "sec": 4
-        },
-        "shadowed_examples": [
-          "fig-5-5-p1064",
-          "tbl-5-13-p1066",
-          "sub-5-4-1-p1054",
-          "fig-5-2-p1056",
-          "eq-1-0",
-          "p0988-note-801",
-          "sub-30-6-2",
-          "sub-30-4-3"
-        ],
+        "indexed": 3897,
+        "shadowed": 0,
+        "shadowed_by_kind": {},
+        "shadowed_examples": [],
         "page_anchors": 1847,
-        "page_anchor_on_previous_block": 1830,
-        "page_examples": [
-          "p1064-note-853",
-          "p1065",
-          "p1066",
-          "p1067",
-          "p1064-note-852"
-        ],
-        "links_to_dropped_ids": 729,
-        "links_to_page_anchors": 29217,
-        "dropped_by_kind": {
-          "fig": 252,
-          "p": 38,
-          "sub": 108,
-          "sec": 18,
-          "tbl": 313
-        }
+        "page_anchor_on_carrier": 1847,
+        "page_anchor_on_previous_block": 0,
+        "page_examples": [],
+        "links_to_dropped_ids": 0,
+        "links_to_page_anchors": 29255,
+        "dropped_by_kind": {}
       }
     },
     {
       "name": "tag-ontology",
       "plant": false,
       "digests": {
-        "app": "e8d07366506c3523e836348a4b14d6e8390cbf114b2b2546d68fbb529676a5d2",
-        "view": "4094637c0b228d88b027ddc98846e940705bfbbe287e475876847d228f094376",
+        "app": "ca071fff4f1642a6aac11776427df40c43601d414f26d1a74076881b4d35a098",
+        "view": "24702f4fa5305c434f713a202488ae774e5c5a450e67a15658c217422922a1d9",
         "files": 4119
       },
       "obsidian_version": "1.15.1",
@@ -1345,60 +1418,33 @@
           "version": "0.14.6"
         }
       },
-      "index_ms": 7149,
-      "ms": 12920,
+      "index_ms": 8907,
+      "ms": 14715,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
       "anchor_audit": {
         "notes": 853,
         "ids": 3897,
-        "indexed": 3505,
-        "shadowed": 392,
-        "shadowed_by_kind": {
-          "fig": 154,
-          "tbl": 173,
-          "sub": 41,
-          "eq": 3,
-          "p": 17,
-          "sec": 4
-        },
-        "shadowed_examples": [
-          "fig-5-5-p1064",
-          "tbl-5-13-p1066",
-          "sub-5-4-1-p1054",
-          "fig-5-2-p1056",
-          "eq-1-0",
-          "p0988-note-801",
-          "sub-30-6-2",
-          "sub-30-4-3"
-        ],
+        "indexed": 3897,
+        "shadowed": 0,
+        "shadowed_by_kind": {},
+        "shadowed_examples": [],
         "page_anchors": 1847,
-        "page_anchor_on_previous_block": 1830,
-        "page_examples": [
-          "p1064-note-853",
-          "p1065",
-          "p1066",
-          "p1067",
-          "p1064-note-852"
-        ],
-        "links_to_dropped_ids": 729,
-        "links_to_page_anchors": 29217,
-        "dropped_by_kind": {
-          "fig": 252,
-          "p": 38,
-          "sub": 108,
-          "sec": 18,
-          "tbl": 313
-        }
+        "page_anchor_on_carrier": 1847,
+        "page_anchor_on_previous_block": 0,
+        "page_examples": [],
+        "links_to_dropped_ids": 0,
+        "links_to_page_anchors": 29255,
+        "dropped_by_kind": {}
       }
     },
     {
       "name": "open-ontologies",
       "plant": false,
       "digests": {
-        "app": "1d8b6ed6417785c4b75081476c1e8aa10edb1067dc516776fe7b232dcfddf800",
-        "view": "c55a307fffa23c7ac721b6f0ad6e1f50f3d0c5a066f81d095b60b7ff4a9f68d1",
+        "app": "7dd80f23a6ae677125f607d68ce4f53bf993e322fe4a78298a5afe08739f9537",
+        "view": "79e5ef1bd9cfb9c53add4c1490e4906db81be2d79f145a2694de5fb578b62d3f",
         "files": 4706
       },
       "obsidian_version": "1.15.1",
@@ -1407,60 +1453,33 @@
           "version": "0.1.4"
         }
       },
-      "index_ms": 7864,
-      "ms": 9721,
+      "index_ms": 8823,
+      "ms": 10716,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
       "anchor_audit": {
         "notes": 853,
         "ids": 3897,
-        "indexed": 3505,
-        "shadowed": 392,
-        "shadowed_by_kind": {
-          "fig": 154,
-          "tbl": 173,
-          "sub": 41,
-          "eq": 3,
-          "p": 17,
-          "sec": 4
-        },
-        "shadowed_examples": [
-          "fig-5-5-p1064",
-          "tbl-5-13-p1066",
-          "sub-5-4-1-p1054",
-          "fig-5-2-p1056",
-          "eq-1-0",
-          "p0988-note-801",
-          "sub-30-6-2",
-          "sub-30-4-3"
-        ],
+        "indexed": 3897,
+        "shadowed": 0,
+        "shadowed_by_kind": {},
+        "shadowed_examples": [],
         "page_anchors": 1847,
-        "page_anchor_on_previous_block": 1830,
-        "page_examples": [
-          "p1064-note-853",
-          "p1065",
-          "p1066",
-          "p1067",
-          "p1064-note-852"
-        ],
-        "links_to_dropped_ids": 735,
-        "links_to_page_anchors": 30785,
-        "dropped_by_kind": {
-          "p": 42,
-          "fig": 254,
-          "sub": 108,
-          "sec": 18,
-          "tbl": 313
-        }
+        "page_anchor_on_carrier": 1847,
+        "page_anchor_on_previous_block": 0,
+        "page_examples": [],
+        "links_to_dropped_ids": 0,
+        "links_to_page_anchors": 30827,
+        "dropped_by_kind": {}
       }
     },
     {
       "name": "ontomark",
       "plant": false,
       "digests": {
-        "app": "2763753a250ce120212499b5bd9fcf1680e214b2ff23732f2db70defe97f2f20",
-        "view": "87c6376fe1b250e4a432a861b5bd6c2e046d6a9c4327523572872782e6ff5ec1",
+        "app": "2cdd0670a1d6231258e2d52aab68db92c0b7787686f7b42bf7fb5cb7270a9d96",
+        "view": "c106e0530e6f7c6e6498a2e5c52c430a096b8aef40d15c6e5b4ce0add1e446a2",
         "files": 4707
       },
       "obsidian_version": "1.15.1",
@@ -1469,66 +1488,39 @@
           "version": "0.9.0"
         }
       },
-      "index_ms": 7153,
-      "ms": 11278,
+      "index_ms": 8875,
+      "ms": 12997,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
       "anchor_audit": {
         "notes": 853,
         "ids": 3897,
-        "indexed": 3505,
-        "shadowed": 392,
-        "shadowed_by_kind": {
-          "fig": 154,
-          "tbl": 173,
-          "sub": 41,
-          "eq": 3,
-          "p": 17,
-          "sec": 4
-        },
-        "shadowed_examples": [
-          "fig-5-5-p1064",
-          "tbl-5-13-p1066",
-          "sub-5-4-1-p1054",
-          "fig-5-2-p1056",
-          "eq-1-0",
-          "p0988-note-801",
-          "sub-30-6-2",
-          "sub-30-4-3"
-        ],
+        "indexed": 3897,
+        "shadowed": 0,
+        "shadowed_by_kind": {},
+        "shadowed_examples": [],
         "page_anchors": 1847,
-        "page_anchor_on_previous_block": 1830,
-        "page_examples": [
-          "p1064-note-853",
-          "p1065",
-          "p1066",
-          "p1067",
-          "p1064-note-852"
-        ],
-        "links_to_dropped_ids": 735,
-        "links_to_page_anchors": 30785,
-        "dropped_by_kind": {
-          "p": 42,
-          "fig": 254,
-          "sub": 108,
-          "sec": 18,
-          "tbl": 313
-        }
+        "page_anchor_on_carrier": 1847,
+        "page_anchor_on_previous_block": 0,
+        "page_examples": [],
+        "links_to_dropped_ids": 0,
+        "links_to_page_anchors": 30827,
+        "dropped_by_kind": {}
       }
     },
     {
       "name": "corpus",
       "plant": false,
       "digests": {
-        "app": "2d92b34c766ae6f633327cdb9de882b922e4b533e37065d36109ffd0b204e543",
-        "view": "200f8d5405d19965c85bae807c0089518b84a2891e5688c23deccf1fd5092973",
+        "app": "7967d449b8bc789997bcb51ea096efa0093548cc2a4edaaf28392e6edb7d532d",
+        "view": "b4756f40f7ad3a6405d3889baaa48b67abe7fc0fa7e700262f68c37db082bb9f",
         "files": 4168
       },
       "obsidian_version": "1.15.1",
       "plugins": {},
-      "index_ms": 3560,
-      "ms": 5507,
+      "index_ms": 10107,
+      "ms": 12070,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
@@ -1540,17 +1532,12 @@
         "shadowed_by_kind": {},
         "shadowed_examples": [],
         "page_anchors": 0,
+        "page_anchor_on_carrier": 0,
         "page_anchor_on_previous_block": 0,
         "page_examples": [],
-        "links_to_dropped_ids": 729,
-        "links_to_page_anchors": 29456,
-        "dropped_by_kind": {
-          "fig": 252,
-          "p": 38,
-          "sub": 108,
-          "sec": 18,
-          "tbl": 313
-        }
+        "links_to_dropped_ids": 0,
+        "links_to_page_anchors": 29494,
+        "dropped_by_kind": {}
       }
     },
     {
@@ -1559,15 +1546,15 @@
       "digests": null,
       "obsidian_version": "1.15.1",
       "plugins": {},
-      "index_ms": 1806,
-      "ms": 20424,
+      "index_ms": 6838,
+      "ms": 32711,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
       "anchor_audit": {
         "notes": 6,
-        "ids": 20,
-        "indexed": 19,
+        "ids": 25,
+        "indexed": 24,
         "shadowed": 1,
         "shadowed_by_kind": {
           "fig": 1
@@ -1575,14 +1562,12 @@
         "shadowed_examples": [
           "fig-p-2"
         ],
-        "page_anchors": 17,
-        "page_anchor_on_previous_block": 17,
+        "page_anchors": 21,
+        "page_anchor_on_carrier": 19,
+        "page_anchor_on_previous_block": 2,
         "page_examples": [
-          "p9001",
-          "p9002",
-          "p9003",
-          "p9004",
-          "p9005"
+          "p9011",
+          "p9014"
         ],
         "links_to_dropped_ids": 2,
         "links_to_page_anchors": 239,
@@ -1601,8 +1586,8 @@
           "version": "0.14.6"
         }
       },
-      "index_ms": 5353,
-      "ms": 8969,
+      "index_ms": 5588,
+      "ms": 9196,
       "error": null,
       "console_errors": 1,
       "network_refused": 4,
@@ -1614,14 +1599,9 @@
         "shadowed_by_kind": {},
         "shadowed_examples": [],
         "page_anchors": 6,
-        "page_anchor_on_previous_block": 6,
-        "page_examples": [
-          "p0006",
-          "p0005",
-          "p0004",
-          "p0002",
-          "p0003"
-        ],
+        "page_anchor_on_carrier": 6,
+        "page_anchor_on_previous_block": 0,
+        "page_examples": [],
         "links_to_dropped_ids": 0,
         "links_to_page_anchors": 239,
         "dropped_by_kind": {}
@@ -1637,8 +1617,8 @@
           "version": "0.1.4"
         }
       },
-      "index_ms": 5356,
-      "ms": 6483,
+      "index_ms": 5586,
+      "ms": 6703,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
@@ -1650,14 +1630,9 @@
         "shadowed_by_kind": {},
         "shadowed_examples": [],
         "page_anchors": 6,
-        "page_anchor_on_previous_block": 6,
-        "page_examples": [
-          "p0005",
-          "p0006",
-          "p0004",
-          "p0002",
-          "p0003"
-        ],
+        "page_anchor_on_carrier": 6,
+        "page_anchor_on_previous_block": 0,
+        "page_examples": [],
         "links_to_dropped_ids": 0,
         "links_to_page_anchors": 255,
         "dropped_by_kind": {}
@@ -1673,8 +1648,8 @@
           "version": "0.9.0"
         }
       },
-      "index_ms": 5359,
-      "ms": 5979,
+      "index_ms": 5578,
+      "ms": 6195,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
@@ -1686,14 +1661,9 @@
         "shadowed_by_kind": {},
         "shadowed_examples": [],
         "page_anchors": 6,
-        "page_anchor_on_previous_block": 6,
-        "page_examples": [
-          "p0006",
-          "p0005",
-          "p0004",
-          "p0002",
-          "p0003"
-        ],
+        "page_anchor_on_carrier": 6,
+        "page_anchor_on_previous_block": 0,
+        "page_examples": [],
         "links_to_dropped_ids": 0,
         "links_to_page_anchors": 255,
         "dropped_by_kind": {}

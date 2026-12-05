@@ -26,7 +26,7 @@ export function configureVault({ configDir, envDir, pins, plugins }) {
   const core = Object.fromEntries(CORE_PLUGINS.map((id) => [id, true]));
   fs.writeFileSync(path.join(configDir, 'core-plugins.json'), JSON.stringify(core, null, 2));
   fs.writeFileSync(path.join(configDir, 'community-plugins.json'), JSON.stringify(plugins, null, 2));
-  fs.writeFileSync(path.join(configDir, 'app.json'), JSON.stringify({ livePreview: false }, null, 2));
+  fs.writeFileSync(path.join(configDir, 'app.json'), JSON.stringify({ livePreview: false, defaultViewMode: 'preview' }, null, 2));
   fs.writeFileSync(path.join(configDir, 'graph.json'), JSON.stringify({ search: GRAPH_FILTER }, null, 2));
   for (const id of plugins) {
     const target = path.join(configDir, 'plugins', id);
@@ -43,7 +43,22 @@ export function configureVault({ configDir, envDir, pins, plugins }) {
 // trusting the vault. Returns each plugin's loaded version, or the load error.
 export async function enablePlugins(session, plugins) {
   return session.eval(async (ids) => {
-    await app.plugins.setEnable(true);
+    // A person answers the first-open dialog with "Trust author and enable plugins"; do the same,
+    // so no dialog stays over the views the screenshots show.
+    // Obsidian then loads the plugins itself; enable only what it has not, and never twice.
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    let trusted = false;
+    for (let i = 0; i < 20 && !trusted; i += 1) {
+      const trust = [...document.querySelectorAll('.modal-container button')].find((b) => /Trust author/.test(b.innerText));
+      if (trust) {
+        trust.click();
+        trusted = true;
+      } else {
+        await wait(250);
+      }
+    }
+    for (let i = 0; trusted && i < 80 && !ids.every((id) => app.plugins.plugins[id]?._loaded); i += 1) await wait(250);
+    if (!app.plugins.isEnabled()) await app.plugins.setEnable(true);
     const out = {};
     for (const id of ids) {
       try {

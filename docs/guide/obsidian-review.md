@@ -292,10 +292,12 @@ make book-obsidian-harness HARNESS_PROFILES=<dir of the four profile vaults> \
 vault's. Each vault is bound by both checklists' digest methods. The harness opens a hardlinked
 copy of each vault, read-only except for its own `.obsidian/`, so it never writes to the
 rendered vault. It also builds planted vaults from the library's synthetic book. Each planted
-vault holds one failure the harness must report: a malformed formula, a broken anchor, a
-figure anchor that the next page anchor shadows, a tag dictionary with a cycle, Turtle that
-does not parse, and an unquoted Ontomark link. Each failure has a valid twin that must pass.
-A run of every vault takes about three minutes.
+vault holds one failure the harness must report, with the evidence that failure must show: a
+malformed formula, a broken anchor, a figure anchor that the next page anchor shadows, a page
+anchor without its carrier, a tag dictionary with a cycle, Turtle that does not parse, and an
+unquoted Ontomark link. Each failure has a valid twin that must pass. A run of every vault
+takes about three minutes. Name a subset with `HARNESS_SESSIONS`, for example `core,core-plant`.
+A partial run writes its verdicts beside the run and leaves the committed file alone.
 
 It writes `samples/<book-slug>/obsidian-harness-verdicts.json`. That file holds each item's
 app verdict beside the recorded verdict, the evidence as counts, anchors, and labels, the
@@ -315,5 +317,5 @@ folio. The harness leaves judgement items, such as V11, to a reader.
 | My notes disappeared after a re-render | Keep them in `_workbench/` of a review copy, as in step 2 |
 | The graph is unreadable | Apply the path filter in step 5, or open the local graph of one note |
 | A concept or note is missing from the filtered graph | The filter lacks the folder anchor of step 5 |
-| A page link highlights the end of the previous page | Obsidian files a block id written on its own line under the block before it; `book-vault-block-anchors` moves the page anchors |
+| A page link highlights the end of the previous page | The vault was rendered before page anchors moved onto their carriers; render it again. `book-ocr validate` reports such a vault as `unindexed-block-anchor` |
 | A formula shows raw LaTeX | Check the marker beside it. An unparsed formula keeps its crop for review |

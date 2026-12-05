@@ -60,7 +60,9 @@ function main() {
     for (const result of session.items) {
       const item = spec.items.find((i) => i.id === result.id);
       if (spec.plant) {
-        rows.plants.push({ ...itemRow(result), plant: item.plant ?? null, expect: item.expect, caught: result.verdict === item.expect });
+        // A planted failure counts only with the evidence its plant produces, not for another reason.
+        const because = !item.reason || JSON.stringify(result.evidence ?? {}).includes(item.reason);
+        rows.plants.push({ ...itemRow(result), plant: item.plant ?? null, expect: item.expect, caught: result.verdict === item.expect && because });
       } else {
         rows[item.checklist].push({ session: session.name, ...itemRow(result, recorded(item.checklist, item.id)) });
       }

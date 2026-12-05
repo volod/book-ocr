@@ -2,10 +2,12 @@
 
 Builds the library's planted ontology book, renders it in the four ontology profiles, and plants
 one failure of each kind the harness must report: a malformed formula, a broken anchor, a tag
-dictionary with a cycle, Turtle that does not parse, an unquoted Ontomark link, and a figure
-anchor that a page anchor on the next line shadows in Obsidian's block index. The core
-vault also carries a valid twin of each app item, so a check that passes everything is caught.
-Writes plants.json, the planted items and the verdict each must get.
+dictionary with a cycle, Turtle that does not parse, an unquoted Ontomark link, a figure anchor
+that a page anchor on the next line shadows in Obsidian's block index, and a page anchor with
+no carrier, which Obsidian files on the previous page. The core vault also carries a valid
+twin of each app item, so a check that passes everything is caught.
+Writes plants.json: the planted items, the verdict each must get, and for a planted failure the
+evidence its failure must carry, so a failure for another reason (a timeout) is not counted.
 
 Usage: python planted_book.py <out-dir>
 """
@@ -17,6 +19,7 @@ import sys
 from pathlib import Path
 
 from book_ocr.ontology import build_knowledge_graph, build_ontology
+from book_ocr.render.block_ids import ANCHOR_CARRIER
 from book_ocr.render.build import RenderOptions, build_vault
 from book_ocr.render.ontology_metadata import OntologyProfile
 from book_ocr.review.build import build_review_queue
@@ -30,74 +33,9 @@ CYCLE = ("bocr/native/orbit", "bocr/native/circular-orbit")
 VIEW_KINDS = frozenset({"dictionary", "turtle", "links"})
 BROKEN_TURTLE = '\n<urn:harness:broken> <urn:harness:p> "unterminated .\n'
 
-PLANT_TEXT = """---
-book: "planted"
-node_id: "harness/plants"
----
-
-[Contents](../00_Table_of_Contents.md)
-
-^p9001
-
-$$
-E = m c^{2} \\tag{P-1}
-$$
-
-^p9002
-
-$$
-\\frac{a}{b \\tag{P-2}
-$$
-
-^p9003
-
-The planted angle $\\beta = 90$ holds inside the sentence.
-
-^p9004
-
-<table><tr><th rowspan="2">A</th><th colspan="2">B</th></tr><tr><td>1</td><td>2</td></tr></table>
-
-^p9005
-
-| a | b | c |
-| --- | --- | --- |
-| 1 | 2 | 3 |
-| 4 | 5 | 6 |
-
-^p9006
-
-![[FIGURE]]
-
-Fig. P-1 A planted figure.
-
-^fig-p-1
-
-The planted figure ends here.
-
-^p9007
-
-See [Fig. P-1](9001_harness-plants.md#^fig-p-1).
-
-^p9008
-
-See [Fig. P-9](9001_harness-plants.md#^fig-p-9).
-
-^p9009
-
-[p. 3 (PDF 3)](../source/planted.pdf#page=3) | [scan p. 3](../source/pages/pdf0003_p3.png)
-
-^p9010
-
-![[FIGURE]]
-
-Fig. P-2 A planted figure that ends a page.
-
-^fig-p-2
-
-^p9011
-
-See [Fig. P-2](9001_harness-plants.md#^fig-p-2).
-""".replace("FIGURE", FIGURE)
+# The planted note: every planted page opens on the renderer's carrier, as a rendered note does;
+# ^p9011 (P14) and ^p9014 (P16) keep the layout Obsidian misfiles.
+PLANT_NOTE_TEMPLATE = Path(__file__).with_name("plant-note.md.in")
 
 
 def _item(id_: str, session: str, kind: str, expect: str, **extra: object) -> dict[str, object]:
@@ -114,13 +52,29 @@ def _item(id_: str, session: str, kind: str, expect: str, **extra: object) -> di
 
 APP_PLANTS = (
     _item("P01", "core-plant", "display-math", "pass", anchor="p9001"),
-    _item("P02", "core-plant", "display-math", "fail", anchor="p9002", plant="malformed formula"),
+    _item(
+        "P02",
+        "core-plant",
+        "display-math",
+        "fail",
+        anchor="p9002",
+        plant="malformed formula",
+        reason='"math_errors":1',
+    ),
     _item("P03", "core-plant", "inline-math", "pass", anchor="p9003"),
     _item("P04", "core-plant", "html-table", "pass", anchor="p9004"),
     _item("P05", "core-plant", "markdown-table", "pass", anchor="p9005"),
     _item("P06", "core-plant", "figure-embed", "pass", anchor="p9006"),
     _item("P07", "core-plant", "cross-reference", "pass", anchor="p9007"),
-    _item("P08", "core-plant", "cross-reference", "fail", anchor="p9008", plant="broken anchor"),
+    _item(
+        "P08",
+        "core-plant",
+        "cross-reference",
+        "fail",
+        anchor="p9008",
+        plant="broken anchor",
+        reason="#^fig-p-9",
+    ),
     _item("P09", "core-plant", "pdf-page-link", "pass", anchor="p9009", pdf_page=3),
     _item("P10", "core-plant", "page-fallback", "pass", anchor="p9009", pdf_page=3),
     _item(
@@ -130,7 +84,19 @@ APP_PLANTS = (
         "fail",
         anchor="p9011",
         plant="figure anchor followed directly by a page anchor",
+        reason="#^fig-p-2",
     ),
+    _item("P15", "core-plant", "cross-reference", "pass", anchor="p9013"),
+    _item(
+        "P16",
+        "core-plant",
+        "page-anchor",
+        "fail",
+        anchor="p9014",
+        plant="page anchor before its page without a carrier",
+        reason='"page_anchor_lands_on_page":false',
+    ),
+    _item("P17", "core-plant", "page-anchor", "pass", anchor="p9015"),
 )
 
 
@@ -162,7 +128,9 @@ def plant_app_items(vault: Path) -> None:
     figure = vault / FIGURE
     figure.parent.mkdir(parents=True)
     shutil.copyfile(vault / "source" / "pages" / "pdf0001_p1.png", figure)
-    (vault / PLANT_NOTE).write_text(PLANT_TEXT, encoding="utf-8")
+    text = PLANT_NOTE_TEMPLATE.read_text(encoding="utf-8")
+    text = text.replace("FIGURE", FIGURE).replace("CARRIER", ANCHOR_CARRIER)
+    (vault / PLANT_NOTE).write_text(text, encoding="utf-8")
 
 
 def plant_cycle(vault: Path) -> None:
@@ -209,8 +177,22 @@ def build(out: Path) -> dict[str, object]:
     concept = plant_unquoted(out / "onto-unquoted")
     items = [
         *APP_PLANTS,
-        _item("P11", "tag-cycle", "dictionary", "fail", plant="dictionary with a cycle"),
-        _item("P12", "oo-badturtle", "turtle", "fail", plant="Turtle that does not parse"),
+        _item(
+            "P11",
+            "tag-cycle",
+            "dictionary",
+            "fail",
+            plant="dictionary with a cycle",
+            reason="Cycle in broader",
+        ),
+        _item(
+            "P12",
+            "oo-badturtle",
+            "turtle",
+            "fail",
+            plant="Turtle that does not parse",
+            reason="Parser error",
+        ),
         _item(
             "P13",
             "onto-unquoted",
@@ -218,6 +200,7 @@ def build(out: Path) -> dict[str, object]:
             "fail",
             concept_id=concept,
             plant="unquoted Ontomark link",
+            reason='"note_bad":["subclass-of"]',
         ),
     ]
     shutil.rmtree(vaults)

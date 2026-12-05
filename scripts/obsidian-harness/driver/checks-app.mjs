@@ -230,3 +230,16 @@ export async function anchored(name, item) {
   result.evidence = { ...result.evidence, anchor_used: tried.at(-1)?.anchor ?? null, rebound: !exact, candidates: tried };
   return result;
 }
+
+// Follow a link to a page anchor from another note, as an index locator or the page map does:
+// the app must land on that page, not on the end of the page before it.
+export async function pageAnchor(item) {
+  const B = window.__bocr;
+  const file = item.file ? app.vault.getAbstractFileByPath(item.file) : B.fileForAnchor(item.anchor);
+  if (!file) return { verdict: 'fail', evidence: { error: `no note holds ^${item.anchor}` } };
+  const from = app.vault.getMarkdownFiles().find((f) => f.path !== file.path) ?? file;
+  await B.openPreview(from);
+  const followed = await B.follow(`${file.path}#^${item.anchor}`, from.path);
+  const ok = followed.file === file.path && followed.page_anchor_lands_on_page === true;
+  return { verdict: ok ? 'pass' : 'fail', evidence: { note: file.path, followed }, screenshot: true };
+}

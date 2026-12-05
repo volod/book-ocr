@@ -17,7 +17,7 @@ const APP_KINDS = {
   'html-table': 'htmlTable', 'markdown-table': 'markdownTable', 'figure-embed': 'figureEmbed',
   'cross-reference': 'crossReference', navigation: 'navigation', contents: 'contents',
   'concept-note': 'conceptNote', 'graph-view': 'graphView', 'processing-report': 'processingReport',
-  'page-fallback': 'pageFallback', 'formula-crop': 'formulaCrop',
+  'page-fallback': 'pageFallback', 'formula-crop': 'formulaCrop', 'page-anchor': 'pageAnchor',
 };
 const VIEW_KINDS = {
   'concept-note': 'viewConceptNote', graph: 'viewGraph', bases: 'viewBases',

@@ -308,9 +308,20 @@ and `review_count`. Printed numbers stay strings, so a roman numeral is not read
 
 A numbered target's anchor is its printed number: `^ch-1`, `^sec-1-1`, `^sub-1-2-2`,
 `^fig-1-1`, `^tbl-2-1`, `^eq-1-1`. The first block of a PDF page carries `^p0007`. Changing
-block ordinals leaves those anchors in place. A block whose ledger kind is `figure` is one
-padded asset named by the pattern above, with a number slug only when
-the caption association is reliable. The rules are in
+block ordinals leaves those anchors in place.
+
+Each anchor is written where Obsidian files it (`src/book_ocr/render/block_ids.py`). Obsidian
+files a `^name` line under the Markdown section directly above it, and it keeps one id per
+section: a later id on the same section replaces the earlier one. A page anchor therefore sits
+on a carrier of its own, `<div></div>`, written just before the page's first block. The carrier
+is an empty HTML block. Obsidian indexes it and draws it 0 pixels high, so a link to `^p0007`
+opens with the page's first block at the top of the view. A numbered target's anchor follows
+its item and names the item's last section. When that section already carries an id, or the
+item rendered nothing, the anchor gets a carrier too. Anchor names did not change with this
+placement ([record 0065](../../records/0065-scanned-book-recovery-book-vault-block-anchors.md)).
+
+A block whose ledger kind is `figure` is one padded asset named by the pattern above, with a
+number slug only when the caption association is reliable. The rules are in
 [figure assets](formulas-tables-figures.md#figure-assets). Review crops keep the queue's
 16-pixel padding. A line engine that labels every block `body` yields the anchors and no
 figure crops.
@@ -429,32 +440,37 @@ A verdict comes from the app's own state:
   or index.
 
 A checklist anchor that a re-render renumbered rebinds to the notes that open the same PDF
-page. Planted vaults with a malformed formula, a broken anchor, a shadowed figure anchor, a
-cyclic tag dictionary, unparseable Turtle, and an unquoted Ontomark link must fail. A valid
-twin of each app item must pass.
+page. The harness answers Obsidian's first-open dialog with "Trust author and enable plugins",
+as a person does, and enables only the plugins Obsidian has not loaded. Planted vaults hold a
+malformed formula, a broken anchor, a shadowed figure anchor, a page anchor without a carrier,
+a cyclic tag dictionary, unparseable Turtle, and an unquoted Ontomark link. Each must fail, and
+the failure must carry the evidence its plant produces, so a timeout does not count. A valid
+twin of each app item must pass. Each session also audits every block id against Obsidian's
+block index: the ids the app drops, the page anchors on their carriers, and the page anchors
+filed on the previous page.
 
 **What ran.** On 2026-12-05, on the RTX PRO 3000 Blackwell laptop host (CPU only; the app
-renders in software), the harness checked the 2026-12-05 profile vaults of the target scan and
-the corpus vault of [record 0063](../../records/0063-pdf-source-ontology-book-ontology-vault-review.md).
-Their digests by the ontology checklist's method equal the recorded ones. The app checklist ran
-on the `core` vault, because the vault it was bound to on 2026-12-04 is no longer on disk. Ten
-sessions took 2 min 41 s. Each session refused the app's update check, so the network was off.
+renders in software), the harness checked two renders of the target scan. The first was the
+2026-12-05 profile vaults and corpus vault of
+[record 0063](../../records/0063-pdf-source-ontology-book-ontology-vault-review.md)
+([record 0064](../../records/0064-scanned-book-recovery-book-obsidian-app-harness.md)). The
+second re-rendered the same run with the block-id placement above
+([record 0065](../../records/0065-scanned-book-recovery-book-vault-block-anchors.md)). The app
+checklist ran on each `core` vault. Ten sessions took about 3 min. Each session refused the
+app's update check, so the network was off.
 
 **What it found.**
 
-- 28 of 31 items agree with their recorded verdicts. A11 differs as recorded: a margin icon
-  with no caption.
+- On the re-rendered vaults, 30 of 31 items agree with their recorded verdicts. A11 differs as
+  recorded: a margin icon with no caption. V11 is judgement.
 - A01-A03: the PDF viewer opened PDF 69, 691, and 750, and their screenshots show printed 52,
   678, and 737.
-- Every planted failure is reported, and every valid twin passes.
-- Obsidian files a block id written on a line of its own under the block before it, and keeps
-  one id per block. So on the core vault, 1,830 of 1,847 page anchors belong to the previous
-  page's last block. A link to a page anchor highlights the end of the previous page: A17 and
-  V01 fail. 29,217 links target page anchors.
-- 392 of 3,897 ids are missing from the app's block index: 173 table, 154 figure, 41
-  subsection, 17 page, 4 section, and 3 equation ids. They follow another id line. 729 links
-  open the note without reaching their item. File checks pass both, because the ids are in the
-  text. Both go to `book-vault-block-anchors`.
+- Every planted failure is reported for its own reason, and every valid twin passes.
+- Before the placement fix, Obsidian filed 1,830 of 1,847 page anchors on the previous page's
+  last block, and left 392 of 3,897 ids out of its block index, under 729 links. File checks
+  passed both, and A17 and V01 failed. After it, all 1,847 page anchors sit on their carriers,
+  no id is dropped, and no link targets a dropped id, in each of the four profile vaults. A17
+  and V01 pass, and a followed page link opens with the page's first block at the top.
 - The guide's graph filter hid 32 notes whose names contain a filtered folder's name. The guide
   now anchors the filter to the folders.
 
@@ -787,7 +803,11 @@ Every content note is reachable from the contents. Previous and next name each o
 walking Next from the first note visits every content note once. The contents Next starts
 that chain.
 
-Every relative link, wikilink, embed, and block anchor resolves. A heading fragment uses the
+Every relative link, wikilink, embed, and block anchor resolves. Every block anchor is also
+one Obsidian keeps where it was meant (`unindexed-block-anchor`). It fails when an anchor line
+follows another anchor line, which loses the first anchor. It fails when an anchor line has no
+section above it. It fails when a page anchor is not on its carrier, which would file it on the
+previous page's last block. A heading fragment uses the
 same slug as `make lint-doc-links`. A PDF fragment is `#page=<n>` with `n` inside the source
 page count. An image under `assets/`, `review/`, or `source/pages/` is linked from a note, and
 every linked image exists. A note whose front matter does not name its PDF pages fails the

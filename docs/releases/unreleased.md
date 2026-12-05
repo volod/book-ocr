@@ -37,6 +37,20 @@ Every other contract digest of the [candidate's notes](1.0.0rc1.md#contracts-a-c
 unchanged. KN Event Horizon's reader pins package version `1.0.0` and the candidate's digests,
 so its consumer check reopens with its plan task `book-package-scan-condition`.
 
+## Block ids Obsidian indexes
+
+In Obsidian a page link, an index locator, or a concept's evidence link now opens its page.
+Before, it opened the end of the previous page. Every figure, table, section, and equation
+anchor is now in Obsidian's block index
+([record 0065](../impl/records/0065-scanned-book-recovery-book-vault-block-anchors.md)).
+
+- A page anchor `^pNNNN` sits on an empty `<div></div>` carrier written just before the page's
+  first block. A numbered item's anchor that would share a block with another id gets a carrier
+  too. Anchor names are unchanged, so every link, the projection's anchor citations, and the
+  package read the same names. Only the note text around them changed.
+- `book-ocr validate` fails a vault where an anchor would be lost or filed on the wrong block
+  (`unindexed-block-anchor`). A vault rendered before this change fails it, so render again.
+
 ## Corpus documents and node ids
 
 The note boundaries of
