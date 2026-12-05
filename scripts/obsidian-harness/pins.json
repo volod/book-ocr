@@ -1,0 +1,54 @@
+{
+  "obsidian": {
+    "version": "1.15.1",
+    "url": "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.15.1/Obsidian-1.15.1.AppImage",
+    "file": "Obsidian-1.15.1.AppImage",
+    "sha256": "515ff49bb263d08841069adc46002dae94562e5041fb7762b3a1dcb7be10a51a"
+  },
+  "plugins": {
+    "knowledge-graph-analysis": {
+      "version": "0.6.7",
+      "repo": "luolanaatud/obsidian-graph-analysis",
+      "sha256": {
+        "main.js": "dac4d264b56636d5595c99862781182f1ef877483b10dfe1c8f2f1151a08ec42",
+        "manifest.json": "350e5fe908e5d6503702d2db58839b5eb0e15c468a43d852a72bffd842d16636",
+        "styles.css": "933053e640f7af7c3fb51393e8bdc1c7d0080fc02106a73ad1df7b517f44999c"
+      }
+    },
+    "tag-ontology": {
+      "version": "0.14.6",
+      "repo": "namhyeonko/obsidian-tag-ontology",
+      "sha256": {
+        "main.js": "e78a8745ba9a8b78545d89bb6e9ec9d930233a48fb9b04eb1419a8b11c794578",
+        "manifest.json": "624f8f0fd32f6c799b605db584f62229ba2d724419a24dd9692e7e980e7db1d8",
+        "styles.css": "63dde867816ea3333795a6392bbaae0cf522aafb3e069fbe5ccc3d7c99d37dca"
+      }
+    },
+    "open-ontologies": {
+      "version": "0.1.4",
+      "repo": "fabio-rovai/obsidian-open-ontologies",
+      "sha256": {
+        "main.js": "82743d8df5bc8c123d6311ce0789edc0388107e1bea93a7a0e09a95b71b605a6",
+        "manifest.json": "6b0500e16331bfeb4848f3cac2aeb5b9784d6ecc67c9d89549cd78e6d6a6b0f9",
+        "styles.css": "89641b82c27941d9c3fc24e6a628f9817a5d17568fbc90e0a2cb0a11f3f67ac8"
+      }
+    },
+    "ontomark": {
+      "version": "0.9.0",
+      "repo": "dreamlab-ai/ontomark-obsidian",
+      "sha256": {
+        "main.js": "a51718e2b1dccff82e6575bf60fcca3b984234050f5cdab127e512fb503d6644",
+        "manifest.json": "1f1efed5991b73f8832c11e03743ee4b0a9de3c3bc3406908bab0516ca912baf",
+        "styles.css": "d33432e653d9b81bdeaeec704a1273d2bbdc341054d7b9fc38ee483ce98dd8a7"
+      }
+    }
+  },
+  "engines": {
+    "open-ontologies": {
+      "version": "1.2.0",
+      "url": "https://github.com/fabio-rovai/open-ontologies/releases/download/v1.2.0/open-ontologies-x86_64-unknown-linux-gnu",
+      "file": "open-ontologies-1.2.0",
+      "sha256": "3070aebc6287f00d3bb411dfd3c947d2138e61dc5739a56c25e9ef291f13709a"
+    }
+  }
+}

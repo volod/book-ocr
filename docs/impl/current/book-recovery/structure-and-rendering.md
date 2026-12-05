@@ -399,6 +399,69 @@ kind `figure` on this slice with no crop. A numbered anchor that changes when on
 ordinals change. An Obsidian release that drops `#page=`: the recorded version and the link
 form change together.
 
+### Obsidian app check
+
+`make book-obsidian-harness` works both Obsidian checklists in a pinned Obsidian. It reads what
+the app resolves and renders, not the vault files. Obsidian 1.15.1, the four plugins of the
+[review guide](../../../guide/obsidian-review.md#6-install-community-plugins), and the Open
+Ontologies engine are pinned by sha256. `make book-obsidian-harness-install` downloads them into
+`$DATA_DIR`. The AppImage is unpacked with `unsquashfs`, without running it. The check runs in a
+Docker container with `--network none` under Xvfb, and a Node driver talks to the app's window
+over the DevTools protocol. The driver uses no npm package. Each vault opens as a hardlinked
+copy, read-only except for its own `.obsidian/`. The harness is a development tool, never
+shipped in the package.
+
+| Path | Role |
+| --- | --- |
+| `scripts/obsidian-harness/harness.sh` | Install, plant, prepare, check, and summarize |
+| `scripts/obsidian-harness/planted_book.py` | Planted vaults from the library's synthetic ontology book |
+| `scripts/obsidian-harness/driver/` | Session and DevTools client, vault setup, the checks per item kind, and the summary |
+| `make/obsidian-harness.mk` | `make book-obsidian-harness-install`, `make book-obsidian-harness` |
+| `samples/<book-slug>/obsidian-harness-verdicts.json` | App verdicts beside the recorded ones, plants, and anchor audit, without page content |
+
+A verdict comes from the app's own state:
+
+- the metadata cache's links and block index;
+- the sections the reading view renders, with MathJax output, tables, and loaded images;
+- the workspace after a link is followed: the PDF viewer's page, the image view, and the flashed
+  block;
+- the graph renderer, the Bases controller, and each plugin's loaded model, validation result,
+  or index.
+
+A checklist anchor that a re-render renumbered rebinds to the notes that open the same PDF
+page. Planted vaults with a malformed formula, a broken anchor, a shadowed figure anchor, a
+cyclic tag dictionary, unparseable Turtle, and an unquoted Ontomark link must fail. A valid
+twin of each app item must pass.
+
+**What ran.** On 2026-12-05, on the RTX PRO 3000 Blackwell laptop host (CPU only; the app
+renders in software), the harness checked the 2026-12-05 profile vaults of the target scan and
+the corpus vault of [record 0063](../../records/0063-pdf-source-ontology-book-ontology-vault-review.md).
+Their digests by the ontology checklist's method equal the recorded ones. The app checklist ran
+on the `core` vault, because the vault it was bound to on 2026-12-04 is no longer on disk. Ten
+sessions took 2 min 41 s. Each session refused the app's update check, so the network was off.
+
+**What it found.**
+
+- 28 of 31 items agree with their recorded verdicts. A11 differs as recorded: a margin icon
+  with no caption.
+- A01-A03: the PDF viewer opened PDF 69, 691, and 750, and their screenshots show printed 52,
+  678, and 737.
+- Every planted failure is reported, and every valid twin passes.
+- Obsidian files a block id written on a line of its own under the block before it, and keeps
+  one id per block. So on the core vault, 1,830 of 1,847 page anchors belong to the previous
+  page's last block. A link to a page anchor highlights the end of the previous page: A17 and
+  V01 fail. 29,217 links target page anchors.
+- 392 of 3,897 ids are missing from the app's block index: 173 table, 154 figure, 41
+  subsection, 17 page, 4 section, and 3 equation ids. They follow another id line. 729 links
+  open the note without reaching their item. File checks pass both, because the ids are in the
+  text. Both go to `book-vault-block-anchors`.
+- The guide's graph filter hid 32 notes whose names contain a filtered folder's name. The guide
+  now anchors the filter to the folders.
+
+**What would overturn it.** An Obsidian release that indexes a block id on its own line, or
+several ids under one block, differently: rerun the harness on the new pin. A planted failure
+that passes, or a valid twin that fails.
+
 ## Obsidian ontology profiles
 
 Select one profile with `book-ocr render --ontology-profile` or set

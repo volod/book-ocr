@@ -85,5 +85,6 @@ that repository that stayed there point at its `main` branch.
 | 0061 | `book-package-scan-defects` | [0061-kn-event-horizon-integration-book-package-scan-defects](0061-kn-event-horizon-integration-book-package-scan-defects.md) |
 | 0062 | `book-silent-misreading-routing` | [0062-scanned-book-recovery-book-silent-misreading-routing](0062-scanned-book-recovery-book-silent-misreading-routing.md) |
 | 0063 | `book-ontology-vault-review` | [0063-pdf-source-ontology-book-ontology-vault-review](0063-pdf-source-ontology-book-ontology-vault-review.md) |
+| 0064 | `book-obsidian-app-harness` | [0064-scanned-book-recovery-book-obsidian-app-harness](0064-scanned-book-recovery-book-obsidian-app-harness.md) |
 
-Next unused sequence is `0064`.
+Next unused sequence is `0065`.

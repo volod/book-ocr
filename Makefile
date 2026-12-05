@@ -118,3 +118,4 @@ quality-report: ## Report Python/shell files over the 250-line soft limit
 		xargs -0 -r wc -l | awk '$$2 != "total" && $$1 > 250 {print}' | sort -nr
 
 include $(PROJECT_ROOT)/make/recovery.mk
+include $(PROJECT_ROOT)/make/obsidian-harness.mk

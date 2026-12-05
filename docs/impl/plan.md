@@ -18,8 +18,9 @@ Stage 1 qualifies the standalone command and Python library; `stage-1-finalizati
 remains of it. KN Event Horizon's staged import passed against the release candidate
 `v1.0.0rc1` at KN revision `1ab0e55`; the package schema has since moved to `1.1.0` with the
 scan-condition record ([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)),
-so KN's check runs again on the final build. One final release follows the two ontology fixes
-the Obsidian checklists routed, and both consumers re-pin it.
+so KN's check runs again on the final build. One final release follows the anchor fix the app
+check found and the two ontology fixes the Obsidian checklists routed, and both consumers
+re-pin it.
 Prerequisites in another repository are named in `Dependencies`; the cross-project order is the
 [KN Event Horizon integration design](../design/kn-event-horizon.md#mutual-dependencies).
 
@@ -27,47 +28,42 @@ Prerequisites in another repository are named in `Dependencies`; the cross-proje
 
 ### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
 
-#### book-obsidian-app-harness (optional)
+#### book-vault-block-anchors
 
-Both Obsidian checklists ask what the app shows: whether a `#page=` link opens the right page,
-a formula renders, a plugin loads the dictionary or the Turtle file, a view lists the classes.
-The agent checks the files the app reads, with each plugin's own parsing rule
-([record 0058](records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md),
-[record 0063](records/0063-pdf-source-ontology-book-ontology-vault-review.md)), but it has never
-run Obsidian. Every app-level verdict so far rests on one owner session (Obsidian 1.15.1) or on
-structure alone. Rendering, a plugin's panel, and a plugin update that reads the same files
-differently go unobserved, and a re-render needs the owner again.
+Obsidian does not keep two kinds of the vault's block anchors where the renderer writes them
+([record 0064](records/0064-scanned-book-recovery-book-obsidian-app-harness.md)). The app files a
+block id written on a line of its own under the block before it, and keeps one id per block. The
+renderer writes a page anchor before the page's text. On the target scan's core vault, 1,830 of
+1,847 page anchors belong to the previous page's last block. A page link, an index locator, or a
+concept's evidence link therefore highlights the end of the previous page, and checklist items
+A17 and V01 fail in the app. Where a figure, table, or subsection anchor is followed directly by
+another anchor line, the app keeps only the last. 392 of 3,897 ids are missing from its block
+index, and 729 links (313 table, 252 figure, 108 subsection, 38 page, 18 section) open their note
+without reaching the cited item. File checks pass both, because the ids are in the text.
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
-- Agent status: RUN NEEDED
-- Research: yes
-- Dependencies: the owner's authorization to download Obsidian and the four plugins of the
-  [Obsidian review guide](../guide/obsidian-review.md) into an isolated environment under
-  `$DATA_DIR` on the development host and run them there; without it, downloading and running
-  plugin code is refused. Candidate drivers: `obsidian-launcher` and
-  `wdio-obsidian-service` (3.5.0, which download a pinned Obsidian and drive it through
-  WebdriverIO), or Playwright on the Electron app under a virtual display.
-- User-visible outcome: either one command opens a vault in a pinned Obsidian with pinned
-  plugins and writes a verdict per checklist item from what the app shows, so a re-render is
-  rechecked without the owner, or a closed-research section says why an agent cannot and what
-  would change that.
-- Scope boundary: in scope -- launching a pinned Obsidian headless with network off after
-  install, reading the app's own state (metadata cache, resolved links, rendered math and
-  tables, plugin views and their errors), screenshots for the items a person reads, and the
-  app and ontology-view checklists. Out of scope -- shipping the harness or Obsidian with the
-  package, any plugin feature that sends note text to a service, and judging navigation taste.
-- Data and artifact paths: the environment and runs under `$DATA_DIR/book-ocr/`; the harness
-  script and its verdicts beside the checklists under `samples/<book-slug>/`, without page
-  content.
-- Execution path: install the driver, Obsidian, and the plugins in the isolated environment;
-  open each vault of the two checklists; map each item to an app query; plant failures.
-- Acceptance gates: on the target vaults the harness reproduces the owner's round-1 verdict on
-  the `#page=` link and the agent's verdicts on every other item, or names each disagreement
-  with the app's evidence; each planted failure is reported (a malformed formula, a broken
-  anchor, a dictionary with a cycle, Turtle that does not parse, an unquoted Ontomark link). If
-  Obsidian or a plugin view cannot be read headless on the host, close negative in
-  [future research](future-research.md) with the blocking condition as the reopening bar.
-- Documentation target: the [Obsidian review guide](../guide/obsidian-review.md).
+- Agent status: CLEAR
+- Dependencies: the [Obsidian app check](current/book-recovery/structure-and-rendering.md#obsidian-app-check)
+  (`make book-obsidian-harness`) and its planted shadowed-anchor case.
+- User-visible outcome: in Obsidian, a link to a page anchor lands on that page's first block,
+  and every id the renderer writes is in the app's block index, so each printed cross-reference
+  reaches its item.
+- Scope boundary: in scope -- where the renderer writes page, figure, table, equation, section,
+  and subsection ids, and a vault validation check for the two placements Obsidian cannot index.
+  Out of scope -- anchor names, which the projection and package cite and which stay stable, and
+  Obsidian's own rule.
+- Data and artifact paths: `src/book_ocr/render/`, `src/book_ocr/validate/`; tests under
+  `tests/recovery/`; the re-rendered profile vaults under `$DATA_DIR`.
+- Execution path: plant pages that open with a paragraph, a heading, a table, and a figure, and
+  a figure or table that ends a page; write each id where Obsidian files it on its intended
+  block; add the validation check; re-render the target scan's profile vaults; run
+  `make book-obsidian-harness`.
+- Acceptance gates: under Obsidian's rule, every planted id attaches to its intended block, and
+  validation flags a planted misplacement; each new test fails on the current tree. On the
+  re-rendered target vaults, the harness's anchor audit reports no id missing from the block
+  index and no page anchor on the previous page's block, A17 and V01 pass in the app, and the
+  projection's anchor citations still resolve. The change is listed in the release notes.
+- Documentation target: [Structure and the reading vault](current/book-recovery/structure-and-rendering.md#reading-vault).
 
 ### Stage 1 PDF source ontology -- `pdf-source-ontology`
 
@@ -86,7 +82,8 @@ sampled mapping-gap flags.
 
 - Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
 - Agent status: CLEAR
-- Dependencies: none.
+- Requires: `book-vault-block-anchors`
+- Dependencies: none beyond the required task, whose page anchors the locators target.
 - User-visible outcome: every index locator whose printed page the scan holds once links that
   page's vault anchor (`^pNNNN`) beside its PDF page, a fitted folio says so, and the core graph
   connects a concept to the passages the index cites.
@@ -106,8 +103,9 @@ sampled mapping-gap flags.
   target scan, no mapping-gap flag cites a printed page the scan holds once, and the share of
   concept notes linking only index pages falls to the concepts whose every locator the scan
   lacks. Rerun V02 and V11 of `samples/aerospace-engineering/ontology-view-checklist.json` and
-  the app checklist's links on the new digests. The projection's references change is listed
-  in the release notes.
+  the app checklist's links on the new digests with `make book-obsidian-harness`, so a followed
+  locator is checked where the app lands. The projection's references change is listed in the
+  release notes.
 - Documentation target: [Source ontology](current/book-recovery/source-ontology.md).
 
 #### book-index-entry-attribution
@@ -153,9 +151,10 @@ allowed, and the agent re-checked every item against the files and the plugins' 
 rules. The order of work that remains follows; each step names the task that owns its
 evidence. The agent commits and opens pull requests only when the owner asks.
 
-1. Agent (`book-concept-locator-navigation`, `book-index-entry-attribution`): fix the two
-   routed V11 failures, re-render the release and profile vaults, and rerun both checklists'
-   affected items on the new digests.
+1. Agent (`book-vault-block-anchors`, `book-concept-locator-navigation`,
+   `book-index-entry-attribution`): fix the anchor placement the app check found and the two
+   routed V11 failures, re-render the release and profile vaults, and rerun both checklists in
+   the app with `make book-obsidian-harness` on the new digests.
 2. Agent: fold what those reruns find into record 0049's map as a regression fixture or a stated
    non-goal, run `make ci`, and close the two fix tasks with their records.
 3. Agent, then owner (`book-ocr-release`): the agent prepares the final version, notes, and
@@ -164,8 +163,11 @@ evidence. The agent commits and opens pull requests only when the owner asks.
 4. Agent: mark `scanned-book-recovery`, `pdf-source-ontology`, and `kn-event-horizon-integration`
    shipped once their consumers re-pinned, and close this task.
 
-`book-obsidian-app-harness` is optional research and gates nothing here. If it lands, its
-verdicts replace the structural ones on the release build.
+The [Obsidian app check](current/book-recovery/structure-and-rendering.md#obsidian-app-check)
+([record 0064](records/0064-scanned-book-recovery-book-obsidian-app-harness.md)) works both
+checklists in the pinned Obsidian with the network off. On the release build its verdicts
+replace the structural ones, and the owner's app session is no longer needed to re-check a
+re-render.
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: HUMAN-GATED
@@ -189,8 +191,8 @@ verdicts replace the structural ones on the release build.
 - Execution path: steps 1-4 above.
 - Human step: the merge and tag of step 3.
 - Acceptance gates: `book-vault-obsidian-acceptance` (record 0058) and
-  `book-ontology-vault-review` (record 0063) hold on the release build, rerun where a fix changed
-  the vault, and `book-ocr-release` is accepted on that build; every limitation they record is a
+  `book-ontology-vault-review` (record 0063) hold on the release build in the app check, and
+  `book-ocr-release` is accepted on that build; every limitation they record is a
   regression fixture or a stated non-goal in record 0049's map; `make ci` green; the registry
   marks `scanned-book-recovery` and `pdf-source-ontology` shipped with their current-state links.
 - Documentation target: [Book recovery](current/book-recovery.md).
@@ -205,7 +207,8 @@ verifications. Operators install that build, and loc-lm-bench and KN re-pin it.
 
 - Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
 - Agent status: HUMAN-GATED
-- Requires: `book-concept-locator-navigation`, `book-index-entry-attribution`
+- Requires: `book-vault-block-anchors`, `book-concept-locator-navigation`,
+  `book-index-entry-attribution`
 - Dependencies: Agent support: the changelog since the candidate, the version bump, the release
   checklist, and the clean-venv wheel run with the knowledge package; the agent commits and
   opens a pull request only when the owner asks. Human step that gates completion: the owner
