@@ -303,7 +303,9 @@ RapidOCR 3.10.0 and Tesseract 5.5.0. They mostly miss the same words. The best r
 number neither reader confirms. It caught 7 of the 11, but only 1 flag in 54 was real, at 15
 flags per page. On a seeded 20-page sample of the rest of the book, none of 48 adjudicated
 flags was real. A router ships only when at least 1 flag in 10 is real and it catches at least
-half the errors. The adjudicator a local reader would need is the reopening condition in the
+half the errors. Qwen3-VL 8B, the strongest vision model the 8 GB host runs, adjudicating the
+same flags blind, kept 147 of the 374 false ones (the bar is 54). The adjudicator a local reader
+would need is the reopening condition in the
 [closed-research register](../../future-research.md#book-silent-misreading-routing----routing-mineru-silent-misreadings-to-review).
 The measurement and the per-class numbers are in
 [record 0062](../../records/0062-scanned-book-recovery-book-silent-misreading-routing.md).

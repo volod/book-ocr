@@ -108,7 +108,8 @@ confirms, caught 7 of the 11 but only 1 flag in 54 was real (15 flags per page).
 20-page sample of the whole book, none of 48 adjudicated flags was real (upper bound 6%). The
 readers share MinerU's blind spots: both read the same wrong word, or neither reads the curved
 gutter where the index errors are. The agent adjudicating the crops cleared the precision bar,
-but a frontier model cannot ship, and no local adjudicator is installed.
+but a frontier model cannot ship. The strongest local vision model this 8 GB host runs,
+Qwen3-VL 8B, adjudicating the same flags blind, kept 147 to 186 of the 374 false flags.
 [Task record](records/0062-scanned-book-recovery-book-silent-misreading-routing.md)
 [Uncertainty and review](current/book-recovery/uncertainty-and-review.md#silent-misreadings)
 
@@ -130,3 +131,7 @@ One of these must hold, measured on the pilot with the scan-checked truth of rec
 - Keeping only disagreements whose alternative is a dictionary word: no error caught.
 - A number neither reader confirms, with no adjudicator: precision 1.8% on the pilot and 0 of 48 on
   the book sample.
+- Qwen3-VL 8B instruct (4-bit, Ollama) reading the hidden token from a line strip: 3 of 7 real
+  and 147 of 374 false flags kept, or 6 of 7 and 186 of 374 counting unreadable. A larger
+  model of the same family that fits a bigger card is the reopening path, not a new prompt.
+- GLM-OCR as an adjudicator: it transcribes the crop and ignores the question.

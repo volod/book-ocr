@@ -44,11 +44,10 @@ flagging 34% of all words to catch 20 of 69 aligned word errors (0.4% precision)
 ## Implementation and decisions
 
 The owner delegated the adjudication arm to the agent: Claude Opus 5.5 read the crops itself and
-stood in for the frontier adjudicator on the development scan. No local VLM adjudicator was run.
-None is installed here (no Ollama, no VLM weights in the model caches), and the measurement
-below shows how good one would have to be. No production code changed and no profile changed.
-The harness is evaluation scripting kept beside its run evidence, outside the repository, as for
-[record 0049](0049-pdf-source-ontology-stage-1-implementation-audit.md).
+stood in for the frontier adjudicator on the development scan. A local VLM adjudicator was then
+installed at the owner's request and scored against the bar this measurement sets (below).
+No production code changed and no profile changed. The harness is evaluation scripting kept
+beside its run evidence, outside the repository, as for [record 0049](0049-pdf-source-ontology-stage-1-implementation-audit.md).
 
 **A cleaner second reader.** The first measurement in record 0049 merged RapidOCR's page lines
 under MinerU's regions. On the turned pages it read the page the wrong way up, and lines that
@@ -150,19 +149,48 @@ adjudicator that only routes must keep at least 6 of the 7 real errors and at mo
 false flags. That is a false-alarm rate no higher than 14% at 86% recall on errors. Over the
 3,703 merged spans it would need 6 of 8 at a false-alarm rate of 1.5%. Reading crops itself, the
 agent met the first bar on the book sample (no false alarm in 48). But a frontier model cannot
-ship: after release no page leaves the host. The local candidates (GLM-OCR or Qwen3-VL under
-Ollama) are not installed here, so the bar is the reopening condition.
+ship: after release no page leaves the host. The local candidate scored next falls far short.
 
-**Decision.** Close negative. No local router meets both gates, and the release profile's
-readings, the queue, and the vault are unchanged.
+**Local VLM adjudicator (Qwen3-VL 8B).** On the owner's follow-up request, the strongest
+vision model this host holds was installed in isolation and scored against that bar. Ollama
+0.40.21 ran from its release tarball under `$DATA_DIR/venvs/`, bound to 127.0.0.1, with its
+model store under `$DATA_DIR/models/`, and found the GPU through CUDA (compute 12.0).
+`qwen3-vl:8b-instruct` (6.2 GB at 4-bit) ran fully on the GPU (about 7 GB of 8 GB). The default
+`qwen3-vl:8b` tag is the reasoning variant: it ignores `think: false` and answered empty.
+GLM-OCR (0.9B) was also pulled. It transcribes whatever crop it is given and ignores the
+question, so it cannot adjudicate in this protocol.
+
+The model never saw MinerU's word. It was hidden as `⟦?⟧` in MinerU's passage, and the model
+copied what the scan prints there. Its view was the reader line holding the words before the
+hidden one, with 1.5 line heights of margin, upscaled to at least 240 pixels high. A formula
+showed the whole block, with the question about its equation number. Temperature was 0. The
+protocol was fixed on a smoke test over the 7 real errors, which could only favour recall, and
+then run once over every flag: 1.06 s per flag on the GPU. The first pass was stopped by host
+memory pressure, because the runner mapped the weights into 9.3 GB of RAM. It resumed from its
+journal with `use_mmap` off (1.6 GB), which changes no output.
+
+| Keep the flag when the model | Real kept (of 7) | False kept (of 374) | Recall | Precision | Book sample: kept of 232 (of the 48 checked, all false) |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Reads something other than MinerU | 3 | 147 | 0.273 | 0.020 | 96 (17), about 5,100 for the book |
+| Reads something else or cannot read it | 6 | 186 | 0.545 | 0.031 | 124 (26), about 6,600 for the book |
+
+Neither policy meets the bar (at most 54 false flags kept). Of the three real errors the first
+policy keeps, two were kept because the model lost its place: it replied with words, or read
+the number from another index line. One was a reading: `436` where the scan prints 438. Of its
+147 false keeps, 85 are a different number, 55 are words (the model lost its place), and 7
+differ only in punctuation. Better localisation alone would still leave 85 false keeps.
+
+**Decision.** Close negative. No local router meets both gates, with or without the local
+adjudicator. The release profile's readings, the queue, and the vault are unchanged.
 
 ## Acceptance evidence
 
 Status: **accepted** on 2026-12-05, closed negative.
 
 **What ran.** On 2026-12-05 the ASUS V16 V3607VH (Intel Core 5 210H, 14 GiB RAM) read the 25
-pilot pages and the 20 sample pages. It used the CPU only: RapidOCR on ONNX Runtime and Tesseract
-need no GPU, and the GeForce RTX 5050 Laptop GPU (8,151 MiB) was idle. Wall time was 16 min 13 s
+pilot pages and the 20 sample pages. The second readers used the CPU only: RapidOCR on ONNX
+Runtime and Tesseract need no GPU, and the GeForce RTX 5050 Laptop GPU (8,151 MiB) was idle
+during them; only the Qwen3-VL adjudicator used it. Wall time was 16 min 13 s
 for the pilot (rendering at 300 dpi and both readers) and 10 min 55 s for the sample. MinerU's
 readings were reused from the release-candidate runs of record 0049, the pilot from the merged
 run and the sample from the full run. The truth is the accepted reference of
@@ -175,6 +203,7 @@ agent's scan check of every disagreement and every unaligned number.
 | Queue size projected to the book | 15.2 flags per page on the pilot (16,261 for 1,067 pages); 11.6 per page on the seeded sample (about 12,400) |
 | Adopt only if at least 1 flag in 10 is real and at least half the errors are caught | Not met by any local rule; closed negative in the [closed-research register](../future-research.md#book-silent-misreading-routing----routing-mineru-silent-misreadings-to-review) |
 | Adjudicator verdicts per crop | Agent verdicts on all 33 proposed pilot errors, every unaligned pilot number, and 48 of 232 sample flags, kept beside the run evidence |
+| Local VLM adjudicator against the bar | Qwen3-VL 8B instruct: 3 of 7 real and 147 of 374 false kept, or 6 of 7 and 186 of 374 when an unreadable token is kept; bar not met |
 | Release profile unchanged | No code, profile, or schema changed |
 
 **What would overturn it.** The truth rests on one agent's reading of a low-resolution scan.
