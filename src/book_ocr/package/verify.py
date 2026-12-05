@@ -2,8 +2,9 @@
 
 Verification is what a consumer's import relies on: each listed member exists with its recorded
 SHA-256 and size, nothing unlisted is present, the fixed members and every document's sidecars
-are listed, each member with a contract validates as it, and
-the declared redistribution class is on the manifest and on every member that can carry it.
+are listed, each member with a contract validates as it, the scan condition describes the
+package's source and names none of its pages past the page count, and the declared
+redistribution class is on the manifest and on every member that can carry it.
 """
 
 import hashlib
@@ -13,8 +14,9 @@ from pathlib import Path
 
 from book_ocr.contracts.catalog import ContractError, read_current
 from book_ocr.contracts.package import MANIFEST_NAME, KnowledgePackageManifest, PackageMember
+from book_ocr.contracts.scan_condition import ScanCondition
 from book_ocr.package.archive import read_files
-from book_ocr.package.members import member_set_problems
+from book_ocr.package.members import member_set_problems, scan_condition_member
 
 _ACCESS_RIGHTS = "dcterms:accessRights"
 _LICENCE_FIELD = "licence"
@@ -76,6 +78,33 @@ def _problems(manifest: KnowledgePackageManifest, files: dict[str, bytes]) -> li
             problems.append(f"{member.path} does not match its manifest digest")
         else:
             problems.extend(_content_problems(member, data, manifest.licence))
+    problems.extend(_condition_problems(manifest, files))
+    return problems
+
+
+def _condition_problems(manifest: KnowledgePackageManifest, files: dict[str, bytes]) -> list[str]:
+    """One scan condition, named for this package's source, naming only its pages."""
+    expected = scan_condition_member(manifest.source.sha256)
+    paths = [member.path for member in manifest.members if member.role == "scan-condition"]
+    problems = [
+        f"{path} is not named for the package's source" for path in paths if path != expected
+    ]
+    if len(paths) != 1:
+        problems.append(f"{len(paths)} scan-condition members, not one")
+    data = files.get(expected)
+    if data is None:
+        return problems
+    try:
+        record = ScanCondition.model_validate_json(data)
+    except ValueError:
+        return problems  # The member's contract check already names it.
+    if record.source_sha256 != manifest.source.sha256:
+        problems.append(f"{expected} describes another source")
+    if record.page_count != manifest.source.page_count:
+        problems.append(
+            f"{expected} counts {record.page_count} pages, "
+            f"not the source's {manifest.source.page_count}"
+        )
     return problems
 
 

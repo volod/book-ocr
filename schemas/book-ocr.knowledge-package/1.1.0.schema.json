@@ -47,7 +47,8 @@
             "skos",
             "mappings",
             "graph",
-            "review-summary"
+            "review-summary",
+            "scan-condition"
           ],
           "title": "Role",
           "type": "string"
@@ -162,7 +163,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:book-ocr:artifact-contract:book-ocr.knowledge-package:1.0.0",
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.knowledge-package:1.1.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "`manifest.json`: the package's identity, provenance, rights, and member digests.",
@@ -224,8 +225,8 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "1.0.0",
-      "default": "1.0.0",
+      "const": "1.1.0",
+      "default": "1.1.0",
       "title": "Schema Version",
       "type": "string"
     },

@@ -47,7 +47,7 @@ from book_ocr.render.names import (
 from book_ocr.render.ontology_metadata import OntologyProfile
 from book_ocr.render.publish import Asset, Crop, publish
 from book_ocr.render.references import reference_json, reference_line
-from book_ocr.render.scan_defects import scan_defects
+from book_ocr.render.scan_defects import scan_condition
 from book_ocr.render.segment import Span, prepare, section_spans
 from book_ocr.render.technical_assets import technical_assets
 from book_ocr.render.types import BookLoad, RenderBlock, RenderContext, VaultFile
@@ -196,7 +196,7 @@ def _context(
         flow_numbers=flow_numbers(loaded.structure),
         index_titles=grammar.index_titles,
         names=vault_names(loaded.structure),
-        defects=scan_defects(loaded),
+        defects=tuple(scan_condition(loaded).defects),
     )
 
 

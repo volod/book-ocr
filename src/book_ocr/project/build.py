@@ -8,8 +8,9 @@ a new document whose ``revision_of`` names the previous file.
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
-from book_ocr.contracts.projection import REDISTRIBUTION_CLASSES
+from book_ocr.contracts.projection import REDISTRIBUTION_CLASSES, RedistributionClass
 from book_ocr.flow.types import FlowRules
 from book_ocr.project.identity import (
     document_id,
@@ -24,7 +25,12 @@ from book_ocr.project.language import detect_language
 from book_ocr.project.references import reference_sidecars
 from book_ocr.project.technical import technical_identities
 from book_ocr.project.text import render_content
-from book_ocr.project.write import ProjectedDocument, redeclare_licence, write_document
+from book_ocr.project.write import (
+    ProjectedDocument,
+    redeclare_licence,
+    write_document,
+    write_scan_condition,
+)
 from book_ocr.render.catalog import build_catalog
 from book_ocr.render.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP
 from book_ocr.render.documents import layout_files
@@ -38,6 +44,7 @@ from book_ocr.render.names import (
     equation_numbers,
     heading_levels,
 )
+from book_ocr.render.scan_defects import scan_condition
 from book_ocr.render.segment import prepare, section_spans
 from book_ocr.render.types import BookLoad, RenderBlock, RenderContext, VaultFile
 from book_ocr.source import refuse_source_overlap
@@ -83,6 +90,9 @@ def project_corpus(
     spoken = _language(language, [item.text for item in documents])
     priors = load_priors(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    # Before the documents: a consumer that finds a document finds the scan's condition too.
+    condition = scan_condition(loaded, chosen)
+    write_scan_condition(out_dir, condition)
     written: list[str] = []
     revisions = 0
     source = Path(loaded.config.source.original_path).name
@@ -120,7 +130,7 @@ def project_corpus(
     return ProjectionResult(out_dir, tuple(written), revisions)
 
 
-def require_licence(licence: str | None) -> str:
+def require_licence(licence: str | None) -> RedistributionClass:
     """The operator-declared class. Missing and unknown values refuse."""
     allowed = ", ".join(REDISTRIBUTION_CLASSES)
     if licence is None or not licence.strip():
@@ -128,7 +138,7 @@ def require_licence(licence: str | None) -> str:
     chosen = licence.strip()
     if chosen not in REDISTRIBUTION_CLASSES:
         raise ValueError(f"unknown redistribution class {chosen!r}; choose one of {allowed}")
-    return chosen
+    return cast(RedistributionClass, chosen)
 
 
 def identified(documents: list[ProjectedDocument]) -> list[tuple[ProjectedDocument, str]]:

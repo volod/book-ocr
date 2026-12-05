@@ -11,7 +11,8 @@ from book_ocr.render.constants import (
     SOURCE_PAGES_DIRNAME,
     TOC_FILENAME,
 )
-from book_ocr.render.defect_notes import PageLink, short, summary_lines
+from book_ocr.render.defect_notes import PageLink, printed_pages, short, summary_lines
+from book_ocr.render.defect_types import defects_at, within
 from book_ocr.render.file_names import FRONT_DIVISION
 from book_ocr.render.names import node_label
 from book_ocr.render.types import RenderContext, VaultFile
@@ -86,21 +87,23 @@ def render_page_index(holders: Holders, ctx: RenderContext, pages: list[tuple[in
 def _gap_rows(pdf_page: int, ctx: RenderContext) -> list[str]:
     """A row for printed pages the scan lacks, just before the page that follows them."""
     rows: list[str] = []
-    for item in ctx.defects.at(pdf_page):
+    here = defects_at(ctx.defects, pdf_page)
+    for item in here:
+        printed = printed_pages(item)
         if item.kind == "skipped-numbers":
             rows.append(
-                f"| pp. {item.printed} | - | numbers skipped in print; the text runs on | - "
+                f"| {printed} | - | numbers skipped in print; the text runs on | - "
                 "| skipped numbers |"
             )
         if item.kind != "missing-pages":
             continue
         chapters = [
             f"chapter {other.title}"
-            for other in ctx.defects.at(pdf_page)
-            if other.kind == "missing-chapter"
+            for other in here
+            if other.kind == "missing-chapter" and within(other.printed_first or 0, item)
         ]
         held = f"; holds {', '.join(chapters)}" if chapters else ""
-        rows.append(f"| pp. {item.printed} | - | not in the scan{_cell(held)} | - | missing |")
+        rows.append(f"| {printed} | - | not in the scan{_cell(held)} | - | missing |")
     return rows
 
 
@@ -120,7 +123,7 @@ def _row(
         scan = f"[scan]({SOURCE_DIRNAME}/{SOURCE_PAGES_DIRNAME}/{name})"
     condition = "; ".join(
         short(item)
-        for item in ctx.defects.at(pdf_page)
+        for item in defects_at(ctx.defects, pdf_page)
         if item.kind not in {"missing-pages", "missing-chapter", "skipped-numbers"}
     )
     return f"| {folio} | {pdf_page} | {note} | {scan} | {_cell(condition) or '-'} |"
