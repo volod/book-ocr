@@ -654,12 +654,13 @@ Pooled over the 25 pages, MinerU's character error is 0.052 with 481 dangerous s
 against 0.260 and 1,832 for the same engine before the parser and `upright` fixes of
 [record 0049](../../records/0049-pdf-source-ontology-stage-1-implementation-audit.md) (same
 render, same pages). Most of what remains is LaTeX form (`aligned` against `array`, spaced
-digits) and tables whose footnotes MinerU keeps inside the grid; its real misreadings are about
-two per thousand words, and it reports no confidence, so none reaches the queue
-(`book-silent-misreading-routing`). MinerU2.5-Pro, PaddleOCR-VL, and the vLLM page readers are
-not installed on the 8 GB host and are not compared. **What would overturn it:** an accepted
-reference that differs from the checked draft where the lanes disagree, or a reviewer edit
-rate on confirmed fields above the margins above.
+digits) and tables whose footnotes MinerU keeps inside the grid; its real misreadings, checked
+against the scan, are 0.8 per thousand words. It reports no confidence, so none reaches the queue,
+and no local second reader routes them usefully
+([silent misreadings](uncertainty-and-review.md#silent-misreadings)). MinerU2.5-Pro, PaddleOCR-VL,
+and the vLLM page readers are not installed on the 8 GB host and are not compared. **What would
+overturn it:** an accepted reference that differs from the checked draft where the lanes
+disagree, or a reviewer edit rate on confirmed fields above the margins above.
 
 Tests: `tests/recovery/test_pilot_flow_reference.py` prepares the
 [synthetic flow pilot](../../../../src/book_ocr/testing/flow_pilot.py) from a planted layout engine

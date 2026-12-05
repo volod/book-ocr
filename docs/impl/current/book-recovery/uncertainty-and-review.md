@@ -290,6 +290,26 @@ first queue with the check enabled. A queue build remembers its selection for su
 [task record](../../records/0045-pdf-source-ontology-book-ontology-recognition-cross-check.md)
 reports the planted checks and the reviewed handbook sample.
 
+## Silent misreadings
+
+A word the primary reading gets wrong, with no second reading that disagrees and no confidence
+below the cut, gets no marker and no queue row. MinerU, the release profile's reader, reports no
+confidence. So its misreadings reach the vault and the corpus unmarked. No router for them ships.
+
+Checked against the scan, MinerU misread 11 of 14,214 words on the 25 pilot pages
+(0.8 per thousand). Seven were numbers: five index locators at a curved gutter, a folio, and an
+equation number. Two local readers each read every MinerU block from its own upright crop:
+RapidOCR 3.10.0 and Tesseract 5.5.0. They mostly miss the same words. The best rule flags a
+number neither reader confirms. It caught 7 of the 11, but only 1 flag in 54 was real, at 15
+flags per page. On a seeded 20-page sample of the rest of the book, none of 48 adjudicated
+flags was real. A router ships only when at least 1 flag in 10 is real and it catches at least
+half the errors. The adjudicator a local reader would need is the reopening condition in the
+[closed-research register](../../future-research.md#book-silent-misreading-routing----routing-mineru-silent-misreadings-to-review).
+The measurement and the per-class numbers are in
+[record 0062](../../records/0062-scanned-book-recovery-book-silent-misreading-routing.md).
+**What would overturn it:** a local reader or adjudicator that does not share MinerU's blind
+spots, or a MinerU build that reports per-word confidence.
+
 ## Blank pages, unread regions, and failed pages
 
 Coverage is the share of a page's ink that falls inside a recognition box. The boxes are the OCR,

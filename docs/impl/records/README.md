@@ -83,5 +83,6 @@ that repository that stayed there point at its `main` branch.
 | 0059 | `book-note-boundary-continuity` | [0059-scanned-book-recovery-book-note-boundary-continuity](0059-scanned-book-recovery-book-note-boundary-continuity.md) |
 | 0060 | `book-chapter-heading-recovery` | [0060-scanned-book-recovery-book-chapter-heading-recovery](0060-scanned-book-recovery-book-chapter-heading-recovery.md) |
 | 0061 | `book-package-scan-defects` | [0061-kn-event-horizon-integration-book-package-scan-defects](0061-kn-event-horizon-integration-book-package-scan-defects.md) |
+| 0062 | `book-silent-misreading-routing` | [0062-scanned-book-recovery-book-silent-misreading-routing](0062-scanned-book-recovery-book-silent-misreading-routing.md) |
 
-Next unused sequence is `0062`.
+Next unused sequence is `0063`.

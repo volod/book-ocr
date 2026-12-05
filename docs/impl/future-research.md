@@ -90,3 +90,43 @@ also keeps both native and both raster prose lines with their source geometry an
 - The unchanged explicit Docling Tesseract and Unstructured configurations miss the title page.
 - The unchanged Docling RapidOCR settings reverse a pair of raster-control lines.
 - MarkItDown's built-in text-layer converter returns no raster text.
+
+## `book-silent-misreading-routing` -- routing MinerU silent misreadings to review
+
+### Question
+
+MinerU reports no confidence, so a word it misreads reaches the vault and the corpus unmarked.
+Can a second local reader, with or without a local adjudicator, put those words in the review
+queue so that at least one flag in ten is a real error and at least half the errors are caught?
+
+### Answer
+
+Not with the local readers this host has. Checked against the scan, MinerU made 11 silent
+misreadings in 14,214 words on the 25 pilot pages, seven of them numbers. RapidOCR and Tesseract
+read each MinerU block from its own upright crop. The best rule, a number neither reader
+confirms, caught 7 of the 11 but only 1 flag in 54 was real (15 flags per page). On a seeded
+20-page sample of the whole book, none of 48 adjudicated flags was real (upper bound 6%). The
+readers share MinerU's blind spots: both read the same wrong word, or neither reads the curved
+gutter where the index errors are. The agent adjudicating the crops cleared the precision bar,
+but a frontier model cannot ship, and no local adjudicator is installed.
+[Task record](records/0062-scanned-book-recovery-book-silent-misreading-routing.md)
+[Uncertainty and review](current/book-recovery/uncertainty-and-review.md#silent-misreadings)
+
+### Reopening condition
+
+One of these must hold, measured on the pilot with the scan-checked truth of record 0062:
+
+- A local adjudicator, shown the crop of each pilot flag of the number-neither-confirms rule,
+  keeps at least 6 of its 7 real errors and at most 54 of its 374 false flags.
+- A local reader's disagreement with MinerU alone meets both gates.
+- A MinerU build reports per-word confidence that does.
+
+### Do not re-run
+
+- RapidOCR page lines merged under MinerU's regions (the resolve spans of record 0049): 3,703
+  flags, 8 of 11 errors, precision 0.2%.
+- RapidOCR or Tesseract per-block disagreement, alone, either, or both: at most 3 of 11 errors,
+  because the readers misread the same words.
+- Keeping only disagreements whose alternative is a dictionary word: no error caught.
+- A number neither reader confirms, with no adjudicator: precision 1.8% on the pilot and 0 of 48 on
+  the book sample.
