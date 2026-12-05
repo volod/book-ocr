@@ -1,22 +1,30 @@
 {
   "vault_digests": {
-    "core": "e37881f3b140c2a5efcd54a68ef5c13ba06b2b2018d727f643db2d3a1d8ec2c0",
-    "tag-ontology": "0a9677aab1e8b158d9b33c7e09eb3efc560ff4d535384a5c1a1f5dbc306e461a",
-    "open-ontologies": "d1907d5717167b9d7e2f6c0de88a68110992a2d4751970a02b1ec89f77211e02",
-    "ontomark": "d3201c0697fcfe9dba9ff79179ed09452a80a6741e32dd2c80ffdedd4a950aae",
-    "corpus": "c59f2966de9c4ab87baee07e03b8b173f995f37189a0d20abd3b46fe9fc2ec33"
+    "core": "db3290b575c70d717d1030ccb1e3191631a2e9f8b72badcef9851ccf9a20fc8e",
+    "tag-ontology": "4094637c0b228d88b027ddc98846e940705bfbbe287e475876847d228f094376",
+    "open-ontologies": "c55a307fffa23c7ac721b6f0ad6e1f50f3d0c5a066f81d095b60b7ff4a9f68d1",
+    "ontomark": "87c6376fe1b250e4a432a861b5bd6c2e046d6a9c4327523572872782e6ff5ec1",
+    "corpus": "200f8d5405d19965c85bae807c0089518b84a2891e5688c23deccf1fd5092973"
   },
+  "digest_method": "sha256 fed, for each regular file in sorted POSIX path order (outside .obsidian/), its vault-relative path and then the raw sha256 digest of its bytes",
   "seed": 0,
+  "reviewer": "agent",
+  "review_date": "2026-12-05",
+  "method": "At the owner's direction on 2026-12-05 the agent re-checked every item, without Obsidian on its host. It checked each item against the vault files with the rule each plugin's source applies when it reads them: Tag Ontology's validate() (packages/tag-ontology/src/core/validate.ts, the rules the plugin and its CLI share), Open Ontologies' INLINE_FIELD and type mapping (src/mapper/mapper.ts), and Ontomark's front-matter keys (README, Frontmatter reference); Turtle with rdflib 7.6.0. App rendering and plugin views are not observed; the research task book-obsidian-app-harness owns that gap.",
   "obsidian_version": null,
-  "plugins": {},
+  "plugins": {
+    "tag-ontology": "0.14.6 (source 4a44ebf, validator package tag-ontology 0.3.2)",
+    "open-ontologies": "0.1.4 (source f42a15a)",
+    "ontomark": "0.9.0 (source 59c56b2, engine 0.15.0)"
+  },
   "items": [
     {
       "id": "V01",
       "profile": "core",
       "kind": "concept-note",
       "check": "Open the sampled concept note: its properties (bocr_kind, bocr_concept_id, aliases) show in the Properties panel and its evidence link opens the cited page anchor.",
-      "verdict": null,
-      "note": null,
+      "verdict": "pass",
+      "note": "Properties flat and present (bocr_kind, bocr_concept_id, aliases); 1 evidence link and 4 body links resolve to their files and block anchors.",
       "concept_id": "c-25b6280aec585914"
     },
     {
@@ -24,32 +32,32 @@
       "profile": "core",
       "kind": "graph",
       "check": "Open the global graph with the guide's path filter: concept notes connect to the content notes that cite them.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "Every one of 1382 concept notes links a content note, none broken. But 1375 of them link only the index pages: locators open the PDF page, not the vault note, so the graph does not lead to the passages. Routed to book-concept-locator-navigation."
     },
     {
       "id": "V03",
       "profile": "core",
       "kind": "bases",
       "check": "A Bases view over bocr_kind lists the concept notes (core profile properties are flat).",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "All 1382 concept notes carry bocr_kind: concept; no note has a nested property."
     },
     {
       "id": "V04",
       "profile": "tag-ontology",
       "kind": "dictionary",
       "check": "The Tag Ontology plugin loads the dictionary without an error and shows the nested tag hierarchy.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "1383 entries, zero issues of either severity under the plugin's validate() rules. The hierarchy is one level, every concept under bocr/native, because no taxonomy mapping is accepted on this book."
     },
     {
       "id": "V05",
       "profile": "tag-ontology",
       "kind": "concept-tags",
       "check": "The sampled concept note's tags appear under their parent in the plugin's tree.",
-      "verdict": null,
-      "note": null,
+      "verdict": "pass",
+      "note": "Its one tag bocr/native/operationally-responsive-space-office-orso is a dictionary entry whose broader is bocr/native.",
       "concept_id": "c-db1639c3970bdf10"
     },
     {
@@ -57,16 +65,16 @@
       "profile": "open-ontologies",
       "kind": "turtle",
       "check": "The Open Ontologies plugin loads the vault's Turtle file without a parse error.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "ontology/book.ttl parses: 7618 triples, 1966 SKOS concepts."
     },
     {
       "id": "V07",
       "profile": "open-ontologies",
       "kind": "typed-links",
       "check": "The sampled concept note shows its typed links (inline relation fields) in the plugin's view.",
-      "verdict": null,
-      "note": null,
+      "verdict": "pass",
+      "note": "The sampled note's type link resolves to ontology/classes/Concept; it has no relationship, so no field. Across the vault 396 relation lines match the plugin's whole-line key:: [[target]] rule and all resolve; no :: line misses it.",
       "concept_id": "c-8b2c0a08cbc7fdd5"
     },
     {
@@ -74,8 +82,8 @@
       "profile": "ontomark",
       "kind": "classes",
       "check": "Ontomark lists the concept classes and the sampled concept as an individual.",
-      "verdict": null,
-      "note": null,
+      "verdict": "pass",
+      "note": "Entities by Ontomark's type key: 1,382 concept classes, 584 individuals, 2 classes and 2 properties under ontology/. The sampled concept is a class with an iri, as the profile design states; the check's word 'individual' applies to typed entities, not concepts.",
       "concept_id": "c-2288a019833bf56f"
     },
     {
@@ -83,8 +91,8 @@
       "profile": "ontomark",
       "kind": "links",
       "check": "The sampled concept's relation properties (quoted link lists) resolve to notes.",
-      "verdict": null,
-      "note": null,
+      "verdict": "pass",
+      "note": "The sampled concept's subclass-of is an empty list. Across the vault 584 relation links are quoted link lists that resolve; none unquoted or single-valued.",
       "concept_id": "c-2288a019833bf56f"
     },
     {
@@ -92,16 +100,16 @@
       "profile": "corpus",
       "kind": "hubs",
       "check": "Open the corpus index: each book is nested under books/, and any hub note opens with its member concepts.",
-      "verdict": null,
-      "note": null
+      "verdict": "pass",
+      "note": "index.md lists both books under books/ and both links resolve; no hub exists because no mapping or reviewer decision is accepted, so hub membership rests on the planted corpus tests."
     },
     {
       "id": "V11",
       "profile": "judgement",
       "kind": "navigation",
       "check": "Overall: do the concept notes, hubs, and graph help you find where the book treats a term? Note what is missing or noisy.",
-      "verdict": null,
-      "note": null
+      "verdict": "fail",
+      "note": "Of 6,354 index locators, 4,878 open the right PDF page and 1,476 say unmapped, about 1,150 of them into pages the scan holds (page map labels them). In a seeded sample of 20 concepts, 18 are domain terms; two carry sub-entries of neighbouring headings (Atomic time, Radiant heat). Routed to book-concept-locator-navigation and book-index-entry-attribution."
     }
   ]
 }

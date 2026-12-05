@@ -101,15 +101,16 @@ carry the nested book path, and PDF links that leave the vault resolve from the 
 ## Obsidian plugins
 
 Facts below come from the community directory pages and README files of each plugin, read
-on 2026-11-29. They change between releases. The [Obsidian review guide](../guide/obsidian-review.md)
+on 2026-11-29; the Tag Ontology and Ontomark versions, and each plugin's parsing rules, were
+re-read from source on 2026-12-05. They change between releases. The [Obsidian review guide](../guide/obsidian-review.md)
 tells an operator how to install and use them.
 
 | Plugin (id) | Version, minimum app, platforms, licence | What it reads | Network | Use in book vaults |
 | --- | --- | --- | --- | --- |
 | Knowledge Graph Analysis (`knowledge-graph-analysis`) | 0.6.7, 1.7.2+, desktop, MIT | Wikilinks as edges; folders and tags only to exclude | Centrality runs locally (WASM). Its AI tabs send note text to Google Gemini with the user's key | Local centrality on concept and content notes. Leave the key empty for `local-only` books, exclude `assets/`, `review/`, `metadata/`, `source/`, and keep suggested links out of a published vault |
 | Open Ontologies (`open-ontologies`) | 0.1.4, 1.7.2+, desktop, MIT; BRAT or manual install | `type: "[[Class]]"` as `rdf:type`, `prop:: [[Target]]` inline fields, tags as SKOS concepts, wikilinks; validates `.ttl`, `.owl`, `.rdf`, `.jsonld` | Downloads its engine once with a checksum and serves MCP on loopback with a read-write bearer token | `open-ontologies` profile: class notes, typed relation fields, and the book Turtle file; SPARQL over the vault |
-| Tag Ontology (`tag-ontology`) | 0.14.5, 1.7.2+, desktop, MIT | Front matter and inline tags, nested tags; a dictionary at `tow/tag-dictionary.json` with `description`, `aliases`, `broader`, `related`, `facet` | None | `tag-ontology` profile: nested taxonomy tags and a generated dictionary; its CLI checks the dictionary |
-| Ontomark (`ontomark`) | 0.6.0, 1.7.2+, desktop; MIT or Apache-2.0 per README | Front matter only: `type: class`, `individual`, or `property`, `subclass-of`, `instance-of`, `equivalent-to`, `disjoint-with`, `domain`, `range`, `aliases`, `iri`; quoted link lists | None by default; optional assisted ingest sends note text to a configured endpoint | `ontomark` profile: classes and individuals with quoted list links; local OWL 2 EL classification |
+| Tag Ontology (`tag-ontology`) | 0.14.6, 1.7.2+, desktop, MIT | Front matter and inline tags, nested tags; a dictionary at `tow/tag-dictionary.json` with `description`, `aliases`, `broader`, `related`, `facet` | None | `tag-ontology` profile: nested taxonomy tags and a generated dictionary; its CLI checks the dictionary |
+| Ontomark (`ontomark`) | 0.9.0, 1.7.2+, desktop; MIT or Apache-2.0 per README | Front matter only: `type: class`, `individual`, or `property`, `subclass-of`, `instance-of`, `equivalent-to`, `disjoint-with`, `domain`, `range`, `aliases`, `iri`; quoted link lists | None by default; optional assisted ingest sends note text to a configured endpoint | `ontomark` profile: classes and individuals with quoted list links; local OWL 2 EL classification |
 | Ontology Workspace (`roam-workspace`) | 0.1.2, 1.8.7+, desktop and mobile (mobile not validated); source-available, noncommercial | Journal folders, daily notes, bookmarks; optional Metadata Menu FileClass | None | Not an ontology tool. No profile targets it |
 
 Two plugins give the `type` key incompatible meanings: Open Ontologies expects a link to a class

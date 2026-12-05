@@ -283,7 +283,11 @@ OCR correction workflow after checking the scan. Rebuilding preserves decisions 
 evidence. Accepting a taxonomy mapping while cross-checking calls for a queue rebuild so the
 worksheet can derive flags from the newly accepted label.
 
-The check remains opt-in after the handbook run. Most of its 5,005 flags point to folio links.
+The check remains opt-in. On the handbook's release run it raised 4,012 flags; a seeded sample
+of 33 read against the scan confirmed 9, every one a mapping defect (a locator into a page the
+scan holds but the mapper cannot link, or a locator under the wrong heading) and none a
+misreading. The dominant reason, an index term absent from its page, confirmed 1 in 18
+([record 0063](../../records/0063-pdf-source-ontology-book-ontology-vault-review.md)).
 Set `recognition_cross_check: true` in the recovery profile to start a run's
 first queue with the check enabled. A queue build remembers its selection for subsequent builds.
 `--no-cross-check` switches it off and keeps the verdict journal for later use. The

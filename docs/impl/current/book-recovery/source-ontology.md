@@ -203,6 +203,15 @@ which would mean case and order do not mark this index's levels.
 - A glossary is found by its section title only.
 - An index sub-entry that names a book term is a `structural` link, not a domain statement
   (`Ballistic coefficient` under `SkyLab`).
+- On the target scan's release run, 1,476 of 6,354 index locators are unmapped, about 1,150 of
+  them into pages the scan holds: folios that were fitted rather than read, and read folios on a
+  page split across notes. A mapped locator opens the PDF page, not the vault note, so in the
+  graph 1,375 of 1,382 concept notes link only the index pages. Open task:
+  `book-concept-locator-navigation`.
+- A heading with no locator of its own, or wrapped with a hyphen, loses its sub-entries to the
+  heading above it (`Atomic time` carries `tem (ADCS)`). Open task:
+  `book-index-entry-attribution`. Both were measured in the
+  [ontology vault review](../../records/0063-pdf-source-ontology-book-ontology-vault-review.md).
 
 ## Term and entity candidates
 

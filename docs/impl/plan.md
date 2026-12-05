@@ -18,14 +18,124 @@ Stage 1 qualifies the standalone command and Python library; `stage-1-finalizati
 remains of it. KN Event Horizon's staged import passed against the release candidate
 `v1.0.0rc1` at KN revision `1ab0e55`; the package schema has since moved to `1.1.0` with the
 scan-condition record ([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)),
-so KN's check runs again on the final build. One final release follows the owner's Obsidian
-checks, and both consumers re-pin it.
+so KN's check runs again on the final build. One final release follows the two ontology fixes
+the Obsidian checklists routed, and both consumers re-pin it.
 Prerequisites in another repository are named in `Dependencies`; the cross-project order is the
 [KN Event Horizon integration design](../design/kn-event-horizon.md#mutual-dependencies).
 
 ## Agent Implementation Tasks
 
-No agent task is open. Every remaining task waits on the owner.
+### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
+
+#### book-obsidian-app-harness (optional)
+
+Both Obsidian checklists ask what the app shows: whether a `#page=` link opens the right page,
+a formula renders, a plugin loads the dictionary or the Turtle file, a view lists the classes.
+The agent checks the files the app reads, with each plugin's own parsing rule
+([record 0058](records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md),
+[record 0063](records/0063-pdf-source-ontology-book-ontology-vault-review.md)), but it has never
+run Obsidian. Every app-level verdict so far rests on one owner session (Obsidian 1.15.1) or on
+structure alone. Rendering, a plugin's panel, and a plugin update that reads the same files
+differently go unobserved, and a re-render needs the owner again.
+
+- Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
+- Agent status: RUN NEEDED
+- Research: yes
+- Dependencies: the owner's authorization to download Obsidian and the four plugins of the
+  [Obsidian review guide](../guide/obsidian-review.md) into an isolated environment under
+  `$DATA_DIR` on the development host and run them there; without it, downloading and running
+  plugin code is refused. Candidate drivers: `obsidian-launcher` and
+  `wdio-obsidian-service` (3.5.0, which download a pinned Obsidian and drive it through
+  WebdriverIO), or Playwright on the Electron app under a virtual display.
+- User-visible outcome: either one command opens a vault in a pinned Obsidian with pinned
+  plugins and writes a verdict per checklist item from what the app shows, so a re-render is
+  rechecked without the owner, or a closed-research section says why an agent cannot and what
+  would change that.
+- Scope boundary: in scope -- launching a pinned Obsidian headless with network off after
+  install, reading the app's own state (metadata cache, resolved links, rendered math and
+  tables, plugin views and their errors), screenshots for the items a person reads, and the
+  app and ontology-view checklists. Out of scope -- shipping the harness or Obsidian with the
+  package, any plugin feature that sends note text to a service, and judging navigation taste.
+- Data and artifact paths: the environment and runs under `$DATA_DIR/book-ocr/`; the harness
+  script and its verdicts beside the checklists under `samples/<book-slug>/`, without page
+  content.
+- Execution path: install the driver, Obsidian, and the plugins in the isolated environment;
+  open each vault of the two checklists; map each item to an app query; plant failures.
+- Acceptance gates: on the target vaults the harness reproduces the owner's round-1 verdict on
+  the `#page=` link and the agent's verdicts on every other item, or names each disagreement
+  with the app's evidence; each planted failure is reported (a malformed formula, a broken
+  anchor, a dictionary with a cycle, Turtle that does not parse, an unquoted Ontomark link). If
+  Obsidian or a plugin view cannot be read headless on the host, close negative in
+  [future research](future-research.md) with the blocking condition as the reopening bar.
+- Documentation target: the [Obsidian review guide](../guide/obsidian-review.md).
+
+### Stage 1 PDF source ontology -- `pdf-source-ontology`
+
+#### book-concept-locator-navigation
+
+A concept note should take a reader to the pages where the book treats the term. On the target
+scan it does not do that well enough
+([record 0063](records/0063-pdf-source-ontology-book-ontology-vault-review.md), V11). 1,476 of
+6,354 index locators say `unmapped`, and about 1,150 of those cite printed pages the scan holds,
+which the page map `05_Pages.md` labels. 721 folios were fitted, not read. 121 were read, but
+the page catalog targets a note by its page anchor where the projection locates none of that
+page's blocks: the page is split across notes. The mapped locators open the PDF page but not the
+vault note, so 1,375 of 1,382 concept notes link only the index pages and the graph never
+reaches a passage. The recognition cross-check confirms these as mapping errors: 8 of the 11
+sampled mapping-gap flags.
+
+- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
+- Agent status: CLEAR
+- Dependencies: none.
+- User-visible outcome: every index locator whose printed page the scan holds once links that
+  page's vault anchor (`^pNNNN`) beside its PDF page, a fitted folio says so, and the core graph
+  connects a concept to the passages the index cites.
+- Scope boundary: in scope -- the printed-page catalog and the projection's page locations for
+  split pages, locator mapping through fitted folios marked as fitted, the concept note's
+  locator link, and the same lookup for printed page references. Out of scope -- pages the scan
+  lacks or repeats (they stay unmapped, worded as the scan-condition layer words them), and
+  index attribution (`book-index-entry-attribution`).
+- Data and artifact paths: `src/book_ocr/render/catalog.py`, `src/book_ocr/project/`,
+  `src/book_ocr/ontology/`; tests under `tests/recovery/`; the re-rendered profile vaults under
+  `$DATA_DIR`.
+- Execution path: a planted book with a page split across two notes, a fitted folio, a repeated
+  and a missing page; fix the seam; re-render the target scan's profile vaults and rebuild its
+  cross-check queue.
+- Acceptance gates: the planted locators link their page anchors, the fitted one is marked, and
+  the repeated and missing pages stay unmapped; each new test fails on the current tree. On the
+  target scan, no mapping-gap flag cites a printed page the scan holds once, and the share of
+  concept notes linking only index pages falls to the concepts whose every locator the scan
+  lacks. Rerun V02 and V11 of `samples/aerospace-engineering/ontology-view-checklist.json` and
+  the app checklist's links on the new digests. The projection's references change is listed
+  in the release notes.
+- Documentation target: [Source ontology](current/book-recovery/source-ontology.md).
+
+#### book-index-entry-attribution
+
+The index parser hands the sub-entries of one heading to the previous heading when that heading
+has no locator of its own, or when it wraps with a hyphen. On the target scan, `Atomic time`
+carries the sub-entries of `Attitude (psychological)` and of
+`Attitude Determination and Control Sys-` / `tem (ADCS)`, including a sub-entry named
+`tem (ADCS)`. `Radiant heat` carries sub-entries of other headings. A Payload Processing
+Facility locator takes a page from the next heading's range. In record 0063's seeded sample of
+20 concepts, 2 are affected
+([record 0063](records/0063-pdf-source-ontology-book-ontology-vault-review.md)).
+
+- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
+- Agent status: CLEAR
+- Dependencies: none.
+- User-visible outcome: each index sub-entry and locator belongs to the heading the book prints
+  it under, and a hyphen-wrapped heading is one heading.
+- Scope boundary: in scope -- index line grouping for headings without locators, hyphen-wrapped
+  headings, and run-on locator ranges. Out of scope -- recognition of the index text itself.
+- Data and artifact paths: `src/book_ocr/ontology/index.py`; tests under `tests/recovery/`.
+- Execution path: plant the three shapes in the synthetic index; fix the grouping; rebuild the
+  target scan's ontology and re-render its profile vaults.
+- Acceptance gates: the planted shapes give the expected headings, sub-entries, and locators,
+  and each new test fails on the current tree; the ontology ids of unaffected concepts do not
+  change. On the target scan, a fresh seeded sample of 20 concepts with sub-entries has none
+  misattributed, read against the index lines; rerun V11.
+- Documentation target: [Source ontology](current/book-recovery/source-ontology.md).
 
 ## Human-Assisted Tasks
 
@@ -34,113 +144,68 @@ No agent task is open. Every remaining task waits on the owner.
 #### stage-1-finalization
 
 Stage 1 is qualified by the agent's audit ([record 0049](records/0049-pdf-source-ontology-stage-1-implementation-audit.md))
-and closes when the owner's Obsidian checks and the final release are in and whatever they find
-is fixed. The order of work for both of us follows; each step names the task that owns its
+and closes when the final release is in and both Obsidian checklists hold on its build. Both
+checklists are worked: the app checklist in
+[record 0058](records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md), and the
+ontology views in [record 0063](records/0063-pdf-source-ontology-book-ontology-vault-review.md).
+The owner reviewed in Obsidian (1.15.1 for the app checklist) as far as their setup
+allowed, and the agent re-checked every item against the files and the plugins' own parsing
+rules. The order of work that remains follows; each step names the task that owns its
 evidence. The agent commits and opens pull requests only when the owner asks.
 
-1. Owner: install Obsidian from the AppImage or the `.deb` (a Snap or Flatpak install cannot
-   follow the vault's symlinked PDF; then the agent re-renders the vault with a copied PDF and
-   redraws the checklist) and note its version.
-2. Owner (`book-ontology-vault-review`): install the four plugins of the
-   [Obsidian review guide](../guide/obsidian-review.md) without their network features, open the
-   four profile vaults and the corpus vault, work the 11 items of
-   `samples/aerospace-engineering/ontology-view-checklist.json`, and record the verdicts, the
-   Obsidian version, and each plugin's version. Agent, in parallel: check a seeded sample of
-   recognition cross-check flags against the scan and decide the check's default.
-3. Agent: fix every failed item or route it to a task in its group. A fix that changes the vault
-   re-renders it and redraws the checklist; the owner re-checks only the items it touched.
-4. Agent: fold every limitation steps 1-3 found into record 0049's map as a regression fixture
-   or a stated non-goal, run `make ci`, and close the two review tasks with their records.
-5. Agent, then owner (`book-ocr-release`): the agent prepares the final version, notes, and
+1. Agent (`book-concept-locator-navigation`, `book-index-entry-attribution`): fix the two
+   routed V11 failures, re-render the release and profile vaults, and rerun both checklists'
+   affected items on the new digests.
+2. Agent: fold what those reruns find into record 0049's map as a regression fixture or a stated
+   non-goal, run `make ci`, and close the two fix tasks with their records.
+3. Agent, then owner (`book-ocr-release`): the agent prepares the final version, notes, and
    checks; the owner chooses the version, merges into `main`, and pushes the tag; the consumers
    re-pin it.
-6. Agent: mark `scanned-book-recovery`, `pdf-source-ontology`, and `kn-event-horizon-integration`
+4. Agent: mark `scanned-book-recovery`, `pdf-source-ontology`, and `kn-event-horizon-integration`
    shipped once their consumers re-pinned, and close this task.
+
+`book-obsidian-app-harness` is optional research and gates nothing here. If it lands, its
+verdicts replace the structural ones on the release build.
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: HUMAN-GATED
-- Requires: `book-ontology-vault-review`, `book-ocr-release`
-- Dependencies: Agent support is ready: the release vault, the four ontology-profile vaults, a
-  corpus vault of the handbook and the planted companion book, the content and assertion audits,
-  both checklists with their local companions under `$DATA_DIR/book-ocr/`, and the accepted pilot
-  comparison ([record 0050](records/0050-scanned-book-recovery-book-pilot-reference-transcription.md)).
-  The profile and corpus vaults predate the note boundaries of
-  [record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md) and the
-  chapter headings of
-  [record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md) and are
-  re-rendered before step 2.
+- Requires: `book-ocr-release`
+- Dependencies: Agent support is ready: the four ontology-profile vaults and a corpus vault of
+  the handbook and the planted companion book, re-rendered after records 0059-0061; both
+  checklists with verdicts and their local companions under `$DATA_DIR/book-ocr/`; the content
+  and assertion audits; the cross-check flag measurement (9 of 33 confirmed, the check stays
+  opt-in, [record 0063](records/0063-pdf-source-ontology-book-ontology-vault-review.md)); and the
+  accepted pilot comparison ([record 0050](records/0050-scanned-book-recovery-book-pilot-reference-transcription.md)).
   KN's consumer check passed at its revision `1ab0e55`
   ([record 0056](records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)) and
   reopens on the final build for the package schema `1.1.0` of
   [record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md).
-- User-visible outcome: one tagged release whose vault, ontology views, and exports the owner has
-  checked in their own Obsidian and both consumers pin, and the Stage 1 capabilities shipped.
+- User-visible outcome: one tagged release whose vault, ontology views, and exports hold on both
+  checklists and both consumers pin, and the Stage 1 capabilities shipped.
 - Scope boundary: in scope -- the order of the steps above and the folding of their findings into
   the Stage 1 map. Out of scope -- the work each named task owns and any new capability.
 - Data and artifact paths: the two checklists and `pilot-acceptance.json` under
-  `samples/aerospace-engineering/`; record 0049 and the review tasks' records.
-- Execution path: steps 1-6 above.
-- Human step: the merge and tag of step 5, and steps 1 and 2.
-- Acceptance gates: `book-vault-obsidian-acceptance` (accepted in record 0058),
-  `book-ontology-vault-review`, and `book-ocr-release` accepted on one build; every limitation
-  they record is a regression fixture or a stated non-goal in record 0049's map; `make ci` green;
-  the registry marks `scanned-book-recovery` and `pdf-source-ontology` shipped with their
-  current-state links.
+  `samples/aerospace-engineering/`; record 0049 and the named tasks' records.
+- Execution path: steps 1-4 above.
+- Human step: the merge and tag of step 3.
+- Acceptance gates: `book-vault-obsidian-acceptance` (record 0058) and
+  `book-ontology-vault-review` (record 0063) hold on the release build, rerun where a fix changed
+  the vault, and `book-ocr-release` is accepted on that build; every limitation they record is a
+  regression fixture or a stated non-goal in record 0049's map; `make ci` green; the registry
+  marks `scanned-book-recovery` and `pdf-source-ontology` shipped with their current-state links.
 - Documentation target: [Book recovery](current/book-recovery.md).
-
-### Stage 1 PDF source ontology -- `pdf-source-ontology`
-
-#### book-ontology-vault-review
-
-Mechanical checks prove that the profiles parse and the links resolve, and the agent checks
-that each accepted assertion says what its cited text says. Only the operator working in
-Obsidian with the plugins can judge whether the concept notes, taxonomy hubs, and graph help a
-reader understand the book's domain and move through it.
-
-- Serves: `pdf-source-ontology` -- [Book knowledge graph and domain taxonomies](../design/spec.md#book-knowledge-graph-and-domain-taxonomies)
-- Agent status: HUMAN-GATED
-- Dependencies: Agent support: render the release vault of the target scan in each
-  [ontology profile](current/book-recovery/structure-and-rendering.md#obsidian-ontology-profiles),
-  prepare a [corpus vault](current/book-recovery/source-ontology.md#cross-book-corpus-graph)
-  with a second processed book, audit a seeded sample of accepted concepts, aliases, and
-  relationships against their cited spans, re-render those vaults after the note boundaries of
-  [record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md) and the
-  chapter headings of
-  [record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md) and redraw
-  the checklist on their new digests, measure the
-  [recognition cross-check](current/book-recovery/uncertainty-and-review.md#recognition-cross-check)
-  flags on a seeded sample against the scan, and draw the plugin-view checklist. Human step that
-  gates completion: the operator follows the [Obsidian review guide](../guide/obsidian-review.md)
-  with the recorded plugin versions and records a verdict per checklist item.
-- User-visible outcome: a recorded verdict that the ontology views work as navigation and audit
-  tools in the operator's Obsidian, with each failed item turned into a fix under its owning task
-  or a new task in this group.
-- Scope boundary: in scope -- the plugin views named in the guide, the corpus hubs, and the
-  agent's assertion audit and flag measurement. Out of scope -- deciding the whole mapping
-  queue, and any plugin feature that sends note text to a service.
-- Data and artifact paths: the profile vaults and corpus vault under `$DATA_DIR`; the checklist,
-  plugin versions, and verdicts committed under `samples/<book-slug>/` without page content.
-- Execution path: the agent prepares the vaults, audits, and checklist; the operator works the
-  checklist in Obsidian.
-- Human step: open each profile vault, work the checklist, and record a verdict per item.
-- Acceptance gates: every item carries a verdict bound to the vault digests and plugin versions;
-  sampled accepted assertions match their cited spans; the cross-check stays on by default only
-  if at least one flag in ten on the sample is a confirmed recognition or mapping error;
-  failures route to fixes and their checks rerun.
-- Documentation target: [Book recovery](current/book-recovery.md) and the
-  [Obsidian review guide](../guide/obsidian-review.md).
 
 ### Stage 3 KN Event Horizon integration -- `kn-event-horizon-integration`
 
 #### book-ocr-release
 
 The final release tag identifies the standalone command, library, export contracts, knowledge
-package, and fixtures that passed qualification, the owner's Obsidian checks, and both consumer
+package, and fixtures that passed qualification, both Obsidian checklists, and both consumer
 verifications. Operators install that build, and loc-lm-bench and KN re-pin it.
 
 - Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
 - Agent status: HUMAN-GATED
-- Requires: `book-ontology-vault-review`
+- Requires: `book-concept-locator-navigation`, `book-index-entry-attribution`
 - Dependencies: Agent support: the changelog since the candidate, the version bump, the release
   checklist, and the clean-venv wheel run with the knowledge package; the agent commits and
   opens a pull request only when the owner asks. Human step that gates completion: the owner

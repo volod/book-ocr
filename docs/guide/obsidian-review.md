@@ -151,7 +151,7 @@ Id `knowledge-graph-analysis`, version 0.6.7, Obsidian 1.7.2 or later, desktop, 
 
 ### Tag Ontology
 
-Id `tag-ontology`, version 0.14.5, Obsidian 1.7.2 or later, desktop, MIT. No network use.
+Id `tag-ontology`, version 0.14.6, Obsidian 1.7.2 or later, desktop, MIT. No network use.
 
 - **Use it for** the taxonomy as nested tags in the graph, with a dictionary of descriptions,
   aliases, broader, and related tags.
@@ -181,7 +181,7 @@ community store, so install it through BRAT:
 
 ### Ontomark
 
-Id `ontomark`, version 0.6.0, Obsidian 1.7.2 or later, desktop, MIT or Apache-2.0.
+Id `ontomark`, version 0.9.0, Obsidian 1.7.2 or later, desktop, MIT or Apache-2.0.
 
 - **Use it for** class and individual browsing, stated and inferred parents, and SPARQL in a vault
   rendered with the `ontomark` profile. It reads front matter only.
@@ -223,8 +223,8 @@ appears, inspect the cited broader links that would form a cycle in the dictiona
 
 On each concept note, verify that the definition matches the printed text, every evidence link
 opens the cited span, and each relationship agrees with its source. The
-[operator vault review](../impl/plan.md#book-ontology-vault-review) records plugin behavior in
-Obsidian alongside those verdicts.
+[ontology vault review](../impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md)
+records plugin behavior alongside those verdicts.
 
 ## Browse a cross-book corpus
 
@@ -249,12 +249,17 @@ again. The command preserves the corpus's top-level Obsidian settings.
 ## 8. Record the review
 
 The review record lives under `samples/<book-slug>/` and holds no page content. For each
-checklist item record the verdict, the vault's `metadata/render.json` checksum, the Obsidian
-version, and each plugin's version. A failed item names the file and anchor, and the fix goes to
-the task that owns that behavior.
+checklist item record the verdict, bound to the vault's content digest (the checklist states its
+`digest_method`), with the Obsidian version and each plugin's version. A failed item names the
+file and anchor, and the fix goes to the task that owns that behavior. A check made without the
+app, against the files and each plugin's parsing rule, records `reviewer: agent`, its `method`,
+the plugin source revisions it read, and no Obsidian version.
 
-For the aerospace handbook the agent has drawn the checklists and audited the content against
-the scan beforehand, so the review is about the app: `samples/aerospace-engineering/obsidian-app-checklist.json`
+For the aerospace handbook the agent drew the checklists, audited the content against the
+scan, and checked every item against the files
+([record 0058](../impl/records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md),
+[record 0063](../impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md)), so a
+review in the app is about what the app shows: `samples/aerospace-engineering/obsidian-app-checklist.json`
 (page links, math, tables, embeds, navigation, cross-references, markers) and
 `samples/aerospace-engineering/ontology-view-checklist.json` (the profile and plugin views). The
 committed files name items by PDF page and anchor only; a local companion under `$DATA_DIR`
