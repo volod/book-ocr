@@ -66,8 +66,10 @@ class Catalog:
     gaps: frozenset[str]
     rows: dict[str, tuple[ListRow, ...]]
     index_stems: frozenset[str]
-    # PDF page to the anchor where its printed text opens.
-    page_targets: dict[int, Target] = field(default_factory=dict)
+    # PDF page to every note's anchor for it, the notes that print its text first. The vault
+    # links the first; the projection, which knows where a cut paragraph's text falls, the first
+    # it locates.
+    page_targets: dict[int, tuple[Target, ...]] = field(default_factory=dict)
     # Printed label to every PDF page that carries it, read or fitted.
     page_holders: dict[str, tuple[int, ...]] = field(default_factory=dict)
 
@@ -220,24 +222,23 @@ def _node_target(
     return Target(anchor, stem)
 
 
-def _page_targets(files: list[VaultFile], anchors: dict[str, str]) -> dict[int, Target]:
-    """Each page's anchor in the first note that prints its text, else in the first note.
+def _page_targets(files: list[VaultFile], anchors: dict[str, str]) -> dict[int, tuple[Target, ...]]:
+    """Each page's anchor in every note, in note order, the notes that print its text first.
 
     A note cut at the section cap can close on the next page's running header and folio. Its
     anchor for that page opens no text of the page; the next note's ``-note-N`` anchor does.
     """
-    found: dict[int, Target] = {}
-    printed: set[int] = set()
+    printing: dict[int, list[Target]] = defaultdict(list)
+    other: dict[int, list[Target]] = defaultdict(list)
     for file in files:
         prints = _printed_pages(file)
         for page, anchor in file.page_anchors.items():
-            if anchors.get(anchor) != file.stem or page in printed:
-                continue
-            if page in prints or page not in found:
-                found[page] = Target(anchor, file.stem)
-            if page in prints:
-                printed.add(page)
-    return found
+            if anchors.get(anchor) == file.stem:
+                (printing if page in prints else other)[page].append(Target(anchor, file.stem))
+    return {
+        page: (*printing.get(page, ()), *other.get(page, ()))
+        for page in sorted(printing.keys() | other.keys())
+    }
 
 
 def _printed_pages(file: VaultFile) -> set[int]:
@@ -262,7 +263,7 @@ def _holders(structure: DocumentStructure) -> dict[str, tuple[int, ...]]:
 def _pages(
     structure: DocumentStructure,
     holders: dict[str, tuple[int, ...]],
-    page_targets: dict[int, Target],
+    page_targets: dict[int, tuple[Target, ...]],
 ) -> tuple[dict[str, Target], frozenset[str], frozenset[str]]:
     """Labels one page carries, labels several carry, and fitted labels no note holds.
 
@@ -278,9 +279,9 @@ def _pages(
         if len(pages) > 1:
             ambiguous.add(label)
             continue
-        target = page_targets.get(pages[0])
-        if target is not None:
-            unique[label] = replace(target, fitted=pages[0] in fitted)
+        targets = page_targets.get(pages[0], ())
+        if targets:
+            unique[label] = replace(targets[0], fitted=pages[0] in fitted)
         elif pages[0] in fitted:
             gaps.add(label)
     ambiguous.update(

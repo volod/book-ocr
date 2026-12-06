@@ -8,7 +8,7 @@ from pydantic import ValidationError
 from book_ocr.contracts.ontology import BookOntology, IndexLocator
 from book_ocr.knowledge.ontology.build import build_ontology
 from book_ocr.knowledge.recognition.check import recognition_cross_check
-from tests.helpers.locator_book import SECTION_CAP, locator_book
+from tests.helpers.locator_book import SECTION_CAP, joined_book, locator_book
 from tests.recovery.publication.vault.test_render import _vault
 
 
@@ -69,3 +69,14 @@ def test_mapping_gap_flags_cite_only_pages_the_scan_lacks_or_repeats(run: Path) 
     flags, _alignment = recognition_cross_check(run)
     gaps = sorted(flag.observed for flag in flags if flag.reason == "mapping-gap")
     assert gaps == ["13", "14"]
+
+
+def test_a_page_a_cut_paragraph_reaches_maps_where_its_text_opens(tmp_path: Path) -> None:
+    run = joined_book(tmp_path)
+    record = build_ontology(run, section_cap=SECTION_CAP)
+    assert _locators(record, "periapsis") == [("10", 1, False), ("11", 2, False)]
+    vault = _vault(run, tmp_path / "vault", section_cap=SECTION_CAP)
+    note = (vault / "concepts" / "periapsis.md").read_text(encoding="utf-8")
+    # The first note's cut piece opens PDF 2 in the vault but holds none of its text.
+    assert "index cites p. 11, [p. 11 (PDF 2)](../content/0003_" in note
+    assert "#^p0002-note-3) ([PDF 2]" in note

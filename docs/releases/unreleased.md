@@ -35,8 +35,9 @@ page's text once and report a citation of a missing printed page as "not in the 
 
 Every other contract digest of the [candidate's notes](1.0.0rc1.md#contracts-a-consumer-pins) is
 unchanged, apart from the three in
-[Index locators open the cited passage](#index-locators-open-the-cited-passage). KN Event Horizon's reader pins package version `1.0.0` and the candidate's digests,
-so its consumer check reopens with its plan task `book-package-scan-condition`.
+[Index locators open the cited passage](#index-locators-open-the-cited-passage). KN Event
+Horizon's reader pins package version `1.0.0` and the candidate's digests, so its consumer check
+reopens with its plan task `book-package-scan-condition`.
 
 ## Block ids Obsidian indexes
 
@@ -68,7 +69,9 @@ page, and a printed page links wherever exactly one page of the scan carries it,
   condition does (`the scan holds p. N twice`, with a link to each copy, or `not in the scan`).
 - A page split across notes links the note where its printed text opens (`^pNNNN-note-N`), not
   an earlier note that holds only its running header and folio. Vault page links, printed page
-  citations, and index locators all change with it; anchor names do not.
+  citations, and index locators all change with it; anchor names do not. When a paragraph that
+  runs onto a page is cut at the section cap, the projection and the concept note take the first
+  note whose projected text holds the page; before, such a page was unmapped.
 - `book-ocr.references`, `book-ocr.ontology`, and `book-ocr.knowledge-graph` (which embeds the
   ontology's concepts) move to `1.1.0`, each with the new `fitted` field; the 1.0.0 schemas are
   gone. A `1.1.0` record carries more resolved locators and citations than the same run's

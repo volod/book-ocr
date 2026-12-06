@@ -8,7 +8,7 @@ import pytest
 from book_ocr.contracts.references import BookReferences, IndexEntry
 from book_ocr.recovery.publication.projection.build import project_corpus
 from book_ocr.recovery.publication.validate import validate_book
-from tests.helpers.locator_book import SECTION_CAP, SPLIT_PDF, locator_book
+from tests.helpers.locator_book import SECTION_CAP, SPLIT_PDF, joined_book, locator_book
 from tests.recovery.publication.vault.test_render import _vault
 
 _INDEX_LINK = re.compile(r"\[(\d+)\]\(([^)#\s]+)#\^([A-Za-z0-9-]+)\)")
@@ -78,3 +78,24 @@ def _index_entries(root: Path) -> list[IndexEntry]:
         found.extend(BookReferences.model_validate_json(path.read_text(encoding="utf-8")).index)
     assert found
     return found
+
+
+def test_the_projection_maps_a_page_where_a_cut_paragraph_reaches_its_text(
+    tmp_path: Path,
+) -> None:
+    out = tmp_path / "corpus"
+    project_corpus(
+        joined_book(tmp_path), out, "redistributable", language="en", section_cap=SECTION_CAP
+    )
+    records = [
+        BookReferences.model_validate_json(path.read_text(encoding="utf-8"))
+        for path in sorted(out.glob("*.md.references.json"))
+    ]
+    pages = {
+        page.printed: page.pdf_page for item in records for e in item.index for page in e.pages
+    }
+    assert pages == {"10": 1, "11": 2}
+    cited = [row for item in records for row in item.citations if row.kind == "page"]
+    assert [(row.key, row.outcome) for row in cited] == [("page 11", "resolved")]
+    target = cited[0].target
+    assert target is not None and target.block_id == "p0002-b0000"

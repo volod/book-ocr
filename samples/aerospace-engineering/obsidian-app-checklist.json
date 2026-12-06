@@ -192,6 +192,33 @@
       "check": "The formula below the validity bar renders, and its scan crop shows beneath it for comparison.",
       "verdict": "pass",
       "note": "Formula (25-1) (only the repo's strict parser rejects its trailing comma; it is valid MathJax TeX); its crop review/pdf0794_p781_b0013_formula.png shows the printed (25-1) beneath it. The same note tags printed (25-2) and (25-3) as [5] and 25, unmarked: routed to book-silent-misreading-routing."
+    },
+    {
+      "id": "A22",
+      "kind": "page-anchor",
+      "pdf_page": 138,
+      "anchor": "p0138",
+      "check": "From a concept note, follow the index locator's page link: the app lands on the cited page, not on the end of the page before it.",
+      "verdict": "pass",
+      "note": "Seeded sample of the 721 fitted locators (seed 20261206): Space standards, index p. 121, folio fitted. ^p0138 sits on its carrier before PDF 138's first block (its folio and running header, then its text). Added by record 0066."
+    },
+    {
+      "id": "A23",
+      "kind": "page-anchor",
+      "pdf_page": 452,
+      "anchor": "p0452-note-373",
+      "check": "From a concept note, follow the index locator's page link: the app lands on the cited page, not on the end of the page before it.",
+      "verdict": "pass",
+      "note": "Seeded sample of the 121 read locators that open a page split across notes (seed 20261206): Supplemental Communications System (SCS), index p. 435. ^p0452-note-373 opens the note where PDF 452's text starts. Added by record 0066."
+    },
+    {
+      "id": "A24",
+      "kind": "page-anchor",
+      "pdf_page": 802,
+      "anchor": "p0802-note-647",
+      "check": "From a concept note, follow the index locator's page link: the app lands on the cited page, not on the end of the page before it.",
+      "verdict": "pass",
+      "note": "Inflatable structures, index p. 789: a paragraph joined across PDF 801-802 is cut at the section cap, and PDF 802's text starts inside the cut piece this anchor opens (record 0066's fix; before, the locator was unmapped). Added by record 0066."
     }
   ],
   "verified": {

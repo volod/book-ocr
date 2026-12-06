@@ -197,10 +197,24 @@ parser then read double-quoted cells (retired with the parser fix) and a leader 
 list: index page citations it
 recognizes rose from 3,943 to 4,684, and resolved index links from 1,548 to 1,860.
 
+**Locator navigation.** On 2026-12-06 the four profile vaults of the target scan's release run
+were re-rendered, and the run was projected and its cross-check queue rebuilt
+([record 0066](../../records/0066-pdf-source-ontology-book-concept-locator-navigation.md)). Of
+6,354 index locators, 5,808 map to a PDF page and a vault anchor, 721 of them through a fitted
+folio. That is up from 4,878, with none fitted. The 546 that stay unmapped cite a page the scan
+holds twice (224) or lacks (322); no mapping-gap flag cites a page the scan holds once (930
+before). Concept notes that link only index pages fell from 1,375 to 66: 57 whose every locator
+the scan lacks, and 9 with no locator. In a seeded sample of 20 concepts, 50 of 54 mapped
+locators land on a page that prints the term. Fitted locators raise an index-term-absent flag at
+the read locators' rate (48% and 50%). In the pinned Obsidian, three followed locators (a
+fitted folio, a split page, and a page reached by a cut paragraph) land on the cited page.
+
 **What would overturn it.** An accepted concept whose evidence span holds a marker token or does
 not cite its block's page. A second publication of these runs that differs by a byte. A content
 note that the ontology changes. More than one wrong heading in ten on another seeded index page,
-which would mean case and order do not mark this index's levels.
+which would mean case and order do not mark this index's levels. A mapping-gap flag on a
+printed page the scan holds once, or a mapped locator whose PDF page breaks its read neighbours'
+folio offset.
 
 ## Limits
 
@@ -209,14 +223,18 @@ which would mean case and order do not mark this index's levels.
 - A glossary is found by its section title only.
 - An index sub-entry that names a book term is a `structural` link, not a domain statement
   (`Ballistic coefficient` under `SkyLab`).
-- On the target scan's release run, 1,476 of 6,354 index locators are unmapped, about 1,150 of
-  them into pages the scan holds: folios that were fitted rather than read, and read folios on a
-  page split across notes. A mapped locator opens the PDF page, not the vault note, so in the
-  graph 1,375 of 1,382 concept notes link only the index pages. Open task:
-  `book-concept-locator-navigation`.
+- On the target scan, 546 of 6,354 index locators stay unmapped: 224 cite a printed page the
+  scan holds twice and 322 one it lacks
+  ([record 0066](../../records/0066-pdf-source-ontology-book-concept-locator-navigation.md)).
+  66 of 1,382 concept notes link only the index pages: 57 whose every locator the scan lacks,
+  and 9 with no locator, which only a cross-reference makes.
+- A page anchor opens where the paragraph that reaches the page starts, so a page whose first
+  text continues the previous page's paragraph opens on that paragraph (p. 893 of the target
+  scan); a page reached by a paragraph cut at the section cap opens on the cut piece that holds
+  its text, which can start with the previous page's words (p. 789).
 - A heading with no locator of its own, or wrapped with a hyphen, loses its sub-entries to the
   heading above it (`Atomic time` carries `tem (ADCS)`). Open task:
-  `book-index-entry-attribution`. Both were measured in the
+  `book-index-entry-attribution`. It was measured in the
   [ontology vault review](../../records/0063-pdf-source-ontology-book-ontology-vault-review.md).
 
 ## Term and entity candidates

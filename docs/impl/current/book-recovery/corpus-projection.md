@@ -105,8 +105,10 @@ An index line records the term's offsets and the PDF pages its printed pages map
 page maps when exactly one page of the scan carries it, by the vault's
 [page rule](structure-and-rendering.md#cross-references); `fitted: true` marks a page whose folio
 the structure fitted between read neighbours rather than read, and a resolved page citation
-carries the same mark. A printed label the scan lacks or holds twice stays on the line as
-unresolved. A range
+carries the same mark. Index pages and page citations resolve to the first note whose
+projected text holds the page, so a page reached by a paragraph cut at the section cap maps to
+the note where its text falls. A printed label the scan lacks or holds twice stays on the line
+as unresolved. A range
 covers every printed page it spans, up to 40 pages, and a longer range keeps its endpoints.
 A line of only page numbers continues a term that already has a page list. A sub-entry
 records its parent's term offsets when the line is indented under one. When a recognizer glues

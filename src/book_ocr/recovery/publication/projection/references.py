@@ -24,8 +24,8 @@ from book_ocr.recovery.publication.citations.index_terms import index_lines
 from book_ocr.recovery.publication.projection.locations import (
     PageTarget,
     ProjectionLocations,
+    cited_block,
     locate_blocks,
-    lookup_vault_target,
     page_target,
     printed_blocks,
     reference_target,
@@ -89,7 +89,7 @@ def printed_citations(
         if raw.get("generated")
     ]
     rows = [
-        _citation(hit, item.text, located)
+        _citation(hit, item.text, catalog, located)
         for hit in hits
         if not any(start < hit.end and hit.start < end for start, end in generated)
     ]
@@ -97,10 +97,12 @@ def printed_citations(
     return rows
 
 
-def _citation(hit: Cited, text: str, located: ProjectionLocations) -> PrintedCitation:
+def _citation(
+    hit: Cited, text: str, catalog: Catalog, located: ProjectionLocations
+) -> PrintedCitation:
     _span(text, hit.start, hit.end, "citation cue")
     block = (
-        lookup_vault_target(hit.target, located)
+        cited_block(hit.target, catalog, located)
         if hit.outcome == "resolved" and hit.target
         else None
     )
@@ -228,8 +230,12 @@ def printed_page_targets(
         if not page.printed:
             continue
         key = norm_printed(page.printed)
-        target = page_target(page.pdf_page, catalog.pages.get(key), located)
-        if target is not None and catalog.page_holders.get(key) == (page.pdf_page,):
+        held = catalog.pages.get(key)
+        if held is None or catalog.page_holders.get(key) != (page.pdf_page,):
+            continue
+        candidates = catalog.page_targets.get(page.pdf_page, ())
+        target = page_target(page.pdf_page, candidates, located, held.fitted)
+        if target is not None:
             found[key] = target
     return found
 
@@ -237,10 +243,10 @@ def printed_page_targets(
 def pdf_page_targets(catalog: Catalog, located: ProjectionLocations) -> dict[int, PageTarget]:
     """PDF page to the vault anchor where its printed text opens."""
     found: dict[int, PageTarget] = {}
-    for pdf_page, target in sorted(catalog.page_targets.items()):
-        located_page = page_target(pdf_page, target, located)
-        if located_page is not None:
-            found[pdf_page] = located_page
+    for pdf_page, candidates in sorted(catalog.page_targets.items()):
+        target = page_target(pdf_page, candidates, located)
+        if target is not None:
+            found[pdf_page] = target
     return found
 
 
