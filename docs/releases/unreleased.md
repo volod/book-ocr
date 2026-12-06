@@ -2,7 +2,7 @@
 
 The changes on `main` after the release candidate that a consumer must re-check. The final
 release's notes are drawn from this page, and the owner chooses its version
-([plan](../impl/plan.md#book-ocr-release)).
+([plan](../impl/plan.md#book-ocr-release-finalization)).
 
 ## Knowledge package schema 1.1.0: the scan condition
 
@@ -70,8 +70,10 @@ and reuses its stages.
 
 - Unchanged import paths: `book_ocr.project_info`, `book_ocr.cli` (`book_app`,
   `cli.context.set_stage_registry`), every `book_ocr.contracts` module, every `book_ocr.testing`
-  fixture, and `book_ocr.support` (`paths.resolve_data_dir`, `gpu.GpuRequirementError`). A
-  consumer that imports only these, as loc-lm-bench and KN Event Horizon do, needs no change.
+  fixture, and `book_ocr.support` (`paths.resolve_data_dir`, `gpu.GpuRequirementError`). Any
+  other import of the candidate fails on this build, so each consumer lists its imports and
+  command forms against these notes when it re-pins
+  ([plan](../impl/plan.md#book-ocr-consumer-repin)).
 - The knowledge package writer and reader moved from `book_ocr.package` to
   `book_ocr.knowledge_package` (`write_package`, `read_package`, `verify_package`), named for its
   contract `book-ocr.knowledge-package`. The `book-ocr package` command is unchanged.
@@ -87,7 +89,8 @@ and reuses its stages.
 - The command list of `book-ocr --help` is in workflow order: recovery, evaluation, publication,
   knowledge, then `info`.
 - `book-ocr review-queue <run-dir>` is gone; the queue is built with
-  `book-ocr review-queue build <run-dir>`, as `make book-ocr-review-queue` now does.
+  `book-ocr review-queue build <run-dir>`, as `make book-ocr-review-queue` now does. A mounted
+  `llb book-ocr review-queue <run-dir>` fails the same way.
 
 Every moved entry point is in the
 [library interface](../impl/current/book-recovery/library-interface.md#python-api).

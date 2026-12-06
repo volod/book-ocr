@@ -14,12 +14,16 @@ Task fields, statuses, ordering, and the capability-gap lifecycle are defined in
 the highest-priority candidate in each lane after filtering open task prerequisites. Check its
 external and manual dependencies before starting.
 
-Stage 1 qualifies the standalone command and Python library; `stage-1-finalization` orders what
-remains of it. KN Event Horizon's staged import passed against the release candidate
-`v1.0.0rc1` at KN revision `1ab0e55`; the package schema has since moved to `1.1.0` with the
-scan-condition record ([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)),
-so KN's check runs again on the final build. One final release follows the two ontology fixes
-the Obsidian checklists routed, and both consumers re-pin it.
+Stage 1 qualifies the standalone command and Python library; `book-ocr-release-finalization`
+orders what remains of it and cuts the final release. KN Event Horizon's staged import passed
+against the release candidate `v1.0.0rc1` at KN revision `1ab0e55`, and loc-lm-bench's mounted
+check passed at the same tag. Since then the package schema moved to `1.1.0` with the
+scan-condition record
+([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)), and the
+library was regrouped into recovery and knowledge domains with no alias kept for an old import
+path or command form ([changes since the candidate](../releases/unreleased.md)). One final
+release follows the two ontology fixes the Obsidian checklists routed; then
+`book-ocr-consumer-repin` moves both consumers onto it.
 Prerequisites in another repository are named in `Dependencies`; the cross-project order is the
 [KN Event Horizon integration design](../design/kn-event-horizon.md#mutual-dependencies).
 
@@ -98,21 +102,94 @@ Facility locator takes a page from the next heading's range. In record 0063's se
   misattributed, read against the index lines; rerun V11.
 - Documentation target: [Source ontology](current/book-recovery/source-ontology.md).
 
+### Stage 3 KN Event Horizon integration -- `kn-event-horizon-integration`
+
+#### book-ocr-consumer-repin
+
+Both consumers pin the release candidate `v1.0.0rc1`, and the final release breaks part of what
+they relied on there. The package-layout change moved every module below `book_ocr` outside the
+stable surface (`project_info`, `cli`, `contracts`, `testing`, `support`) into the recovery and
+knowledge domains, and keeps no alias for an old path. The mounted command lost the
+`review-queue <run-dir>` form that loc-lm-bench's `book-ocr-review-queue` target called at the
+candidate; the queue is now `review-queue build <run-dir>`. KN's reader pins package schema
+`1.0.0` and the candidate's digests, so it refuses a `1.1.0` package. A consumer that re-pins
+without its own change fails at an import, a command, or the package reader. Until both move,
+the release serves neither, and `kn-event-horizon-integration` cannot ship.
+
+- Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
+- Agent status: RUN NEEDED
+- Requires: `book-ocr-release-finalization`
+- Dependencies: the final tag and its release notes with their migration table. In KN, its plan
+  tasks
+  [`book-ocr-release-repin`](https://github.com/volod/kn-event-horizon/blob/main/docs/impl/plan.md#book-ocr-release-repin)
+  and
+  [`book-package-scan-condition`](https://github.com/volod/kn-event-horizon/blob/main/docs/impl/plan.md#book-package-scan-condition)
+  (which waits on KN's `book-package-archive-load`). In loc-lm-bench, a re-pin task in its own
+  plan, as record 0052's handoff names it
+  ([record 0052](records/0052-loc-lm-bench-integration-book-contract-namespace.md)). The agent
+  edits, commits in, or opens a pull request against a consumer repository only when the owner
+  asks.
+- User-visible outcome: loc-lm-bench and KN each lock the final tag, import and call only what
+  the [library interface](current/book-recovery/library-interface.md#python-api) and the command
+  list offer, and pass their book checks against its fixtures; KN reads the `1.1.0` package with
+  its scan-condition record.
+- Scope boundary: in scope -- each consumer's pin and lock, every `book_ocr` import and
+  `book-ocr` command form it uses moved onto the final interface, KN's pinned package version and
+  contract digests, and on this side the consumer-verification section, the KN integration
+  design, and the registry. Out of scope -- KN's archive load and export exclusion (KN tasks),
+  any new consumer capability, and any alias or shim in book-ocr for a moved path or removed
+  form: a consumer that needs something the library interface lacks routes it through the
+  specification as an interface change.
+- Data and artifact paths: in loc-lm-bench, `pyproject.toml`, `uv.lock`, the `llb book-ocr`
+  mount, `make/data-prep/book.mk`, and its book tests; in KN, `pyproject.toml`, `uv.lock`,
+  `src/kn/books/contract.py`, and `tests/books/`; here,
+  `docs/impl/current/book-recovery/library-interface.md`, `docs/design/kn-event-horizon.md`, the
+  registry, and a task record.
+- Execution path: in each consumer, re-pin, list every `book_ocr` import and `book-ocr` command
+  form against the release notes' migration table, move them, and run its checks. loc-lm-bench:
+  its book seam tests, the mounted CLI parity test, `make ci`, and record 0052's run on the six
+  frozen-pilot pages of the target scan -- `make book-ocr` through the mount on the GPU, then the
+  standalone `book-ocr` with `--reuse-from`, then both knowledge packages. KN: compare every
+  contract digest with the release notes, run `tests/books/` and `make ci`, and repeat both staged
+  imports (the fixture package and the `local-only` pilot package).
+- Acceptance gates: each consumer's lock names the final tag and its `make ci` passes; no
+  consumer imports a path outside the library interface or calls a removed command form;
+  loc-lm-bench's standalone run reuses every stage of the mounted run, the corpus is
+  byte-identical, and the two packages agree in every member but the run's metadata; KN's
+  digests equal the release notes, its reader verifies the `1.1.0` package and its scan-condition
+  member, and both imports reproduce with a repeat reported `not_modified`; a result that differs
+  from the candidate's is explained in the record or reopens that consumer's task; the registry
+  marks `kn-event-horizon-integration` shipped with its current-state link.
+- Documentation target: [Consumer verification](current/book-recovery/library-interface.md#consumer-verification).
+
 ## Human-Assisted Tasks
 
 ### Stage 1 standalone PDF recovery -- `scanned-book-recovery`
 
-#### stage-1-finalization
+#### book-ocr-release-finalization
 
-Stage 1 is qualified by the agent's audit ([record 0049](records/0049-pdf-source-ontology-stage-1-implementation-audit.md))
-and closes when the final release is in and both Obsidian checklists hold on its build. Both
-checklists are worked: the app checklist in
-[record 0058](records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md), and the
-ontology views in [record 0063](records/0063-pdf-source-ontology-book-ontology-vault-review.md).
-The owner reviewed in Obsidian (1.15.1 for the app checklist) as far as their setup
-allowed, and the agent re-checked every item against the files and the plugins' own parsing
-rules. The order of work that remains follows; each step names the task that owns its
-evidence. The agent commits and opens pull requests only when the owner asks.
+Stage 1 is qualified by the agent's audit
+([record 0049](records/0049-pdf-source-ontology-stage-1-implementation-audit.md)) and closes with
+one final release whose build holds both Obsidian checklists: the app checklist of
+[record 0058](records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md) and the
+ontology views of [record 0063](records/0063-pdf-source-ontology-book-ontology-vault-review.md).
+The owner reviewed in Obsidian (1.15.1 for the app checklist) as far as their setup allowed, and
+the agent re-checked every item against the files and the plugins' own parsing rules. The
+[Obsidian app check](current/book-recovery/structure-and-rendering.md#obsidian-app-check)
+([record 0064](records/0064-scanned-book-recovery-book-obsidian-app-harness.md)) works both
+checklists in the pinned Obsidian with the network off; on the release build its verdicts replace
+the structural ones, and a re-render needs no owner app session.
+
+The tag identifies the standalone command, library, export contracts, knowledge package, and
+fixtures that passed. Since the candidate, the corpus projection's documents and node ids changed
+([record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md),
+[record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md)), the package
+schema moved to `1.1.0`
+([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)), and the
+package layout moved the library's module paths and removed one command form, with no alias
+kept. The release is therefore a breaking change for both consumers, and its notes carry the
+migration they need; moving the consumers is `book-ocr-consumer-repin`. The agent commits and
+opens pull requests only when the owner asks.
 
 1. Agent (`book-concept-locator-navigation`, `book-index-entry-attribution`): fix the two
    routed V11 failures, re-render the release and profile vaults, and rerun both checklists in
@@ -122,80 +199,48 @@ evidence. The agent commits and opens pull requests only when the owner asks.
    on the re-rendered vaults passes A17 and V01.
 2. Agent: fold what those reruns find into record 0049's map as a regression fixture or a stated
    non-goal, run `make ci`, and close the two fix tasks with their records.
-3. Agent, then owner (`book-ocr-release`): the agent prepares the final version, notes, and
-   checks; the owner chooses the version, merges into `main`, and pushes the tag; the consumers
-   re-pin it.
-4. Agent: mark `scanned-book-recovery`, `pdf-source-ontology`, and `kn-event-horizon-integration`
-   shipped once their consumers re-pinned, and close this task.
-
-The [Obsidian app check](current/book-recovery/structure-and-rendering.md#obsidian-app-check)
-([record 0064](records/0064-scanned-book-recovery-book-obsidian-app-harness.md)) works both
-checklists in the pinned Obsidian with the network off. On the release build its verdicts
-replace the structural ones, and the owner's app session is no longer needed to re-check a
-re-render.
+3. Agent: prepare the release -- the version bump, the release notes drawn from the
+   [changes since the candidate](../releases/unreleased.md) with a migration table from every
+   moved import path and removed command form to its replacement, the release checklist,
+   `make quality`, and the clean-venv wheel run of recovery, ontology, profiles, and packaging
+   with the knowledge package.
+4. Owner: review the checklist -- every acceptance on the same build, schemas and contracts
+   frozen, the wheel run green -- choose the version, merge into `main`, and push the tag there.
+5. Agent: mark `scanned-book-recovery` and `pdf-source-ontology` shipped with their current-state
+   links and close this task; `kn-event-horizon-integration` ships with
+   `book-ocr-consumer-repin`.
 
 - Serves: `scanned-book-recovery` -- [Scanned book recovery](../design/spec.md#scanned-book-recovery)
 - Agent status: HUMAN-GATED
-- Requires: `book-ocr-release`
+- Requires: `book-concept-locator-navigation`, `book-index-entry-attribution`
 - Dependencies: Agent support is ready: the four ontology-profile vaults and a corpus vault of
   the handbook and the planted companion book, re-rendered after records 0059-0061; both
   checklists with verdicts and their local companions under `$DATA_DIR/book-ocr/`; the content
   and assertion audits; the cross-check flag measurement (9 of 33 confirmed, the check stays
-  opt-in, [record 0063](records/0063-pdf-source-ontology-book-ontology-vault-review.md)); and the
-  accepted pilot comparison ([record 0050](records/0050-scanned-book-recovery-book-pilot-reference-transcription.md)).
-  KN's consumer check passed at its revision `1ab0e55`
-  ([record 0056](records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)) and
-  reopens on the final build for the package schema `1.1.0` of
-  [record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md).
-- User-visible outcome: one tagged release whose vault, ontology views, and exports hold on both
-  checklists and both consumers pin, and the Stage 1 capabilities shipped.
-- Scope boundary: in scope -- the order of the steps above and the folding of their findings into
-  the Stage 1 map. Out of scope -- the work each named task owns and any new capability.
-- Data and artifact paths: the two checklists and `pilot-acceptance.json` under
-  `samples/aerospace-engineering/`; record 0049 and the named tasks' records.
-- Execution path: steps 1-4 above.
-- Human step: the merge and tag of step 3.
+  opt-in, [record 0063](records/0063-pdf-source-ontology-book-ontology-vault-review.md)); the
+  accepted pilot comparison ([record 0050](records/0050-scanned-book-recovery-book-pilot-reference-transcription.md));
+  and the changelog since the candidate. Human step that gates completion: the owner's review,
+  merge, and tag of step 4.
+- User-visible outcome: one tagged release whose wheel, package schema, ontology contracts,
+  fixture package, vault, ontology views, and exports hold on both checklists, whose notes tell a
+  consumer what moved and where, and the Stage 1 capabilities shipped.
+- Scope boundary: in scope -- the order of the steps above, the folding of their findings into
+  the Stage 1 map, the version in `pyproject.toml`, the release and installation notes, and the
+  tag. Out of scope -- the work each named fix task owns, the consumers' re-pin and their own
+  changes (`book-ocr-consumer-repin`), any alias for a moved path or removed form, and any new
+  capability.
+- Data and artifact paths: `pyproject.toml`, the release notes under `docs/releases/` (the final
+  notes replace `unreleased.md`), and the git tag; the two checklists and `pilot-acceptance.json`
+  under `samples/aerospace-engineering/`; record 0049 and the named tasks' records.
+- Execution path: steps 1-5 above.
+- Human step: the owner's review, merge, and tag of step 4.
 - Acceptance gates: `book-vault-obsidian-acceptance` (record 0058) and
-  `book-ontology-vault-review` (record 0063) hold on the release build in the app check, and
-  `book-ocr-release` is accepted on that build; every limitation they record is a
-  regression fixture or a stated non-goal in record 0049's map; `make ci` green; the registry
-  marks `scanned-book-recovery` and `pdf-source-ontology` shipped with their current-state links.
-- Documentation target: [Book recovery](current/book-recovery.md).
-
-### Stage 3 KN Event Horizon integration -- `kn-event-horizon-integration`
-
-#### book-ocr-release
-
-The final release tag identifies the standalone command, library, export contracts, knowledge
-package, and fixtures that passed qualification, both Obsidian checklists, and both consumer
-verifications. Operators install that build, and loc-lm-bench and KN re-pin it.
-
-- Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
-- Agent status: HUMAN-GATED
-- Requires: `book-concept-locator-navigation`, `book-index-entry-attribution`
-- Dependencies: Agent support: the changelog since the candidate, the version bump, the release
-  checklist, and the clean-venv wheel run with the knowledge package; the agent commits and
-  opens a pull request only when the owner asks. Human step that gates completion: the owner
-  reviews the checklist -- every acceptance on the same build, schemas and contracts frozen,
-  the wheel run green -- merges into `main`, and pushes the tag there. The corpus projection's
-  documents and node ids changed after the candidate
-  ([record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md),
-  [record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md)), and the
-  package schema moved to `1.1.0` with the scan-condition member
-  ([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)), so
-  KN's consumer check runs again on the final build, through its plan task
-  [`book-package-scan-condition`](https://github.com/volod/kn-event-horizon/blob/main/docs/impl/plan.md#book-package-scan-condition).
-  The release notes start from the [changes since the candidate](../releases/unreleased.md).
-- User-visible outcome: a tagged version whose wheel, package schema, ontology contracts, and
-  fixture package operators install and both consumers pin.
-- Scope boundary: the version in `pyproject.toml`, release notes, tag, and installation notes.
-  The consumers' re-pin is theirs; a re-pin whose results differ from the candidate's reopens
-  that consumer's task.
-- Data and artifact paths: `pyproject.toml`, the release notes, and the git tag.
-- Execution path: `make quality` and the clean-venv wheel run of recovery, ontology, profiles,
-  and packaging on the release commit, then the owner's tag.
-- Human step: approve and push the release tag.
-- Acceptance gates: `make quality` passes on the tagged commit; the wheel writes a fixture package
-  whose hashes verify and whose schema matches the committed one; every acceptance it relies on
-  names the same build, and any change since the candidate is listed with the checks it re-ran.
-- Documentation target: `docs/impl/current/book-recovery/library-interface.md`.
+  `book-ontology-vault-review` (record 0063) hold on the release build in the app check; every
+  limitation they record is a regression fixture or a stated non-goal in record 0049's map;
+  `make quality` passes on the tagged commit; the wheel writes a fixture package whose hashes
+  verify and whose schema matches the committed one; every acceptance names the same build, and
+  each change since the candidate is listed with the checks it re-ran and, for a moved interface,
+  its replacement; the registry marks `scanned-book-recovery` and `pdf-source-ontology` shipped
+  with their current-state links.
+- Documentation target: [Book recovery](current/book-recovery.md) and
+  [library interface](current/book-recovery/library-interface.md).
