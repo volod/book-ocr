@@ -10,9 +10,10 @@ from book_ocr.cli import book_app
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.ontology import BookOntology, Concept, EvidenceSpan
 from book_ocr.contracts.review import ReviewQueue
+from book_ocr.knowledge.core.ontology.terms import concept_id, concept_key
+from book_ocr.knowledge.core.vault.notes import CONCEPTS_HUB, PROPOSALS_NOTE, note_names
 from book_ocr.knowledge.ontology.build import build_ontology, default_path, ontology_json
-from book_ocr.knowledge.ontology.terms import concept_id, concept_key
-from book_ocr.knowledge.vault.notes import CONCEPTS_HUB, PROPOSALS_NOTE, note_names
+from book_ocr.knowledge.vault.conventions import BOOK_VAULT
 from book_ocr.recovery.document.structure.build import build_structure
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.projection.build import project_corpus
@@ -154,7 +155,7 @@ def test_vault_view_links_every_concept_to_its_evidence(planted_run: Path, tmp_p
     assert report.ok, [(item.check, item.file, item.detail) for item in report.findings]
     record = BookOntology.model_validate_json((vault / "ontology" / "ontology.json").read_text())
     assert ontology_json(record) == ontology_json(build_ontology(planted_run))
-    names = note_names(record.concepts)
+    names = note_names(record.concepts, BOOK_VAULT)
     hub = (vault / CONCEPTS_HUB).read_text()
     assert f"]({CONCEPTS_HUB})" in (vault / "00_Table_of_Contents.md").read_text()
     for concept in record.concepts:

@@ -5,9 +5,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from book_ocr.contracts.corpus_graph import CorpusKnowledgeGraph, CorpusMembership
-from book_ocr.knowledge.corpus.graph import group_corpus, read_book_publication
-from book_ocr.knowledge.corpus.links import BOOKS_DIRNAME, CORPUS_GRAPH_FILENAME, book_folder
+from book_ocr.knowledge.core.corpus.graph import group_corpus
+from book_ocr.knowledge.core.corpus.links import BOOKS_DIRNAME, CORPUS_GRAPH_FILENAME, book_folder
 from book_ocr.knowledge.corpus.notes import HUBS_DIRNAME, corpus_notes
+from book_ocr.knowledge.corpus.publication import read_book_publication
 from book_ocr.recovery.publication.validate.check import validate_book
 from book_ocr.recovery.publication.validate.text import block_anchor_names
 from book_ocr.recovery.publication.validate.types import ValidationReport

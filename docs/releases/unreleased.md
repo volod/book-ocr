@@ -138,6 +138,13 @@ and reuses its stages.
 - Ontology and graphs moved to `book_ocr.knowledge`, which exports the same entry points the old
   `book_ocr.ontology` package did; the cross-book vault is `book_ocr.knowledge.corpus.build` and
   its check `book_ocr.knowledge.corpus.validate`.
+- Inside `book_ocr.knowledge`, the source-agnostic modules (claims and their acceptance,
+  candidate patterns, scheme loading and matching, the term graph and SKOS, cross-source grouping,
+  the ontology vault notes and profiles, and the lexicon checks) moved into
+  `book_ocr.knowledge.core`, the staging copy of the kn-ontology library
+  ([record 0068](../impl/records/0068-kn-ontology-extraction-kn-ontology-core-isolation.md)). The
+  names `book_ocr.knowledge` exports, `corpus.build`, and `corpus.validate` are unchanged, and
+  `book_ocr.knowledge` now also exports the entry points recovery uses.
 - The command list of `book-ocr --help` is in workflow order: recovery, evaluation, publication,
   knowledge, then `info`.
 - `book-ocr review-queue <run-dir>` is gone; the queue is built with

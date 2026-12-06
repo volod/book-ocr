@@ -5,8 +5,8 @@ from pydantic import ValidationError
 
 from book_ocr.contracts.markers import marker_token
 from book_ocr.contracts.ontology import BookOntology
-from book_ocr.knowledge.ontology.source import Fragment, SourceDoc
-from book_ocr.knowledge.ontology.terms import concept_id, concept_key, singular_key
+from book_ocr.knowledge.core.ontology.documents import Fragment, SourceDoc
+from book_ocr.knowledge.core.ontology.terms import concept_id, concept_key, singular_key
 from tests.helpers.planted_source import SHA, planted_doc, planted_ontology
 
 

@@ -34,6 +34,15 @@ def atomic_write_text(path: Path, content: str) -> None:
         raise
 
 
+def write_record(text: str, path: Path) -> Path:
+    """Write ``text`` atomically; an unchanged file is left untouched, mtime included."""
+    if path.is_file() and path.read_text(encoding="utf-8") == text:
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(path, text)
+    return path
+
+
 def sha256_file(path: Path) -> str:
     """Hex SHA-256 of a file, read in bounded chunks."""
     digest = hashlib.sha256()

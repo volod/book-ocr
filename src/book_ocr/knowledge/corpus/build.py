@@ -6,9 +6,10 @@ from pathlib import Path
 from pydantic import TypeAdapter
 
 from book_ocr.contracts.corpus_graph import CorpusDecision, CorpusKnowledgeGraph
-from book_ocr.knowledge.corpus.graph import group_corpus, read_book_publication
-from book_ocr.knowledge.corpus.links import CORPUS_GRAPH_FILENAME, local_wikis
+from book_ocr.knowledge.core.corpus.graph import group_corpus
+from book_ocr.knowledge.core.corpus.links import CORPUS_GRAPH_FILENAME, local_wikis
 from book_ocr.knowledge.corpus.notes import corpus_notes
+from book_ocr.knowledge.corpus.publication import read_book_publication
 from book_ocr.knowledge.corpus.tree import stage_book
 from book_ocr.knowledge.corpus.validate import validate_corpus
 from book_ocr.recovery.publication.validate.load import locate_run, read_render_manifest

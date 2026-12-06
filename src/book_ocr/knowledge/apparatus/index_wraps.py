@@ -15,7 +15,7 @@ was open belongs to the entry, not even a lowercase one after its hyphen.
 import re
 from itertools import pairwise
 
-from book_ocr.knowledge.ontology.claims import Span
+from book_ocr.knowledge.core.ontology.claims import Span
 from book_ocr.recovery.publication.citations.index_segments import index_segments
 from book_ocr.recovery.publication.citations.index_tails import index_line_parts
 

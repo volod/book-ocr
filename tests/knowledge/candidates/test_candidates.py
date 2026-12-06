@@ -17,11 +17,12 @@ from book_ocr.knowledge import (
     build_term_candidates,
     term_candidates_json,
 )
-from book_ocr.knowledge.candidates.build import CANDIDATES_RELATIVE
-from book_ocr.knowledge.candidates.extract import collect_candidates
+from book_ocr.knowledge.apparatus.read import apparatus_claims
+from book_ocr.knowledge.core.candidates.extract import collect_candidates
+from book_ocr.knowledge.core.layout import CANDIDATES_RELATIVE
+from book_ocr.knowledge.core.ontology.terms import concept_key
+from book_ocr.knowledge.core.vault.notes import CANDIDATES_NOTE, CONCEPTS_HUB
 from book_ocr.knowledge.ontology.build import load_source
-from book_ocr.knowledge.ontology.terms import concept_key
-from book_ocr.knowledge.vault.notes import CANDIDATES_NOTE, CONCEPTS_HUB
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.projection.build import project_corpus
 from book_ocr.recovery.publication.validate import validate_book
@@ -212,8 +213,8 @@ def _fake_proposer(text: str) -> list[tuple[int, int]]:
 
 def test_optional_proposer_adds_no_planted_recall(planted_run: Path) -> None:
     source = load_source(planted_run, SECTION_CHAR_CAP, None, None)
-    baseline = collect_candidates(source, _CONFIG)
-    trial = collect_candidates(source, _CONFIG, proposer=_fake_proposer)
+    baseline = collect_candidates(source, _CONFIG, apparatus_claims(source))
+    trial = collect_candidates(source, _CONFIG, apparatus_claims(source), proposer=_fake_proposer)
     assert len(trial.candidates) - len(baseline.candidates) == 4
     for kind in _GOLD:
         assert _labels(baseline, kind) == _labels(trial, kind) == _GOLD[kind]

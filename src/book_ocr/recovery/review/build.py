@@ -23,8 +23,7 @@ from book_ocr.contracts.review import (
     TaxonomyReviewEntry,
 )
 from book_ocr.contracts.run import BookOcrRunConfig
-from book_ocr.knowledge.recognition.check import recognition_cross_check
-from book_ocr.knowledge.taxonomy.build import current_alignment
+from book_ocr.knowledge import current_alignment, recognition_cross_check
 from book_ocr.recovery.pipeline.cache import page_dir
 from book_ocr.recovery.pipeline.config import read_config
 from book_ocr.recovery.pipeline.ranges import page_id

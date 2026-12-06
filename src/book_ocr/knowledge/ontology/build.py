@@ -11,19 +11,19 @@ import logging
 from pathlib import Path
 
 from book_ocr.contracts.ontology import BookOntology
-from book_ocr.knowledge.ontology.assemble import assemble_ontology
-from book_ocr.knowledge.ontology.claims import Claims
+from book_ocr.knowledge.apparatus.read import apparatus_claims
+from book_ocr.knowledge.core.layout import ONTOLOGY_DIRNAME, ONTOLOGY_FILENAME
+from book_ocr.knowledge.core.ontology.assemble import assemble_ontology
+from book_ocr.knowledge.core.ontology.claims import Claims
 from book_ocr.knowledge.ontology.source import BookSource, book_source
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar, load_grammar
 from book_ocr.recovery.publication.vault.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP
 from book_ocr.recovery.publication.vault.load import load_book
 from book_ocr.recovery.publication.vault.names import book_slug
 from book_ocr.recovery.publication.vault.types import BookLoad
-from book_ocr.support.fsutil import atomic_write_text
+from book_ocr.support.fsutil import write_record
 
 _LOG = logging.getLogger(__name__)
-ONTOLOGY_DIRNAME = "ontology"
-ONTOLOGY_FILENAME = "ontology.json"
 
 
 def build_ontology(
@@ -56,7 +56,7 @@ def ontology_of(
 
 
 def ontology_from_source(source: BookSource, claims: Claims | None = None) -> BookOntology:
-    record = assemble_ontology(source, claims)
+    record = assemble_ontology(source, apparatus_claims(source) if claims is None else claims)
     _LOG.info("[book-ontology] %s", ontology_line(record))
     return record
 
@@ -70,14 +70,6 @@ def ontology_json(record: BookOntology) -> str:
 def write_ontology(record: BookOntology, path: Path) -> Path:
     """Write ``record`` atomically; an unchanged file is left untouched."""
     return write_record(ontology_json(record), path)
-
-
-def write_record(text: str, path: Path) -> Path:
-    if path.is_file() and path.read_text(encoding="utf-8") == text:
-        return path
-    path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write_text(path, text)
-    return path
 
 
 def default_path(run_dir: Path) -> Path:

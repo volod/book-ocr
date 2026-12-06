@@ -18,8 +18,8 @@ from book_ocr.contracts.ontology import BookOntology, Concept, EvidenceSpan
 from book_ocr.contracts.package import MANIFEST_NAME
 from book_ocr.contracts.projection import LOCAL_ONLY
 from book_ocr.contracts.taxonomy import BookTaxonomyMappings
+from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE
 from book_ocr.knowledge.ontology.build import build_ontology, write_ontology
-from book_ocr.knowledge.taxonomy.build import MAPPINGS_RELATIVE
 from book_ocr.knowledge_package import KnowledgePackage, PackageError, read_package, write_package
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault

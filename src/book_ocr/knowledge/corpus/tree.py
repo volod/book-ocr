@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import quote
 
-from book_ocr.knowledge.corpus.links import book_folder, scope_wikis
+from book_ocr.knowledge.core.corpus.links import book_folder, scope_wikis
 from book_ocr.recovery.publication.vault.constants import (
     PDF_PAGE_FRAGMENT,
     REFERENCE_FILENAME,

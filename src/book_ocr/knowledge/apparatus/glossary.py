@@ -10,17 +10,18 @@ and cross-references and are not part of the definition. ``1. ... 2. ...`` are s
 import re
 
 from book_ocr.contracts.markers import MARKER, MARKER_PREFIX_PATTERN
-from book_ocr.knowledge.ontology.claims import (
+from book_ocr.knowledge.apparatus.text import unmarked
+from book_ocr.knowledge.core.ontology.claims import (
     AliasClaim,
     Claims,
     RelationClaim,
     Span,
     TermClaim,
+    list_items,
     trimmed,
-    unmarked,
 )
-from book_ocr.knowledge.ontology.source import SourceDoc
-from book_ocr.knowledge.ontology.terms import is_label
+from book_ocr.knowledge.core.ontology.documents import SourceDoc
+from book_ocr.knowledge.core.ontology.terms import is_label
 
 _LEAD = rf"(?:{MARKER_PREFIX_PATTERN}[^}}]*\}}\}}\s*)*"
 # A marker token holds colons of its own, so a headword reads it as one piece.
@@ -35,7 +36,6 @@ _SEE_ALSO = re.compile(r"(?i)^see\s+also\s+(?P<targets>.+?)\.?$")
 _ALSO_CALLED = re.compile(r"(?i)^also\s+(?:called|known\s+as|termed)\s+(?P<targets>.+?)\.?$")
 _SENSE = re.compile(r"(?:^|\s)(?:\((?P<a>\d)\)|(?P<b>\d)[.)])\s")
 _SENTENCE = re.compile(r"[^.!?]+(?:[.!?]+|$)")
-_LIST = re.compile(r"\s*(?:;|,\s*and\s+|,\s*or\s+|,|\s+and\s+|\s+or\s+)\s*")
 _HEADING = re.compile(r"^\s{0,3}#{1,6}\s")
 METHOD = "glossary-entry"
 
@@ -154,15 +154,3 @@ def _trailing(sentence: Span, kind: str, label: Span, claim: TermClaim, claims: 
             )
         else:
             claims.aliases.append(AliasClaim(target, label, "glossary-also-called", claim))
-
-
-def list_items(within: Span, start: int, end: int) -> list[Span]:
-    """The items of a printed list ``A, B, and C`` inside ``within``, as their own spans."""
-    doc, base = within.doc, within.start
-    items: list[Span] = []
-    cursor = start
-    for match in _LIST.finditer(within.text, start, end):
-        items.append(trimmed(doc, base + cursor, base + match.start(), " \t\r\n.,;:"))
-        cursor = match.end()
-    items.append(trimmed(doc, base + cursor, base + end, " \t\r\n.,;:"))
-    return [item for item in items if item.end > item.start]

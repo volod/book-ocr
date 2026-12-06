@@ -19,7 +19,8 @@ def align_taxonomy_cmd(
     ),
 ) -> None:
     """Propose reference taxonomy mappings for the review queue."""
-    from book_ocr.knowledge.taxonomy.build import MAPPINGS_RELATIVE, align_taxonomy
+    from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE
+    from book_ocr.knowledge.taxonomy.build import align_taxonomy
 
     path = out or run_dir / MAPPINGS_RELATIVE
     try:

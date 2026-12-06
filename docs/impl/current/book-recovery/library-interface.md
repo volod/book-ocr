@@ -173,7 +173,7 @@ These installed fixtures generate synthetic data on the CPU.
 | --- | --- |
 | `src/book_ocr/cli/` | `book_app`, one module per command grouped by domain, and the console-script runtime |
 | `src/book_ocr/recovery/` | The recovery domain: `pipeline` (the runner), `stages`, `preprocess`, `recognition`, `ledger`, `correct`, `resolve`, `document`, `review`, `evaluation`, and `publication` (vault, validation, projection) |
-| `src/book_ocr/knowledge/` | The knowledge domain: ontology, apparatus readers, term candidates, taxonomy alignment, graphs, the cross-book corpus, and their vault views |
+| `src/book_ocr/knowledge/` | The knowledge domain: ontology, apparatus readers, term candidates, taxonomy alignment, graphs, the cross-book corpus, and their vault views. Its source-agnostic `core` reads the book through a [port](source-ontology.md#the-ontology-core-and-its-port) |
 | `src/book_ocr/contracts/` | Record families, export contracts, and `catalog.py` |
 | `src/book_ocr/knowledge_package/` | The knowledge package writer and its verifying reader |
 | `src/book_ocr/support/` | `paths`, `fsutil`, `pdf` diagnostics, `hardware`, `telemetry`, `vram`, `ollama`, `metadata`, `markdown` anchors, `project_root` |

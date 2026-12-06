@@ -3,8 +3,10 @@
 import re
 
 from book_ocr.contracts.ontology import BookOntology
-from book_ocr.knowledge.ontology.assemble import assemble_ontology
-from book_ocr.knowledge.ontology.source import BookSource, DocRole, Fragment, PageMap, SourceDoc
+from book_ocr.knowledge.apparatus.read import apparatus_claims
+from book_ocr.knowledge.core.ontology.assemble import assemble_ontology
+from book_ocr.knowledge.core.ontology.documents import DocRole, Fragment, SourceDoc
+from book_ocr.knowledge.ontology.source import BookSource, PageMap
 from book_ocr.recovery.publication.projection.locations import PageTarget
 
 SHA = "a" * 64
@@ -28,4 +30,5 @@ def planted_ontology(*docs: SourceDoc, pages: dict[str, int] | None = None) -> B
         label: PageTarget(pdf, "content/x.md", f"p{pdf:04d}")
         for label, pdf in (pages or {}).items()
     }
-    return assemble_ontology(BookSource(SHA, docs, PageMap(printed)))
+    source = BookSource(SHA, docs, PageMap(printed))
+    return assemble_ontology(source, apparatus_claims(source))

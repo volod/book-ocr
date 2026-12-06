@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 
 from book_ocr.contracts.structure import FOLIO_BREAK
-from book_ocr.knowledge.vault.validate.profiles import ontology_findings
+from book_ocr.knowledge import ontology_findings
 from book_ocr.recovery.publication.validate.block_ids import block_id_findings
 from book_ocr.recovery.publication.validate.links import (
     anchor_index,

@@ -13,9 +13,9 @@ from book_ocr.contracts.recognition_review import (
     RecognitionReviewEntry,
 )
 from book_ocr.contracts.review import ReviewQueue
-from book_ocr.knowledge.ontology.build import write_record
 from book_ocr.recovery.resolve.constants import REVIEW_DIRNAME
 from book_ocr.recovery.review.io import queue_path, write_queue
+from book_ocr.support.fsutil import write_record
 
 _ADAPTER = TypeAdapter(dict[Annotated[str, Field(pattern=FLAG_ID)], FlagVerdict])
 

@@ -6,11 +6,7 @@ from pathlib import Path
 
 from book_ocr.contracts.review import ReviewQueue, TaxonomyReviewEntry
 from book_ocr.contracts.taxonomy import BookTaxonomyMappings, MappingDecision
-from book_ocr.knowledge.taxonomy.build import (
-    registered_inputs,
-    taxonomy_inputs_path,
-)
-from book_ocr.knowledge.taxonomy.decisions import save_mapping_decision
+from book_ocr.knowledge import registered_inputs, save_mapping_decision, taxonomy_inputs_path
 from book_ocr.recovery.document.structure.io import structure_path
 from book_ocr.recovery.review.io import queue_path, write_queue
 

@@ -56,6 +56,10 @@ checksum-pinned SKOS or CSV reference schemes for the worksheet and vault.
 `book-ocr corpus-graph` nests multiple reading vaults and links reviewed cross-book concepts to
 each book's evidence. `book-ocr validate-corpus` checks the graph, hubs, and nested vaults.
 [Cross-book corpus graph](book-recovery/source-ontology.md#cross-book-corpus-graph)
+The knowledge domain builds all of these from a self-contained
+[ontology core](book-recovery/source-ontology.md#the-ontology-core-and-its-port) that reads the
+book through a port of evidence source, vault conventions, and review store; recovery reaches the
+domain only through its public entry points.
 The generated books in CI exercise
 vault publication, recovery from interruption, the export contracts, a reviewer revision, and
 the link from a projected block to the cited scan region

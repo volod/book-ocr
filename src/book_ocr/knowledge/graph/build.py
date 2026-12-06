@@ -9,9 +9,11 @@ from book_ocr.contracts.ontology import BookOntology
 from book_ocr.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.candidates.config import load_candidate_config
-from book_ocr.knowledge.candidates.extract import collect_candidates
-from book_ocr.knowledge.graph.native import edge_order, term_graph
-from book_ocr.knowledge.graph.skos import skos_turtle
+from book_ocr.knowledge.core.candidates.extract import collect_candidates
+from book_ocr.knowledge.core.graph.native import edge_order, term_graph
+from book_ocr.knowledge.core.graph.skos import skos_turtle
+from book_ocr.knowledge.core.graph.terms import entity_edges, mention_edges
+from book_ocr.knowledge.core.layout import ONTOLOGY_DIRNAME
 from book_ocr.knowledge.graph.structure import (
     cross_reference_edges,
     graph_sections,
@@ -19,14 +21,14 @@ from book_ocr.knowledge.graph.structure import (
     index_edges,
     structure_nodes,
 )
-from book_ocr.knowledge.graph.terms import entity_edges, mention_edges
-from book_ocr.knowledge.ontology.build import ONTOLOGY_DIRNAME, ontology_from_source, write_record
+from book_ocr.knowledge.ontology.build import ontology_from_source
 from book_ocr.knowledge.ontology.source import source_projection
 from book_ocr.knowledge.taxonomy.build import alignment_for_vault
 from book_ocr.recovery.publication.citations.grammar import load_grammar
 from book_ocr.recovery.publication.vault.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP
 from book_ocr.recovery.publication.vault.load import load_book
 from book_ocr.recovery.publication.vault.names import book_slug
+from book_ocr.support.fsutil import write_record
 
 GRAPH_FILENAME = "graph.json"
 SKOS_FILENAME = "book.ttl"

@@ -1,23 +1,22 @@
-"""The evidence boundary of the ontology: the projected corpus documents of one run.
+"""The book's evidence source: the projected corpus documents of one run.
 
 The ontology reads the same text the corpus publishes, so every evidence offset is an offset a
 consumer can open. An unresolved reading is a marker token in that text and never evidence. A
 block's own marker (low confidence, orphaned edit) taints the whole block; an unresolved span
-taints only the characters its token covers.
+taints only the characters its token covers. `BookSource` implements the core's
+[evidence source](../core/port.py) over these documents.
 """
 
-from bisect import bisect_right
 from dataclasses import dataclass, field
-from operator import attrgetter
-from typing import Literal
 
 from book_ocr.contracts.markers import MARKER
-from book_ocr.contracts.ontology import EvidenceRole, EvidenceSpan
 from book_ocr.contracts.structure import StructureNode
-from book_ocr.recovery.document.structure.term_lists import TermListRole, term_list_role
+from book_ocr.knowledge.core.ontology.documents import DocRole, Fragment, SourceDoc
+from book_ocr.recovery.document.structure.term_lists import term_list_role
 from book_ocr.recovery.publication.citations.catalog import Catalog, build_catalog
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar
 from book_ocr.recovery.publication.projection.build import identified, project_documents
+from book_ocr.recovery.publication.projection.language import detect_language
 from book_ocr.recovery.publication.projection.locations import (
     PageTarget,
     ProjectionLocations,
@@ -31,103 +30,9 @@ from book_ocr.recovery.publication.projection.write import ProjectedDocument
 from book_ocr.recovery.publication.vault.notes.segment import prepare
 from book_ocr.recovery.publication.vault.types import BookLoad
 
-DocRole = Literal["glossary", "index", "body"] | TermListRole
-
 GLOSSARY_TITLES = frozenset({"glossary", "glossary of terms", "terminology", "definitions"})
 # A marker on a block, not on a span inside it: the whole block is uncertain.
 _BLOCK_REASONS = frozenset({"low-confidence", "orphaned", "empty", "omission", "page-failed"})
-
-
-@dataclass(frozen=True, slots=True)
-class Fragment:
-    """One printed block's characters in a projected document."""
-
-    block_id: str
-    pdf_page: int
-    char_start: int
-    char_end: int
-    vault_file: str
-    vault_anchor: str
-    tainted: bool
-
-    def cite(
-        self, doc_id: str, start: int, end: int, role: EvidenceRole, method: str
-    ) -> EvidenceSpan:
-        return EvidenceSpan(
-            role=role,
-            method=method,
-            doc_id=doc_id,
-            char_start=start,
-            char_end=end,
-            pdf_page=self.pdf_page,
-            block_id=self.block_id,
-            vault_file=self.vault_file,
-            vault_anchor=self.vault_anchor,
-        )
-
-
-@dataclass(frozen=True, slots=True)
-class SourceDoc:
-    """One projected document, the role its section plays, and where each block sits."""
-
-    doc_id: str
-    node_id: str
-    role: DocRole
-    text: str
-    fragments: tuple[Fragment, ...]
-    markers: tuple[tuple[int, int], ...]
-
-    def tainted(self, start: int, end: int) -> bool:
-        """True when an unresolved token or a block marker touches ``[start, end)``."""
-        if any(left < end and start < right for left, right in self.markers):
-            return True
-        return any(
-            item.tainted and item.char_start < end and start < item.char_end
-            for item in self.fragments
-        )
-
-    def evidence(self, start: int, end: int, role: EvidenceRole, method: str) -> list[EvidenceSpan]:
-        """One evidence row per block the span covers, clipped to that block."""
-        rows: list[EvidenceSpan] = []
-        first = bisect_right(self.fragments, start, key=attrgetter("char_end"))
-        for index in range(first, len(self.fragments)):
-            item = self.fragments[index]
-            if item.char_start >= end:
-                break
-            left, right = max(start, item.char_start), min(end, item.char_end)
-            if right <= left or not self.text[left:right].strip():
-                continue
-            rows.append(item.cite(self.doc_id, left, right, role, method))
-        return rows
-
-    def resolved(self, start: int, end: int, role: EvidenceRole, method: str) -> list[EvidenceSpan]:
-        """Cite the entire span or refuse markers, tainted blocks, and generated text."""
-        if not 0 <= start < end <= len(self.text) or MARKER.search(self.text, start, end):
-            return []
-        # A partial marker matched by an extractor also counts as unresolved.
-        marker = bisect_right(self.markers, (start, end))
-        if marker and self.markers[marker - 1][1] > start:
-            return []
-        if marker < len(self.markers) and self.markers[marker][0] < end:
-            return []
-        rows = self.evidence(start, end, role, method)
-        cursor = start
-        for row in rows:
-            block = self.fragments[
-                bisect_right(self.fragments, row.char_start, key=attrgetter("char_end"))
-            ]
-            if block.tainted or self.text[cursor : row.char_start].strip():
-                return []
-            cursor = row.char_end
-        return rows if not self.text[cursor:end].strip() else []
-
-    def borders_marker(self, start: int, end: int) -> bool:
-        """An adjacent marker can stand for another character of the same term."""
-        before = bisect_right(self.markers, (start, start))
-        after = bisect_right(self.markers, (end, end))
-        return (before > 0 and self.markers[before - 1][1] == start) or (
-            after < len(self.markers) and self.markers[after][0] == end
-        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,6 +55,10 @@ class BookSource:
     source_sha256: str
     docs: tuple[SourceDoc, ...]
     pages: PageMap = field(default_factory=PageMap)
+
+    def language(self) -> str:
+        """A script-based guess over every document's text."""
+        return detect_language("\n".join(doc.text for doc in self.docs))
 
 
 @dataclass(frozen=True, slots=True)

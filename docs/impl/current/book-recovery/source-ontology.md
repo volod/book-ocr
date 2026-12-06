@@ -29,12 +29,14 @@ make book-ocr-ontology BOOK_RUN=<run-dir>
 | Module | Role |
 | --- | --- |
 | `src/book_ocr/contracts/ontology.py` | The `book-ocr.ontology` 1.1.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
-| `src/book_ocr/knowledge/ontology/source.py` | The projected documents of a run, the role each one plays (glossary, index, body), and the taint of each span |
-| `src/book_ocr/knowledge/apparatus/glossary.py`, `index.py`, `index_case.py`, `index_wraps.py`, `statements.py` | The readers: glossary entries, index lines (their levels by case and order, and entries printed over several lines), and plain statements in running text |
-| `src/book_ocr/knowledge/ontology/assemble.py`, `aliases.py`, `relations.py`, `book.py` | What the evidence supports, and the proposals for the rest |
-| `src/book_ocr/knowledge/ontology/terms.py` | Concept keys, label checks, and the stable ids |
-| `src/book_ocr/contracts/term_candidates.py`, `src/book_ocr/knowledge/candidates/patterns.py` | The typed candidate record and the printed-term rules |
-| `src/book_ocr/knowledge/vault/notes.py` | The concepts hub, concept notes, and review notes |
+| `src/book_ocr/knowledge/ontology/source.py` | The book's evidence source: the projected documents of a run, the role each one plays (glossary, index, body), the taint of each span, and the printed-page map |
+| `src/book_ocr/knowledge/core/ontology/documents.py` | A document and its blocks as the core reads them, and how a span of one becomes evidence |
+| `src/book_ocr/knowledge/apparatus/glossary.py`, `index.py`, `index_case.py`, `index_wraps.py` | The readers of the printed apparatus: glossary entries, and index lines (their levels by case and order, and entries printed over several lines) |
+| `src/book_ocr/knowledge/core/ontology/statements.py` | Plain relationship and alias statements in running text |
+| `src/book_ocr/knowledge/core/ontology/assemble.py`, `aliases.py`, `relations.py`, `book.py` | What the evidence supports, and the proposals for the rest |
+| `src/book_ocr/knowledge/core/ontology/terms.py` | Concept keys, label checks, and the stable ids |
+| `src/book_ocr/contracts/term_candidates.py`, `src/book_ocr/knowledge/core/candidates/patterns.py` | The typed candidate record and the printed-term rules |
+| `src/book_ocr/knowledge/core/vault/notes.py` | The concepts hub, concept notes, and review notes |
 | `src/book_ocr/knowledge/ontology/build.py`, `src/book_ocr/cli/knowledge/ontology.py` | `build_ontology`, `write_ontology`, and `book-ocr ontology` |
 | `src/book_ocr/testing/ontology_pages.py` | The planted book and its gold |
 
@@ -42,6 +44,38 @@ Tests: `tests/knowledge/ontology/test_source.py` runs the planted book through `
 `structure`, the ontology, `render`, `validate`, `project`, a reviewer decision, and `resume`.
 `tests/knowledge/ontology/test_readers.py` pins each reader rule on planted text. No page of a real
 book enters git.
+
+### The ontology core and its port
+
+The source-agnostic part of the knowledge domain sits in one subpackage,
+`src/book_ocr/knowledge/core/`, which the separate kn-ontology library will take over
+([design](../../../design/kn-ontology.md#what-moves-and-what-stays)). It holds the ontology
+claims and their acceptance, term-candidate patterns and extraction, scheme loading, mapping
+proposals and decisions, the term subgraph and its Turtle, cross-source grouping, the Obsidian
+notes and metadata profiles with their checks, and the lexicon cross-checks. It imports only the
+standard library, pydantic, rdflib, PyYAML, `book_ocr.contracts.base`, and the five
+ontology-family contracts. `tests/test_package_layout.py` refuses any other import, and
+recovery may import the knowledge domain only through the names `book_ocr.knowledge` exports.
+
+The core reads everything producer-specific through the protocols of
+`src/book_ocr/knowledge/core/port.py`, which book-ocr implements beside it:
+
+| Port | What it supplies | book-ocr's implementation |
+| --- | --- | --- |
+| Evidence source | The documents with their blocks and unresolved-reading spans, and their language | `BookSource` in `knowledge/ontology/source.py`, over the corpus projection |
+| Page links | A cited page's printed label, and where an index locator's printed page opens | `BookPageLinks` in `knowledge/vault/conventions.py` |
+| Vault conventions | The slug function, the home note, and how an unresolved token reads on a note | `BOOK_VAULT` in `knowledge/vault/conventions.py` |
+| Review store | Mapping verdicts by record name, and the lock that serializes them | `RunReviewStore` in `knowledge/taxonomy/decisions.py`, the run's `review/` directory |
+| Confusion class | The OCR confusion class of a one-character substitution | `knowledge/recognition/check.py`, over the recovery scorer's classes |
+
+The printed-apparatus readers, the publication of each record over a run, the graph's structure
+and printed cross-reference edges, the nested corpus vault, and the bridge into the review queue
+stay book adapters. The lexicon check reports its own flag type, and the adapter turns each flag
+into the `book-ocr.recognition-review` row the queue holds. The candidate configuration that
+`book_ocr.knowledge.CandidateConfig` names is the core's, refusing also a gazetteer label that
+holds a marker token. The split changed no output: every vault, record, Turtle file, corpus file,
+and package member of the planted books is byte-identical across it
+([record 0068](../../records/0068-kn-ontology-extraction-kn-ontology-core-isolation.md)).
 
 ## Evidence
 

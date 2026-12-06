@@ -11,13 +11,13 @@ from book_ocr.cli import book_app
 from book_ocr.contracts.catalog import CORPUS_GRAPH_SCHEMA_ID, read_current
 from book_ocr.contracts.corpus_graph import CorpusKnowledgeGraph
 from book_ocr.contracts.taxonomy import MappingDecision
+from book_ocr.knowledge.core.corpus.links import CORPUS_GRAPH_FILENAME
+from book_ocr.knowledge.core.vault.metadata import OntologyProfile
 from book_ocr.knowledge.corpus.build import build_corpus
-from book_ocr.knowledge.corpus.graph import read_book_publication
-from book_ocr.knowledge.corpus.links import CORPUS_GRAPH_FILENAME
+from book_ocr.knowledge.corpus.publication import read_book_publication
 from book_ocr.knowledge.corpus.validate import validate_corpus
 from book_ocr.knowledge.taxonomy.build import align_taxonomy
 from book_ocr.knowledge.taxonomy.decisions import save_mapping_decision
-from book_ocr.knowledge.vault.metadata import OntologyProfile
 from book_ocr.recovery.document.structure.build import build_structure
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
 from book_ocr.recovery.review.build import build_review_queue

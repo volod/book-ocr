@@ -23,8 +23,8 @@ from book_ocr.contracts.package import (
 )
 from book_ocr.contracts.projection import SOURCE_METADATA_SUFFIX, RedistributionClass
 from book_ocr.contracts.taxonomy import BookTaxonomyMappings
+from book_ocr.knowledge.core.graph.skos import skos_turtle
 from book_ocr.knowledge.graph.build import graph_json, knowledge_records
-from book_ocr.knowledge.graph.skos import skos_turtle
 from book_ocr.knowledge.ontology.build import ontology_json
 from book_ocr.knowledge.taxonomy.build import taxonomy_json
 from book_ocr.knowledge_package.constants import (

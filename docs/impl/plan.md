@@ -33,61 +33,12 @@ another repository are named in `Dependencies`; the cross-project order is the
 
 ### Stage 4 kn-ontology library extraction -- `kn-ontology-extraction`
 
-#### kn-ontology-core-isolation
-
-The knowledge domain cannot move as it stands. 25 of its 58 modules import recovery internals:
-vault constants and names, the citation grammar, folio page labels, projection locations,
-validation types, the review lock, and the OCR confusion classes. Recovery also imports knowledge
-modules directly in 8 places. This task draws the line inside book-ocr first, so the move later
-is a relocation, not a redesign.
-
-1. Gather the modules that the [design's split](../design/kn-ontology.md#what-moves-and-what-stays)
-   moves into one subpackage, `src/book_ocr/knowledge/core/`, grouped along the same seams
-   (ontology, candidates, taxonomy, graph, corpus, vault, lexicon).
-2. Replace each of their recovery imports with the [port](../design/kn-ontology.md#the-port).
-   That is an evidence source, vault conventions, and a review store, defined as typed protocols
-   in the core. The OCR confusion classes are injected.
-3. Implement the three protocols in the book adapters that stay in `knowledge/`.
-4. Route recovery's 8 call sites through the knowledge domain's public entry points.
-
-- Serves: `kn-ontology-extraction` -- [Stage 4 kn-ontology library extraction](../design/spec.md#stage-4-kn-ontology-library-extraction)
-- Agent status: CLEAR
-- Dependencies: none. The contracts do not change here.
-- User-visible outcome: Nothing changes for an operator or consumer. A maintainer can see the
-  future library as one subpackage, and a test proves that it is self-contained.
-- Scope boundary:
-  - In scope: the module moves, the port protocols and their book implementations, the call
-    sites, a layout test, and tests that move with their modules.
-  - Out of scope: any contract, schema, record, or vault change, the new repository, and any new
-    behavior.
-  - The core may still import the five ontology-family contract modules and `contracts.base`,
-    which the next task moves.
-- Data and artifact paths: `src/book_ocr/knowledge/`, the recovery call sites under
-  `src/book_ocr/recovery/publication/` and `src/book_ocr/recovery/review/`, `tests/knowledge/`,
-  `tests/test_package_layout.py`, and a task record.
-- Execution path:
-  1. Capture the synthetic book's outputs (reading vault, four profile vaults, corpus vault,
-     ontology, candidates, mappings, graph, Turtle, and knowledge package) from the pre-change
-     tree with the `book_ocr.testing` fixtures.
-  2. Move the modules and add the port.
-  3. Extend the layout test, rerun the outputs, and run `make ci`.
-- Acceptance gates:
-  - The layout test fails if `book_ocr.knowledge.core` imports anything but the standard
-    library, `pydantic`, `rdflib`, `yaml`, itself, `book_ocr.contracts.base`, or the five
-    ontology-family contract modules. It is shown failing once with a recovery import planted.
-  - Recovery imports the knowledge domain only through its public entry points.
-  - Every captured output is byte-identical after the change, and the existing knowledge tests
-    pass unchanged in what they assert.
-  - Negative result: a recovery import that cannot leave the core without a book-specific type
-    in a protocol is recorded in the task record with the reason. If no reworking removes it,
-    the extraction stops as the specification states.
-- Documentation target: [Source ontology](current/book-recovery/source-ontology.md) and the
-  architecture note of [Book recovery](current/book-recovery.md).
-
 #### kn-ontology-record-contracts
 
 The ontology family's records belong to book-ocr's namespace and carry book-only evidence fields
-on every span. Another producer could not write them, and KN pins them as book-ocr's.
+on every span. Another producer could not write them, and KN pins them as book-ocr's. The core
+they move into is isolated and self-contained
+([record 0068](records/0068-kn-ontology-extraction-kn-ontology-core-isolation.md)).
 
 1. Move the five contracts (ontology, term candidates, taxonomy mappings, knowledge graph, and
    corpus graph) into the core under the `kn-ontology` namespace, as the
@@ -103,7 +54,6 @@ on every span. Another producer could not write them, and KN pins them as book-o
 
 - Serves: `kn-ontology-extraction` -- [Stage 4 kn-ontology library extraction](../design/spec.md#stage-4-kn-ontology-library-extraction)
 - Agent status: CLEAR
-- Requires: `kn-ontology-core-isolation`
 - Dependencies: none.
 - User-visible outcome: The ontology, mapping, graph, candidate, and corpus records have a
   producer-neutral identity and evidence shape. The package declares the new contracts.

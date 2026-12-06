@@ -8,7 +8,8 @@ from book_ocr.contracts.graph import GraphEdge, PageNode, StructureNode
 from book_ocr.contracts.ontology import Concept, EvidenceSpan
 from book_ocr.contracts.references import PrintedCitation
 from book_ocr.contracts.structure import DocumentStructure
-from book_ocr.knowledge.ontology.source import Fragment, SourceDoc, SourceProjection
+from book_ocr.knowledge.core.ontology.documents import Fragment, SourceDoc
+from book_ocr.knowledge.ontology.source import SourceProjection
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar
 from book_ocr.recovery.publication.projection.references import printed_citations
 from book_ocr.recovery.publication.vault.names import node_label, walk

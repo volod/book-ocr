@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from book_ocr.contracts.blocks import Region
-from book_ocr.knowledge.vault.metadata import OntologyProfile
+from book_ocr.knowledge import OntologyProfile
 from book_ocr.recovery.document.assets.constants import FIGURE_RECORD_FILENAME
 from book_ocr.recovery.document.flow.types import FlowRules
 from book_ocr.recovery.document.structure.io import structure_path
@@ -94,8 +94,7 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
     blocks = prepare(loaded.blocks, loaded.structure)
     spans = section_spans(blocks, loaded.structure)
     # Imported here so asset code can import the renderer without a cycle.
-    from book_ocr.knowledge.vault.notes import CONCEPTS_HUB
-    from book_ocr.knowledge.vault.publication import vault_ontology
+    from book_ocr.knowledge import CONCEPTS_HUB, vault_ontology
     from book_ocr.recovery.document.assets.extract import figure_assets
 
     planned = figure_assets(spans, loaded, slug, run_dir)

@@ -11,12 +11,14 @@ from book_ocr.cli import book_app
 from book_ocr.contracts.catalog import read_current
 from book_ocr.contracts.taxonomy import BookTaxonomyMappings, TaxonomyMapping
 from book_ocr.knowledge import align_taxonomy, build_ontology
+from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.candidates.config import CandidateConfig
-from book_ocr.knowledge.candidates.extract import collect_candidates
+from book_ocr.knowledge.core.candidates.extract import collect_candidates
+from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE
+from book_ocr.knowledge.core.taxonomy.input import load_scheme, read_scheme_input
+from book_ocr.knowledge.core.taxonomy.terms import BookTerms
 from book_ocr.knowledge.ontology.build import load_source
-from book_ocr.knowledge.taxonomy.build import MAPPINGS_RELATIVE, taxonomy_inputs_path
-from book_ocr.knowledge.taxonomy.input import load_scheme, read_scheme_input
-from book_ocr.knowledge.taxonomy.terms import BookTerms
+from book_ocr.knowledge.taxonomy.build import taxonomy_inputs_path
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.validate import validate_book
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
@@ -121,7 +123,9 @@ def test_book_expansion_has_printed_support_and_excludes_ambiguous_acronyms(
     planted_run: Path,
 ) -> None:
     source = load_source(planted_run, SECTION_CHAR_CAP, None, None)
-    candidates = collect_candidates(source, CandidateConfig(enabled_types=["acronym"]))
+    candidates = collect_candidates(
+        source, CandidateConfig(enabled_types=["acronym"]), apparatus_claims(source)
+    )
     terms = BookTerms(source, candidates)
     expanded = next(form for form in terms.forms("DPI") if form.expansion)
     assert expanded.key == "detector pulse integrator"

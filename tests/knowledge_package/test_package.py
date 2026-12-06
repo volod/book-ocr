@@ -27,7 +27,7 @@ from book_ocr.contracts.package import (
 )
 from book_ocr.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge import build_knowledge_graph, build_ontology
-from book_ocr.knowledge.taxonomy.build import MAPPINGS_RELATIVE
+from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE
 from book_ocr.knowledge_package import KnowledgePackage, read_package, write_package
 from book_ocr.knowledge_package.members import PACKAGE_CONTRACTS
 from book_ocr.recovery.pipeline.config import read_config
