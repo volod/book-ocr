@@ -2,10 +2,11 @@
 
 from pathlib import Path
 
-from book_ocr.contracts.taxonomy import TaxonomyMapping
 from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.candidates.config import CandidateConfig
 from book_ocr.knowledge.core.candidates.extract import collect_candidates
+from book_ocr.knowledge.core.contracts.evidence import NoteLocator, PageLocator
+from book_ocr.knowledge.core.contracts.taxonomy import TaxonomyMapping
 from book_ocr.knowledge.core.ontology.assemble import assemble_ontology
 from book_ocr.knowledge.core.ontology.documents import DocRole, Fragment, SourceDoc
 from book_ocr.knowledge.core.taxonomy.input import load_scheme, read_scheme_input
@@ -17,7 +18,11 @@ from book_ocr.testing.taxonomy_scheme import manifest
 
 def _doc(text: str, role: DocRole, page: int) -> SourceDoc:
     block = Fragment(
-        f"p{page:04d}-b0000", page, 0, len(text), "content/terms.md", f"p{page:04d}", False
+        0,
+        len(text),
+        False,
+        page=PageLocator(kind="page", page=page, block_id=f"p{page:04d}-b0000"),
+        note=NoteLocator(kind="note", file="content/terms.md", anchor=f"p{page:04d}"),
     )
     return SourceDoc(f"doc-{page}", f"node-{page}", role, text, (block,), ())
 
@@ -52,7 +57,7 @@ def test_normalized_match_and_changed_printed_evidence(tmp_path: Path) -> None:
     assert mappings["cafe"].kind == "exactMatch"
     row = mappings["dpi"]
     assert row.kind == "closeMatch" and row.method == "book-acronym"
-    assert {span.pdf_page for span in row.evidence} == {1, 2}
+    assert {span.page_number for span in row.evidence} == {1, 2}
     assert row.book_match == "Detector Pulse Integrator" and row.reference_match == "DPI"
     revised = match("A redundant counter that integrates pulses.")
     assert revised["dpi"].mapping_id != row.mapping_id

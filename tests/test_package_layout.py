@@ -33,13 +33,8 @@ def _module(path: Path) -> str:
 
 KNOWLEDGE = "book_ocr.knowledge"
 CORE = f"{KNOWLEDGE}.core"
-# Everything the core may import besides the standard library and itself: its third-party
-# runtime dependencies, the contract base, and the five ontology-family contracts.
+ONTOLOGY_CONTRACTS = f"{CORE}.contracts"
 CORE_THIRD_PARTY = frozenset({"pydantic", "rdflib", "yaml"})
-CORE_CONTRACTS = frozenset(
-    f"book_ocr.contracts.{name}"
-    for name in ("base", "ontology", "term_candidates", "taxonomy", "graph", "corpus_graph")
-)
 
 
 def _imports(path: Path) -> Iterator[str]:
@@ -74,7 +69,7 @@ def core_leaks(edges: set[tuple[str, str]]) -> list[str]:
         top = target.split(".")[0]
         if top != "book_ocr":
             return top in sys.stdlib_module_names or top in CORE_THIRD_PARTY
-        return target in CORE_CONTRACTS or target == CORE or target.startswith(f"{CORE}.")
+        return target == CORE or target.startswith(f"{CORE}.")
 
     return sorted(f"{module} -> {target}" for module, target in edges if not allowed(target))
 
@@ -96,9 +91,9 @@ def test_support_imports_no_other_layer() -> None:
     assert _outside(_edges("book_ocr.support"), "book_ocr.support") == []
 
 
-def test_contracts_import_only_support() -> None:
+def test_contracts_import_only_support_and_shared_ontology_contracts() -> None:
     edges = _edges("book_ocr.contracts")
-    assert _outside(edges, "book_ocr.contracts", "book_ocr.support") == []
+    assert _outside(edges, "book_ocr.contracts", "book_ocr.support", ONTOLOGY_CONTRACTS) == []
 
 
 def test_no_product_module_imports_the_repository_tools() -> None:
@@ -142,7 +137,7 @@ def test_recovery_reads_knowledge_only_through_its_public_entry_points() -> None
     reached = sorted(
         f"{module} -> {target}"
         for module, target in _edges("book_ocr.recovery")
-        if target.startswith(f"{KNOWLEDGE}.")
+        if target.startswith(f"{KNOWLEDGE}.") and not target.startswith(f"{ONTOLOGY_CONTRACTS}.")
     )
     assert reached == []
     lazy = sorted(

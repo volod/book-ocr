@@ -15,7 +15,7 @@ from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
 from typing import Protocol
 
-from book_ocr.contracts.ontology import IndexLocator
+from book_ocr.knowledge.core.contracts.ontology import IndexLocator
 from book_ocr.knowledge.core.ontology.documents import SourceDoc
 
 # ``(label, observed, index)`` -> the class of substituting ``observed[index]`` for

@@ -10,8 +10,8 @@ from rdflib import SKOS, Graph, Literal, URIRef
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
-from book_ocr.contracts.ontology import BookOntology
 from book_ocr.knowledge import align_taxonomy, build_knowledge_graph, build_ontology, skos_turtle
+from book_ocr.knowledge.core.contracts.ontology import BookOntology
 from book_ocr.knowledge.core.ontology.terms import relationship_id
 from book_ocr.knowledge.core.vault.metadata import (
     CLASS_DIR,
@@ -88,8 +88,8 @@ def test_profile_cli_validates_and_repeats_with_the_same_content(
         links = props["evidence"]
         assert isinstance(links, list)
         for span in concept.evidence:
-            assert f"[[{span.vault_file.removesuffix('.md')}#^{span.vault_anchor}]]" in links
-            assert f"^{span.vault_anchor}" in (vault / span.vault_file).read_text()
+            assert f"[[{span.note.file.removesuffix('.md')}#^{span.note.anchor}]]" in links
+            assert f"^{span.note.anchor}" in (vault / span.note.file).read_text()
     assert (vault / NATIVE_HUB).is_file()
     assert len(list((vault / "taxonomy").glob("*/index.md"))) == 3
     targets = (path for path in (vault / "taxonomy").glob("*/*.md") if path.name != "index.md")
@@ -257,5 +257,5 @@ def test_tag_projection_cites_a_cycle_without_putting_it_in_the_dictionary(
     assert dictionary_tags(tmp_path) == set(json.loads(dictionary))
     assert "# Cyclic broader links omitted" in review
     assert "[[concepts/circular-orbit]] -> [[concepts/geostationary-orbit]]" in review
-    assert f"#^{back.evidence[0].vault_anchor}]]" in review
+    assert f"#^{back.evidence[0].note.anchor}]]" in review
     assert back in record.relationships

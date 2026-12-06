@@ -8,20 +8,20 @@ part of the accepted concepts or relationships. Labels and definitions are the p
 library writes no definition of its own.
 """
 
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import Field, model_validator
 
-from book_ocr.contracts.base import ArtifactContract, StrictRow
-from book_ocr.contracts.projection import RedistributionClass
+from book_ocr.knowledge.core.contracts.base import ArtifactContract, StrictRow
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.vocabulary import RedistributionClass
 
-ONTOLOGY_SCHEMA_ID: Literal["book-ocr.ontology"] = "book-ocr.ontology"
-ONTOLOGY_SCHEMA_VERSION: Literal["1.1.0"] = "1.1.0"
+ONTOLOGY_SCHEMA_ID: Literal["kn-ontology.ontology"] = "kn-ontology.ontology"
+ONTOLOGY_SCHEMA_VERSION: Literal["1.0.0"] = "1.0.0"
 ONTOLOGY_KIND: Literal["book-ontology"] = "book-ontology"
 CONCEPT_ID_PATTERN = r"^c-[0-9a-f]{16}$"
 _SHA256 = r"^[0-9a-f]{64}$"
 
-EvidenceRole = Literal["term", "definition", "alias", "statement", "cross-reference", "index-entry"]
 ConceptSource = Literal["glossary", "index"]
 RelationKind = Literal["broader", "part-of", "related", "index-subentry"]
 # `asserted` is a statement the book makes about its domain. `structural` is the book's own
@@ -34,26 +34,6 @@ ProposalReason = Literal[
     "ambiguous-alias",
     "ungrounded-endpoint",
 ]
-
-
-class EvidenceSpan(StrictRow):
-    """One printed span: offsets in a projected document, its block, page, and vault anchor."""
-
-    role: EvidenceRole
-    method: str = Field(min_length=1)
-    doc_id: str = Field(min_length=1)
-    char_start: int = Field(ge=0)
-    char_end: int = Field(ge=0)
-    pdf_page: int = Field(ge=1)
-    block_id: str = Field(min_length=1)
-    vault_file: str = Field(min_length=1)
-    vault_anchor: str = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def _span_is_forward(self) -> Self:
-        if self.char_end <= self.char_start:
-            raise ValueError("ontology evidence span is empty")
-        return self
 
 
 class ConceptAlias(StrictRow):
@@ -88,6 +68,18 @@ class IndexLocator(StrictRow):
         return self
 
 
+class GlossarySource(StrictRow):
+    kind: Literal["glossary"]
+
+
+class IndexSource(StrictRow):
+    kind: Literal["index"]
+    locators: list[IndexLocator] = Field(default_factory=list)
+
+
+ConceptOrigin = Annotated[GlossarySource | IndexSource, Field(discriminator="kind")]
+
+
 class Concept(StrictRow):
     """One accepted concept. `concept_id` is a function of the source checksum and `key`."""
 
@@ -95,11 +87,22 @@ class Concept(StrictRow):
     key: str = Field(min_length=1)
     label: str = Field(min_length=1)
     sense: int | None = Field(default=None, ge=1)
-    sources: list[ConceptSource] = Field(min_length=1)
+    sources: list[ConceptOrigin] = Field(min_length=1, max_length=2)
     definition: str | None = None
     aliases: list[ConceptAlias] = Field(default_factory=list)
-    locators: list[IndexLocator] = Field(default_factory=list)
     evidence: list[EvidenceSpan] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _unique_sources(self) -> Self:
+        if len({source.kind for source in self.sources}) != len(self.sources):
+            raise ValueError("concept sources must have distinct kinds")
+        return self
+
+    @property
+    def index_locators(self) -> list[IndexLocator]:
+        return next(
+            (source.locators for source in self.sources if isinstance(source, IndexSource)), []
+        )
 
 
 class Relationship(StrictRow):
@@ -138,8 +141,8 @@ class OntologyProposal(StrictRow):
 class BookOntology(ArtifactContract):
     """`ontology/ontology.json`: the accepted concepts and relationships, and the proposals."""
 
-    schema_id: Literal["book-ocr.ontology"] = ONTOLOGY_SCHEMA_ID
-    schema_version: Literal["1.1.0"] = ONTOLOGY_SCHEMA_VERSION
+    schema_id: Literal["kn-ontology.ontology"] = ONTOLOGY_SCHEMA_ID
+    schema_version: Literal["1.0.0"] = ONTOLOGY_SCHEMA_VERSION
     kind: Literal["book-ontology"] = ONTOLOGY_KIND
     source_sha256: str = Field(pattern=_SHA256)
     concepts: list[Concept] = Field(default_factory=list)

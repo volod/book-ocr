@@ -2,13 +2,13 @@
 
 from pathlib import Path
 
-from book_ocr.contracts.graph import EntityNode
-from book_ocr.contracts.ontology import BookOntology
-from book_ocr.contracts.term_candidates import BookTermCandidates
 from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.candidates.build import term_candidates_json
 from book_ocr.knowledge.candidates.config import load_candidate_config
 from book_ocr.knowledge.core.candidates.extract import collect_candidates
+from book_ocr.knowledge.core.contracts.graph import EntityNode
+from book_ocr.knowledge.core.contracts.ontology import BookOntology
+from book_ocr.knowledge.core.contracts.term_candidates import BookTermCandidates
 from book_ocr.knowledge.core.graph.native import term_graph
 from book_ocr.knowledge.core.graph.skos import skos_turtle
 from book_ocr.knowledge.core.graph.terms import entity_nodes

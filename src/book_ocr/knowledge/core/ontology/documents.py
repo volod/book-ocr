@@ -11,7 +11,12 @@ from dataclasses import dataclass
 from operator import attrgetter
 from typing import Literal
 
-from book_ocr.contracts.ontology import EvidenceRole, EvidenceSpan
+from book_ocr.knowledge.core.contracts.evidence import (
+    EvidenceRole,
+    EvidenceSpan,
+    NoteLocator,
+    PageLocator,
+)
 
 # What a document's section is: the glossary, the index, running text, or a printed term list.
 DocRole = Literal["glossary", "index", "body", "acronyms", "symbols", "nomenclature"]
@@ -21,13 +26,11 @@ DocRole = Literal["glossary", "index", "body", "acronyms", "symbols", "nomenclat
 class Fragment:
     """One printed block's characters in a document, and the place a reader opens for it."""
 
-    block_id: str
-    pdf_page: int
     char_start: int
     char_end: int
-    vault_file: str
-    vault_anchor: str
     tainted: bool
+    page: PageLocator | None = None
+    note: NoteLocator | None = None
 
     def cite(
         self, doc_id: str, start: int, end: int, role: EvidenceRole, method: str
@@ -38,10 +41,7 @@ class Fragment:
             doc_id=doc_id,
             char_start=start,
             char_end=end,
-            pdf_page=self.pdf_page,
-            block_id=self.block_id,
-            vault_file=self.vault_file,
-            vault_anchor=self.vault_anchor,
+            locators=[locator for locator in (self.page, self.note) if locator is not None],
         )
 
 

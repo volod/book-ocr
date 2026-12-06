@@ -1,8 +1,8 @@
 """Propose mappings from current source evidence and apply the recorded verdicts."""
 
-from book_ocr.contracts.ontology import BookOntology
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings, MappingDecision
-from book_ocr.contracts.term_candidates import BookTermCandidates
+from book_ocr.knowledge.core.contracts.ontology import BookOntology
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings, MappingDecision
+from book_ocr.knowledge.core.contracts.term_candidates import BookTermCandidates
 from book_ocr.knowledge.core.port import EvidenceSource
 from book_ocr.knowledge.core.taxonomy.input import Scheme
 from book_ocr.knowledge.core.taxonomy.match import propose_mappings

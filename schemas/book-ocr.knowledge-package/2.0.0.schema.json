@@ -163,7 +163,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:book-ocr:artifact-contract:book-ocr.knowledge-package:1.1.0",
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.knowledge-package:2.0.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "`manifest.json`: the package's identity, provenance, rights, and member digests.",
@@ -190,6 +190,11 @@
       "const": "book-ocr-knowledge-package",
       "default": "book-ocr-knowledge-package",
       "title": "Kind",
+      "type": "string"
+    },
+    "kn_ontology_version": {
+      "minLength": 1,
+      "title": "Kn Ontology Version",
       "type": "string"
     },
     "language": {
@@ -225,8 +230,8 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "1.1.0",
-      "default": "1.1.0",
+      "const": "2.0.0",
+      "default": "2.0.0",
       "title": "Schema Version",
       "type": "string"
     },
@@ -239,6 +244,7 @@
   },
   "required": [
     "book_ocr_version",
+    "kn_ontology_version",
     "contracts",
     "source",
     "licence",

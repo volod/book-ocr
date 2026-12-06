@@ -31,18 +31,18 @@ review and its own gates.
 
 | Package member | book-ocr source | KN target | Rule |
 | --- | --- | --- | --- |
-| `manifest.json` | Package writer (`book-ocr.knowledge-package`) | Snapshot identity and package profile | Package schema and version, book-ocr version, contract schema digests, source SHA-256 and page count, redistribution class, language, run id, capture time, projection options, member paths, roles, SHA-256s, and sizes |
+| `manifest.json` | Package writer (`book-ocr.knowledge-package`) | Snapshot identity and package profile | Package schema and version, book-ocr and kn-ontology versions, contract schema digests, source SHA-256 and page count, redistribution class, language, run id, capture time, projection options, member paths, roles, SHA-256s, and sizes |
 | `corpus/*.md` and sidecars | [Corpus projection](../impl/current/book-recovery/corpus-projection.md) | `document` entities and evidence | Locator = PDF page plus character span from the citation sidecar; origin `urn:sha256:<source>`; fetch time = capture time; parser identity = book-ocr version; contract identity = schema digest; markers stay unusable as evidence |
-| `ontology/ontology.json` | [Source ontology](../impl/current/book-recovery/source-ontology.md) record (`book-ocr.ontology`) | Concept scheme proposal | Origin `native`, state `unverified`; KN's reviewed import classifies every row; carries the class as `licence` |
+| `ontology/ontology.json` | [Source ontology](../impl/current/book-recovery/source-ontology.md) record (`kn-ontology.ontology`) | Concept scheme proposal | Origin `native`, state `unverified`; KN's reviewed import classifies every row; carries the class as `licence` |
 | `ontology/book.ttl` | SKOS export | Interchange copy of the same scheme, checked against the records | `ConceptScheme` with the class as `dcterms:accessRights`; one `skos:Concept` per ontology concept and per typed term of the graph (`entity:<hash>`); `prefLabel` with language, `altLabel`, `definition` (printed text), `broader` and `narrower`, `notation` |
-| `ontology/mappings.json` | Taxonomy alignment proposals (`book-ocr.taxonomy-mappings`) | Concept mapping candidates | SKOS mapping type, method, score, and evidence; never accepted on import; empty, never absent, when no reference scheme is aligned |
-| `ontology/graph.json` | Knowledge-graph record (`book-ocr.knowledge-graph`) | Relation assertion candidates | Only `asserted` edges become reported assertions awaiting review; `structural`, `mention`, and `mapped` edges are navigation |
+| `ontology/mappings.json` | Taxonomy alignment proposals (`kn-ontology.taxonomy-mappings`) | Concept mapping candidates | SKOS mapping type, method, score, and evidence; never accepted on import; empty, never absent, when no reference scheme is aligned |
+| `ontology/graph.json` | Knowledge-graph record (`kn-ontology.knowledge-graph`) | Relation assertion candidates | Only `asserted` edges become reported assertions awaiting review; `structural`, `mention`, and `mapped` edges are navigation |
 | `review/summary.json` | Queue and markers (`book-ocr.review-summary`) | Import quality results | Open markers and queue size per page; a large open count is a quality result, never a silent drop |
 | `corpus/scan-condition-<source-sha256>.json` | [Scan condition](../impl/current/book-recovery/corpus-projection.md#scan-condition) (`book-ocr.scan-condition`) | Evidence independence and import quality results | A repeated page's evidence names its first copy and is not counted as independent support; each run of printed pages the scan lacks, with the contents chapters inside it, is reported as missing; every other row is a per-page quality result. Exactly one per package, named for the manifest's source; a record naming a page past the manifest's page count refuses the package |
 
 The [kn-ontology extraction](kn-ontology.md#contracts) moves the ontology, mapping, and graph
-records to the `kn-ontology` namespace and the package to schema `2.0.0` before the final
-release. KN's pinned names and digests change once, at that tag.
+records to the `kn-ontology` namespace. The current package schema is `2.0.0`. KN updates its
+pinned names and digests at the final release tag.
 
 The package bytes are deterministic: sorted members, canonical JSON, and a ZIP whose entries
 are stored uncompressed with fixed timestamps and modes, since deflate output varies across

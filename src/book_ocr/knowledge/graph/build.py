@@ -4,12 +4,12 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from book_ocr.contracts.graph import BookKnowledgeGraph, EntityNode, NativeScheme
-from book_ocr.contracts.ontology import BookOntology
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.candidates.config import load_candidate_config
 from book_ocr.knowledge.core.candidates.extract import collect_candidates
+from book_ocr.knowledge.core.contracts.graph import BookKnowledgeGraph, EntityNode, NativeScheme
+from book_ocr.knowledge.core.contracts.ontology import BookOntology
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge.core.graph.native import edge_order, term_graph
 from book_ocr.knowledge.core.graph.skos import skos_turtle
 from book_ocr.knowledge.core.graph.terms import entity_edges, mention_edges

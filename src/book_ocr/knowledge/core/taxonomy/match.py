@@ -7,8 +7,12 @@ from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from book_ocr.contracts.ontology import BookOntology, Concept, EvidenceSpan
-from book_ocr.contracts.taxonomy import MappingKind, TaxonomyMapping
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.ontology import (
+    BookOntology,
+    Concept,
+)
+from book_ocr.knowledge.core.contracts.taxonomy import MappingKind, TaxonomyMapping
 from book_ocr.knowledge.core.ontology.book import sorted_evidence
 from book_ocr.knowledge.core.ontology.terms import concept_key, singular_key
 from book_ocr.knowledge.core.taxonomy.input import ReferenceConcept, Scheme
@@ -238,6 +242,6 @@ def _mapping_id(draft: TaxonomyMapping, terms: BookTerms, scheme: Scheme) -> str
     # Citations move when a vault is split or renamed. Decisions follow the printed blocks and
     # exact supporting text, and a changed scheme or changed reading requires a new decision.
     payload["evidence"] = sorted(
-        {(span.block_id, span.role, span.method, terms.text(span)) for span in draft.evidence}
+        {(span.block_key, span.role, span.method, terms.text(span)) for span in draft.evidence}
     )
     return "m-" + hashlib.sha256(json.dumps(payload, sort_keys=True).encode("ascii")).hexdigest()

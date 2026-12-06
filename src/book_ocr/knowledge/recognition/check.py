@@ -3,10 +3,12 @@
 from pathlib import Path
 
 from book_ocr.contracts.recognition_review import RecognitionFlag
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
+from book_ocr.contracts.review_evidence import EvidenceSpan
 from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.candidates.config import CandidateConfig
 from book_ocr.knowledge.core.candidates.extract import collect_candidates
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan as LocatedSpan
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge.core.lexicon.consistency import consistency_flags
 from book_ocr.knowledge.core.lexicon.evidence import LexiconFlag, RecognitionText
 from book_ocr.knowledge.core.lexicon.labels import lexicon_flags
@@ -24,7 +26,7 @@ def recognition_cross_check(
     book = ontology_from_source(source, claims)
     terms = collect_candidates(source, CandidateConfig(), claims)
     alignment = alignment_for_vault(run_dir, source, book, terms)
-    text = RecognitionText(source, _substitution_class)
+    text = RecognitionText(source, _substitution_class, evidence_key=_review_evidence_key)
     flags = {
         flag.entry_id: _review_flag(flag)
         for flag in [*lexicon_flags(text, book, terms, alignment), *consistency_flags(text, terms)]
@@ -37,13 +39,18 @@ def _substitution_class(label: str, observed: str, index: int) -> str | None:
     return step_class("sub", index, index, label, observed)
 
 
+def _review_evidence_key(span: LocatedSpan) -> str:
+    """Keep saved recognition verdicts attached to the same flag IDs."""
+    return EvidenceSpan.from_located(span).model_dump_json()
+
+
 def _review_flag(flag: LexiconFlag) -> RecognitionFlag:
     return RecognitionFlag(
         entry_id=flag.entry_id,
         reason=flag.reason,
         observed=flag.observed,
         expected=flag.expected,
-        evidence=flag.evidence,
+        evidence=[EvidenceSpan.from_located(span) for span in flag.evidence],
         target_page=flag.target_page,
         confusion=flag.confusion,
         mapping_id=flag.mapping_id,

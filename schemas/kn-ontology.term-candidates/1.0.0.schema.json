@@ -2,13 +2,8 @@
   "$defs": {
     "EvidenceSpan": {
       "additionalProperties": false,
-      "description": "One printed span: offsets in a projected document, its block, page, and vault anchor.",
+      "description": "Evidence in a source document, with up to one locator of each kind.",
       "properties": {
-        "block_id": {
-          "minLength": 1,
-          "title": "Block Id",
-          "type": "string"
-        },
         "char_end": {
           "minimum": 0,
           "title": "Char End",
@@ -24,15 +19,32 @@
           "title": "Doc Id",
           "type": "string"
         },
+        "locators": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "note": "#/$defs/NoteLocator",
+                "page": "#/$defs/PageLocator"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/PageLocator"
+              },
+              {
+                "$ref": "#/$defs/NoteLocator"
+              }
+            ]
+          },
+          "maxItems": 2,
+          "title": "Locators",
+          "type": "array"
+        },
         "method": {
           "minLength": 1,
           "title": "Method",
           "type": "string"
-        },
-        "pdf_page": {
-          "minimum": 1,
-          "title": "Pdf Page",
-          "type": "integer"
         },
         "role": {
           "enum": [
@@ -45,16 +57,6 @@
           ],
           "title": "Role",
           "type": "string"
-        },
-        "vault_anchor": {
-          "minLength": 1,
-          "title": "Vault Anchor",
-          "type": "string"
-        },
-        "vault_file": {
-          "minLength": 1,
-          "title": "Vault File",
-          "type": "string"
         }
       },
       "required": [
@@ -62,13 +64,65 @@
         "method",
         "doc_id",
         "char_start",
-        "char_end",
-        "pdf_page",
-        "block_id",
-        "vault_file",
-        "vault_anchor"
+        "char_end"
       ],
       "title": "EvidenceSpan",
+      "type": "object"
+    },
+    "NoteLocator": {
+      "additionalProperties": false,
+      "description": "The vault file and the anchor a reader can open.",
+      "properties": {
+        "anchor": {
+          "minLength": 1,
+          "title": "Anchor",
+          "type": "string"
+        },
+        "file": {
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        },
+        "kind": {
+          "const": "note",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "file",
+        "anchor"
+      ],
+      "title": "NoteLocator",
+      "type": "object"
+    },
+    "PageLocator": {
+      "additionalProperties": false,
+      "description": "A one-based page number and the producer's block ID on that page.",
+      "properties": {
+        "block_id": {
+          "minLength": 1,
+          "title": "Block Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "page",
+          "title": "Kind",
+          "type": "string"
+        },
+        "page": {
+          "minimum": 1,
+          "title": "Page",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "kind",
+        "page",
+        "block_id"
+      ],
+      "title": "PageLocator",
       "type": "object"
     },
     "TermCandidate": {
@@ -116,7 +170,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:book-ocr:artifact-contract:book-ocr.term-candidates:1.0.0",
+  "$id": "urn:kn-ontology:artifact-contract:kn-ontology.term-candidates:1.0.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "`ontology/term-candidates.json`, including the enabled subset of the closed type set.",
@@ -154,8 +208,8 @@
       "type": "string"
     },
     "schema_id": {
-      "const": "book-ocr.term-candidates",
-      "default": "book-ocr.term-candidates",
+      "const": "kn-ontology.term-candidates",
+      "default": "kn-ontology.term-candidates",
       "title": "Schema Id",
       "type": "string"
     },

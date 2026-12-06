@@ -7,12 +7,12 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from book_ocr.contracts.ontology import BookOntology
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
-from book_ocr.contracts.term_candidates import BookTermCandidates
 from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.candidates.config import CandidateConfig
 from book_ocr.knowledge.core.candidates.extract import collect_candidates
+from book_ocr.knowledge.core.contracts.ontology import BookOntology
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
+from book_ocr.knowledge.core.contracts.term_candidates import BookTermCandidates
 from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE, ONTOLOGY_DIRNAME
 from book_ocr.knowledge.core.taxonomy.align import align
 from book_ocr.knowledge.core.taxonomy.decisions import read_decisions

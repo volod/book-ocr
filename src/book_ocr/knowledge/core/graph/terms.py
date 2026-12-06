@@ -5,10 +5,11 @@ import json
 from collections import defaultdict
 from collections.abc import Iterator
 
-from book_ocr.contracts.graph import EntityNode, GraphEdge
-from book_ocr.contracts.ontology import Concept, EvidenceSpan
-from book_ocr.contracts.term_candidates import BookTermCandidates, TermType
 from book_ocr.knowledge.core.candidates.config import Gazetteer
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.graph import EntityNode, GraphEdge
+from book_ocr.knowledge.core.contracts.ontology import Concept
+from book_ocr.knowledge.core.contracts.term_candidates import BookTermCandidates, TermType
 from book_ocr.knowledge.core.ontology.book import sorted_evidence
 from book_ocr.knowledge.core.ontology.claims import Span
 from book_ocr.knowledge.core.ontology.documents import SourceDoc

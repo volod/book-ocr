@@ -7,7 +7,11 @@ supports and turns the rest into review proposals.
 import re
 from dataclasses import dataclass, field
 
-from book_ocr.contracts.ontology import ConceptSource, EvidenceRole, EvidenceSpan, RelationKind
+from book_ocr.knowledge.core.contracts.evidence import EvidenceRole, EvidenceSpan
+from book_ocr.knowledge.core.contracts.ontology import (
+    ConceptSource,
+    RelationKind,
+)
 from book_ocr.knowledge.core.ontology.documents import SourceDoc
 
 _LIST = re.compile(r"\s*(?:;|,\s*and\s+|,\s*or\s+|,|\s+and\s+|\s+or\s+)\s*")

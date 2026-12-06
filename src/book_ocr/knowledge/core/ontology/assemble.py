@@ -11,7 +11,7 @@ A claim with an unresolved reading in its span, an ambiguous end, or an end the 
 defines is a proposal. Output order is a function of the claims alone.
 """
 
-from book_ocr.contracts.ontology import (
+from book_ocr.knowledge.core.contracts.ontology import (
     BookOntology,
     Concept,
     Relationship,

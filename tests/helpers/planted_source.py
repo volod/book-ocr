@@ -2,8 +2,9 @@
 
 import re
 
-from book_ocr.contracts.ontology import BookOntology
 from book_ocr.knowledge.apparatus.read import apparatus_claims
+from book_ocr.knowledge.core.contracts.evidence import NoteLocator, PageLocator
+from book_ocr.knowledge.core.contracts.ontology import BookOntology
 from book_ocr.knowledge.core.ontology.assemble import assemble_ontology
 from book_ocr.knowledge.core.ontology.documents import DocRole, Fragment, SourceDoc
 from book_ocr.knowledge.ontology.source import BookSource, PageMap
@@ -16,7 +17,11 @@ def planted_doc(text: str, role: DocRole, doc_id: str = "book-1.md") -> SourceDo
     """One fragment per line, each its own block on PDF page 1."""
     fragments = [
         Fragment(
-            f"p0001-b{index:04d}", 1, match.start(), match.end(), "content/x.md", "p0001", False
+            match.start(),
+            match.end(),
+            False,
+            page=PageLocator(kind="page", page=1, block_id=f"p0001-b{index:04d}"),
+            note=NoteLocator(kind="note", file="content/x.md", anchor="p0001"),
         )
         for index, match in enumerate(re.finditer(r"[^\n]+", text))
     ]

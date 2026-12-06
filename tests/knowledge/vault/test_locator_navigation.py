@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from book_ocr.contracts.ontology import BookOntology, IndexLocator
+from book_ocr.knowledge.core.contracts.ontology import BookOntology, IndexLocator
 from book_ocr.knowledge.ontology.build import build_ontology
 from book_ocr.knowledge.recognition.check import recognition_cross_check
 from tests.helpers.locator_book import SECTION_CAP, joined_book, locator_book
@@ -24,7 +24,7 @@ def record(run: Path) -> BookOntology:
 
 def _locators(record: BookOntology, key: str) -> list[tuple[str, int | None, bool]]:
     concept = next(item for item in record.concepts if item.key == key)
-    return [(row.printed, row.pdf_page, row.fitted) for row in concept.locators]
+    return [(row.printed, row.pdf_page, row.fitted) for row in concept.index_locators]
 
 
 def test_locators_map_read_fitted_split_and_settled_pages(record: BookOntology) -> None:
@@ -42,7 +42,7 @@ def test_locators_map_read_fitted_split_and_settled_pages(record: BookOntology) 
 
 
 def test_a_fitted_locator_needs_its_page(record: BookOntology) -> None:
-    row = next(item for item in record.concepts if item.key == "apoapsis").locators[1]
+    row = next(item for item in record.concepts if item.key == "apoapsis").index_locators[1]
     with pytest.raises(ValidationError, match="fitted index locator"):
         IndexLocator.model_validate({**row.model_dump(), "pdf_page": None})
 

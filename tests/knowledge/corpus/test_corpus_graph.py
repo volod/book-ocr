@@ -8,9 +8,12 @@ import pytest
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
-from book_ocr.contracts.catalog import CORPUS_GRAPH_SCHEMA_ID, read_current
-from book_ocr.contracts.corpus_graph import CorpusKnowledgeGraph
-from book_ocr.contracts.taxonomy import MappingDecision
+from book_ocr.contracts.catalog import read_current
+from book_ocr.knowledge.core.contracts.corpus_graph import (
+    CORPUS_GRAPH_SCHEMA_ID,
+    CorpusKnowledgeGraph,
+)
+from book_ocr.knowledge.core.contracts.taxonomy import MappingDecision
 from book_ocr.knowledge.core.corpus.links import CORPUS_GRAPH_FILENAME
 from book_ocr.knowledge.core.vault.metadata import OntologyProfile
 from book_ocr.knowledge.corpus.build import build_corpus

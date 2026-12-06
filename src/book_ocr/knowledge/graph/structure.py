@@ -4,11 +4,12 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from book_ocr.contracts.graph import GraphEdge, PageNode, StructureNode
-from book_ocr.contracts.ontology import Concept, EvidenceSpan
 from book_ocr.contracts.references import PrintedCitation
 from book_ocr.contracts.structure import DocumentStructure
-from book_ocr.knowledge.core.ontology.documents import Fragment, SourceDoc
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan, PageLocator
+from book_ocr.knowledge.core.contracts.graph import GraphEdge, PageNode, StructureNode
+from book_ocr.knowledge.core.contracts.ontology import Concept
+from book_ocr.knowledge.core.ontology.documents import SourceDoc
 from book_ocr.knowledge.ontology.source import SourceProjection
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar
 from book_ocr.recovery.publication.projection.references import printed_citations
@@ -87,8 +88,8 @@ def _heading_spans(
     headings: dict[str, list[EvidenceSpan]] = defaultdict(list)
     for doc in docs:
         for fragment in doc.fragments:
-            if fragment.block_id in heading_ids:
-                headings[fragment.block_id].extend(
+            if fragment.page is not None and fragment.page.block_id in heading_ids:
+                headings[fragment.page.block_id].extend(
                     doc.resolved(fragment.char_start, fragment.char_end, "term", "heading")
                 )
     return headings
@@ -99,9 +100,10 @@ def cross_reference_edges(
 ) -> Iterator[GraphEdge]:
     docs = {doc.doc_id: doc for doc in projection.source.docs}
     blocks = {
-        (doc.doc_id, fragment.block_id): fragment
+        (doc.doc_id, fragment.page.block_id): fragment.page
         for doc in docs.values()
         for fragment in doc.fragments
+        if fragment.page is not None
     }
     for item, doc_id in projection.documents:
         # Index locators use accepted index readings.
@@ -114,7 +116,7 @@ def cross_reference_edges(
 def _cite_edges(
     doc: SourceDoc,
     hits: list[PrintedCitation],
-    blocks: dict[tuple[str, str], Fragment],
+    blocks: dict[tuple[str, str], PageLocator],
     sections: dict[str, str],
 ) -> Iterator[GraphEdge]:
     for hit in hits:
@@ -131,9 +133,7 @@ def _cite_edges(
                 relation="cross-reference",
                 subject=sections[doc.doc_id],
                 object=(
-                    page_id(target_block.pdf_page)
-                    if hit.kind == "page"
-                    else sections[target.doc_id]
+                    page_id(target_block.page) if hit.kind == "page" else sections[target.doc_id]
                 ),
                 evidence=evidence,
                 reference_target=target,
@@ -141,7 +141,7 @@ def _cite_edges(
 
 
 def index_edges(concept: Concept) -> Iterator[GraphEdge]:
-    for locator in concept.locators:
+    for locator in concept.index_locators:
         if locator.pdf_page is not None:
             yield GraphEdge(
                 kind="structural",

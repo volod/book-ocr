@@ -4,15 +4,15 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
-from book_ocr.contracts.base import ArtifactContract, StrictRow
-from book_ocr.contracts.ontology import CONCEPT_ID_PATTERN, EvidenceSpan
-from book_ocr.contracts.projection import RedistributionClass
+from book_ocr.knowledge.core.contracts.base import ArtifactContract, StrictRow
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.ontology import CONCEPT_ID_PATTERN
+from book_ocr.knowledge.core.contracts.vocabulary import RedistributionClass, VerificationState
 
-TAXONOMY_SCHEMA_ID: Literal["book-ocr.taxonomy-mappings"] = "book-ocr.taxonomy-mappings"
+TAXONOMY_SCHEMA_ID: Literal["kn-ontology.taxonomy-mappings"] = "kn-ontology.taxonomy-mappings"
 SHA256_PATTERN = r"^[0-9a-f]{64}$"
 MAPPING_ID_PATTERN = r"^m-[0-9a-f]{64}$"
 
-VerificationState = Literal["verified", "unverified"]
 MappingKind = Literal["exactMatch", "closeMatch", "broadMatch", "narrowMatch", "relatedMatch"]
 MappingState = Literal["proposed", "accepted", "rejected"]
 MappingDecision = Literal["accepted", "rejected"]
@@ -28,8 +28,8 @@ class ReferenceScheme(StrictRow):
     verification: VerificationState
 
 
-class TaxonomyMapping(StrictRow):
-    """One directional SKOS mapping from the book concept to the reference concept."""
+class MappingFields(StrictRow):
+    """Mapping fields shared with the book review queue."""
 
     mapping_id: str = Field(pattern=MAPPING_ID_PATTERN)
     concept_id: str = Field(pattern=CONCEPT_ID_PATTERN)
@@ -44,6 +44,11 @@ class TaxonomyMapping(StrictRow):
     reference_match: str = Field(min_length=1)
     book_context: str = ""
     reference_context: str = ""
+
+
+class TaxonomyMapping(MappingFields):
+    """One directional SKOS mapping from the book concept to the reference concept."""
+
     evidence: list[EvidenceSpan] = Field(min_length=1)
     state: MappingState = "proposed"
 
@@ -51,7 +56,7 @@ class TaxonomyMapping(StrictRow):
 class BookTaxonomyMappings(ArtifactContract):
     """The complete current alignment, including the review state of each mapping."""
 
-    schema_id: Literal["book-ocr.taxonomy-mappings"] = TAXONOMY_SCHEMA_ID
+    schema_id: Literal["kn-ontology.taxonomy-mappings"] = TAXONOMY_SCHEMA_ID
     schema_version: Literal["1.0.0"] = "1.0.0"
     kind: Literal["book-taxonomy-mappings"] = "book-taxonomy-mappings"
     source_sha256: str = Field(pattern=SHA256_PATTERN)

@@ -18,6 +18,18 @@ from typing import Final, Literal
 from pydantic import Field
 
 from book_ocr.contracts.base import ArtifactContract, JsonObject, StrictRow
+from book_ocr.knowledge.core.contracts.vocabulary import (
+    LOCAL_ONLY as LOCAL_ONLY,
+)
+from book_ocr.knowledge.core.contracts.vocabulary import (
+    REDISTRIBUTABLE as REDISTRIBUTABLE,
+)
+from book_ocr.knowledge.core.contracts.vocabulary import (
+    REDISTRIBUTION_CLASSES as REDISTRIBUTION_CLASSES,
+)
+from book_ocr.knowledge.core.contracts.vocabulary import (
+    RedistributionClass as RedistributionClass,
+)
 
 BOOK_OCR_PARSER: Final = "book-ocr"
 CITATION_SUFFIX = ".citations.json"
@@ -25,13 +37,6 @@ REFERENCE_SIDECAR_SUFFIX = ".references.json"
 SOURCE_METADATA_SUFFIX = ".metadata.json"
 CITATIONS_SCHEMA_ID: Final = "llb.pdf-citations"
 CITATIONS_SCHEMA_VERSION: Final = "1.0.0"
-
-# The redistribution classes an operator declares at projection. Only the first lets material
-# leave the host; a consumer's egress gate enforces it.
-REDISTRIBUTABLE = "redistributable"
-LOCAL_ONLY = "local-only"
-REDISTRIBUTION_CLASSES = (REDISTRIBUTABLE, LOCAL_ONLY)
-RedistributionClass = Literal["redistributable", "local-only"]
 
 
 class PdfPageCitationRecord(StrictRow):

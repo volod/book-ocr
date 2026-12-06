@@ -8,8 +8,8 @@ import yaml
 from rdflib import RDF, SKOS, Graph, URIRef
 from rdflib.exceptions import ParserError
 
-from book_ocr.contracts.ontology import BookOntology
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
+from book_ocr.knowledge.core.contracts.ontology import BookOntology
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE, ONTOLOGY_RELATIVE
 from book_ocr.knowledge.core.port import VaultConventions
 from book_ocr.knowledge.core.vault.metadata import (

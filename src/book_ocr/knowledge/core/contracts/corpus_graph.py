@@ -4,11 +4,16 @@ from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
-from book_ocr.contracts.base import ArtifactContract, StrictRow
-from book_ocr.contracts.ontology import CONCEPT_ID_PATTERN, EvidenceSpan
-from book_ocr.contracts.taxonomy import MAPPING_ID_PATTERN, SHA256_PATTERN, MappingKind
+from book_ocr.knowledge.core.contracts.base import ArtifactContract, StrictRow
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.ontology import CONCEPT_ID_PATTERN
+from book_ocr.knowledge.core.contracts.taxonomy import (
+    MAPPING_ID_PATTERN,
+    SHA256_PATTERN,
+    MappingKind,
+)
 
-CORPUS_GRAPH_SCHEMA_ID: Literal["book-ocr.corpus-graph"] = "book-ocr.corpus-graph"
+CORPUS_GRAPH_SCHEMA_ID: Literal["kn-ontology.corpus-graph"] = "kn-ontology.corpus-graph"
 BOOK_SLUG_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
 HUB_ID_PATTERN = r"^(?:reference-[0-9a-f]{64}|review-[a-z0-9]+(?:-[a-z0-9]+)*)$"
 
@@ -97,7 +102,7 @@ class CorpusHub(StrictRow):
 
 
 class CorpusKnowledgeGraph(ArtifactContract):
-    schema_id: Literal["book-ocr.corpus-graph"] = CORPUS_GRAPH_SCHEMA_ID
+    schema_id: Literal["kn-ontology.corpus-graph"] = CORPUS_GRAPH_SCHEMA_ID
     schema_version: Literal["1.0.0"] = "1.0.0"
     kind: Literal["corpus-knowledge-graph"] = "corpus-knowledge-graph"
     books: list[CorpusBook] = Field(min_length=2)

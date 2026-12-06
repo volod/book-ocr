@@ -10,7 +10,7 @@ sentence or a restrictive clause; anything else is printed as the proposal's obj
 import re
 from collections.abc import Callable, Iterator
 
-from book_ocr.contracts.ontology import RelationKind
+from book_ocr.knowledge.core.contracts.ontology import RelationKind
 from book_ocr.knowledge.core.ontology.claims import (
     AliasClaim,
     Claims,

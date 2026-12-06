@@ -4,13 +4,15 @@ import hashlib
 import json
 from pathlib import Path
 
+from book_ocr.knowledge.core.contracts.vocabulary import KN_SEMANTIC_NAMESPACE
+
 ROOT = "urn:book-ocr:test:taxonomy:"
 
 # Includes qualified IDs, metadata, both hierarchy directions, and a foreign scheme member
 # in the same file, as in KN Event Horizon's SKOS exports.
-TURTLE = """\
+TURTLE = f"""\
 @prefix ex: <urn:book-ocr:test:taxonomy:> .
-@prefix kn: <urn:example:kn#semantic/> .
+@prefix kn: <{KN_SEMANTIC_NAMESPACE}> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 

@@ -3,8 +3,6 @@
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 
-from book_ocr.contracts.ontology import EvidenceRole, EvidenceSpan
-from book_ocr.contracts.term_candidates import BookTermCandidates, TermCandidate, TermType
 from book_ocr.knowledge.core.candidates.config import CandidateConfig, Gazetteer
 from book_ocr.knowledge.core.candidates.patterns import (
     Reading,
@@ -13,6 +11,12 @@ from book_ocr.knowledge.core.candidates.patterns import (
     infer_type,
     is_term,
     list_entries,
+)
+from book_ocr.knowledge.core.contracts.evidence import EvidenceRole, EvidenceSpan
+from book_ocr.knowledge.core.contracts.term_candidates import (
+    BookTermCandidates,
+    TermCandidate,
+    TermType,
 )
 from book_ocr.knowledge.core.ontology.book import sorted_evidence
 from book_ocr.knowledge.core.ontology.claims import Claims, Span, trimmed
@@ -100,7 +104,14 @@ def _add(
 
 def _order(item: _Occurrence) -> tuple[str, int, str, int, int, str]:
     span = item.evidence
-    return (item.term_type, span.pdf_page, span.doc_id, span.char_start, span.char_end, span.method)
+    return (
+        item.term_type,
+        span.page_number,
+        span.doc_id,
+        span.char_start,
+        span.char_end,
+        span.method,
+    )
 
 
 def _apparatus(claims: Claims) -> Iterator[Reading]:

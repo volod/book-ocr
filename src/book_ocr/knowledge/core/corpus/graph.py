@@ -6,7 +6,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from book_ocr.contracts.corpus_graph import (
+from book_ocr.knowledge.core.contracts.corpus_graph import (
     CorpusBook,
     CorpusDecision,
     CorpusHub,
@@ -14,8 +14,8 @@ from book_ocr.contracts.corpus_graph import (
     CorpusMembership,
     CorpusReference,
 )
-from book_ocr.contracts.ontology import BookOntology, Concept
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
+from book_ocr.knowledge.core.contracts.ontology import BookOntology, Concept
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge.core.port import VaultConventions
 from book_ocr.knowledge.core.vault.metadata import concept_paths
 from book_ocr.knowledge.core.vault.notes import display

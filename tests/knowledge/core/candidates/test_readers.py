@@ -6,6 +6,7 @@ from book_ocr.contracts.markers import MARKER, marker_token
 from book_ocr.knowledge import CandidateConfig
 from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.core.candidates.extract import collect_candidates
+from book_ocr.knowledge.core.contracts.evidence import NoteLocator, PageLocator
 from book_ocr.knowledge.core.ontology.assemble import assemble_ontology
 from book_ocr.knowledge.core.ontology.documents import DocRole, Fragment, SourceDoc
 from book_ocr.knowledge.ontology.source import BookSource
@@ -14,7 +15,13 @@ _SHA = "a" * 64
 
 
 def _source(text: str, role: DocRole = "body", *, tainted: bool = False) -> BookSource:
-    fragment = Fragment("p0001-b0000", 1, 0, len(text), "content/x.md", "p0001", tainted)
+    fragment = Fragment(
+        0,
+        len(text),
+        tainted,
+        page=PageLocator(kind="page", page=1, block_id="p0001-b0000"),
+        note=NoteLocator(kind="note", file="content/x.md", anchor="p0001"),
+    )
     markers = tuple((match.start(), match.end()) for match in MARKER.finditer(text))
     doc = SourceDoc("sample.md", "node", role, text, (fragment,), markers)
     return BookSource(_SHA, (doc,))
@@ -55,7 +62,11 @@ def test_markers_refuse_partial_matches_and_entire_tainted_blocks() -> None:
     split = text.index("window")
     fragments = (
         replace(doc.fragments[0], char_end=split - 1),
-        replace(doc.fragments[0], block_id="p0001-b0001", char_start=split),
+        replace(
+            doc.fragments[0],
+            page=PageLocator(kind="page", page=1, block_id="p0001-b0001"),
+            char_start=split,
+        ),
     )
     fragmented = replace(source, docs=(replace(doc, fragments=fragments),))
     assert [

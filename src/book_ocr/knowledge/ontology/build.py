@@ -10,8 +10,8 @@ import json
 import logging
 from pathlib import Path
 
-from book_ocr.contracts.ontology import BookOntology
 from book_ocr.knowledge.apparatus.read import apparatus_claims
+from book_ocr.knowledge.core.contracts.ontology import BookOntology
 from book_ocr.knowledge.core.layout import ONTOLOGY_DIRNAME, ONTOLOGY_FILENAME
 from book_ocr.knowledge.core.ontology.assemble import assemble_ontology
 from book_ocr.knowledge.core.ontology.claims import Claims

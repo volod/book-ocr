@@ -7,9 +7,7 @@ import pytest
 from rdflib import RDF, SKOS, Graph, Literal
 from rdflib.namespace import DCTERMS
 
-from book_ocr.contracts.graph import BookKnowledgeGraph, EntityNode
 from book_ocr.contracts.markers import marker_token
-from book_ocr.contracts.ontology import BookOntology
 from book_ocr.contracts.package import BookReviewSummary
 from book_ocr.contracts.projection import (
     BOOK_OCR_PARSER,
@@ -19,7 +17,9 @@ from book_ocr.contracts.projection import (
 )
 from book_ocr.contracts.references import BookReferences
 from book_ocr.contracts.structure import ITEM_KINDS
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
+from book_ocr.knowledge.core.contracts.graph import BookKnowledgeGraph, EntityNode
+from book_ocr.knowledge.core.contracts.ontology import BookOntology
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge_package import read_package
 from book_ocr.recovery.publication.projection.constants import PARSER
 from book_ocr.recovery.review.constants import CLEAR_DECISION, ENTER_TEXT

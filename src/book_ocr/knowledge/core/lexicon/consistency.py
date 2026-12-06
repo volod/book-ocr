@@ -5,9 +5,9 @@ from collections import defaultdict
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 
-from book_ocr.contracts.ontology import EvidenceSpan
-from book_ocr.contracts.term_candidates import BookTermCandidates, TermCandidate
 from book_ocr.knowledge.core.candidates.patterns import definition_units, list_entries
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.term_candidates import BookTermCandidates, TermCandidate
 from book_ocr.knowledge.core.lexicon.evidence import FlagReason, LexiconFlag, RecognitionText
 from book_ocr.knowledge.core.ontology.claims import Span
 from book_ocr.knowledge.core.ontology.terms import concept_key

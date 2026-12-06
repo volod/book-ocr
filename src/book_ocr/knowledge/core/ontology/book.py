@@ -7,13 +7,15 @@ endpoint the book never defines -- becomes a proposal and never an accepted asse
 
 from dataclasses import dataclass, field
 
-from book_ocr.contracts.ontology import (
+from book_ocr.knowledge.core.contracts.evidence import EvidenceRole, EvidenceSpan
+from book_ocr.knowledge.core.contracts.ontology import (
     Concept,
     ConceptAlias,
+    ConceptOrigin,
     ConceptSource,
-    EvidenceRole,
-    EvidenceSpan,
+    GlossarySource,
     IndexLocator,
+    IndexSource,
     OntologyProposal,
     ProposalKind,
     ProposalReason,
@@ -50,15 +52,21 @@ class Draft:
             )
             for _key, (label, methods, rows) in sorted(self.aliases.items())
         ]
+        sources: list[ConceptOrigin] = []
+        if "glossary" in self.sources:
+            sources.append(GlossarySource(kind="glossary"))
+        if "index" in self.sources:
+            sources.append(
+                IndexSource(kind="index", locators=sorted(self.locators, key=_locator_order))
+            )
         return Concept(
             concept_id=self.concept_id,
             key=self.key,
             label=self.label,
             sense=self.sense,
-            sources=sorted(self.sources),
+            sources=sources,
             definition=self.definition,
             aliases=aliases,
-            locators=sorted(self.locators, key=_locator_order),
             evidence=sorted_evidence(self.evidence),
         )
 
@@ -171,7 +179,7 @@ class Book:
             relation or "",
             subject,
             obj,
-            evidence[0].block_id,
+            evidence[0].block_key,
         )
         known = self.proposals.get(pid)
         if known is not None:
@@ -209,9 +217,9 @@ def sorted_evidence(rows: list[EvidenceSpan]) -> list[EvidenceSpan]:
 
 
 def _evidence_order(row: EvidenceSpan) -> tuple[int, str, int, int, str, str]:
-    return (row.pdf_page, row.doc_id, row.char_start, row.char_end, row.role, row.method)
+    return (row.page_number, row.doc_id, row.char_start, row.char_end, row.role, row.method)
 
 
 def _locator_order(row: IndexLocator) -> tuple[int, str, int, str]:
     """Printing order: the index page, then the place on it."""
-    return (row.evidence.pdf_page, row.evidence.doc_id, row.evidence.char_start, row.printed)
+    return (row.evidence.page_number, row.evidence.doc_id, row.evidence.char_start, row.printed)

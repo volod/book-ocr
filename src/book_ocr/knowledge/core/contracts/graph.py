@@ -4,22 +4,24 @@ from typing import Annotated, Literal, Self
 
 from pydantic import Field, model_validator
 
-from book_ocr.contracts.base import ArtifactContract, StrictRow
-from book_ocr.contracts.ontology import Concept, EvidenceSpan, RelationKind
-from book_ocr.contracts.projection import RedistributionClass
-from book_ocr.contracts.references import ReferenceTarget
-from book_ocr.contracts.structure import NodeLevel
-from book_ocr.contracts.taxonomy import (
+from book_ocr.knowledge.core.contracts.base import ArtifactContract, StrictRow
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.ontology import (
+    Concept,
+    RelationKind,
+)
+from book_ocr.knowledge.core.contracts.structure import NodeLevel, ReferenceTarget
+from book_ocr.knowledge.core.contracts.taxonomy import (
     MAPPING_ID_PATTERN,
     SHA256_PATTERN,
     MappingKind,
     ReferenceScheme,
 )
-from book_ocr.contracts.term_candidates import TermType
+from book_ocr.knowledge.core.contracts.term_candidates import TermType
+from book_ocr.knowledge.core.contracts.vocabulary import RedistributionClass
 
-GRAPH_SCHEMA_ID: Literal["book-ocr.knowledge-graph"] = "book-ocr.knowledge-graph"
-# 1.1.0: a concept node's index locators carry `fitted`, as the ontology record's do.
-GRAPH_SCHEMA_VERSION: Literal["1.1.0"] = "1.1.0"
+GRAPH_SCHEMA_ID: Literal["kn-ontology.knowledge-graph"] = "kn-ontology.knowledge-graph"
+GRAPH_SCHEMA_VERSION: Literal["1.0.0"] = "1.0.0"
 LANGUAGE_TAG = r"^[A-Za-z]+(?:-[A-Za-z0-9]+)*$"
 EdgeKind = Literal["asserted", "structural", "mention", "mapped"]
 EdgeRelation = (
@@ -125,8 +127,8 @@ class GraphEdge(StrictRow):
 class BookKnowledgeGraph(ArtifactContract):
     """The accepted concepts and evidenced edges in ontology/graph.json."""
 
-    schema_id: Literal["book-ocr.knowledge-graph"] = GRAPH_SCHEMA_ID
-    schema_version: Literal["1.1.0"] = GRAPH_SCHEMA_VERSION
+    schema_id: Literal["kn-ontology.knowledge-graph"] = GRAPH_SCHEMA_ID
+    schema_version: Literal["1.0.0"] = GRAPH_SCHEMA_VERSION
     kind: Literal["book-knowledge-graph"] = "book-knowledge-graph"
     source_sha256: str = Field(pattern=SHA256_PATTERN)
     scheme: NativeScheme

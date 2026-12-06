@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from book_ocr.contracts.corpus_graph import CorpusBook
-from book_ocr.contracts.ontology import BookOntology
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
+from book_ocr.knowledge.core.contracts.corpus_graph import CorpusBook
+from book_ocr.knowledge.core.contracts.ontology import BookOntology
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge.core.corpus.graph import BookPublication, book_publication
 from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE, ONTOLOGY_RELATIVE
 from book_ocr.knowledge.vault.conventions import BOOK_VAULT

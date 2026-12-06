@@ -4,25 +4,20 @@ Each family has one version and no legacy read form: a resume refuses any other.
 dispatches a decoded record on its own `schema_id` and validates it with the current model, so a
 caller that does not know which family a file holds still gets a typed record or a named refusal.
 `schema_exports` renders the committed `schemas/<schema_id>/<version>.schema.json` files;
-`python -m book_ocr.contracts.catalog --check` fails when they drift from the models.
+`python -m book_ocr.contracts.catalog` fails when they drift from the models.
 """
 
 import argparse
 import hashlib
-import json
 import logging
 import sys
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 
 from pydantic import BaseModel
 
 from book_ocr.contracts.blocks import PageBlockLedger
 from book_ocr.contracts.classes import PageClassRecord, PilotSelection
-from book_ocr.contracts.corpus_graph import CORPUS_GRAPH_SCHEMA_ID, CorpusKnowledgeGraph
-from book_ocr.contracts.graph import GRAPH_SCHEMA_ID, GRAPH_SCHEMA_VERSION, BookKnowledgeGraph
-from book_ocr.contracts.ontology import ONTOLOGY_SCHEMA_ID, ONTOLOGY_SCHEMA_VERSION, BookOntology
 from book_ocr.contracts.package import (
     PACKAGE_SCHEMA_ID,
     PACKAGE_SCHEMA_VERSION,
@@ -64,14 +59,23 @@ from book_ocr.contracts.review import (
 from book_ocr.contracts.run import BookOcrRunConfig, BookPageManifest, BookStageRecord
 from book_ocr.contracts.scan_condition import SCAN_CONDITION_SCHEMA_ID, ScanCondition
 from book_ocr.contracts.structure import STRUCTURE_SCHEMA_ID, DocumentStructure
-from book_ocr.contracts.taxonomy import TAXONOMY_SCHEMA_ID, BookTaxonomyMappings
-from book_ocr.contracts.term_candidates import TERM_CANDIDATES_SCHEMA_ID, BookTermCandidates
+from book_ocr.knowledge.core.contracts.catalog import (
+    FAMILIES as ONTOLOGY_FAMILIES,
+)
+from book_ocr.knowledge.core.contracts.catalog import (
+    ContractFamily,
+    json_bytes,
+    json_schema,
+)
+from book_ocr.knowledge.core.contracts.catalog import (
+    schema_exports as render_schema_exports,
+)
+from book_ocr.knowledge.core.contracts.catalog import schema_relative_path as schema_relative_path
+from book_ocr.knowledge.core.contracts.catalog import schema_urn as schema_urn
 from book_ocr.support.project_root import discover_project_root
 
 _LOG = logging.getLogger(__name__)
 
-CURRENT_VERSION = "1.0.0"
-SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 SCHEMA_DIRNAME = "schemas"
 
 
@@ -79,17 +83,8 @@ class ContractError(ValueError):
     """A record names no known family, or a version this build does not read."""
 
 
-@dataclass(frozen=True)
-class ContractFamily:
-    """One registered family: its identity, its current model, and what it holds."""
-
-    schema_id: str
-    description: str
-    model: type[BaseModel]
-    version: str = CURRENT_VERSION
-
-
 FAMILIES: tuple[ContractFamily, ...] = (
+    *ONTOLOGY_FAMILIES,
     ContractFamily(
         "book-ocr.block-ledger",
         "One scanned page's blocks, raw engine readings, and uncertainty spans.",
@@ -101,31 +96,14 @@ FAMILIES: tuple[ContractFamily, ...] = (
         PageCorrectionOverlay,
     ),
     ContractFamily(
-        CORPUS_GRAPH_SCHEMA_ID,
-        "Shared reference and reviewer groups with evidence from recovered books.",
-        CorpusKnowledgeGraph,
-    ),
-    ContractFamily(
         STRUCTURE_SCHEMA_ID,
         "Printed pages, hierarchy, and figure, table, and equation numbers of one scanned book.",
         DocumentStructure,
     ),
     ContractFamily(
-        GRAPH_SCHEMA_ID,
-        "Evidenced nodes and edges for one book.",
-        BookKnowledgeGraph,
-        GRAPH_SCHEMA_VERSION,
-    ),
-    ContractFamily(
         "book-ocr.model-corrections",
         "Model edits for one scanned page, read by resolution and not produced by it.",
         ModelCorrections,
-    ),
-    ContractFamily(
-        ONTOLOGY_SCHEMA_ID,
-        "Source-grounded concepts, aliases, relationships, and review proposals of one book.",
-        BookOntology,
-        ONTOLOGY_SCHEMA_VERSION,
     ),
     ContractFamily(
         "book-ocr.page-classes",
@@ -200,16 +178,6 @@ FAMILIES: tuple[ContractFamily, ...] = (
         BookStageRecord,
     ),
     ContractFamily(
-        TAXONOMY_SCHEMA_ID,
-        "Evidence-scoped SKOS mapping proposals and reviewer verdicts for one book.",
-        BookTaxonomyMappings,
-    ),
-    ContractFamily(
-        TERM_CANDIDATES_SCHEMA_ID,
-        "Typed term and entity proposals with resolved-text evidence from one book.",
-        BookTermCandidates,
-    ),
-    ContractFamily(
         "book-ocr.variant-manifest",
         "The image variants generated for one scanned page, and the maps back.",
         VariantManifest,
@@ -269,40 +237,15 @@ def read_current(record: Mapping[str, object], *, source: str = "<record>") -> B
     return found.model.model_validate(dict(record))
 
 
-def schema_relative_path(found: ContractFamily) -> str:
-    return f"{found.schema_id}/{found.version}.schema.json"
-
-
-def json_schema(found: ContractFamily) -> dict[str, object]:
-    """The validation JSON Schema of one family, with its dialect and stable id."""
-    schema = found.model.model_json_schema(mode="validation")
-    schema["$schema"] = SCHEMA_DIALECT
-    schema["$id"] = schema_urn(found.schema_id, found.version)
-    return schema
-
-
-def schema_urn(schema_id: str, version: str) -> str:
-    """The schema's stable id in the namespace of the id's first segment.
-
-    Every family this library owns is `urn:book-ocr:...`; the shared page-citation record keeps
-    the `llb` namespace it was defined in, as its schema id does.
-    """
-    namespace = schema_id.split(".", 1)[0]
-    return f"urn:{namespace}:artifact-contract:{schema_id}:{version}"
-
-
 def schema_digest(schema_id: str) -> str:
     """The SHA-256 of the published JSON Schema of the family ``schema_id``."""
     found = family(schema_id)
-    return hashlib.sha256(_json_bytes(json_schema(found))).hexdigest()
+    return hashlib.sha256(json_bytes(json_schema(found))).hexdigest()
 
 
 def schema_exports() -> dict[str, bytes]:
     """Every committed schema file, keyed by its path under `schemas/`."""
-    return {
-        schema_relative_path(found): _json_bytes(json_schema(found))
-        for found in sorted(FAMILIES, key=lambda item: item.schema_id)
-    }
+    return render_schema_exports(FAMILIES)
 
 
 def export_problems(root: Path) -> list[str]:
@@ -331,10 +274,6 @@ def write_exports(root: Path) -> None:
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
-
-
-def _json_bytes(value: object) -> bytes:
-    return (json.dumps(value, indent=2, sort_keys=True, ensure_ascii=True) + "\n").encode("ascii")
 
 
 def main(argv: Sequence[str] | None = None) -> int:

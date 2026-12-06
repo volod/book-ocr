@@ -4,8 +4,8 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from book_ocr.contracts.ontology import EvidenceRole
-from book_ocr.contracts.term_candidates import TermType
+from book_ocr.knowledge.core.contracts.evidence import EvidenceRole
+from book_ocr.knowledge.core.contracts.term_candidates import TermType
 from book_ocr.knowledge.core.ontology.claims import Span, trimmed
 from book_ocr.knowledge.core.ontology.terms import concept_key, is_label
 

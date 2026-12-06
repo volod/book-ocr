@@ -5,9 +5,8 @@ dropped. One known end and one unknown end is a proposal: the book may be relati
 something it never defines. An index sub-entry that names no term is a locator, not a relation.
 """
 
-from book_ocr.contracts.ontology import (
-    EvidenceRole,
-    EvidenceSpan,
+from book_ocr.knowledge.core.contracts.evidence import EvidenceRole, EvidenceSpan
+from book_ocr.knowledge.core.contracts.ontology import (
     ProposalReason,
     RelationKind,
     Relationship,

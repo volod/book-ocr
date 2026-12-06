@@ -10,9 +10,14 @@ definition is the printed text, and a concept the glossary does not define has n
 import json
 import re
 
-from book_ocr.contracts.ontology import BookOntology, Concept, EvidenceSpan, Relationship
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
-from book_ocr.contracts.term_candidates import BookTermCandidates
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.ontology import (
+    BookOntology,
+    Concept,
+    Relationship,
+)
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
+from book_ocr.knowledge.core.contracts.term_candidates import BookTermCandidates
 from book_ocr.knowledge.core.port import PageLinks, VaultConventions
 
 CONCEPTS_DIRNAME = "concepts"
@@ -154,9 +159,9 @@ def _concept(
     related = _relations(concept, relationships, by_id, names, links)
     if related:
         rows += ["## Relationships", "", *related, ""]
-    if concept.locators:
+    if concept.index_locators:
         rows += ["## Index", ""]
-        for locator in concept.locators:
+        for locator in concept.index_locators:
             where = links.index_place(locator, "../")
             label = ", ".join(
                 note_text(part) for part in (locator.heading, locator.subentry) if part
@@ -204,8 +209,9 @@ def _links(evidence: list[EvidenceSpan], role: str | None, links: PageLinks) -> 
     for item in evidence:
         if role is not None and item.role != role:
             continue
-        line = f"- {item.role}: {_evidence([item], links)}"
-        if line not in rows:
+        href = _evidence([item], links)
+        line = f"- {item.role}: {href}"
+        if href and line not in rows:
             rows.append(line)
     return rows
 
@@ -214,7 +220,11 @@ def _evidence(evidence: list[EvidenceSpan], links: PageLinks, up: str = "../") -
     """Links to each evidence anchor, from a note ``up`` below the vault root."""
     rows: list[str] = []
     for item in evidence:
-        link = f"[{links.page_label(item.pdf_page)}]({up}{item.vault_file}#^{item.vault_anchor})"
+        page, note = item.page, item.note
+        if note is None:
+            continue
+        label = links.page_label(page.page) if page is not None else note.file
+        link = f"[{label}]({up}{note.file}#^{note.anchor})"
         if link not in rows:
             rows.append(link)
     return ", ".join(rows)

@@ -5,14 +5,14 @@ import re
 from collections.abc import Iterator
 from urllib.parse import quote
 
-from book_ocr.contracts.graph import (
+from book_ocr.knowledge.core.contracts.graph import (
     BookKnowledgeGraph,
     ConceptNode,
     EntityNode,
     GraphEdge,
     ReferenceConcept,
 )
-from book_ocr.contracts.ontology import Concept
+from book_ocr.knowledge.core.contracts.ontology import Concept
 
 _NS = "urn:book-ocr:ontology:"
 _PREFIXES = f"@prefix bocr: <{_NS}> .\n@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n"

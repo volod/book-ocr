@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 from posixpath import relpath
 
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings, TaxonomyMapping
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings, TaxonomyMapping
 from book_ocr.knowledge.core.graph.terms import graph_id
 from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE
 from book_ocr.knowledge.core.port import VaultConventions

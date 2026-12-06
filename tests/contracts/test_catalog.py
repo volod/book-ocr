@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from book_ocr.contracts import catalog
+from book_ocr.knowledge.core.contracts import catalog as ontology_catalog
 
 
 def test_schema_export_check_and_regeneration(tmp_path: Path) -> None:
@@ -17,11 +18,14 @@ def test_schema_export_check_and_regeneration(tmp_path: Path) -> None:
     assert catalog.main([*args, "--write"]) == 0
     assert len(catalog.schema_exports()) == 29
     shared = set()
+    ontology_ids = set()
     for exported in root.glob("*/*.schema.json"):
         schema_id = exported.parent.name
-        namespace = "book-ocr" if schema_id.startswith("book-ocr.") else "llb"
+        namespace = schema_id.split(".", 1)[0]
         if namespace == "llb":
             shared.add(schema_id)
+        if namespace == "kn-ontology":
+            ontology_ids.add(schema_id)
         current = json.loads(exported.read_bytes())
         version = exported.name.removesuffix(".schema.json")
         assert version == catalog.family(schema_id).version
@@ -29,6 +33,13 @@ def test_schema_export_check_and_regeneration(tmp_path: Path) -> None:
         assert current["properties"]["schema_id"]["const"] == schema_id
     # Only the page-citation record keeps the shared namespace of the PDF text lane.
     assert shared == {"llb.pdf-citations"}
+    assert ontology_ids == {family.schema_id for family in ontology_catalog.FAMILIES}
+    assert len(ontology_ids) == 5
+    assert ontology_catalog.schema_exports() == {
+        path: data
+        for path, data in catalog.schema_exports().items()
+        if path.split("/", 1)[0] in ontology_ids
+    }
     schema = next(root.glob("*/*.schema.json"))
     schema.write_text("{}")
     orphan = root / "orphan.schema.json"

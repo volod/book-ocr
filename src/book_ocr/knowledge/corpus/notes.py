@@ -2,7 +2,7 @@
 
 from html import escape
 
-from book_ocr.contracts.corpus_graph import CorpusHub, CorpusKnowledgeGraph
+from book_ocr.knowledge.core.contracts.corpus_graph import CorpusHub, CorpusKnowledgeGraph
 from book_ocr.knowledge.core.corpus.graph import corpus_graph_bytes
 from book_ocr.knowledge.core.corpus.links import CORPUS_GRAPH_FILENAME, book_folder
 from book_ocr.knowledge.core.vault.metadata import ascii_markdown
@@ -48,10 +48,12 @@ def _hub_note(hub: CorpusHub, folders: dict[str, str]) -> bytes:
         kind = f" ({member.relation})" if member.relation else ""
         lines.append(f"- [{label}](../{folder}/{member.note}){kind}")
         evidence = dict.fromkeys(
-            (span.pdf_page, span.vault_file, span.vault_anchor) for span in member.evidence
+            (page.page, note.file, note.anchor)
+            for span in member.evidence
+            if (page := span.page) is not None and (note := span.note) is not None
         )
-        for page, note, anchor in evidence:
-            lines.append(f"  - [PDF page {page}](../{folder}/{note}#^{anchor})")
+        for page_number, file, anchor in evidence:
+            lines.append(f"  - [PDF page {page_number}](../{folder}/{file}#^{anchor})")
     return ("\n".join(lines) + "\n").encode("ascii")
 
 

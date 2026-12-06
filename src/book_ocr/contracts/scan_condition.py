@@ -20,7 +20,7 @@ from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
 from book_ocr.contracts.projection import RedistributionClass
-from book_ocr.contracts.taxonomy import SHA256_PATTERN
+from book_ocr.knowledge.core.contracts.taxonomy import SHA256_PATTERN
 
 SCAN_CONDITION_SCHEMA_ID: Final = "book-ocr.scan-condition"
 SCAN_CONDITION_SCHEMA_VERSION: Final = "1.0.0"

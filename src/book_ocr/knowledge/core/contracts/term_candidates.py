@@ -4,10 +4,10 @@ from typing import Literal
 
 from pydantic import Field
 
-from book_ocr.contracts.base import ArtifactContract, StrictRow
-from book_ocr.contracts.ontology import EvidenceSpan
+from book_ocr.knowledge.core.contracts.base import ArtifactContract, StrictRow
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
 
-TERM_CANDIDATES_SCHEMA_ID: Literal["book-ocr.term-candidates"] = "book-ocr.term-candidates"
+TERM_CANDIDATES_SCHEMA_ID: Literal["kn-ontology.term-candidates"] = "kn-ontology.term-candidates"
 
 TermType = Literal[
     "concept",
@@ -35,7 +35,7 @@ class TermCandidate(StrictRow):
 class BookTermCandidates(ArtifactContract):
     """`ontology/term-candidates.json`, including the enabled subset of the closed type set."""
 
-    schema_id: Literal["book-ocr.term-candidates"] = TERM_CANDIDATES_SCHEMA_ID
+    schema_id: Literal["kn-ontology.term-candidates"] = TERM_CANDIDATES_SCHEMA_ID
     schema_version: Literal["1.0.0"] = "1.0.0"
     kind: Literal["book-term-candidates"] = "book-term-candidates"
     source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")

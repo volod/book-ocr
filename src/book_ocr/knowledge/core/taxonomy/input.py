@@ -13,11 +13,15 @@ from pydantic import Field
 from rdflib import OWL, RDF, SKOS, Graph, Literal, URIRef
 from rdflib.exceptions import ParserError
 
-from book_ocr.contracts.base import StrictRow
-from book_ocr.contracts.taxonomy import SHA256_PATTERN, ReferenceScheme, VerificationState
+from book_ocr.knowledge.core.contracts.base import StrictRow
+from book_ocr.knowledge.core.contracts.taxonomy import SHA256_PATTERN, ReferenceScheme
+from book_ocr.knowledge.core.contracts.vocabulary import (
+    SKOS_VERIFICATION_PREDICATE,
+    VERIFICATION_STATES,
+    VerificationState,
+)
 
 _HEADER = ["id", "pref_label", "alt_labels", "broader"]
-_KN_VERIFICATION = "#semantic/verificationState"
 
 
 class SchemeInput(StrictRow):
@@ -139,17 +143,13 @@ def _label_order(label: Literal) -> tuple[int, str, str]:
 def _verification(
     graph: Graph, scheme: URIRef, supplied: VerificationState | None
 ) -> VerificationState | None:
-    states = {
-        str(value)
-        for prop, value in graph.predicate_objects(scheme)
-        if str(prop).endswith(_KN_VERIFICATION)
-    }
+    states = {str(value) for value in graph.objects(scheme, SKOS_VERIFICATION_PREDICATE)}
     if not states:
         return supplied
     if len(states) != 1:
         raise ValueError("conflicting SKOS verification states")
     state = next(iter(states))
-    if state not in ("verified", "unverified"):
+    if state not in VERIFICATION_STATES:
         raise ValueError("unknown SKOS verification state")
     if supplied is not None and supplied != state:
         raise ValueError("manifest verification conflicts with SKOS verification")

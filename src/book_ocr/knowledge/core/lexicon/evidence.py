@@ -3,11 +3,11 @@
 import hashlib
 import re
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Literal
 
-from book_ocr.contracts.ontology import EvidenceSpan
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
 from book_ocr.knowledge.core.ontology.claims import Span
 from book_ocr.knowledge.core.ontology.terms import concept_key, singular_key
 from book_ocr.knowledge.core.port import ConfusionClass, EvidenceSource
@@ -57,8 +57,15 @@ class Passage:
 class RecognitionText:
     """The readable passages of a source by page. ``confusion`` classes a near-miss's edit."""
 
-    def __init__(self, source: EvidenceSource, confusion: ConfusionClass | None = None) -> None:
+    def __init__(
+        self,
+        source: EvidenceSource,
+        confusion: ConfusionClass | None = None,
+        *,
+        evidence_key: Callable[[EvidenceSpan], str] = EvidenceSpan.model_dump_json,
+    ) -> None:
         self.confusion = confusion
+        self.evidence_key = evidence_key
         self.docs = {doc.doc_id: doc for doc in source.docs}
         self.pages: dict[int, list[Passage]] = defaultdict(list)
         self.nodes: dict[str, set[int]] = defaultdict(set)
@@ -66,12 +73,12 @@ class RecognitionText:
             if doc.role == "index":
                 continue
             for fragment in doc.fragments:
-                if fragment.tainted:
+                if fragment.tainted or fragment.page is None:
                     continue
                 span = Span(doc, fragment.char_start, fragment.char_end)
-                self.pages[fragment.pdf_page].extend(_passages(span))
+                self.pages[fragment.page.page].extend(_passages(span))
                 if doc.role == "body":
-                    self.nodes[doc.node_id].add(fragment.pdf_page)
+                    self.nodes[doc.node_id].add(fragment.page.page)
 
     def text(self, row: EvidenceSpan) -> str:
         return self.docs[row.doc_id].text[row.char_start : row.char_end]
@@ -96,7 +103,7 @@ class RecognitionText:
             context_digest,
             confusion or "",
             mapping_id or "",
-            *(row.model_dump_json() + self.text(row) for row in evidence),
+            *(self.evidence_key(row) + self.text(row) for row in evidence),
         )
         digest = hashlib.sha256("\0".join(fields).encode("utf-8")).hexdigest()
         return LexiconFlag(

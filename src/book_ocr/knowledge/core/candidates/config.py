@@ -6,8 +6,8 @@ from typing import Self, get_args
 
 from pydantic import Field, model_validator
 
-from book_ocr.contracts.base import StrictRow
-from book_ocr.contracts.term_candidates import TermType
+from book_ocr.knowledge.core.contracts.base import StrictRow
+from book_ocr.knowledge.core.contracts.term_candidates import TermType
 from book_ocr.knowledge.core.ontology.claims import Span
 from book_ocr.knowledge.core.ontology.terms import concept_key
 

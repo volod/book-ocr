@@ -5,8 +5,8 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import StrictRow
-from book_ocr.contracts.ontology import EvidenceSpan
-from book_ocr.contracts.taxonomy import MAPPING_ID_PATTERN
+from book_ocr.contracts.review_evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.taxonomy import MAPPING_ID_PATTERN
 
 FlagReason = Literal[
     "mapping-gap", "index-term-absent", "near-miss", "acronym-expansion", "symbol-unit"

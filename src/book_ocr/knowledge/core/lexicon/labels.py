@@ -5,9 +5,13 @@ from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from book_ocr.contracts.ontology import BookOntology, EvidenceSpan, IndexLocator
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
-from book_ocr.contracts.term_candidates import BookTermCandidates
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.ontology import (
+    BookOntology,
+    IndexLocator,
+)
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
+from book_ocr.knowledge.core.contracts.term_candidates import BookTermCandidates
 from book_ocr.knowledge.core.lexicon.evidence import (
     FlagReason,
     LexiconFlag,
@@ -46,7 +50,7 @@ def lexicon_flags(
         ]
         forms = set(_labels(labels))
         labels.extend(references.get(concept.concept_id, []))
-        for locator in concept.locators:
+        for locator in concept.index_locators:
             page = locator.pdf_page
             if page is None:
                 yield _locator_flag(text, locator)

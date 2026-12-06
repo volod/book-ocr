@@ -5,7 +5,8 @@ import re
 from enum import StrEnum
 from pathlib import PurePosixPath
 
-from book_ocr.contracts.ontology import Concept, EvidenceSpan
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.ontology import Concept
 from book_ocr.knowledge.core.port import VaultConventions
 from book_ocr.knowledge.core.vault.notes import CONCEPTS_DIRNAME, note_names
 
@@ -63,7 +64,7 @@ def wiki(path: str, anchor: str = "") -> str:
 
 
 def evidence_links(rows: list[EvidenceSpan]) -> list[str]:
-    return list(dict.fromkeys(wiki(row.vault_file, row.vault_anchor) for row in rows))
+    return list(dict.fromkeys(wiki(note.file, note.anchor) for row in rows if (note := row.note)))
 
 
 def front_matter(props: Properties) -> str:

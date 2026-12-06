@@ -1,15 +1,15 @@
 """The evidenced term subgraph shared by graph export and vault SKOS."""
 
-from book_ocr.contracts.graph import (
+from book_ocr.knowledge.core.contracts.graph import (
     BookKnowledgeGraph,
     ConceptNode,
     GraphEdge,
     NativeScheme,
     ReferenceConcept,
 )
-from book_ocr.contracts.ontology import BookOntology
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
-from book_ocr.contracts.term_candidates import BookTermCandidates
+from book_ocr.knowledge.core.contracts.ontology import BookOntology
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
+from book_ocr.knowledge.core.contracts.term_candidates import BookTermCandidates
 from book_ocr.knowledge.core.graph.terms import entity_nodes, graph_id
 from book_ocr.knowledge.core.port import EvidenceSource
 

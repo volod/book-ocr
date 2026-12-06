@@ -16,19 +16,21 @@ from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, RDF, SKOS
 
 from book_ocr.contracts.catalog import schema_digest, schema_exports
-from book_ocr.contracts.graph import BookKnowledgeGraph
 from book_ocr.contracts.markers import MARKER
-from book_ocr.contracts.ontology import BookOntology, EvidenceSpan
 from book_ocr.contracts.package import (
     MANIFEST_NAME,
     BookReviewSummary,
     KnowledgePackageManifest,
     MemberRole,
 )
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge import build_knowledge_graph, build_ontology
+from book_ocr.knowledge.core.contracts import KN_ONTOLOGY_VERSION
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.graph import BookKnowledgeGraph
+from book_ocr.knowledge.core.contracts.ontology import BookOntology
+from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE
-from book_ocr.knowledge_package import KnowledgePackage, read_package, write_package
+from book_ocr.knowledge_package import KnowledgePackage, PackageError, read_package, write_package
 from book_ocr.knowledge_package.members import PACKAGE_CONTRACTS
 from book_ocr.recovery.pipeline.config import read_config
 from book_ocr.recovery.review.io import queue_path, read_queue
@@ -61,6 +63,13 @@ def test_the_manifest_names_the_run_the_contracts_and_every_member(
     manifest = package.manifest
     config = read_config(planted)
     assert manifest.book_ocr_version == project_info().version
+    assert manifest.schema_version == "2.0.0"
+    assert manifest.kn_ontology_version == KN_ONTOLOGY_VERSION
+    assert {c.schema_id for c in manifest.contracts if c.schema_id.startswith("kn-ontology.")} == {
+        "kn-ontology.knowledge-graph",
+        "kn-ontology.ontology",
+        "kn-ontology.taxonomy-mappings",
+    }
     assert (manifest.source.sha256, manifest.source.page_count) == (
         config.source.sha256,
         config.source.page_count,
@@ -223,3 +232,36 @@ def test_the_summary_refuses_counts_that_do_not_add_up(
     payload[field] = [*pages, *pages] if value == "reversed" else value
     with pytest.raises(ValueError, match=message):
         BookReviewSummary.model_validate(payload)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ("old schema", "invalid manifest"),
+        ("wrong digest", "manifest contract identities, versions, or digests"),
+        ("missing member contract", "wrong manifest role or contract"),
+    ],
+)
+def test_reader_checks_current_contract_identity(
+    package: KnowledgePackage, tmp_path: Path, change: str, message: str
+) -> None:
+    files = package.files.copy()
+    manifest = json.loads(files[MANIFEST_NAME])
+    if change == "old schema":
+        manifest["schema_version"] = "1.1.0"
+        del manifest["kn_ontology_version"]
+    elif change == "wrong digest":
+        row = next(
+            row for row in manifest["contracts"] if row["schema_id"] == "kn-ontology.ontology"
+        )
+        row["sha256"] = "0" * 64
+    else:
+        row = next(row for row in manifest["members"] if row["role"] == "ontology")
+        row["schema_id"] = None
+    files[MANIFEST_NAME] = json.dumps(manifest).encode("ascii")
+    for name, data in files.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    with pytest.raises(PackageError, match=message):
+        read_package(tmp_path)

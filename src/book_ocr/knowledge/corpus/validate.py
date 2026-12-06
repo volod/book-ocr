@@ -4,7 +4,8 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from book_ocr.contracts.corpus_graph import CorpusKnowledgeGraph, CorpusMembership
+from book_ocr.knowledge.core.contracts.corpus_graph import CorpusKnowledgeGraph, CorpusMembership
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
 from book_ocr.knowledge.core.corpus.graph import group_corpus
 from book_ocr.knowledge.core.corpus.links import BOOKS_DIRNAME, CORPUS_GRAPH_FILENAME, book_folder
 from book_ocr.knowledge.corpus.notes import HUBS_DIRNAME, corpus_notes
@@ -87,17 +88,26 @@ def _check_evidence(report: ValidationReport, members: list[CorpusMembership]) -
         return
     ctx = report.context
     docs = {doc.rel: doc for doc in ctx.docs}
+    notes = {note.file for row in members for span in row.evidence if (note := span.note)}
     anchors = {
         path: set(block_anchor_names(docs[path].body))
-        for path in {span.vault_file for row in members for span in row.evidence}
+        for path in notes
         if path.startswith(f"{CONTENT_DIRNAME}/") and path in docs
     }
     for row in members:
         if row.note not in docs:
             raise ValueError(f"missing corpus member note for {row.concept_id}")
-        if any(
-            span.vault_anchor not in anchors.get(span.vault_file, set())
-            or span.pdf_page > ctx.config.source.page_count
-            for span in row.evidence
+        if not all(
+            _span_opens(span, anchors, ctx.config.source.page_count) for span in row.evidence
         ):
             raise ValueError(f"missing corpus membership evidence for {row.concept_id}")
+
+
+def _span_opens(span: EvidenceSpan, anchors: dict[str, set[str]], page_count: int) -> bool:
+    note, page = span.note, span.page
+    return (
+        note is not None
+        and note.anchor in anchors.get(note.file, set())
+        and page is not None
+        and page.page <= page_count
+    )

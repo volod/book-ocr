@@ -6,7 +6,7 @@ from graphlib import TopologicalSorter
 from pathlib import PurePosixPath
 from typing import TypedDict
 
-from book_ocr.contracts.ontology import BookOntology, Relationship
+from book_ocr.knowledge.core.contracts.ontology import BookOntology, Relationship
 from book_ocr.knowledge.core.vault.metadata import NATIVE_HUB, evidence_links, wiki
 from book_ocr.knowledge.core.vault.taxonomy import VaultTaxonomy
 

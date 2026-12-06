@@ -5,7 +5,8 @@ A parenthetical headword alias, ``Also called X``, ``X: See Y``, an index ``X, s
 concept's own term, is ambiguous and goes to review for every claim that printed it.
 """
 
-from book_ocr.contracts.ontology import EvidenceSpan, ProposalReason
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.ontology import ProposalReason
 from book_ocr.knowledge.core.ontology.book import Book
 from book_ocr.knowledge.core.ontology.claims import AliasClaim
 from book_ocr.knowledge.core.ontology.terms import concept_key, phrase_key

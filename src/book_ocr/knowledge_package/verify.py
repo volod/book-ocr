@@ -16,7 +16,12 @@ from book_ocr.contracts.catalog import ContractError, read_current
 from book_ocr.contracts.package import MANIFEST_NAME, KnowledgePackageManifest, PackageMember
 from book_ocr.contracts.scan_condition import ScanCondition
 from book_ocr.knowledge_package.archive import read_files
-from book_ocr.knowledge_package.members import member_set_problems, scan_condition_member
+from book_ocr.knowledge_package.members import (
+    contract_digests,
+    member_role,
+    member_set_problems,
+    scan_condition_member,
+)
 
 _ACCESS_RIGHTS = "dcterms:accessRights"
 _LICENCE_FIELD = "licence"
@@ -69,6 +74,10 @@ def _problems(manifest: KnowledgePackageManifest, files: dict[str, bytes]) -> li
     listed = {member.path: member for member in manifest.members}
     unlisted = sorted(set(files) - set(listed) - {MANIFEST_NAME})
     problems = [f"unlisted file {name}" for name in unlisted]
+    if sorted(manifest.contracts, key=lambda row: row.schema_id) != contract_digests():
+        problems.append(
+            "manifest contract identities, versions, or digests differ from the catalog"
+        )
     problems.extend(member_set_problems(manifest.members))
     for member in manifest.members:
         data = files.get(member.path)
@@ -109,6 +118,12 @@ def _condition_problems(manifest: KnowledgePackageManifest, files: dict[str, byt
 
 
 def _content_problems(member: PackageMember, data: bytes, licence: str) -> list[str]:
+    try:
+        role, schema_id = member_role(member.path)
+    except ValueError as exc:
+        return [str(exc)]
+    if (member.role, member.schema_id) != (role, schema_id):
+        return [f"{member.path} has the wrong manifest role or contract"]
     if member.role == "skos":
         expected = f'{_ACCESS_RIGHTS} "{licence}"'
         return [] if expected in data.decode("utf-8") else [f"{member.path} lacks {expected}"]

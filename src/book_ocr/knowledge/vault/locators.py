@@ -8,7 +8,7 @@ scan, or held twice, with a link to each copy.
 
 from collections.abc import Callable
 
-from book_ocr.contracts.ontology import IndexLocator
+from book_ocr.knowledge.core.contracts.ontology import IndexLocator
 from book_ocr.knowledge.ontology.source import PageMap
 from book_ocr.recovery.document.structure.folios.page_labels import PageLabels
 from book_ocr.recovery.publication.projection.locations import PageTarget

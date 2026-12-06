@@ -25,64 +25,15 @@ Event Horizon's staged import passed against the release candidate `v1.0.0rc1` a
 moved to `1.1.0` with the scan-condition record
 ([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)), and the
 library was regrouped into recovery and knowledge domains with no alias kept for an old import
-path or command form ([changes since the candidate](../releases/unreleased.md)). Prerequisites in
+path or command form. The package now uses schema `2.0.0` with the migrated ontology contracts
+([record 0069](records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md)). See the
+[changes since the candidate](../releases/unreleased.md). Prerequisites in
 another repository are named in `Dependencies`; the cross-project order is the
 [KN Event Horizon integration design](../design/kn-event-horizon.md#mutual-dependencies).
 
 ## Agent Implementation Tasks
 
 ### Stage 4 kn-ontology library extraction -- `kn-ontology-extraction`
-
-#### kn-ontology-record-contracts
-
-The ontology family's records belong to book-ocr's namespace and carry book-only evidence fields
-on every span. Another producer could not write them, and KN pins them as book-ocr's. The core
-they move into is isolated and self-contained
-([record 0068](records/0068-kn-ontology-extraction-kn-ontology-core-isolation.md)).
-
-1. Move the five contracts (ontology, term candidates, taxonomy mappings, knowledge graph, and
-   corpus graph) into the core under the `kn-ontology` namespace, as the
-   [design's contracts](../design/kn-ontology.md#contracts) set out: the required span core, the
-   closed `page` and `note` locators, and the index locator's printed page kept on the `index`
-   source.
-2. Define the rights class and the scheme verification vocabulary once in the core. The
-   projection imports the rights class. The SKOS verification predicate becomes a named
-   constant, replacing the string suffix in the scheme loader.
-3. Give the core its own schema catalog, which book-ocr's catalog includes.
-4. Move the knowledge package to schema `2.0.0`, with its manifest naming the `kn-ontology`
-   contracts and the library version.
-
-- Serves: `kn-ontology-extraction` -- [Stage 4 kn-ontology library extraction](../design/spec.md#stage-4-kn-ontology-library-extraction)
-- Agent status: CLEAR
-- Dependencies: none.
-- User-visible outcome: The ontology, mapping, graph, candidate, and corpus records have a
-  producer-neutral identity and evidence shape. The package declares the new contracts.
-- Scope boundary:
-  - In scope: the five contracts, the rights class and verification vocabulary, the catalog
-    composition, the package manifest and version, the regenerated `schemas/`, and the records'
-    readers and writers.
-  - Out of scope: the projection, references, markers, scan condition, and recognition-review
-    contracts, which keep their bytes; any vault change; and the new repository.
-- Data and artifact paths: `src/book_ocr/knowledge/core/`, `src/book_ocr/contracts/`,
-  `src/book_ocr/knowledge_package/`, `schemas/`, `src/book_ocr/testing/`, the
-  [unreleased changes](../releases/unreleased.md), and a task record.
-- Execution path:
-  1. Change the contracts and run `make generate-contracts`.
-  2. Rerun the captured outputs.
-  3. Add a normalizing comparison test that maps the old span fields to the new locators and
-     compares every record.
-  4. Run `make ci`.
-- Acceptance gates:
-  - The drift check passes with `schemas/kn-ontology.*` present and the five `book-ocr.*`
-    ontology-family schema folders removed.
-  - The projection, references, markers, scan-condition, and recognition-review schema bytes are
-    unchanged.
-  - Every vault output is byte-identical. Every record differs only in schema identity and
-    locator shape, which the normalizing test proves.
-  - The package verifies at `2.0.0`, and the unreleased notes list each moved contract with its
-    old and new identity and digest.
-- Documentation target: [Knowledge package](current/book-recovery/knowledge-package.md) and
-  [Source ontology](current/book-recovery/source-ontology.md).
 
 #### kn-ontology-library-extraction
 
@@ -97,7 +48,7 @@ The core leaves book-ocr: the isolated subpackage and its contracts become `kn_o
 
 - Serves: `kn-ontology-extraction` -- [Stage 4 kn-ontology library extraction](../design/spec.md#stage-4-kn-ontology-library-extraction)
 - Agent status: CLEAR
-- Requires: `kn-ontology-record-contracts`, `kn-ontology-repository`
+- Requires: `kn-ontology-repository`
 - Dependencies: none. Commits and pushes in `volod/kn-ontology` happen when the owner asks, as in
   any repository.
 - User-visible outcome: kn-ontology installs from git without book-ocr. It is a typed library with
@@ -118,7 +69,8 @@ The core leaves book-ocr: the isolated subpackage and its contracts become `kn_o
     runtime dependencies.
   - Every assertion of a moved book-ocr test has a counterpart in kn-ontology, or stays in
     book-ocr as an adapter or end-to-end test. The record lists the mapping.
-  - Its schemas equal the ones `kn-ontology-record-contracts` generated, byte for byte.
+  - Its schemas match the exports in
+    [record 0069](records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md) byte for byte.
 - Documentation target: kn-ontology's current-state docs. Here,
   [Source ontology](current/book-recovery/source-ontology.md) links to them.
 
@@ -159,7 +111,8 @@ that copy.
 - Acceptance gates:
   - No module below `src/book_ocr/` defines what kn-ontology exports. The layout test now
     refuses a `book_ocr.knowledge.core` package.
-  - Every captured output is byte-identical to its state after `kn-ontology-record-contracts`.
+  - Every captured output is byte-identical to the post-migration capture in
+    [record 0069](records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md).
   - The wheel run passes. Both scratch-consumer cases behave as stated, with the uv version
     recorded.
   - The migration table covers every moved path.
@@ -253,7 +206,8 @@ fixtures that passed. Since the candidate, several things changed:
   [record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md));
 - the package schema, `1.1.0`
   ([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)),
-  then `2.0.0` with the `kn-ontology.*` contracts once Stage 4 lands;
+  then `2.0.0` with the `kn-ontology.*` contracts
+  ([record 0069](records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md));
 - the library's module paths, moved by the package layout, and one command form, removed, with no
   alias kept; Stage 4 moves the source-agnostic ontology core to `kn_ontology`.
 

@@ -3,8 +3,8 @@
 from collections import defaultdict
 from pathlib import PurePosixPath
 
-from book_ocr.contracts.graph import EntityNode
-from book_ocr.contracts.ontology import BookOntology, Concept, Relationship
+from book_ocr.knowledge.core.contracts.graph import EntityNode
+from book_ocr.knowledge.core.contracts.ontology import BookOntology, Concept, Relationship
 from book_ocr.knowledge.core.vault.metadata import (
     CLASS_DIR,
     CONCEPT_CLASS,
@@ -139,7 +139,7 @@ def concept_metadata(
     evidence = [
         *concept.evidence,
         *(span for alias in concept.aliases for span in alias.evidence),
-        *(locator.evidence for locator in concept.locators),
+        *(locator.evidence for locator in concept.index_locators),
     ]
     props: Properties = {
         "bocr_concept_id": concept.concept_id,

@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import Field, TypeAdapter
 
-from book_ocr.contracts.taxonomy import MAPPING_ID_PATTERN, MappingDecision
+from book_ocr.knowledge.core.contracts.taxonomy import MAPPING_ID_PATTERN, MappingDecision
 from book_ocr.knowledge.core.port import ReviewStore
 
 DECISIONS_NAME = "taxonomy-decisions.json"

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from book_ocr.contracts.corpus_graph import CorpusDecision, CorpusKnowledgeGraph
+from book_ocr.knowledge.core.contracts.corpus_graph import CorpusDecision, CorpusKnowledgeGraph
 from book_ocr.knowledge.core.corpus.graph import group_corpus
 from book_ocr.knowledge.core.corpus.links import CORPUS_GRAPH_FILENAME, local_wikis
 from book_ocr.knowledge.corpus.notes import corpus_notes

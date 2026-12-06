@@ -4,8 +4,8 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from book_ocr.contracts.ontology import EvidenceSpan
-from book_ocr.contracts.term_candidates import BookTermCandidates, TermCandidate
+from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
+from book_ocr.knowledge.core.contracts.term_candidates import BookTermCandidates, TermCandidate
 from book_ocr.knowledge.core.ontology.terms import concept_key, singular_key
 from book_ocr.knowledge.core.port import EvidenceSource
 
@@ -66,7 +66,7 @@ class BookTerms:
 
 def _expansion_order(row: TermCandidate) -> tuple[bool, int, str, int]:
     span = row.evidence
-    return span.method != "acronym-list", span.pdf_page, span.block_id, span.char_start
+    return span.method != "acronym-list", span.page_number, span.block_key, span.char_start
 
 
 def _forms(key: str, evidence: tuple[EvidenceSpan, ...] = ()) -> Iterator[Form]:

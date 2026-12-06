@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.structure import StructureNode
+from book_ocr.knowledge.core.contracts.evidence import NoteLocator, PageLocator
 from book_ocr.knowledge.core.ontology.documents import DocRole, Fragment, SourceDoc
 from book_ocr.recovery.document.structure.term_lists import term_list_role
 from book_ocr.recovery.publication.citations.catalog import Catalog, build_catalog
@@ -136,4 +137,10 @@ def _fragment(pdf_page: int, raw: object) -> Fragment | None:
     tainted = isinstance(markers, list) and any(
         isinstance(row, dict) and row.get("reason") in _BLOCK_REASONS for row in markers
     )
-    return Fragment(block_id, pdf_page, start, end, vault, anchor, tainted)
+    return Fragment(
+        start,
+        end,
+        tainted,
+        page=PageLocator(kind="page", page=pdf_page, block_id=block_id),
+        note=NoteLocator(kind="note", file=vault, anchor=anchor),
+    )

@@ -90,5 +90,6 @@ that repository that stayed there point at its `main` branch.
 | 0066 | `book-concept-locator-navigation` | [0066-pdf-source-ontology-book-concept-locator-navigation](0066-pdf-source-ontology-book-concept-locator-navigation.md) |
 | 0067 | `book-index-entry-attribution` | [0067-pdf-source-ontology-book-index-entry-attribution](0067-pdf-source-ontology-book-index-entry-attribution.md) |
 | 0068 | `kn-ontology-core-isolation` | [0068-kn-ontology-extraction-kn-ontology-core-isolation](0068-kn-ontology-extraction-kn-ontology-core-isolation.md) |
+| 0069 | `kn-ontology-record-contracts` | [0069-kn-ontology-extraction-kn-ontology-record-contracts](0069-kn-ontology-extraction-kn-ontology-record-contracts.md) |
 
-Next unused sequence is `0069`.
+Next unused sequence is `0070`.
