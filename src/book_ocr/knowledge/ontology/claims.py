@@ -13,15 +13,28 @@ from book_ocr.knowledge.ontology.source import SourceDoc
 
 @dataclass(frozen=True, slots=True)
 class Span:
-    """A printed span of one projected document."""
+    """A printed span of one projected document.
+
+    ``cuts`` are ``[start, end)`` ranges the text leaves out: a hyphen and line break where a
+    printed line wraps inside a word. Evidence and taint still cover the whole span.
+    """
 
     doc: SourceDoc
     start: int
     end: int
+    cuts: tuple[tuple[int, int], ...] = ()
 
     @property
     def text(self) -> str:
-        return self.doc.text[self.start : self.end]
+        if not self.cuts:
+            return self.doc.text[self.start : self.end]
+        pieces: list[str] = []
+        cursor = self.start
+        for left, right in self.cuts:
+            pieces.append(self.doc.text[cursor:left])
+            cursor = right
+        pieces.append(self.doc.text[cursor : self.end])
+        return "".join(pieces)
 
     @property
     def tainted(self) -> bool:

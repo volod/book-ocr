@@ -83,6 +83,26 @@ page, and a printed page links wherever exactly one page of the scan carries it,
 | `book-ocr.ontology` | 1.1.0 | `bb038d93e19511b41fd679547052dadb792c0f4ae5f3747ed52ce67ec3ed1115` |
 | `book-ocr.knowledge-graph` | 1.1.0 | `911e985250673987a69a7f03c753e6e7cd819f59f5b67b334b630e06193e0705` |
 
+## Index entries keep their printed heading
+
+An index sub-entry and its pages now stay with the heading the book prints them under
+([record 0067](../impl/records/0067-pdf-source-ontology-book-index-entry-attribution.md)). No
+contract changed, but a real book's ontology, knowledge graph, and concept notes change with it.
+
+- An entry printed over several lines is one entry. A word broken by a hyphen is read whole
+  (`Attitude Determination and Control System (ADCS)`), an acronym or pages on the next line
+  finish the line before, and a see clause may run over three lines.
+- In an index read without indent, a capitalized line that the alphabetical run drops is still a
+  heading when it shares its first word with the heading beside it, or when it prints no pages,
+  opens sub-entries, and opens with that heading's letter. A letter heading (`## D`) ends the
+  heading before it. A heading cut off mid-line or too long to be a label still holds its
+  sub-entries.
+- On the target scan the ontology goes from 1,382 to 1,463 concepts, and 105 headings change
+  their locators. Eleven concepts take the full printed heading as their key
+  (`Compton Gamma Ray Observatory` becomes `Compton Gamma Ray Observatory (CGRO)`), so their ids
+  change. One becomes the alias its see line prints, and three, whose only locators belonged to
+  other headings, are gone. No other concept's id changes.
+
 ## Corpus documents and node ids
 
 The note boundaries of
@@ -105,7 +125,7 @@ and reuses its stages.
   fixture, and `book_ocr.support` (`paths.resolve_data_dir`, `gpu.GpuRequirementError`). Any
   other import of the candidate fails on this build, so each consumer lists its imports and
   command forms against these notes when it re-pins
-  ([plan](../impl/plan.md#book-ocr-consumer-repin)).
+  ([plan](../impl/plan.md#book-ocr-release-finalization)).
 - The knowledge package writer and reader moved from `book_ocr.package` to
   `book_ocr.knowledge_package` (`write_package`, `read_package`, `verify_package`), named for its
   contract `book-ocr.knowledge-package`. The `book-ocr package` command is unchanged.

@@ -30,7 +30,7 @@ make book-ocr-ontology BOOK_RUN=<run-dir>
 | --- | --- |
 | `src/book_ocr/contracts/ontology.py` | The `book-ocr.ontology` 1.1.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
 | `src/book_ocr/knowledge/ontology/source.py` | The projected documents of a run, the role each one plays (glossary, index, body), and the taint of each span |
-| `src/book_ocr/knowledge/apparatus/glossary.py`, `index.py`, `index_case.py`, `statements.py` | The readers: glossary entries, index lines, and plain statements in running text |
+| `src/book_ocr/knowledge/apparatus/glossary.py`, `index.py`, `index_case.py`, `index_wraps.py`, `statements.py` | The readers: glossary entries, index lines (their levels by case and order, and entries printed over several lines), and plain statements in running text |
 | `src/book_ocr/knowledge/ontology/assemble.py`, `aliases.py`, `relations.py`, `book.py` | What the evidence supports, and the proposals for the rest |
 | `src/book_ocr/knowledge/ontology/terms.py` | Concept keys, label checks, and the stable ids |
 | `src/book_ocr/contracts/term_candidates.py`, `src/book_ocr/knowledge/candidates/patterns.py` | The typed candidate record and the printed-term rules |
@@ -77,15 +77,45 @@ different definitions: each sense is its own concept, keyed `bus#1`, `bus#2`.
 
 **Index headings.** The index is read by the parser the vault linker and the reference sidecar
 use ([cross-references](structure-and-rendering.md#cross-references)), across all of its
-documents in order. A `see` or `see also` clause, at the end of a line or in parentheses, is
-blanked out first, keeping every offset; a heading ends where a parenthetical clause opens, at a
-dot leader, or before a bare page range. A sub-entry is read from the indent. When fewer than 5%
-of index lines kept an indent and at least 30% open with a capital, the index shows its levels by
-case: a lowercase line sits under the heading before it, and a capitalized line is a heading only
-when it lies on the longest alphabetical run of capitalized lines, because an index prints its
-headings in alphabetical order. A heading becomes a concept only when the index prints pages for
-it or its sub-entries, or a cross-reference. A line that ends in a hyphen or leaves a parenthesis
-unbalanced is a wrap and names no term. A sub-entry is a locator of its heading: printed page,
+documents in order. First, an entry printed over several lines is read as one line, keeping
+every offset. An entry continues on the next line when:
+
+- its line ends in a hyphen before a lowercase letter: a broken word, read whole, so
+  `Attitude Determination and Control Sys-` / `tem (ADCS)` is one heading;
+- a parenthesis it opens closes within three lines: a hyphen before a capital stays (`(P-` /
+  `POD)`), and a see clause may run over all three lines;
+- or it prints no pages and the next line opens with a parenthesis (`(CGRO)`) or a dot leader
+  (`....218, 221-223`).
+
+A parenthesis that never closes joins nothing (`Magnetoplasma (VAS-`). A `see` or `see also`
+clause, at the end of a line or in parentheses, is then blanked out, keeping every offset. A
+heading ends where a parenthetical clause opens, at a dot leader, or before a bare page range.
+
+A sub-entry is read from the indent. When fewer than 5% of index lines kept an indent and at
+least 30% open with a capital, the index shows its levels by case:
+
+- A lowercase line sits under the heading before it.
+- A capitalized line is a heading when it lies on the longest alphabetical run of capitalized
+  lines, because an index prints its headings in alphabetical order.
+- A book may order the words after the first by other rules than this reader. So a capitalized
+  line off the run is still a heading when its first word is that of the run heading before or
+  after it (`Attitude (psychological)` before `Attitude control`, `Payload, of a space mission`
+  after `Payload Processing Facility`).
+- A layout engine that reads a column out of order moves a heading out of place but not out of
+  its letter. So a pageless capitalized line off the run that opens lowercase sub-entries is a
+  heading when it opens with the letter of a run heading beside it (`Hydrogen` below
+  `Hyperspectral Imaging`). A capitalized sub-entry from another letter that has sub-entries of
+  its own stays under its heading (`Control methods` under `Attitude control`).
+- No line sits under a heading across a letter heading (`## D`); a running `# Index` title is
+  not one.
+
+A heading becomes a concept only when the index prints pages for it or its sub-entries, or a
+cross-reference. Some headings name no term: a line the layout engine cut off (a trailing hyphen
+or an unbalanced parenthesis that no line finishes), a line no label fits, and a heading whose
+label ends in a preposition or conjunction because its first sub-entry was glued to it. Each
+still holds the sub-entries below it, so they never pass to the heading before. An
+abbreviation's full stop (`vs.`, `e.g.`, `i.e.`, `cf.`) ends no sentence, so `vs. altitude` is a
+sub-entry. A sub-entry is a locator of its heading: printed page,
 the PDF page it maps to, `fitted` when that page's folio was fitted rather than read, the printed
 heading, and the sub-entry. A printed page maps when exactly one page of the scan carries it, read
 or fitted, and a vault note prints its text, by the vault's
@@ -209,10 +239,20 @@ locators land on a page that prints the term. Fitted locators raise an index-ter
 the read locators' rate (48% and 50%). In the pinned Obsidian, three followed locators (a
 fitted folio, a split page, and a page reached by a cut paragraph) land on the cited page.
 
+**Index attribution.** On 2026-12-06 the same run's index was read again, the four profile vaults
+re-rendered, and the queue rebuilt
+([record 0067](../../records/0067-pdf-source-ontology-book-index-entry-attribution.md)). The
+ontology has 1,463 concepts, up from 1,382. 105 headings changed their locators, and no
+unaffected concept's id changed. In a fresh seeded sample of 20 concepts with sub-entries, read
+against the index lines, none holds a sub-entry or a page that another heading prints. Index
+locators rose from 6,354 to 6,656, and mapped ones from 5,808 to 6,085. The index-term-absent
+flag rate stays at 50%, so the extra flags come from more locators, not wrong ones.
+
 **What would overturn it.** An accepted concept whose evidence span holds a marker token or does
 not cite its block's page. A second publication of these runs that differs by a byte. A content
 note that the ontology changes. More than one wrong heading in ten on another seeded index page,
-which would mean case and order do not mark this index's levels. A mapping-gap flag on a
+which would mean case and order do not mark this index's levels. A sub-entry in a seeded sample
+that the index lines print under another heading. A mapping-gap flag on a
 printed page the scan holds once, or a mapped locator whose PDF page breaks its read neighbours'
 folio offset.
 
@@ -223,19 +263,30 @@ folio offset.
 - A glossary is found by its section title only.
 - An index sub-entry that names a book term is a `structural` link, not a domain statement
   (`Ballistic coefficient` under `SkyLab`).
-- On the target scan, 546 of 6,354 index locators stay unmapped: 224 cite a printed page the
-  scan holds twice and 322 one it lacks
-  ([record 0066](../../records/0066-pdf-source-ontology-book-concept-locator-navigation.md)).
-  66 of 1,382 concept notes link only the index pages: 57 whose every locator the scan lacks,
-  and 9 with no locator, which only a cross-reference makes.
+- On the target scan, 571 of 6,656 index locators stay unmapped: 238 cite a printed page the
+  scan holds twice and 333 one it lacks
+  ([record 0067](../../records/0067-pdf-source-ontology-book-index-entry-attribution.md)).
+  76 of 1,463 concept notes link only the index pages: 62 whose every locator the scan lacks or
+  holds twice, and 14 with no locator, which only a cross-reference makes.
 - A page anchor opens where the paragraph that reaches the page starts, so a page whose first
   text continues the previous page's paragraph opens on that paragraph (p. 893 of the target
   scan); a page reached by a paragraph cut at the section cap opens on the cut piece that holds
   its text, which can start with the previous page's words (p. 789).
-- A heading with no locator of its own, or wrapped with a hyphen, loses its sub-entries to the
-  heading above it (`Atomic time` carries `tem (ADCS)`). Open task:
-  `book-index-entry-attribution`. It was measured in the
-  [ontology vault review](../../records/0063-pdf-source-ontology-book-ontology-vault-review.md).
+- Index attribution has limits
+  ([record 0067](../../records/0067-pdf-source-ontology-book-index-entry-attribution.md)):
+  - A heading glued to its first sub-entry is named by both when the label ends in no
+    preposition or conjunction (`Radiation effect on spacecraft structures` for `Radiation`).
+    Its sub-entries stay with it.
+  - A three-level index read without indent attributes a sub-sub-entry to the top heading
+    (`requirements impact` to `Attitude control`, not to `Control methods` under it).
+  - A heading that prints no label the reader accepts holds its sub-entries out of the ontology
+    rather than lend them to the heading before (`J2 (oblateness term ...; See also
+    Oblateness)`, printed with a subscript 2).
+  - Pages in a form the page-tail parser does not read are lost, not misplaced: a one-dot
+    leader (`.970`), and companion-website pages (`W26/11-12`).
+  - Index text the recognition engine misread is out of reach. On the target scan one index
+    page came back with a line number before each of its 58 lines, and the 42 sub-entries
+    with pages among them sit under `New-Space community`.
 
 ## Term and entity candidates
 

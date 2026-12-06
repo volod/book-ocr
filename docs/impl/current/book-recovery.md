@@ -3,10 +3,10 @@
 Recovering scanned, born-digital, and mixed PDFs into a page-and-block ledger that a reading
 vault and a corpus projection both render from. See the
 [Scanned book recovery specification](../../design/spec.md#scanned-book-recovery). The capability is
-`planned` in the [registry](../../design/spec.md#capability-registry), and its remaining work
-is in [the plan](../plan.md). It is a library and a standalone command; how another project
-installs it, mounts its commands, and reads its corpus is the
-[library interface](book-recovery/library-interface.md).
+`shipped` in the [registry](../../design/spec.md#capability-registry). The final release that
+tags it is in [the plan](../plan.md#book-ocr-release-finalization). It is a library and a
+standalone command; how another project installs it, mounts its commands, and reads its corpus is
+the [library interface](book-recovery/library-interface.md).
 
 What exists today is the run skeleton, page signals and variants, a class for every page and a
 seeded pilot drawn from those classes, the block ledger, the resolution of each block into one

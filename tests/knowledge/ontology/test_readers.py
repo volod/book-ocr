@@ -1,38 +1,13 @@
 """The glossary, index, and statement readers on planted text, and the record's own refusals."""
 
-import re
-
 import pytest
 from pydantic import ValidationError
 
 from book_ocr.contracts.markers import marker_token
 from book_ocr.contracts.ontology import BookOntology
-from book_ocr.knowledge.ontology.assemble import assemble_ontology
-from book_ocr.knowledge.ontology.source import BookSource, DocRole, Fragment, PageMap, SourceDoc
+from book_ocr.knowledge.ontology.source import Fragment, SourceDoc
 from book_ocr.knowledge.ontology.terms import concept_id, concept_key, singular_key
-from book_ocr.recovery.publication.projection.locations import PageTarget
-
-_SHA = "a" * 64
-
-
-def _doc(text: str, role: DocRole, doc_id: str = "book-1.md") -> SourceDoc:
-    """One fragment per line, each its own block on PDF page 1."""
-    fragments = [
-        Fragment(
-            f"p0001-b{index:04d}", 1, match.start(), match.end(), "content/x.md", "p0001", False
-        )
-        for index, match in enumerate(re.finditer(r"[^\n]+", text))
-    ]
-    markers = tuple((match.start(), match.end()) for match in re.finditer(r"\{\{[^}]+\}\}", text))
-    return SourceDoc(doc_id, "node", role, text, tuple(fragments), markers)
-
-
-def _ontology(*docs: SourceDoc, pages: dict[str, int] | None = None) -> BookOntology:
-    printed = {
-        label: PageTarget(pdf, "content/x.md", f"p{pdf:04d}")
-        for label, pdf in (pages or {}).items()
-    }
-    return assemble_ontology(BookSource(_SHA, docs, PageMap(printed)))
+from tests.helpers.planted_source import SHA, planted_doc, planted_ontology
 
 
 def _id(record: BookOntology, key: str) -> str:
@@ -45,7 +20,7 @@ def _relations(record: BookOntology) -> set[tuple[str, str, str]]:
 
 
 def test_glossary_separators_senses_and_trailing_cross_references() -> None:
-    glossary = _doc(
+    glossary = planted_doc(
         "## Glossary\n"
         "Terms in this list are printed in bold.\n"
         "Nozzle -- The part of an engine that expands the exhaust.\n"
@@ -54,7 +29,7 @@ def test_glossary_separators_senses_and_trailing_cross_references() -> None:
         "of a nozzle. Also known as nozzle throat. See also Nozzle; Engine.",
         "glossary",
     )
-    record = _ontology(glossary)
+    record = planted_ontology(glossary)
     concepts = {concept.key: concept for concept in record.concepts}
     assert set(concepts) == {"nozzle", "engine#1", "engine#2", "throat"}
     assert concepts["engine#1"].definition == "A machine that converts energy."
@@ -70,33 +45,33 @@ def test_glossary_separators_senses_and_trailing_cross_references() -> None:
 
 
 def test_statements_assert_only_plain_declaratives() -> None:
-    glossary = _doc(
+    glossary = planted_doc(
         "Comet: A small icy body.\nPlanet: A large body that orbits a star.\n"
         "Body: A mass in space.\nCore: The centre of a body.",
         "glossary",
     )
-    body = _doc(
+    body = planted_doc(
         "A comet is not a planet. A planet may be a body. A comet is usually a body. "
         "A planet is a body that orbits a star. The core is part of a planet. "
         "If a comet is a body, the core is part of a comet.",
         "body",
         "book-2.md",
     )
-    record = _ontology(glossary, body)
+    record = planted_ontology(glossary, body)
     assert _relations(record) == {("broader", "planet", "body"), ("part-of", "core", "planet")}
 
 
 def test_statement_ends_must_be_book_terms() -> None:
-    glossary = _doc(
+    glossary = planted_doc(
         "Tank: A vessel for propellant.\nValve: A device that controls flow.", "glossary"
     )
-    body = _doc(
+    body = planted_doc(
         "A tank is a type of vessel. Weather is a type of noise. "
         "A feed system consists of a tank, a valve, and a pump.",
         "body",
         "book-2.md",
     )
-    record = _ontology(glossary, body)
+    record = planted_ontology(glossary, body)
     # The feed system is never defined, so none of its parts is accepted.
     assert _relations(record) == set()
     reasons = sorted(
@@ -108,7 +83,7 @@ def test_statement_ends_must_be_book_terms() -> None:
 
 
 def test_index_see_lines_sub_entries_and_locators() -> None:
-    index = _doc(
+    index = planted_doc(
         "## Index\n"
         "booster, 4, 7-9\n"
         "  solid booster, 8\n"
@@ -119,7 +94,7 @@ def test_index_see_lines_sub_entries_and_locators() -> None:
         "{{book-ocr-marker:unresolved:p0001-b0010:0-1}}alve, 5",
         "index",
     )
-    record = _ontology(index, pages={"4": 14, "7": 17, "8": 18, "9": 19})
+    record = planted_ontology(index, pages={"4": 14, "7": 17, "8": 18, "9": 19})
     concepts = {concept.key: concept for concept in record.concepts}
     assert set(concepts) == {"booster", "solid booster"}
     booster = concepts["booster"]
@@ -144,13 +119,13 @@ def test_index_see_lines_sub_entries_and_locators() -> None:
 
 
 def test_an_alias_another_concept_owns_stays_in_review() -> None:
-    glossary = _doc(
+    glossary = planted_doc(
         "Mass flow (MF): The propellant mass per second.\n"
         "Mission file: The plan of a flight. Also called MF.\n"
         "Rate: A quantity per unit time.\nTempo: See Rate.\nPace: See Rate.",
         "glossary",
     )
-    record = _ontology(glossary)
+    record = planted_ontology(glossary)
     labels = {alias.label for concept in record.concepts for alias in concept.aliases}
     assert labels == {"Tempo", "Pace"}
     assert {row.reason for row in record.proposals} == {"ambiguous-alias"}
@@ -162,7 +137,7 @@ def test_a_marker_on_a_block_taints_the_whole_entry() -> None:
     lead = marker_token("low-confidence", "p0001-b0000", 0, 0)
     text = f"{lead} Apsis: Either extreme point of an orbit."
     fragment = Fragment("p0001-b0000", 1, 0, len(text), "content/x.md", "p0001", True)
-    record = _ontology(SourceDoc("book-1.md", "node", "glossary", text, (fragment,), ()))
+    record = planted_ontology(SourceDoc("book-1.md", "node", "glossary", text, (fragment,), ()))
     assert record.concepts == []
     assert [(row.kind, row.reason) for row in record.proposals] == [("concept", "unresolved-text")]
 
@@ -170,8 +145,8 @@ def test_a_marker_on_a_block_taints_the_whole_entry() -> None:
 def test_keys_ids_and_record_refusals() -> None:
     assert concept_key(" Low\u2013Earth  Orbit. ") == "low-earth orbit"
     assert singular_key("thrusters") == "thruster" and singular_key("gas") is None
-    assert concept_id(_SHA, "orbit") == concept_id(_SHA, "orbit") != concept_id("b" * 64, "orbit")
-    record = _ontology(_doc("Tank: A vessel.\nValve: A device.", "glossary"))
+    assert concept_id(SHA, "orbit") == concept_id(SHA, "orbit") != concept_id("b" * 64, "orbit")
+    record = planted_ontology(planted_doc("Tank: A vessel.\nValve: A device.", "glossary"))
     payload = record.model_dump(mode="json")
     payload["concepts"].append(dict(payload["concepts"][0]))
     with pytest.raises(ValidationError, match="unique"):
@@ -194,7 +169,7 @@ def test_keys_ids_and_record_refusals() -> None:
 
 def test_an_index_without_indent_reads_its_levels_from_case_and_order() -> None:
     """The shapes a layout engine left in a real index: no indent, glued pages, wraps."""
-    index = _doc(
+    index = planted_doc(
         "## Index\n"
         "Earth coverage ....237-238, 240\n"
         "analysis of ....242\n"
@@ -212,7 +187,7 @@ def test_an_index_without_indent_reads_its_levels_from_case_and_order() -> None:
         "Stray line of noise",
         "index",
     )
-    record = _ontology(index, pages={"237": 254, "260": 277})
+    record = planted_ontology(index, pages={"237": 254, "260": 277})
     concepts = {concept.label: concept for concept in record.concepts}
     # Capitalized sub-entries out of alphabetical order stay under their heading.
     assert set(concepts) == {"Earth coverage", "Earth observations", "Earth sensors", "Eclipse"}

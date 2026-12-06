@@ -102,8 +102,8 @@ book-ocr-release-candidate (v1.0.0rc1) -> dev pin in KN uv.lock (available)
                                              -> book-export-exclusion
 book-kn-consumer-acceptance (accepted)  <- KN revision 1ab0e55: the pin and the staged import
                                            (the engine path and export checks stay KN tasks)
-book-ocr-release-finalization (final tag)
-  -> book-ocr-consumer-repin            -> book-ocr-release-repin
+book-ocr-release-finalization            -> book-ocr-release-repin
+  (final tag, then both consumers' re-pin)
 book-package-scan-defects (accepted)    -> book-package-scan-condition (package schema 1.1.0)
 ```
 

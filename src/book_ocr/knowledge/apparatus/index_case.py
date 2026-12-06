@@ -3,20 +3,32 @@
 An index whose headings are capitalized and whose sub-entries are not shows its levels by case.
 A capitalized sub-entry -- a proper name, an acronym, a phrase the book capitalizes -- breaks
 that rule, but not the other one every index keeps: its headings run in alphabetical order. A
-capitalized line is a heading when it lies on the longest alphabetical run of capitalized lines;
-one that falls out of that run sits under the heading before it.
+capitalized line is a heading when it lies on the longest alphabetical run of capitalized lines.
+
+A book and this reader may order the words after the first differently: ``Attitude
+(psychological)`` before ``Attitude control``, ``Payload, of a space mission`` after ``Payload
+Processing Facility``. So a capitalized line off the run is still a heading when its first word
+is the first word of the run heading before or after it. A layout engine that reads a column out
+of order moves a heading out of its place, but not out of its letter: a capitalized line off the
+run that prints no pages and opens a run of lowercase sub-entries is a heading when it opens
+with the letter of the run heading before or after it. Any other capitalized line off the run
+sits under the heading before it. No line sits under a heading across a letter heading
+(``## D``, ``## -E-``); a running ``# Index`` title is not one.
 """
 
 import re
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 
 from book_ocr.knowledge.ontology.claims import unmarked
+from book_ocr.recovery.publication.citations.index_segments import index_segments
 
 # Case marks a heading when at least this share of index lines open with a capital, and fewer
 # than ``INDENT_SHARE`` of them kept an indent.
 CAPITAL_HEADING_SHARE = 0.3
 INDENT_SHARE = 0.05
 _SORT_DROP = re.compile(r"[^0-9a-z ]")
+# A letter section's heading: one letter or digit, set between dashes or spaces.
+_LETTER_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+[-\u2013\u2014\s]*[^\W_][-\u2013\u2014\s]*$")
 _NAME_WORD = r"[^\W\d_]+(?:[-'\u2019][^\W\d_]+)*\.?"
 _NAME_PARTICLE = r"(?:(?i:da|de|del|der|di|la|le|van|von)\s+){0,3}"
 _INVERTED_NAME = re.compile(
@@ -57,11 +69,47 @@ def by_case(terms: list[str], indented: int) -> bool:
     return bool(firsts) and CAPITAL_HEADING_SHARE <= upper / len(firsts) < 1.0
 
 
-def case_headings(terms: list[str]) -> set[int]:
-    """Indexes of the capitalized terms on the longest alphabetical run of capitalized terms."""
+def letter_headings(text: str) -> list[int]:
+    """Where each letter section's heading line starts in ``text``."""
+    return [offset for offset, body in index_segments(text) if _LETTER_HEADING.match(body)]
+
+
+def case_headings(terms: list[str], paged: list[bool]) -> set[int]:
+    """Indexes of the capitalized terms on the longest alphabetical run of capitalized terms,
+    and of those off it that a heading beside them shows to be headings. ``paged`` says which
+    terms print pages."""
     positions = [index for index, term in enumerate(terms) if first_letter(term).isupper()]
     keys = [sort_key(terms[index]) for index in positions]
-    return {positions[index] for index in _longest_run(keys)}
+    run = [positions[index] for index in _longest_run(keys)]
+    heads = set(run)
+    for index in positions:
+        if index in heads:
+            continue
+        slot = bisect_left(run, index)
+        beside = [terms[head] for head in run[max(slot - 1, 0) : slot + 1]]
+        if _shown_by(beside, terms, paged, index):
+            heads.add(index)
+    return heads
+
+
+def _shown_by(beside: list[str], terms: list[str], paged: list[bool], index: int) -> bool:
+    """The run headings beside a line off the run show it is a heading too."""
+    word = _first_word(terms[index])
+    if word and word in {_first_word(head) for head in beside}:
+        return True
+    if paged[index] or not _opens_sub_entries(terms, index):
+        return False
+    letter = terms[index].lstrip()[:1].casefold()
+    return letter in {first_letter(head).casefold() for head in beside}
+
+
+def _opens_sub_entries(terms: list[str], index: int) -> bool:
+    return index + 1 < len(terms) and first_letter(terms[index + 1]).islower()
+
+
+def _first_word(term: str) -> str:
+    words = sort_key(term).split()
+    return words[0] if words else ""
 
 
 def sort_key(term: str) -> str:
