@@ -76,7 +76,7 @@ book-ocr-pilot-select: ## Select a seeded pilot from BOOK_RUN (BOOK_PILOT_SIZE=2
 book-ocr-review-queue: ## Write uncertainty markers, crops, the quality manifest, and the review queue for BOOK_RUN
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
 	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
-	@$(BOOK_OCR) review-queue "$(BOOK_RUN)"
+	@$(BOOK_OCR) review-queue build "$(BOOK_RUN)"
 
 book-ocr-review-queue-open: ## Open the local worksheet for BOOK_RUN (BOOK_QUEUE_SAMPLE=, BOOK_QUEUE_TAXONOMY=1, BOOK_QUEUE_PORT=8766)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }

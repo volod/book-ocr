@@ -99,24 +99,24 @@ Each planted case returns that one name.
 
 | Piece | Module |
 | --- | --- |
-| Formula and table from engine text or a Docling grid | `src/book_ocr/grid.py` |
-| Docling JSON, including captions and flat cells | `src/book_ocr/engines/parse_docling.py` |
-| MinerU content lists and raw JSON | `src/book_ocr/engines/parse_common.py` |
-| Markdown, dots.ocr, and grounding text | `src/book_ocr/engines/parse_text.py` |
-| Cell disputes | `src/book_ocr/ledger/cells.py` |
-| Ledger merge | `src/book_ocr/ledger/assemble.py` |
-| Parse check, Markdown / HTML / image | `src/book_ocr/render/mathform.py` |
-| Validity and agreement bars | `src/book_ocr/render/bars.py` |
-| Formula and table crops | `src/book_ocr/render/technical_assets.py` |
-| Vault prose | `src/book_ocr/render/prose.py` |
-| Corpus text | `src/book_ocr/project/text.py` |
-| Raw and resolved scoring | `src/book_ocr/metrics/submission.py`, `src/book_ocr/metrics/resolved.py` |
-| Named table faults | `src/book_ocr/metrics/table_faults.py` |
-| Fixture | `tests/recovery/test_formula_table.py` |
+| Formula and table from engine text or a Docling grid | `src/book_ocr/recovery/recognition/grid.py` |
+| Docling JSON, including captions and flat cells | `src/book_ocr/recovery/recognition/engines/parse/docling.py` |
+| MinerU content lists and raw JSON | `src/book_ocr/recovery/recognition/engines/parse/common.py` |
+| Markdown, dots.ocr, and grounding text | `src/book_ocr/recovery/recognition/engines/parse/text.py` |
+| Cell disputes | `src/book_ocr/recovery/ledger/cells.py` |
+| Ledger merge | `src/book_ocr/recovery/ledger/assemble.py` |
+| Parse check, Markdown / HTML / image | `src/book_ocr/recovery/publication/vault/text/mathform.py` |
+| Validity and agreement bars | `src/book_ocr/recovery/publication/vault/text/bars.py` |
+| Formula and table crops | `src/book_ocr/recovery/publication/vault/text/technical_assets.py` |
+| Vault prose | `src/book_ocr/recovery/publication/vault/text/prose.py` |
+| Corpus text | `src/book_ocr/recovery/publication/projection/text.py` |
+| Raw and resolved scoring | `src/book_ocr/recovery/evaluation/metrics/submission.py`, `src/book_ocr/recovery/evaluation/metrics/resolved.py` |
+| Named table faults | `src/book_ocr/recovery/evaluation/metrics/layout/table_faults.py` |
+| Fixture | `tests/recovery/recognition/test_formula_table.py` |
 
 The raw score uses the native grid whenever the reading has one. The resolved score uses
-the structure the block publishes (`src/book_ocr/render/emitted.py`): that grid when the
-export is Markdown or HTML, and no grid when the export is the
+the structure the block publishes (`src/book_ocr/recovery/publication/vault/text/emitted.py`): that
+grid when the export is Markdown or HTML, and no grid when the export is the
 page image. A reading with no structure still falls back to the text.
 
 ## Evidence
@@ -184,7 +184,7 @@ times that gap. A caption that opens as a table or an equation is never that gue
 neither is one whose printed number is held open. Numbers are read from the number text, so a
 caption `Figure 12-3` whose `3` is open gives no number and no slug
 ([technical content](uncertainty-and-review.md#technical-content)). The resolved score reads
-this same association (`select_figures` in `src/book_ocr/assets/extract.py`).
+this same association (`select_figures` in `src/book_ocr/recovery/document/assets/extract.py`).
 
 A small figure, longer side at most 16% of the shorter page side and area at most 1.5% of
 the page, whose box overlaps a small figure on another page by IoU at least 0.45, is a
@@ -206,13 +206,13 @@ the original-frame crop, and every source region. `rejected` names the block and
 
 | Piece | Module |
 | --- | --- |
-| Thresholds | `src/book_ocr/assets/constants.py` |
-| Boxes, grouping, ornaments, noise | `src/book_ocr/assets/boxes.py`, `select.py` |
-| Printed number, then proximity | `src/book_ocr/assets/printed.py`, `captions.py` |
-| Padding and the geometric crop | `src/book_ocr/assets/crop.py` |
+| Thresholds | `src/book_ocr/recovery/document/assets/constants.py` |
+| Boxes, grouping, ornaments, noise | `src/book_ocr/recovery/document/assets/boxes.py`, `select.py` |
+| Printed number, then proximity | `src/book_ocr/recovery/document/assets/printed.py`, `captions.py` |
+| Padding and the geometric crop | `src/book_ocr/recovery/document/assets/crop.py` |
 | Vault wiring and the record | `extract.py`, `record.py`; `render/build.py`, `render/prose.py` |
-| Caption-opening parse | `src/book_ocr/structure/inventory.py` |
-| Fixture | `tests/recovery/test_figure_assets.py` |
+| Caption-opening parse | `src/book_ocr/recovery/document/structure/inventory.py` |
+| Fixture | `tests/recovery/document/assets/test_figure_assets.py` |
 
 On 2026-11-27, on host vola-ASUS-V16-V3607VH1 (ASUS V16), `make book-ocr-render` rendered the
 25-page configured slice of the aerospace engineering handbook scan. This pass did not re-OCR.

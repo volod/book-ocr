@@ -16,7 +16,7 @@ from book_ocr.contracts.base import ArtifactContract, StrictRow
 from book_ocr.contracts.projection import RedistributionClass
 
 ONTOLOGY_SCHEMA_ID: Literal["book-ocr.ontology"] = "book-ocr.ontology"
-ONTOLOGY_SCHEMA_VERSION: Literal["1.0.0"] = "1.0.0"
+ONTOLOGY_SCHEMA_VERSION: Literal["1.1.0"] = "1.1.0"
 ONTOLOGY_KIND: Literal["book-ontology"] = "book-ontology"
 CONCEPT_ID_PATTERN = r"^c-[0-9a-f]{16}$"
 _SHA256 = r"^[0-9a-f]{64}$"
@@ -67,16 +67,25 @@ class ConceptAlias(StrictRow):
 class IndexLocator(StrictRow):
     """One printed page an index line names for a concept, and the PDF page it maps to.
 
-    `pdf_page` is null when the printed page falls in a mapping gap or is not observed.
-    `heading` is the index heading as printed, which may be an alias of the concept. `subentry` is
-    the printed sub-entry the page sits under, or empty for the heading itself.
+    `pdf_page` is null unless exactly one page of the scan carries the printed page: the scan
+    lacks it, holds it twice, or no vault note prints its text. `fitted` marks a mapped page whose
+    folio was not read but fixed by the read folios on both sides. `heading` is the index heading
+    as printed, which may be an alias of the concept. `subentry` is the printed sub-entry the
+    page sits under, or empty for the heading itself.
     """
 
     printed: str = Field(min_length=1)
     pdf_page: int | None = Field(default=None, ge=1)
+    fitted: bool = False
     heading: str = Field(min_length=1)
     subentry: str = ""
     evidence: EvidenceSpan
+
+    @model_validator(mode="after")
+    def _fitted_is_mapped(self) -> Self:
+        if self.fitted and self.pdf_page is None:
+            raise ValueError("a fitted index locator needs its PDF page")
+        return self
 
 
 class Concept(StrictRow):
@@ -130,7 +139,7 @@ class BookOntology(ArtifactContract):
     """`ontology/ontology.json`: the accepted concepts and relationships, and the proposals."""
 
     schema_id: Literal["book-ocr.ontology"] = ONTOLOGY_SCHEMA_ID
-    schema_version: Literal["1.0.0"] = ONTOLOGY_SCHEMA_VERSION
+    schema_version: Literal["1.1.0"] = ONTOLOGY_SCHEMA_VERSION
     kind: Literal["book-ontology"] = ONTOLOGY_KIND
     source_sha256: str = Field(pattern=_SHA256)
     concepts: list[Concept] = Field(default_factory=list)

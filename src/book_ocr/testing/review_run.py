@@ -4,22 +4,27 @@ from pathlib import Path
 
 import numpy as np
 
-from book_ocr.config import write_config
-from book_ocr.constants import CONTRACT_VERSION, RUN_CONFIG_SCHEMA_ID
 from book_ocr.contracts.blocks import PageBlockLedger
 from book_ocr.contracts.resolve import PageCorrectionOverlay, PageResolvedText
 from book_ocr.contracts.run import BookOcrRunConfig, BookSourceRecord, BookStageSpec
-from book_ocr.engines.protocol import EngineRead, Proposed
-from book_ocr.ledger.assemble import assemble
-from book_ocr.ledger.io import read_ledger, write_ledger
-from book_ocr.preprocess.images import write_png
-from book_ocr.resolve.apply import resolve_page
-from book_ocr.resolve.io import decisions_path, read_decisions, write_overlay, write_resolved
-from book_ocr.resolve.primary import PrimaryChoice
-from book_ocr.review.build import build_review_queue
-from book_ocr.review.constants import ENTER_TEXT
-from book_ocr.review.decide import apply_review_decision
-from book_ocr.review.io import queue_path
+from book_ocr.recovery.ledger.assemble import assemble
+from book_ocr.recovery.ledger.io import read_ledger, write_ledger
+from book_ocr.recovery.pipeline.config import write_config
+from book_ocr.recovery.pipeline.constants import CONTRACT_VERSION, RUN_CONFIG_SCHEMA_ID
+from book_ocr.recovery.preprocess.images import write_png
+from book_ocr.recovery.recognition.engines.protocol import EngineRead, Proposed
+from book_ocr.recovery.resolve.apply import resolve_page
+from book_ocr.recovery.resolve.io import (
+    decisions_path,
+    read_decisions,
+    write_overlay,
+    write_resolved,
+)
+from book_ocr.recovery.resolve.primary import PrimaryChoice
+from book_ocr.recovery.review.build import build_review_queue
+from book_ocr.recovery.review.constants import ENTER_TEXT
+from book_ocr.recovery.review.decide import apply_review_decision
+from book_ocr.recovery.review.io import queue_path
 
 WIDTH = 200
 HEIGHT = 400

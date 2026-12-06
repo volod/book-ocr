@@ -18,6 +18,8 @@ from book_ocr.contracts.taxonomy import (
 from book_ocr.contracts.term_candidates import TermType
 
 GRAPH_SCHEMA_ID: Literal["book-ocr.knowledge-graph"] = "book-ocr.knowledge-graph"
+# 1.1.0: a concept node's index locators carry `fitted`, as the ontology record's do.
+GRAPH_SCHEMA_VERSION: Literal["1.1.0"] = "1.1.0"
 LANGUAGE_TAG = r"^[A-Za-z]+(?:-[A-Za-z0-9]+)*$"
 EdgeKind = Literal["asserted", "structural", "mention", "mapped"]
 EdgeRelation = (
@@ -124,7 +126,7 @@ class BookKnowledgeGraph(ArtifactContract):
     """The accepted concepts and evidenced edges in ontology/graph.json."""
 
     schema_id: Literal["book-ocr.knowledge-graph"] = GRAPH_SCHEMA_ID
-    schema_version: Literal["1.0.0"] = "1.0.0"
+    schema_version: Literal["1.1.0"] = GRAPH_SCHEMA_VERSION
     kind: Literal["book-knowledge-graph"] = "book-knowledge-graph"
     source_sha256: str = Field(pattern=SHA256_PATTERN)
     scheme: NativeScheme

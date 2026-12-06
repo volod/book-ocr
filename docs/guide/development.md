@@ -30,6 +30,37 @@ complexity, shell scripts, documentation links, specification and plan integrity
 or after changing project infrastructure. `make quality-report` reports files over the 250-line soft
 limit without turning cohesion into a numeric failure.
 
+## Package layout
+
+```text
+src/book_ocr/                    `__init__.py` (project identity) and `__main__.py` only
+src/book_ocr/cli/                the Typer app; commands grouped by domain in cli/<domain>/
+src/book_ocr/recovery/           book recovery
+    pipeline/ stages/ preprocess/ recognition/ ledger/ correct/ resolve/
+    document/ (structure, flow, assets)  review/
+    evaluation/ (metrics, compare, survey, pilot)
+    publication/ (vault, validate, projection, citations)
+src/book_ocr/knowledge/          ontology and knowledge graphs
+    ontology/ apparatus/ candidates/ taxonomy/ graph/ recognition/ vault/ corpus/
+src/book_ocr/knowledge_package/  the knowledge package that bundles both domains' outputs
+src/book_ocr/contracts/          record families, export contracts, schema catalog
+src/book_ocr/support/            paths, files, PDF diagnostics, host probes
+src/book_ocr/testing/            synthetic scans and runs for tests and consumers
+src/book_ocr/devtools/           documentation and plan checks
+schemas/                         committed JSON Schemas of every record family
+samples/                         page lists and run profiles of a target book (no page content)
+make/                            operator targets
+tests/                           tests mirroring src/book_ocr/, plus governance tests
+```
+
+Tests mirror the source tree: `tests/<path>/` tests `src/book_ocr/<path>/`, a test that crosses a
+whole domain sits at that domain's root, helpers shared across domains live in `tests/helpers/`,
+and committed fixtures in `tests/fixtures/`. `tests/test_package_layout.py` keeps `contracts` and
+`support` below both domains, keeps `devtools` out of the product, and bounds where the knowledge
+domain still reads recovery internals.
+
+Run `make help` for every workflow target.
+
 ## Direct uv commands
 
 Make targets are the stable workflow. For one-off dependency debugging:
@@ -95,7 +126,7 @@ forward-language check does not read the register, which records history by desi
 number or a change in the world.
 
 `make lint-doc-links` uses `doc_links.py` to validate relative links and heading anchors before a
-Git commit is required. Fixtures in `tests/quality/` exercise the failure cases of every check,
+Git commit is required. Fixtures in `tests/devtools/` exercise the failure cases of every check,
 including invalid task graphs, cross-lane scheduling, and refused register shapes, rather than only
 asserting that the repository passes.
 

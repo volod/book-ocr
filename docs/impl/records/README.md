@@ -82,5 +82,12 @@ that repository that stayed there point at its `main` branch.
 | 0058 | `book-vault-obsidian-acceptance` | [0058-scanned-book-recovery-book-vault-obsidian-acceptance](0058-scanned-book-recovery-book-vault-obsidian-acceptance.md) |
 | 0059 | `book-note-boundary-continuity` | [0059-scanned-book-recovery-book-note-boundary-continuity](0059-scanned-book-recovery-book-note-boundary-continuity.md) |
 | 0060 | `book-chapter-heading-recovery` | [0060-scanned-book-recovery-book-chapter-heading-recovery](0060-scanned-book-recovery-book-chapter-heading-recovery.md) |
+| 0061 | `book-package-scan-defects` | [0061-kn-event-horizon-integration-book-package-scan-defects](0061-kn-event-horizon-integration-book-package-scan-defects.md) |
+| 0062 | `book-silent-misreading-routing` | [0062-scanned-book-recovery-book-silent-misreading-routing](0062-scanned-book-recovery-book-silent-misreading-routing.md) |
+| 0063 | `book-ontology-vault-review` | [0063-pdf-source-ontology-book-ontology-vault-review](0063-pdf-source-ontology-book-ontology-vault-review.md) |
+| 0064 | `book-obsidian-app-harness` | [0064-scanned-book-recovery-book-obsidian-app-harness](0064-scanned-book-recovery-book-obsidian-app-harness.md) |
+| 0065 | `book-vault-block-anchors` | [0065-scanned-book-recovery-book-vault-block-anchors](0065-scanned-book-recovery-book-vault-block-anchors.md) |
+| 0066 | `book-concept-locator-navigation` | [0066-pdf-source-ontology-book-concept-locator-navigation](0066-pdf-source-ontology-book-concept-locator-navigation.md) |
+| 0067 | `book-index-entry-attribution` | [0067-pdf-source-ontology-book-index-entry-attribution](0067-pdf-source-ontology-book-index-entry-attribution.md) |
 
-Next unused sequence is `0061`.
+Next unused sequence is `0068`.

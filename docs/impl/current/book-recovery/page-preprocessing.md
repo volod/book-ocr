@@ -115,10 +115,10 @@ of a synthetic page lands within 4 pixels of the same block on the original. See
 | Piece | Path |
 | --- | --- |
 | Contracts | `src/book_ocr/contracts/preprocess.py` |
-| Measurement, corrections, guards, maps | `src/book_ocr/preprocess/` |
-| Stages | `src/book_ocr/stages/preprocess.py` |
-| Engine image and the map back | `src/book_ocr/preprocess/frames.py`, called from `stages/recognize.py` |
-| Tests | `tests/recovery/test_page_signals.py`, `test_page_variants.py`, over pages from `_page_factory.py` |
+| Measurement, corrections, guards, maps | `src/book_ocr/recovery/preprocess/` |
+| Stages | `src/book_ocr/recovery/stages/preprocess.py` |
+| Engine image and the map back | `src/book_ocr/recovery/preprocess/variants/frames.py`, called from `stages/recognize.py` |
+| Tests | `tests/recovery/preprocess/test_signals.py`, `tests/recovery/preprocess/test_variants.py`, over pages from `src/book_ocr/testing/pages.py` |
 
 OpenCV is imported when a stage runs, not when the registry is built. The stage's tool identity
 is the OpenCV version. The decision thresholds are part of the cache key, so changing one re-runs

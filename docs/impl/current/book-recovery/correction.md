@@ -123,7 +123,7 @@ present, that field is parsed instead. The model is unloaded at the end of the b
 
 ## The adoption report
 
-`adoption_report` in `src/book_ocr/correct/report.py` compares a reference with the
+`adoption_report` in `src/book_ocr/recovery/correct/report.py` compares a reference with the
 text before correction and the text after. `errors_fixed` counts reference characters that
 were wrong before and are not wrong after, plus insertions the correction removed.
 `tokens_harmed` counts reference characters the correction newly gets wrong, plus
@@ -145,16 +145,16 @@ reports both columns on a reference transcription.
 
 | Piece | Module |
 | --- | --- |
-| Stage | `src/book_ocr/stages/correct.py` |
-| Page orchestration | `src/book_ocr/correct/page.py` |
-| Guard and frozen limits | `src/book_ocr/correct/guard.py`, `constants.py` |
-| Ollama proposer | `src/book_ocr/correct/ollama.py` |
+| Stage | `src/book_ocr/recovery/stages/correct.py` |
+| Page orchestration | `src/book_ocr/recovery/correct/page.py` |
+| Guard and frozen limits | `src/book_ocr/recovery/correct/guard.py`, `constants.py` |
+| Ollama proposer | `src/book_ocr/recovery/correct/ollama.py` |
 | Neighbours and the edge digest | `context.py`, `edges.py` |
-| Per-block cache | `src/book_ocr/correct/cache.py` |
-| Parameters | `src/book_ocr/correct/params.py` |
-| Adoption report | `src/book_ocr/correct/report.py` |
+| Per-block cache | `src/book_ocr/recovery/correct/cache.py` |
+| Parameters | `src/book_ocr/recovery/correct/params.py` |
+| Adoption report | `src/book_ocr/recovery/correct/report.py` |
 | Corrections contract | `src/book_ocr/contracts/resolve.py` |
-| Fixtures | `tests/recovery/test_correct_guard.py`, `test_correct_stage.py` |
+| Fixtures | `tests/recovery/correct/test_guard.py`, `tests/recovery/correct/test_stage.py` |
 
 ## Evidence
 

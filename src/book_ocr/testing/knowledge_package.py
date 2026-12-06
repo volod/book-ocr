@@ -8,10 +8,10 @@ every package member has content. Everything runs on the CPU with planted engine
 from pathlib import Path
 
 from book_ocr.contracts.projection import LOCAL_ONLY
-from book_ocr.ontology.taxonomy_build import align_taxonomy
-from book_ocr.package.build import write_package
-from book_ocr.review.build import build_review_queue
-from book_ocr.structure.build import build_structure
+from book_ocr.knowledge.taxonomy.build import align_taxonomy
+from book_ocr.knowledge_package.build import write_package
+from book_ocr.recovery.document.structure.build import build_structure
+from book_ocr.recovery.review.build import build_review_queue
 from book_ocr.testing.ontology_pages import ontology_pdf, ontology_run
 from book_ocr.testing.taxonomy_scheme import planted_schemes
 

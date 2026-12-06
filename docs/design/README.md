@@ -17,3 +17,6 @@ promise and its evaluation:
   taxonomy alignment, the recognition cross-check, the plugin facts and metadata profiles.
 - [KN Event Horizon integration](kn-event-horizon.md) -- the knowledge package contract, rights
   and identity mapping, and the dependencies between the two plans.
+- [kn-ontology library extraction](kn-ontology.md) -- why and what moves into the separate
+  ontology library, the port and contracts between them, the pinning rule, and which other
+  repositories it serves.

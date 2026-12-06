@@ -10,7 +10,10 @@ library, including their published export contracts. Stage 2 qualifies installat
 mounting, and corpus ingestion in loc-lm-bench using the standalone release. Stage 3 qualifies
 the knowledge package that [KN Event Horizon](https://github.com/volod/kn-event-horizon) imports:
 the corpus, the book's ontology and knowledge graph, and its proposed mappings to domain
-taxonomies, under the operator's declared redistribution class.
+taxonomies, under the operator's declared redistribution class. Stage 4 moves the
+source-agnostic ontology and knowledge-graph engine into a separate library,
+[kn-ontology](https://github.com/volod/kn-ontology). book-ocr then depends on it, and the
+consumers install it through book-ocr.
 
 The specification is living. A product need discovered during implementation expands this document
 through [Extending This Specification](#extending-this-specification). It is not a fixed scope
@@ -54,19 +57,28 @@ consuming project's. It ships no OCR model and installs none.
 ```text
 Make and GitHub Actions
         |
-        +-> src/book_ocr/cli/          the `book-ocr` Typer app (mountable by a consumer)
-        +-> src/book_ocr/runner.py     run, resume, batches, the stage cache
-        |     stages/ preprocess/ engines/ ledger/ resolve/ correct/ review/
-        |     structure/ render/ validate/ project/ metrics/ compare/ survey/ pilot_review/
+        +-> src/book_ocr/cli/          the `book-ocr` Typer app, commands grouped by domain
+        +-> src/book_ocr/recovery/     book recovery
+        |     pipeline/ stages/ preprocess/ recognition/ ledger/ correct/ resolve/
+        |     document/ (structure, flow, assets)  review/
+        |     evaluation/ (metrics, compare, survey, pilot)
+        |     publication/ (vault, validate, projection, citations)
+        +-> src/book_ocr/knowledge/    ontology and knowledge graphs
+        |     ontology/ apparatus/ candidates/ taxonomy/ graph/ recognition/ vault/ corpus/
+        +-> src/book_ocr/knowledge_package/  the knowledge package: both domains' outputs, verified
         +-> src/book_ocr/contracts/    record families, export contracts, schema catalog
         +-> src/book_ocr/support/      paths, files, PDF diagnostics, host probes
         +-> src/book_ocr/testing/      synthetic scans and runs for tests and consumers
-        +-> src/book_ocr/quality/      documentation and plan checks
+        +-> src/book_ocr/devtools/     documentation and plan checks
         `-> schemas/                   committed JSON Schemas of every record family
 ```
 
 Production behavior belongs below `src/book_ocr/`. CLI parsing stays at the boundary and domain
-logic lives in focused modules. Runtime artifacts resolve from caller paths or `DATA_DIR` and never
+logic lives in focused modules. Recovery publishes the projection and its sidecars through the
+export contracts; the knowledge domain reads that projection as its evidence boundary, and its
+recognition cross-check returns advisory evidence to recovery review. `contracts` and `support`
+import neither domain, and no product module imports `devtools`
+(`tests/test_package_layout.py`). Runtime artifacts resolve from caller paths or `DATA_DIR` and never
 enter source packages.
 
 ## Reproducible environment
@@ -127,10 +139,12 @@ page by number, and the index maps the book's own terms to the pages that treat 
 turns those references into links for a reader. The projection records each one for a retrieval
 lane: the citation's span in its document and the span of the block it names in that block's
 document, an index line's term and the PDF pages its printed pages map to, and each document's
-place in the hierarchy. The projection records only a reference that resolved to one target. An
-ambiguous number or a mapping gap stays the words the page printed and is recorded as unresolved,
-never settled by proximity. Whether following them retrieves evidence a vector lane misses is a
-consumer's reading, on its own verified items.
+place in the hierarchy. The projection records only a reference that resolved to one target. A
+printed page resolves when exactly one page of the scan carries it; a folio the structure fitted
+between read neighbours rather than read resolves and is marked fitted. An ambiguous number, a
+printed page the scan lacks or holds twice, or a mapping gap stays the words the page printed and
+is recorded as unresolved, never settled by proximity. Whether following them retrieves evidence
+a vector lane misses is a consumer's reading, on its own verified items.
 
 The load-bearing properties:
 
@@ -216,6 +230,16 @@ GPU profile.
 
 The projection writes every unresolved span as a machine marker so a consumer can refuse to use
 that span as evidence. The book's language is recorded in the run and every projected document.
+
+The projection also carries the **scan condition**: one record per projection of the defects the
+vault tells its reader about, found once by the same detectors. It names each page the scan
+holds twice with its first copy, each run of printed pages the scan lacks with the pages either
+side and the contents chapters inside it, printed numbers the printer skipped, pages out of
+order, repeated printed numbers, headings out of the book's section order, and blank, dark,
+partial, and turned pages, each with whether it loses or misplaces content or only informs. The
+projection keeps what the scan holds: a repeated page's text stays in the corpus, and the record
+lets a consumer count it once and send a citation of a missing printed page to "not in the scan"
+rather than to nothing. A record naming a page outside the source is refused.
 
 ### Mixed PDF recovery and visual assets
 
@@ -379,7 +403,8 @@ vault and corpus export, and the recovery commands, and it exposes them three wa
   under its own CLI; the mount may set the data root and must add nothing else;
 - the export contracts a consumer reads: `contracts.projection` (sidecar names, the page-citation
   record, the parser identifier, and redistribution classes), `contracts.references`,
-  `contracts.structure.ITEM_KINDS`, `contracts.markers`, and the JSON Schemas
+  `contracts.scan_condition`, `contracts.structure.ITEM_KINDS`, `contracts.markers`, and the
+  JSON Schemas
   `contracts.catalog` exports for every record family.
 
 A consumer may also call the API unattended, as the OCR fallback of its own PDF ingestion lane
@@ -453,16 +478,17 @@ dependencies between the two projects are in the
 [KN Event Horizon integration design](kn-event-horizon.md).
 
 The library writes a **knowledge package**: one deterministic directory or ZIP holding the
-projected corpus with its sidecars, the ontology record, the SKOS Turtle, the taxonomy mapping
-proposals with their review state, the knowledge-graph record, a review summary of queued spans
-and open markers per page, and a manifest. The manifest names the package schema and version,
-the book-ocr version and contract schema digests, the source checksum and page count, the
-declared redistribution class, the language, the run id, the capture time, the projection
-options, and a SHA-256 for every member. Every member is built from one projection of the run,
-so each evidence span opens in the package's own corpus. The declared class is on the manifest
-and on every member that can carry it: each document's metadata, the ontology, mapping, graph,
-and summary records, and the SKOS scheme. The same inputs give the same bytes, so KN's snapshot
-identity stays stable across re-publication and resume. A ZIP holds no link, directory entry, or
+projected corpus with its sidecars and its scan-condition record, the ontology record, the SKOS
+Turtle, the taxonomy mapping proposals with their review state, the knowledge-graph record, a
+review summary of queued spans and open markers per page, and a manifest. The manifest names
+the package schema and version, the book-ocr version and contract schema digests, the source
+checksum and page count, the declared redistribution class, the language, the run id, the
+capture time, the projection options, and a SHA-256 for every member. Every member is built
+from one projection of the run, so each evidence span opens in the package's own corpus. The
+declared class is on the manifest and on every member that can carry it: each document's
+metadata, the ontology, mapping, graph, scan-condition, and summary records, and the SKOS
+scheme. The same inputs give the same bytes, so KN's snapshot identity stays stable across
+re-publication and resume. A ZIP holds no link, directory entry, or
 path outside the package, the rules KN's unpacking enforces.
 
 Each package member maps to a KN dataset without loss:
@@ -478,6 +504,9 @@ Each package member maps to a KN dataset without loss:
 - `local-only` takes KN's most restrictive rights class, so nothing from it reaches dashboards,
   Obsidian exports, or interchange packages without the owner's opt-in. `redistributable` still
   needs KN's own rights review and approval;
+- the scan-condition record is a quality result about the source: a repeated page's evidence
+  names its first copy and is not counted as independent support, and a printed page the scan
+  lacks is reported as missing, never searched for;
 - a book-ocr review decision is a transcription decision. KN must not derive a human
   verification of a fact from it.
 
@@ -489,16 +518,78 @@ Neither CI reads the other's checkout. The shared boundary is a tagged wheel, th
 schema, and the fixtures.
 
 Evaluation: a synthetic book yields a package that validates against its schema, whose manifest
-hashes verify, and whose bytes repeat after resume. At a pinned book-ocr release, a committed KN
-revision imports the fixture package and a `local-only` package of the target scan through its
-staged book import (`kn book import`), which admits the package under a reviewed, enabled
-source configuration. Every document gets page-and-span evidence, KN's reconciliation report
-classifies every proposed concept and mapping, a `local-only` package binds to KN's most
-restrictive export policy with no export audience, and a repeated import of the same package is
-`not_modified`. Carrying the package through KN's prefetched-dataset method into its raw archive
-and evidence store, and checking each KN export against the export audience, are KN's own work:
-they belong to KN's plan and do not gate this stage. Failures keep Stage 3 open and leave Stage 1
-verdicts on their own evidence.
+hashes verify, and whose bytes repeat after resume. A synthetic book with a planted repeated run and
+a folio gap yields a scan-condition record that names each repeated page with its first copy and the
+gap with its printed range and contents chapter, as the vault's callouts do. At a pinned book-ocr
+release, a committed KN revision imports the fixture package and a `local-only` package of the
+target scan through its staged book import (`kn book import`), which admits the package under a
+reviewed, enabled source configuration. Every document gets page-and-span evidence, KN's
+reconciliation report classifies every proposed concept and mapping, a `local-only` package binds to
+KN's most restrictive export policy with no export audience, and a repeated import of the same
+package is `not_modified`. Carrying the package through KN's prefetched-dataset method into its raw
+archive and evidence store, and checking each KN export against the export audience, are KN's own
+work: they belong to KN's plan and do not gate this stage. Failures keep Stage 3 open and leave
+Stage 1 verdicts on their own evidence.
+
+### Stage 4 kn-ontology library extraction
+
+Several of the owner's projects need the same thing: source-grounded concepts, reviewable
+mappings to reference schemes, a typed knowledge graph, and an Obsidian view of them. KN Event
+Horizon re-parses book-ocr's ontology, mapping, and graph records with its own code. The two
+projects share a verification vocabulary only as a matched string. loc-lm-bench carries the same
+evidence-span shape in its own graph. Inside book-ocr, the knowledge domain reaches into recovery
+internals rather than reading only the projection it names as its evidence boundary. The
+analysis, the split, and the consumer assessment are in the
+[kn-ontology design](kn-ontology.md).
+
+The source-agnostic half of the knowledge domain moves to a library, `kn-ontology` (import
+package `kn_ontology`). It covers:
+
+- the claim and acceptance rules of the ontology;
+- term-candidate patterns;
+- reference-scheme loading with verification state, and mapping proposals with their decisions;
+- the term subgraph and its SKOS export;
+- cross-source grouping;
+- the Obsidian metadata profiles with their validation;
+- the lexicon cross-checks.
+
+The library also owns the ontology-family record contracts under the `kn-ontology` namespace,
+the rights class, and the scheme verification vocabulary. It reads evidence through a port that
+a producer implements: an evidence source, vault conventions, and a review store. No book-ocr
+type crosses that port.
+
+book-ocr keeps everything that knows a book: the apparatus readers, its evidence source over the
+projection, structure and printed cross-reference edges, printed-page locators, the bridges into
+the vault render and the review queue, the corpus of nested book vaults, the knowledge package,
+and every command. book-ocr declares kn-ontology as a git dependency that installs
+transitively. A consumer that imports kn-ontology itself pins the reference that book-ocr's
+release names. The knowledge package moves to schema `2.0.0` and names the `kn-ontology`
+contract digests. The extraction lands before the final release, so each consumer re-pins once.
+
+Boundary. kn-ontology is no general data-contract framework (ss-common owns ODCS contracts), no
+reasoner, editor, or service, and it makes no model call. The extraction changes no behavior:
+the same inputs give the same vault bytes, accepted concepts, mappings, edges, flags, and
+package members, apart from the contract identities. Integrating kn-ontology into KN, loc-lm-bench,
+or another repository is planned in that repository after the release. Ordering knowledge for
+a linear artifact is a later capability of kn-ontology's own specification.
+
+Evaluation. The synthetic book, the ontology fixtures, and the four profile vaults are compared
+before and after each step:
+
+- the vaults stay byte-identical;
+- the records differ only in schema identity and evidence locators, which a normalizing test
+  compares;
+- the knowledge package verifies at `2.0.0`.
+
+A layout test proves that the core imports nothing from book-ocr before the code moves. The
+library passes its own tests in its repository against an in-memory evidence source, with no
+book-ocr installed. A scratch consumer that depends only on book-ocr's git reference resolves
+kn-ontology. A consumer that pins a different kn-ontology reference fails resolution.
+
+Negative result. If the core cannot drop its book-ocr imports without a book-specific type in
+its public interface, the extraction stops. It also stops if byte identity cannot hold. In
+either case the isolated core stays in book-ocr, and the question goes to the closed-research
+register.
 
 ### Boundary
 
@@ -572,11 +663,12 @@ upstream before downstream.
 | --- | --- | --- | --- | --- |
 | 1 | `reproducible-environment` | shipped | A fresh locked environment reaches the complete CI gate without manual repair | [Development guide](../guide/development.md) |
 | 2 | `project-identity` | shipped | Import, CLI, and distribution-build tests agree on the book-ocr identity | [Product core](../impl/current/product-core.md) |
-| 3 | `scanned-book-recovery` | planned | On a frozen pilot set of 20-30 difficult pages with a reference transcription checked against the scan block by block and accepted as continuous content by the owner or an independent model the owner designates: character and word error, missing and duplicated text, logical-flow order agreement with wrongly split and wrongly joined passages counted apart, formula fidelity after LaTeX normalization with every rendered formula parsing, table-structure similarity, figure-boundary overlap and caption association, and printed-page mapping accuracy, each reported per page class beside the baseline PDF lane on the same pages, with the dangerous-substitution rate (digit/letter, minus/dash, decimal point, Latin/Greek, index, unit, bracket, equation number) reported separately and never folded into an average; model-assisted correction adopted only when it lowers error on the pilot without raising the dangerous-substitution rate, with the correct raw tokens it made wrong counted apart from the errors it fixed; a full run accounts for every input page, reaches every content file from the table of contents, keeps every previous/next link reciprocal, resolves every link, anchor, and embed, renders no uncertain span without its marker and review-queue entry, and re-renders byte-identically after resuming from an interruption; the corpus projection cites a PDF page for every character, writes every unresolved span as a marker token, and carries exactly the printed references the vault links with every ambiguous or unresolved citation recorded as such and no reference the book does not print; candidate improvements are selected per page class under the [local PDF recognition evaluation](#local-pdf-recognition-evaluation); [mixed PDF fixtures](#mixed-pdf-recovery-and-visual-assets) preserve native text, recover OCR regions, and link source-backed visuals with exact provenance; a candidate without a safe gain leaves the current profile in place; a run that names a GPU engine is refused, or stops, when the GPU is unusable or an engine call held no GPU memory, and resumes without repeating committed stages; the independently installed wheel passes the public API and standalone CLI tests with committed schemas matching the models, and the required reviewer verdicts bind to the same release artifacts | [Scanned book recovery](../impl/current/book-recovery.md) |
-| 4 | `pdf-source-ontology` | planned | Planted concepts and relationships are recovered with exact evidence anchors, unresolved spans and unsupported assertions stay out of accepted output, and the Obsidian view and machine-readable export agree after resume; planted terms and typed entities are proposed with their spans, reference-taxonomy mappings match planted gold and none is accepted without review, the recognition cross-check flags planted misreadings and mapping gaps without editing text and stays off when the reviewed sample shows fewer than one confirmed error per ten flags, books group only through accepted mappings, every Obsidian profile validates mechanically, and the SKOS and graph exports parse and repeat byte for byte | [Source-grounded ontology](#source-grounded-ontology) and [knowledge graph export](../impl/current/book-recovery/source-ontology.md#knowledge-graph-export) |
+| 3 | `scanned-book-recovery` | shipped | On a frozen pilot set of 20-30 difficult pages with a reference transcription checked against the scan block by block and accepted as continuous content by the owner or an independent model the owner designates: character and word error, missing and duplicated text, logical-flow order agreement with wrongly split and wrongly joined passages counted apart, formula fidelity after LaTeX normalization with every rendered formula parsing, table-structure similarity, figure-boundary overlap and caption association, and printed-page mapping accuracy, each reported per page class beside the baseline PDF lane on the same pages, with the dangerous-substitution rate (digit/letter, minus/dash, decimal point, Latin/Greek, index, unit, bracket, equation number) reported separately and never folded into an average; model-assisted correction adopted only when it lowers error on the pilot without raising the dangerous-substitution rate, with the correct raw tokens it made wrong counted apart from the errors it fixed; a full run accounts for every input page, reaches every content file from the table of contents, keeps every previous/next link reciprocal, resolves every link, anchor, and embed, renders no uncertain span without its marker and review-queue entry, and re-renders byte-identically after resuming from an interruption; the corpus projection cites a PDF page for every character, writes every unresolved span as a marker token, and carries exactly the printed references the vault links with every ambiguous or unresolved citation recorded as such and no reference the book does not print; candidate improvements are selected per page class under the [local PDF recognition evaluation](#local-pdf-recognition-evaluation); [mixed PDF fixtures](#mixed-pdf-recovery-and-visual-assets) preserve native text, recover OCR regions, and link source-backed visuals with exact provenance; a candidate without a safe gain leaves the current profile in place; a run that names a GPU engine is refused, or stops, when the GPU is unusable or an engine call held no GPU memory, and resumes without repeating committed stages; the independently installed wheel passes the public API and standalone CLI tests with committed schemas matching the models, and the required reviewer verdicts bind to the same release artifacts | [Scanned book recovery](../impl/current/book-recovery.md) |
+| 4 | `pdf-source-ontology` | shipped | Planted concepts and relationships are recovered with exact evidence anchors, unresolved spans and unsupported assertions stay out of accepted output, and the Obsidian view and machine-readable export agree after resume; planted terms and typed entities are proposed with their spans, reference-taxonomy mappings match planted gold and none is accepted without review, the recognition cross-check flags planted misreadings and mapping gaps without editing text and stays off when the reviewed sample shows fewer than one confirmed error per ten flags, books group only through accepted mappings, every Obsidian profile validates mechanically, and the SKOS and graph exports parse and repeat byte for byte | [Source ontology](../impl/current/book-recovery/source-ontology.md) and [knowledge graph export](../impl/current/book-recovery/source-ontology.md#knowledge-graph-export) |
 | 5 | `loc-lm-bench-integration` | shipped | The consumer pins a standalone release, passes mounted CLI parity, and reads the published citations, references, and markers with its provenance, gold-span, and egress checks | [Consumer verification](../impl/current/book-recovery/library-interface.md#consumer-verification) |
-| 6 | `kn-event-horizon-integration` | planned | The knowledge package validates against its schema, verifies its manifest hashes, and repeats byte for byte after resume; at a pinned release a committed KN revision's staged import gives every document page-and-span evidence, classifies every proposed concept and mapping, binds a `local-only` package to no export audience, and reports an unchanged re-import as `not_modified` | [Stage 3 evaluation](#stage-3-kn-event-horizon-integration) |
-| 7 | `documentation-integrity` | shipped | Link, registry-plan, task-lane, metadata, ordering, prerequisites, forward-language, and closed-research register checks pass over fixtures and the repository tree | [Documentation checks](../guide/development.md#documentation-checks) |
+| 6 | `kn-ontology-extraction` | planned | The source-agnostic ontology core imports nothing from book-ocr and moves to kn-ontology, which passes its own tests against an in-memory evidence source; the synthetic book's vaults stay byte-identical, its records differ only in contract identity and locators, and the knowledge package verifies at `2.0.0`; a consumer that depends only on book-ocr resolves kn-ontology transitively, and a conflicting kn-ontology pin fails resolution | [Stage 4 evaluation](#stage-4-kn-ontology-library-extraction) |
+| 7 | `kn-event-horizon-integration` | planned | The knowledge package validates against its schema, verifies its manifest hashes, and repeats byte for byte after resume, and its scan-condition record names each repeated page with its first copy and each folio gap with its printed range and contents chapters; at a pinned release a committed KN revision's staged import gives every document page-and-span evidence, classifies every proposed concept and mapping, binds a `local-only` package to no export audience, and reports an unchanged re-import as `not_modified` | [Stage 3 evaluation](#stage-3-kn-event-horizon-integration) |
+| 8 | `documentation-integrity` | shipped | Link, registry-plan, task-lane, metadata, ordering, prerequisites, forward-language, and closed-research register checks pass over fixtures and the repository tree | [Documentation checks](../guide/development.md#documentation-checks) |
 
 ## Extending This Specification
 

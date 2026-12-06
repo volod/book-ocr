@@ -8,16 +8,16 @@ in neither rendering.
 
 from pathlib import Path
 
-from book_ocr.config import read_config, write_config
 from book_ocr.contracts.blocks import Block
 from book_ocr.contracts.resolve import CorrectionEdit, ReviewerDecisions
-from book_ocr.ledger.io import ledger_path, read_ledger
-from book_ocr.resolve.anchor import block_anchor
-from book_ocr.resolve.io import decisions_path, write_decisions
-from book_ocr.review.build import build_review_queue
-from book_ocr.review.io import queue_path, read_queue
-from book_ocr.runner import resume_run
-from book_ocr.validate.check import validate_book
+from book_ocr.recovery.ledger.io import ledger_path, read_ledger
+from book_ocr.recovery.pipeline.config import read_config, write_config
+from book_ocr.recovery.pipeline.runner import resume_run
+from book_ocr.recovery.publication.validate.check import validate_book
+from book_ocr.recovery.resolve.anchor import block_anchor
+from book_ocr.recovery.resolve.io import decisions_path, write_decisions
+from book_ocr.recovery.review.build import build_review_queue
+from book_ocr.recovery.review.io import queue_path, read_queue
 from tests.recovery.technical_fixture import OPEN_FORMULA, planted_pdf, recover, registry
 from tests.recovery.test_technical_content_audit import overlay, publish
 

@@ -6,13 +6,13 @@ import re
 from pathlib import Path
 
 from book_ocr.contracts.preprocess import PageSignals
-from book_ocr.preprocess.records import signals_path, write_signals
-from book_ocr.project.build import project_corpus
-from book_ocr.render.build import RenderOptions, build_vault
-from book_ocr.runner import resume_run
-from book_ocr.structure.build import build_structure
+from book_ocr.recovery.document.structure.build import build_structure
+from book_ocr.recovery.pipeline.runner import resume_run
+from book_ocr.recovery.preprocess.variants.records import signals_path, write_signals
+from book_ocr.recovery.publication.projection.build import project_corpus
+from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
 from book_ocr.testing.flow_pages import PASSAGES, flow_pdf, flow_registry, flow_run
-from tests.recovery.synthetic_publish import _snapshot
+from tests.helpers.synthetic_publish import _snapshot
 
 
 def _vault_text(vault: Path) -> str:

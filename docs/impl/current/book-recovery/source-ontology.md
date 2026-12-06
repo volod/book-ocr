@@ -28,19 +28,19 @@ make book-ocr-ontology BOOK_RUN=<run-dir>
 
 | Module | Role |
 | --- | --- |
-| `src/book_ocr/contracts/ontology.py` | The `book-ocr.ontology` 1.0.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
-| `src/book_ocr/ontology/source.py` | The projected documents of a run, the role each one plays (glossary, index, body), and the taint of each span |
-| `src/book_ocr/ontology/glossary.py`, `index.py`, `index_case.py`, `statements.py` | The readers: glossary entries, index lines, and plain statements in running text |
-| `src/book_ocr/ontology/assemble.py`, `aliases.py`, `relations.py`, `book.py` | What the evidence supports, and the proposals for the rest |
-| `src/book_ocr/ontology/terms.py` | Concept keys, label checks, and the stable ids |
-| `src/book_ocr/contracts/term_candidates.py`, `src/book_ocr/ontology/candidate_patterns.py` | The typed candidate record and the printed-term rules |
-| `src/book_ocr/ontology/vault.py` | The concepts hub, concept notes, and review notes |
-| `src/book_ocr/ontology/build.py`, `src/book_ocr/cli/ontology.py` | `build_ontology`, `write_ontology`, and `book-ocr ontology` |
+| `src/book_ocr/contracts/ontology.py` | The `book-ocr.ontology` 1.1.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
+| `src/book_ocr/knowledge/ontology/source.py` | The projected documents of a run, the role each one plays (glossary, index, body), and the taint of each span |
+| `src/book_ocr/knowledge/apparatus/glossary.py`, `index.py`, `index_case.py`, `index_wraps.py`, `statements.py` | The readers: glossary entries, index lines (their levels by case and order, and entries printed over several lines), and plain statements in running text |
+| `src/book_ocr/knowledge/ontology/assemble.py`, `aliases.py`, `relations.py`, `book.py` | What the evidence supports, and the proposals for the rest |
+| `src/book_ocr/knowledge/ontology/terms.py` | Concept keys, label checks, and the stable ids |
+| `src/book_ocr/contracts/term_candidates.py`, `src/book_ocr/knowledge/candidates/patterns.py` | The typed candidate record and the printed-term rules |
+| `src/book_ocr/knowledge/vault/notes.py` | The concepts hub, concept notes, and review notes |
+| `src/book_ocr/knowledge/ontology/build.py`, `src/book_ocr/cli/knowledge/ontology.py` | `build_ontology`, `write_ontology`, and `book-ocr ontology` |
 | `src/book_ocr/testing/ontology_pages.py` | The planted book and its gold |
 
-Tests: `tests/recovery/test_source_ontology.py` runs the planted book through `run`,
+Tests: `tests/knowledge/ontology/test_source.py` runs the planted book through `run`,
 `structure`, the ontology, `render`, `validate`, `project`, a reviewer decision, and `resume`.
-`tests/recovery/test_ontology_readers.py` pins each reader rule on planted text. No page of a real
+`tests/knowledge/ontology/test_readers.py` pins each reader rule on planted text. No page of a real
 book enters git.
 
 ## Evidence
@@ -77,17 +77,50 @@ different definitions: each sense is its own concept, keyed `bus#1`, `bus#2`.
 
 **Index headings.** The index is read by the parser the vault linker and the reference sidecar
 use ([cross-references](structure-and-rendering.md#cross-references)), across all of its
-documents in order. A `see` or `see also` clause, at the end of a line or in parentheses, is
-blanked out first, keeping every offset; a heading ends where a parenthetical clause opens, at a
-dot leader, or before a bare page range. A sub-entry is read from the indent. When fewer than 5%
-of index lines kept an indent and at least 30% open with a capital, the index shows its levels by
-case: a lowercase line sits under the heading before it, and a capitalized line is a heading only
-when it lies on the longest alphabetical run of capitalized lines, because an index prints its
-headings in alphabetical order. A heading becomes a concept only when the index prints pages for
-it or its sub-entries, or a cross-reference. A line that ends in a hyphen or leaves a parenthesis
-unbalanced is a wrap and names no term. A sub-entry is a locator of its heading: printed page,
-the PDF page an observed folio maps it to (null in a mapping gap), the printed heading, and the
-sub-entry.
+documents in order. First, an entry printed over several lines is read as one line, keeping
+every offset. An entry continues on the next line when:
+
+- its line ends in a hyphen before a lowercase letter: a broken word, read whole, so
+  `Attitude Determination and Control Sys-` / `tem (ADCS)` is one heading;
+- a parenthesis it opens closes within three lines: a hyphen before a capital stays (`(P-` /
+  `POD)`), and a see clause may run over all three lines;
+- or it prints no pages and the next line opens with a parenthesis (`(CGRO)`) or a dot leader
+  (`....218, 221-223`).
+
+A parenthesis that never closes joins nothing (`Magnetoplasma (VAS-`). A `see` or `see also`
+clause, at the end of a line or in parentheses, is then blanked out, keeping every offset. A
+heading ends where a parenthetical clause opens, at a dot leader, or before a bare page range.
+
+A sub-entry is read from the indent. When fewer than 5% of index lines kept an indent and at
+least 30% open with a capital, the index shows its levels by case:
+
+- A lowercase line sits under the heading before it.
+- A capitalized line is a heading when it lies on the longest alphabetical run of capitalized
+  lines, because an index prints its headings in alphabetical order.
+- A book may order the words after the first by other rules than this reader. So a capitalized
+  line off the run is still a heading when its first word is that of the run heading before or
+  after it (`Attitude (psychological)` before `Attitude control`, `Payload, of a space mission`
+  after `Payload Processing Facility`).
+- A layout engine that reads a column out of order moves a heading out of place but not out of
+  its letter. So a pageless capitalized line off the run that opens lowercase sub-entries is a
+  heading when it opens with the letter of a run heading beside it (`Hydrogen` below
+  `Hyperspectral Imaging`). A capitalized sub-entry from another letter that has sub-entries of
+  its own stays under its heading (`Control methods` under `Attitude control`).
+- No line sits under a heading across a letter heading (`## D`); a running `# Index` title is
+  not one.
+
+A heading becomes a concept only when the index prints pages for it or its sub-entries, or a
+cross-reference. Some headings name no term: a line the layout engine cut off (a trailing hyphen
+or an unbalanced parenthesis that no line finishes), a line no label fits, and a heading whose
+label ends in a preposition or conjunction because its first sub-entry was glued to it. Each
+still holds the sub-entries below it, so they never pass to the heading before. An
+abbreviation's full stop (`vs.`, `e.g.`, `i.e.`, `cf.`) ends no sentence, so `vs. altitude` is a
+sub-entry. A sub-entry is a locator of its heading: printed page,
+the PDF page it maps to, `fitted` when that page's folio was fitted rather than read, the printed
+heading, and the sub-entry. A printed page maps when exactly one page of the scan carries it, read
+or fitted, and a vault note prints its text, by the vault's
+[page rule](structure-and-rendering.md#cross-references); the PDF page is null when the scan lacks
+the page or holds it twice.
 
 An index heading joins the glossary concept with the same key, or the concept a glossary alias
 names; otherwise it is an index concept with no definition. A heading whose key two glossary
@@ -98,7 +131,7 @@ re-render, and a correction elsewhere in the book. A relationship id digests its
 and a proposal id its claim (kind, reason, method, label, relation, ends) and the printed block
 of its first span. No id digests a document offset, which a different section cap moves: the
 same claim made twice in one block is one proposal with both spans.
-`tests/recovery/test_stage1_ontology_seams.py` rebuilds the planted book at the smallest section
+`tests/knowledge/test_stage1_seams.py` rebuilds the planted book at the smallest section
 cap and finds every concept, alias, relationship, proposal, and graph node and source edge
 unchanged.
 
@@ -141,7 +174,10 @@ equation lists, one note per concept under `concepts/`, and `review/ontology/pro
 A plain render's concept note has `bocr_kind: concept`, `bocr_concept_id`, `book`, and
 `aliases` in front matter. The note quotes the printed definition and lists aliases,
 relationships (outgoing and incoming, with their basis), and index locators, each linked to
-its evidence anchors. The view
+its evidence anchors. A mapped locator links the vault anchor of the cited page, where its
+printed text opens, with the PDF page beside it, and adds `folio fitted` for a fitted folio; a
+locator whose page the scan holds twice links each copy, and one the scan lacks says `not in the
+scan` (`src/book_ocr/knowledge/vault/locators.py`). The view
 writes no definition of its own and never changes a content note. The vault check resolves every
 link it adds ([vault validation](structure-and-rendering.md#vault-validation)). Select an
 [Obsidian ontology profile](structure-and-rendering.md#obsidian-ontology-profiles) for flat
@@ -172,8 +208,8 @@ In this run the MinerU index was a column of Python list cells -- the parser def
 136 relationship ends the book never heads (most are `Heading, sub-entry` targets) and 3 contested
 aliases. The hybrid route's index lines are mostly low-confidence OCR, so its blocks are tainted and
 212 of its 287 proposals are `unresolved-text`: the ontology accepts little rather than accepting
-noise. A printed page with no observed folio leaves the locator unmapped, as the reference sidecar
-does.
+noise. In this baseline a printed page with no observed folio left the locator unmapped, as the
+reference sidecar did; since record 0066 a fitted folio maps and is marked.
 
 **Checked against the scan.** On two seeded index pages, PDF 1010 and 1021, 41 of the 44 accepted
 headings are headings the page prints, with the printed label. The three errors are cells MinerU
@@ -191,10 +227,34 @@ parser then read double-quoted cells (retired with the parser fix) and a leader 
 list: index page citations it
 recognizes rose from 3,943 to 4,684, and resolved index links from 1,548 to 1,860.
 
+**Locator navigation.** On 2026-12-06 the four profile vaults of the target scan's release run
+were re-rendered, and the run was projected and its cross-check queue rebuilt
+([record 0066](../../records/0066-pdf-source-ontology-book-concept-locator-navigation.md)). Of
+6,354 index locators, 5,808 map to a PDF page and a vault anchor, 721 of them through a fitted
+folio. That is up from 4,878, with none fitted. The 546 that stay unmapped cite a page the scan
+holds twice (224) or lacks (322); no mapping-gap flag cites a page the scan holds once (930
+before). Concept notes that link only index pages fell from 1,375 to 66: 57 whose every locator
+the scan lacks, and 9 with no locator. In a seeded sample of 20 concepts, 50 of 54 mapped
+locators land on a page that prints the term. Fitted locators raise an index-term-absent flag at
+the read locators' rate (48% and 50%). In the pinned Obsidian, three followed locators (a
+fitted folio, a split page, and a page reached by a cut paragraph) land on the cited page.
+
+**Index attribution.** On 2026-12-06 the same run's index was read again, the four profile vaults
+re-rendered, and the queue rebuilt
+([record 0067](../../records/0067-pdf-source-ontology-book-index-entry-attribution.md)). The
+ontology has 1,463 concepts, up from 1,382. 105 headings changed their locators, and no
+unaffected concept's id changed. In a fresh seeded sample of 20 concepts with sub-entries, read
+against the index lines, none holds a sub-entry or a page that another heading prints. Index
+locators rose from 6,354 to 6,656, and mapped ones from 5,808 to 6,085. The index-term-absent
+flag rate stays at 50%, so the extra flags come from more locators, not wrong ones.
+
 **What would overturn it.** An accepted concept whose evidence span holds a marker token or does
 not cite its block's page. A second publication of these runs that differs by a byte. A content
 note that the ontology changes. More than one wrong heading in ten on another seeded index page,
-which would mean case and order do not mark this index's levels.
+which would mean case and order do not mark this index's levels. A sub-entry in a seeded sample
+that the index lines print under another heading. A mapping-gap flag on a
+printed page the scan holds once, or a mapped locator whose PDF page breaks its read neighbours'
+folio offset.
 
 ## Limits
 
@@ -203,6 +263,30 @@ which would mean case and order do not mark this index's levels.
 - A glossary is found by its section title only.
 - An index sub-entry that names a book term is a `structural` link, not a domain statement
   (`Ballistic coefficient` under `SkyLab`).
+- On the target scan, 571 of 6,656 index locators stay unmapped: 238 cite a printed page the
+  scan holds twice and 333 one it lacks
+  ([record 0067](../../records/0067-pdf-source-ontology-book-index-entry-attribution.md)).
+  76 of 1,463 concept notes link only the index pages: 62 whose every locator the scan lacks or
+  holds twice, and 14 with no locator, which only a cross-reference makes.
+- A page anchor opens where the paragraph that reaches the page starts, so a page whose first
+  text continues the previous page's paragraph opens on that paragraph (p. 893 of the target
+  scan); a page reached by a paragraph cut at the section cap opens on the cut piece that holds
+  its text, which can start with the previous page's words (p. 789).
+- Index attribution has limits
+  ([record 0067](../../records/0067-pdf-source-ontology-book-index-entry-attribution.md)):
+  - A heading glued to its first sub-entry is named by both when the label ends in no
+    preposition or conjunction (`Radiation effect on spacecraft structures` for `Radiation`).
+    Its sub-entries stay with it.
+  - A three-level index read without indent attributes a sub-sub-entry to the top heading
+    (`requirements impact` to `Attitude control`, not to `Control methods` under it).
+  - A heading that prints no label the reader accepts holds its sub-entries out of the ontology
+    rather than lend them to the heading before (`J2 (oblateness term ...; See also
+    Oblateness)`, printed with a subscript 2).
+  - Pages in a form the page-tail parser does not read are lost, not misplaced: a one-dot
+    leader (`.970`), and companion-website pages (`W26/11-12`).
+  - Index text the recognition engine misread is out of reach. On the target scan one index
+    page came back with a line number before each of its 58 lines, and the 42 sub-entries
+    with pages among them sit under `New-Space community`.
 
 ## Term and entity candidates
 
@@ -327,10 +411,10 @@ Use the vault's `--section-cap`, `--slug`, `--reference-grammar`, and `--candida
 overrides any of them. `--language` sets the language tag for labels and definitions.
 By default the projection's script detector supplies it. The command reports node and edge
 counts. In Python, import `build_knowledge_graph` and `write_knowledge_graph` from
-`book_ocr.ontology`. To read the JSON, use `BookKnowledgeGraph` in `book_ocr.contracts.graph`
+`book_ocr.knowledge`. To read the JSON, use `BookKnowledgeGraph` in `book_ocr.contracts.graph`
 or the [contract catalog](library-interface.md#record-contracts).
 
-The `book-ocr.knowledge-graph` 1.0.0 record contains concepts, evidenced typed entities,
+The `book-ocr.knowledge-graph` 1.1.0 record contains concepts, evidenced typed entities,
 structure nodes, and pages. Entity nodes come from acronym and nomenclature entries or
 parenthetical acronyms with resolved expansions. Their identity includes the printed
 definition, so two uses of the same symbol can differ. Repeated structure IDs have distinct
@@ -354,7 +438,7 @@ symbols, and units. It writes both directions of the SKOS broader/narrower pair,
 statements. Accepted mappings point to the supplied reference IRI or to a scheme-scoped IRI
 for a local table ID. The JSON carries edge provenance and navigation.
 
-`tests/recovery/test_knowledge_graph.py` checks planted relationships and edge kinds, resolves
+`tests/knowledge/graph/test_graph.py` checks planted relationships and edge kinds, resolves
 every edge's evidence against the corpus citations and rendered vault, parses the Turtle with
 RDFLib, and compares export bytes after recovery resumes.
 
@@ -381,8 +465,8 @@ In the checkout, use `make book-ocr-corpus-graph BOOK_VAULT=<vault> BOOK_OTHER_V
 with optional `BOOK_OUTPUT` and `BOOK_CORPUS_DECISIONS`. Use
 `make book-ocr-validate-corpus BOOK_DIR=<corpus-vault>` to check the result. The default corpus
 path is `$DATA_DIR/book-ocr/corpus/`. The Python entry points are
-`book_ocr.render.corpus.build_corpus(vaults, output, decisions=...)` and
-`book_ocr.validate.corpus.validate_corpus(root)`.
+`book_ocr.knowledge.corpus.build.build_corpus(vaults, output, decisions=...)` and
+`book_ocr.knowledge.corpus.validate.validate_corpus(root)`.
 
 Open `index.md` for the contents of each book under `books/<slug>/` and each shared concept
 under `hubs/`. The corpus rebases book-root wikilinks and external PDF references for nesting.

@@ -7,17 +7,17 @@ die once mid-run. Correction stays off: the open value is the disagreement.
 from collections.abc import Sequence
 from pathlib import Path
 
-from book_ocr.config import RunRequest
 from book_ocr.contracts.run import BookStageSpec
-from book_ocr.engines.protocol import EngineRead, EngineRequest, Proposed
-from book_ocr.engines.registry import AdapterRegistry
-from book_ocr.runner import start_run
-from book_ocr.stages import StageRegistry
-from book_ocr.stages.classes import ClassesStage
-from book_ocr.stages.preprocess import SignalsStage, VariantsStage
-from book_ocr.stages.recognize import recognition_stages
-from book_ocr.stages.render import RenderStage
-from book_ocr.stages.resolve import ResolveStage
+from book_ocr.recovery.pipeline.config import RunRequest
+from book_ocr.recovery.pipeline.runner import start_run
+from book_ocr.recovery.recognition.engines.protocol import EngineRead, EngineRequest, Proposed
+from book_ocr.recovery.recognition.engines.registry import AdapterRegistry
+from book_ocr.recovery.stages import StageRegistry
+from book_ocr.recovery.stages.classes import ClassesStage
+from book_ocr.recovery.stages.preprocess import SignalsStage, VariantsStage
+from book_ocr.recovery.stages.recognize import recognition_stages
+from book_ocr.recovery.stages.render import RenderStage
+from book_ocr.recovery.stages.resolve import ResolveStage
 from book_ocr.testing.pages import HEIGHT, WIDTH
 from book_ocr.testing.stages import SimulatedKill
 from book_ocr.testing.synthetic_pages import (

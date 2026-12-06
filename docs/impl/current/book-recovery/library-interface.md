@@ -39,23 +39,23 @@ in the repository and are also generated at runtime by `contracts.catalog.schema
 
 | Call | Module | What it does |
 | --- | --- | --- |
-| `check_request(request, registry=...)` | `book_ocr.runner` | Run preflight without writing a run |
-| `start_run(request, out_root, registry)` | `book_ocr.runner` | Inventory a scanned PDF and run the configured stages page by page |
-| `resume_run(run_dir, registry=...)` | `book_ocr.runner` | Continue a run without repeating a completed stage |
-| `build_review_queue(run_dir)` | `book_ocr.review.build` | Markers, crops, the quality manifest, and the review queue |
-| `queue_path(run_dir)`, `read_queue(path)` | `book_ocr.review.io` | Locate and read the validated queue |
-| `apply_review_decision(queue_path, index, action)` | `book_ocr.review.decide` | Write and return the updated queue and persist the reviewer edit |
-| `build_structure(run_dir)` | `book_ocr.structure.build` | Printed pages, hierarchy, and the numbering inventory |
-| `build_vault(run_dir, RenderOptions(...))` | `book_ocr.render` | The Obsidian reading vault. Set `ontology_profile=OntologyProfile.CORE` or another [profile](structure-and-rendering.md#obsidian-ontology-profiles) to add metadata. |
-| `validate_book(vault, run_dir)` | `book_ocr.validate.check` | The mechanical vault check and the processing report |
-| `project_corpus(run_dir, out, licence, ...)` | `book_ocr.project.build` | The retrieval corpus and its sidecars |
-| `build_ontology(run_dir, ...)`, `write_ontology(record, path)`, `ontology_json(record)` | `book_ocr.ontology` | The source-grounded ontology record ([source ontology](source-ontology.md)) |
-| `build_knowledge_graph(run_dir, ...)`, `write_knowledge_graph(record, directory)`, `graph_json(record)`, `skos_turtle(record)` | `book_ocr.ontology` | Build the [knowledge graph](source-ontology.md#knowledge-graph-export) and publish or serialize its JSON and Turtle. The writer returns the two paths in that order. |
-| `build_corpus(vaults, output, decisions=...)` | `book_ocr.render.corpus` | Publish the [cross-book Obsidian vault](source-ontology.md#cross-book-corpus-graph) and return its graph record |
-| `validate_corpus(root)` | `book_ocr.validate.corpus` | Check the groupings, hub notes, links, and nested reading vaults |
-| `write_package(run_dir, out, licence, ...)`, `read_package(path)`, `verify_package(path)` | `book_ocr.package` | Write the [knowledge package](knowledge-package.md) as a directory or ZIP, and verify one against its manifest |
-| `align_taxonomy(run_dir, manifests=(), output=None)`, `taxonomy_json(record)` | `book_ocr.ontology` | Pin schemes and publish [reference taxonomy mappings](source-ontology.md#reference-taxonomy-alignment) with their review state |
-| `build_term_candidates(run_dir, ...)`, `CandidateConfig`, `write_term_candidates(record, path)`, `term_candidates_json(record)` | `book_ocr.ontology` | Typed review proposals from resolved text ([term and entity candidates](source-ontology.md#term-and-entity-candidates)) |
+| `check_request(request, registry=...)` | `book_ocr.recovery.pipeline.runner` | Run preflight without writing a run |
+| `start_run(request, out_root, registry)` | `book_ocr.recovery.pipeline.runner` | Inventory a scanned PDF and run the configured stages page by page |
+| `resume_run(run_dir, registry=...)` | `book_ocr.recovery.pipeline.runner` | Continue a run without repeating a completed stage |
+| `build_review_queue(run_dir)` | `book_ocr.recovery.review.build` | Markers, crops, the quality manifest, and the review queue |
+| `queue_path(run_dir)`, `read_queue(path)` | `book_ocr.recovery.review.io` | Locate and read the validated queue |
+| `apply_review_decision(queue_path, index, action)` | `book_ocr.recovery.review.decide` | Write and return the updated queue and persist the reviewer edit |
+| `build_structure(run_dir)` | `book_ocr.recovery.document.structure.build` | Printed pages, hierarchy, and the numbering inventory |
+| `build_vault(run_dir, RenderOptions(...))` | `book_ocr.recovery.publication.vault` | The Obsidian reading vault. Set `ontology_profile=OntologyProfile.CORE` or another [profile](structure-and-rendering.md#obsidian-ontology-profiles) to add metadata. |
+| `validate_book(vault, run_dir)` | `book_ocr.recovery.publication.validate.check` | The mechanical vault check and the processing report |
+| `project_corpus(run_dir, out, licence, ...)` | `book_ocr.recovery.publication.projection.build` | The retrieval corpus and its sidecars |
+| `build_ontology(run_dir, ...)`, `write_ontology(record, path)`, `ontology_json(record)` | `book_ocr.knowledge` | The source-grounded ontology record ([source ontology](source-ontology.md)) |
+| `build_knowledge_graph(run_dir, ...)`, `write_knowledge_graph(record, directory)`, `graph_json(record)`, `skos_turtle(record)` | `book_ocr.knowledge` | Build the [knowledge graph](source-ontology.md#knowledge-graph-export) and publish or serialize its JSON and Turtle. The writer returns the two paths in that order. |
+| `build_corpus(vaults, output, decisions=...)` | `book_ocr.knowledge.corpus.build` | Publish the [cross-book Obsidian vault](source-ontology.md#cross-book-corpus-graph) and return its graph record |
+| `validate_corpus(root)` | `book_ocr.knowledge.corpus.validate` | Check the groupings, hub notes, links, and nested reading vaults |
+| `write_package(run_dir, out, licence, ...)`, `read_package(path)`, `verify_package(path)` | `book_ocr.knowledge_package` | Write the [knowledge package](knowledge-package.md) as a directory or ZIP, and verify one against its manifest |
+| `align_taxonomy(run_dir, manifests=(), output=None)`, `taxonomy_json(record)` | `book_ocr.knowledge` | Pin schemes and publish [reference taxonomy mappings](source-ontology.md#reference-taxonomy-alignment) with their review state |
+| `build_term_candidates(run_dir, ...)`, `CandidateConfig`, `write_term_candidates(record, path)`, `term_candidates_json(record)` | `book_ocr.knowledge` | Typed review proposals from resolved text ([term and entity candidates](source-ontology.md#term-and-entity-candidates)) |
 
 `start_run`, `check_request`, and `resume_run` refuse a profile with a GPU engine on a host whose
 NVIDIA GPU is unusable, as `BookRunError`. A run stopped during execution raises
@@ -63,7 +63,7 @@ NVIDIA GPU is unusable, as `BookRunError`. A run stopped during execution raises
 An unattended consumer treats it as a host fault, not a book fault.
 [GPU requirement](pipeline-and-resume.md#gpu-requirement)
 
-The action strings are exported from `book_ocr.review.constants` as `ACCEPT_RAW`,
+The action strings are exported from `book_ocr.recovery.review.constants` as `ACCEPT_RAW`,
 `ACCEPT_CANDIDATE`, `ENTER_TEXT`, `MARK_ILLEGIBLE`, and `CLEAR_DECISION`. Pass typed text as
 `f"{ENTER_TEXT}:{replacement}"`. `DECISION_TOKENS` lists the four recorded verdicts. Clearing a
 decision is an action that removes the recorded verdict.
@@ -89,7 +89,7 @@ app.add_typer(book_app, name="book-ocr", callback=set_data_dir, help=book_app.in
 The production callback sets `DATA_DIR` to the consumer's data root. The checkout Make targets
 resolve `.env` and `DATA_DIR` before calling the command. [Usage guide](../../../guide/usage.md)
 
-`review-queue build` and the legacy `review-queue <run-dir>` build the queue.
+`review-queue build` builds the queue.
 `review-queue open` serves the standalone browser worksheet.
 [Review queue usage](../../../guide/usage.md#review-queue)
 
@@ -106,7 +106,8 @@ These modules provide the data a consumer reads when ingesting a projection.
 | --- | --- |
 | `book_ocr.contracts.projection` | The sidecar suffixes (`.citations.json`, `.references.json`, `.metadata.json`), `PdfCitations` and its page record, the redistribution classes, and `BOOK_OCR_PARSER` for recovered-book citations |
 | `book_ocr.contracts.structure` | `ITEM_KINDS`, the technical reference kinds (figure, table, equation) |
-| `book_ocr.contracts.references` | `BookReferences` (`book-ocr.references` 1.0.0) carries printed citations, index lines, and hierarchy place |
+| `book_ocr.contracts.references` | `BookReferences` (`book-ocr.references` 1.1.0) carries printed citations, index lines, and hierarchy place; a page mapped through a fitted folio is marked `fitted` |
+| `book_ocr.contracts.scan_condition` | `ScanCondition` (`book-ocr.scan-condition` 1.0.0), the projection's `scan-condition-<source-sha256>.json`: each page the scan repeats with its first copy, each run of printed pages it lacks with the contents chapters inside, and the other [scan and book defects](scan-defects.md), with `DEFECT_KINDS` and `INFO_KINDS` ([fields](corpus-projection.md#scan-condition)) |
 | `book_ocr.contracts.markers` | `MARKER` matches `{{book-ocr-marker:<reason>:<block-id>:<start>-<end>}}` and `MARKER_REASONS` enumerates reasons a consumer can apply in its gold-span policy |
 | `book_ocr.contracts.catalog` | `read_current(record)` and the JSON Schema of every record family |
 
@@ -125,10 +126,16 @@ revision, agent check, and acceptance), the projected references, the book ontol
 `BookTermCandidates`, `BookTaxonomyMappings`, `BookKnowledgeGraph`
 (`book-ocr.knowledge-graph`), `CorpusKnowledgeGraph` (`book-ocr.corpus-graph`), the knowledge
 package's `KnowledgePackageManifest` (`book-ocr.knowledge-package`) and `BookReviewSummary`
-(`book-ocr.review-summary`), and the shared page-citation record `PdfCitations`. All 28
-families are at `1.0.0` except the pilot acceptance at `1.1.0`, which binds the agent check each
-page carried when it was accepted. 27 use IDs of the form `book-ocr.<family>` and schema URNs
-of the form `urn:book-ocr:artifact-contract:<schema_id>:<version>`; the citation record keeps
+(`book-ocr.review-summary`), the projection's `ScanCondition` (`book-ocr.scan-condition`), and
+the shared page-citation record `PdfCitations`. All 29 families are at `1.0.0` except the pilot
+acceptance at `1.1.0`, which binds the agent check each page carried when it was accepted, and
+the knowledge package at `1.1.0`, which added the scan-condition member
+([record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)),
+and the references, ontology, and knowledge graph at `1.1.0`, whose index pages and locators
+carry `fitted`
+([record 0066](../../records/0066-pdf-source-ontology-book-concept-locator-navigation.md)).
+28 use IDs of the form `book-ocr.<family>` and schema URNs of the form
+`urn:book-ocr:artifact-contract:<schema_id>:<version>`; the citation record keeps
 its shared ID `llb.pdf-citations` and the URN namespace of that ID,
 `urn:llb:artifact-contract:llb.pdf-citations:1.0.0`, so a package manifest can name the digest
 of its published schema. The ontology, mapping, and graph records carry an optional `licence`
@@ -155,32 +162,36 @@ These installed fixtures generate synthetic data on the CPU.
 | `projected` | `write_projected_document` writes Markdown with citation, reference, and metadata sidecars from `PageFragment` records that specify page, block ID, text, and preceding whitespace. `source` and `source_sha256` bind the document to a source PDF as a real projection is bound to its scan, so a consumer can pair it with its own conversion of that PDF |
 | `flow_pilot` | `planted_run` reads the three planted flow pages with a layout engine, a line engine, or a layout engine with one planted split, join, or swap; `write_pilot` freezes them as a pilot and `write_truth` writes their true flow as a version 2 reference |
 | `taxonomy_scheme` | `planted_schemes` writes checksum-pinned Turtle and CSV manifests for the planted ontology book. |
-| `ontology_pages` | `ontology_pdf`, `ontology_run`, and `ontology_registry` read a six-page planted book with a chapter, glossary, index, acronym list, and nomenclature. The module includes accepted ontology gold. `tests/recovery/test_term_candidates.py` has the candidate gold. |
+| `ontology_pages` | `ontology_pdf`, `ontology_run`, and `ontology_registry` read a six-page planted book with a chapter, glossary, index, acronym list, and nomenclature. The module includes accepted ontology gold. `tests/knowledge/candidates/test_candidates.py` has the candidate gold. |
 | `knowledge_package` | `write_fixture_package` writes the planted ontology book's [knowledge package](knowledge-package.md) as a ZIP or directory; `planted_package_run` returns the recovered, aligned, and queued run behind it |
+| `scan_condition_pages` | `condition_run` recovers, structures, and queues a sixteen-page planted book whose scan repeats five pages (PDF 7-11 repeat PDF 2-6) and lacks printed pp. 6-8, with chapter 3 inside the gap; `write_condition_package` packages it; `REPEATED`, `GAP_PDF`, `GAP_BEFORE_PDF`, `GAP_PRINTED`, `GAP_CHAPTER`, and `GAP_CHAPTER_PRINTED` are what its scan-condition record must name |
 | `review_run` | `write_run` writes a one-page run for queue building. `write_orphaned_queue` records a decision and rebuilds the page, then returns the queue path containing the orphaned decision |
 
 ## Where it lives
 
 | Path | Role |
 | --- | --- |
-| `src/book_ocr/cli/` | `book_app`, one module per command, and the console-script runtime |
+| `src/book_ocr/cli/` | `book_app`, one module per command grouped by domain, and the console-script runtime |
+| `src/book_ocr/recovery/` | The recovery domain: `pipeline` (the runner), `stages`, `preprocess`, `recognition`, `ledger`, `correct`, `resolve`, `document`, `review`, `evaluation`, and `publication` (vault, validation, projection) |
+| `src/book_ocr/knowledge/` | The knowledge domain: ontology, apparatus readers, term candidates, taxonomy alignment, graphs, the cross-book corpus, and their vault views |
 | `src/book_ocr/contracts/` | Record families, export contracts, and `catalog.py` |
-| `src/book_ocr/package/` | The knowledge package writer and its verifying reader |
-| `src/book_ocr/support/` | `paths`, `fsutil`, `pdf` diagnostics, `hardware`, `telemetry`, `vram`, `ollama` |
+| `src/book_ocr/knowledge_package/` | The knowledge package writer and its verifying reader |
+| `src/book_ocr/support/` | `paths`, `fsutil`, `pdf` diagnostics, `hardware`, `telemetry`, `vram`, `ollama`, `metadata`, `markdown` anchors, `project_root` |
 | `src/book_ocr/testing/` | The consumer fixtures above |
-| `src/book_ocr/compare/docling_lane.py` | The in-process baseline PDF lane |
+| `src/book_ocr/recovery/evaluation/compare/baseline/docling.py` | The in-process baseline PDF lane |
 | `schemas/` | Committed JSON Schemas |
 | `make/recovery.mk` | The operator targets |
 
-Tests: `tests/test_cli.py`, the export-contract step of `tests/recovery/test_synthetic_book.py`,
-and the schema checks in `tests/recovery/test_block_ledger.py`, `test_resolve.py`, and
-`test_structure.py`. The consumer seams have their own pins:
-`tests/recovery/test_mounted_parity.py` (a mount whose callback moves `DATA_DIR` publishes the
+Tests: `tests/cli/test_cli.py`, the export-contract step of
+`tests/recovery/test_synthetic_book.py`, and the schema checks in
+`tests/recovery/ledger/test_block_ledger.py`, `tests/recovery/resolve/test_resolve.py`, and
+`tests/recovery/document/structure/test_structure.py`. The consumer seams have their own pins:
+`tests/cli/test_mounted_parity.py` (a mount whose callback moves `DATA_DIR` publishes the
 same run, vault, and corpus bytes as the library's own command),
-`tests/recovery/test_project.py` (the metadata sidecar's exact keys with a non-local
-`source_system`, every citation block's id, every marker row's reason, block, and offsets
+`tests/recovery/publication/projection/test_projection.py` (the metadata sidecar's exact keys
+with a non-local `source_system`, every citation block's id, every marker row's reason, block, and offsets
 against its token, and `diagnostics.source_sha256` as the source PDF's digest), and
-`tests/recovery/test_consumer_fixtures.py`.
+`tests/testing/test_consumer_fixtures.py`.
 
 ## Consumer verification
 
@@ -216,6 +227,16 @@ evidence store, and checks its exports, as its own later work. A package schema 
 reopens this check on both sides.
 [Consumer record](../../records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)
 
+That check is reopened. After the candidate, the package schema moved to `1.1.0`: one
+`corpus/scan-condition-<source-sha256>.json` member (`book-ocr.scan-condition`) per package joined
+the manifest's contract list, and the manifest's own schema digest changed. KN's reader at `1ab0e55`
+pins package version `1.0.0` and every contract digest, so it refuses a `1.1.0` package until its
+plan task
+[`book-package-scan-condition`](https://github.com/volod/kn-event-horizon/blob/main/docs/impl/plan.md#book-package-scan-condition)
+reads the record and re-pins the final release. Its fixture is
+`book_ocr.testing.scan_condition_pages`.
+[Record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)
+
 The Stage 3 audit maps every clause of the evaluation to a book-ocr or KN test and pins the
 package against the vault, a review decision, and the run's own exports. It found that the
 reader accepted a package missing a member its manifest also dropped. book-ocr now refuses that
@@ -236,8 +257,8 @@ validation, projection, the planted ontology and graph through the API and the `
 
 The `project`, `render`, and `ontology` packages export their entry points lazily: importing any
 of their modules loads only what it needs. With eager exports, importing
-`book_ocr.project.build` first -- the documented projection entry point -- failed in an import
-cycle the test suite's own import order hid. `tests/recovery/test_public_import_order.py`
+`book_ocr.recovery.publication.projection.build` first -- the documented projection entry point --
+failed in an import cycle the test suite's own import order hid. `tests/test_public_import_order.py`
 imports each public entry module first in a fresh interpreter.
 
 The baseline wheel, contract, and consumer parity measurements are recorded with their

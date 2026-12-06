@@ -1,6 +1,7 @@
 """Exercise the production commands on a longer book and follow a block to source pixels."""
 
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -10,17 +11,18 @@ import pytest
 import typer
 
 from book_ocr.contracts.references import BookReferences
-from book_ocr.preprocess import images
-from book_ocr.project import write
-from book_ocr.render import swap
-from book_ocr.review.constants import ENTER_TEXT
-from book_ocr.review.decide import apply_review_decision
-from book_ocr.review.io import queue_path, read_queue, write_queue
-from book_ocr.structure.io import read_structure, structure_path
+from book_ocr.recovery.document.structure.io import read_structure, structure_path
+from book_ocr.recovery.preprocess import images
+from book_ocr.recovery.publication.projection import write
+from book_ocr.recovery.publication.validate.constants import MARKER_MISMATCH, QUEUE_STALE
+from book_ocr.recovery.publication.vault import swap
+from book_ocr.recovery.review.constants import ENTER_TEXT
+from book_ocr.recovery.review.decide import apply_review_decision
+from book_ocr.recovery.review.io import queue_path, read_queue, write_queue
 from book_ocr.testing.stages import SimulatedKill
 from book_ocr.testing.synthetic_book import write_scan
 from book_ocr.testing.synthetic_pages import DISPUTE, FAILED_PAGE
-from book_ocr.validate.constants import MARKER_MISMATCH, QUEUE_STALE
+from tests.helpers.synthetic_publish import _snapshot, _vault_text
 from tests.recovery.publication_fixture import (
     _END,
     _LONG,
@@ -32,7 +34,6 @@ from tests.recovery.publication_fixture import (
     _run,
     _settle,
 )
-from tests.recovery.synthetic_publish import _snapshot, _vault_text
 
 _UNRESOLVED = "{{book-ocr-marker:unresolved:"
 
@@ -133,16 +134,21 @@ def _fallback_pixels(scan: Path, run: Path, vault: Path) -> None:
 
 
 def _ambiguous(run: Path, vault: Path, corpus: Path) -> None:
+    # PDF 12 prints a stray 18, but the folio series settles 18 on PDF 11 alone: the structure
+    # lists the numeral as claimed twice, and the citation still opens the one page carrying it.
     assert read_structure(structure_path(run)).ambiguous_folios == ["18"]
-    assert _END in _vault_text(vault)
+    page = _REPEATED_FOLIO_PAGE - 1
+    assert re.search(rf"on page \[18\]\([^)#]+#\^p{page:04d}\)", _vault_text(vault))
     records = (
         BookReferences.model_validate_json(path.read_bytes())
         for path in corpus.glob("*.references.json")
     )
     (citation,) = [cite for record in records for cite in record.citations if cite.key == "page 18"]
-    assert (citation.outcome, citation.reason, citation.target) == ("unresolved", "ambiguous", None)
+    assert (citation.outcome, citation.reason, citation.fitted) == ("resolved", "", False)
+    assert citation.target is not None
+    assert citation.target.block_id.startswith(f"p{page:04d}-")
     report = json.loads((vault / "metadata/validation.json").read_bytes())
-    assert report["ok"] and report["references"]["ambiguous"] == {"page": 1}
+    assert report["ok"] and report["references"]["ambiguous"].get("page", 0) == 0
     queue = read_queue(queue_path(run))
     write_queue(queue_path(run), queue.model_copy(update={"entries": []}))
     try:

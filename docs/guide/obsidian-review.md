@@ -110,8 +110,12 @@ SORT review_count DESC
 Open **Graph view**. Type this filter so the graph shows notes, not files:
 
 ```text
--path:assets -path:review -path:metadata -path:source
+-path:/^(assets|review|metadata|source)\//
 ```
+
+Keep the folder anchor. `path:` matches anywhere in the path, so a bare `-path:source` also hides
+every note whose name contains "source": on the aerospace handbook that filter hid 19 concept
+notes and 13 content notes.
 
 The graph shows the contents hub, the previous and next chain, printed
 cross-references, which reveal the sections a chapter cites most, and the concept notes under
@@ -121,7 +125,10 @@ has an ontology profile, *Groups* can colour `concepts/`, `taxonomy/`, and `cont
 
 Open `04_Concepts.md` from the contents to browse by concept. A concept note quotes the
 definition the glossary prints, lists the aliases, relationships, and index locators, and links
-each one to the page anchor of the passage that prints it; the passage holds the exact words.
+each one to the page anchor of the passage that prints it; the passage holds the exact words. An
+index locator also opens the page the index cites, beside its PDF page; `folio fitted` means
+that page's number was not read on the scan but fixed by its neighbours, and a page the scan
+lacks or holds twice is named as such.
 `review/ontology/proposals.md` lists what the evidence did not settle -- an unresolved reading,
 an ambiguous term, a target the book never defines. Fix an unresolved reading in the review
 queue and render again; nothing in that list is an accepted assertion.
@@ -151,7 +158,7 @@ Id `knowledge-graph-analysis`, version 0.6.7, Obsidian 1.7.2 or later, desktop, 
 
 ### Tag Ontology
 
-Id `tag-ontology`, version 0.14.5, Obsidian 1.7.2 or later, desktop, MIT. No network use.
+Id `tag-ontology`, version 0.14.6, Obsidian 1.7.2 or later, desktop, MIT. No network use.
 
 - **Use it for** the taxonomy as nested tags in the graph, with a dictionary of descriptions,
   aliases, broader, and related tags.
@@ -181,7 +188,7 @@ community store, so install it through BRAT:
 
 ### Ontomark
 
-Id `ontomark`, version 0.6.0, Obsidian 1.7.2 or later, desktop, MIT or Apache-2.0.
+Id `ontomark`, version 0.9.0, Obsidian 1.7.2 or later, desktop, MIT or Apache-2.0.
 
 - **Use it for** class and individual browsing, stated and inferred parents, and SPARQL in a vault
   rendered with the `ontomark` profile. It reads front matter only.
@@ -223,8 +230,8 @@ appears, inspect the cited broader links that would form a cycle in the dictiona
 
 On each concept note, verify that the definition matches the printed text, every evidence link
 opens the cited span, and each relationship agrees with its source. The
-[operator vault review](../impl/plan.md#book-ontology-vault-review) records plugin behavior in
-Obsidian alongside those verdicts.
+[ontology vault review](../impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md)
+records plugin behavior alongside those verdicts.
 
 ## Browse a cross-book corpus
 
@@ -249,17 +256,60 @@ again. The command preserves the corpus's top-level Obsidian settings.
 ## 8. Record the review
 
 The review record lives under `samples/<book-slug>/` and holds no page content. For each
-checklist item record the verdict, the vault's `metadata/render.json` checksum, the Obsidian
-version, and each plugin's version. A failed item names the file and anchor, and the fix goes to
-the task that owns that behavior.
+checklist item record the verdict, bound to the vault's content digest (the checklist states its
+`digest_method`), with the Obsidian version and each plugin's version. A failed item names the
+file and anchor, and the fix goes to the task that owns that behavior. A check made without the
+app, against the files and each plugin's parsing rule, records `reviewer: agent`, its `method`,
+the plugin source revisions it read, and no Obsidian version. A check through the pinned app
+([step 9](#9-let-an-agent-work-the-checklists-in-the-app)) writes its own verdict file beside the
+checklists, with the Obsidian and plugin versions it ran.
 
-For the aerospace handbook the agent has drawn the checklists and audited the content against
-the scan beforehand, so the review is about the app: `samples/aerospace-engineering/obsidian-app-checklist.json`
+For the aerospace handbook the agent drew the checklists, audited the content against the
+scan, and checked every item against the files
+([record 0058](../impl/records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md),
+[record 0063](../impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md)), so a
+review in the app is about what the app shows: `samples/aerospace-engineering/obsidian-app-checklist.json`
 (page links, math, tables, embeds, navigation, cross-references, markers) and
 `samples/aerospace-engineering/ontology-view-checklist.json` (the profile and plugin views). The
 committed files name items by PDF page and anchor only; a local companion under `$DATA_DIR`
 beside the run evidence holds an `obsidian://` link to each item. Fill `verdict` (`pass` or
 `fail`) and `note`, and the Obsidian and plugin versions, in the committed file.
+
+## 9. Let an agent work the checklists in the app
+
+`make book-obsidian-harness` works both checklists in the pinned Obsidian. It checks what the
+app does, not what a file says: whether a link resolves and opens the right place, whether the
+app indexes an anchor, whether a formula or table renders, and what each plugin loads. It runs
+headless in a Docker container with the network off, so no page leaves the host. The first
+command needs the network and Docker; it downloads Obsidian, the four plugins above, and the
+Open Ontologies engine, each pinned by sha256 in `scripts/obsidian-harness/pins.json`, into
+`$DATA_DIR/book-ocr/obsidian-harness/env/`:
+
+```sh
+make book-obsidian-harness-install
+make book-obsidian-harness HARNESS_PROFILES=<dir of the four profile vaults> \
+  HARNESS_CORPUS=<corpus vault> HARNESS_APP_VAULT=<reading vault>
+```
+
+`HARNESS_APP_VAULT` defaults to the `core` profile vault, whose reading notes are the plain
+vault's. Each vault is bound by both checklists' digest methods. The harness opens a hardlinked
+copy of each vault, read-only except for its own `.obsidian/`, so it never writes to the
+rendered vault. It also builds planted vaults from the library's synthetic book. Each planted
+vault holds one failure the harness must report, with the evidence that failure must show: a
+malformed formula, a broken anchor, a figure anchor that the next page anchor shadows, a page
+anchor without its carrier, a tag dictionary with a cycle, Turtle that does not parse, and an
+unquoted Ontomark link. Each failure has a valid twin that must pass. A run of every vault
+takes about three minutes. Name a subset with `HARNESS_SESSIONS`, for example `core,core-plant`.
+A partial run writes its verdicts beside the run and leaves the committed file alone.
+
+It writes `samples/<book-slug>/obsidian-harness-verdicts.json`. That file holds each item's
+app verdict beside the recorded verdict, the evidence as counts, anchors, and labels, the
+planted results, and each vault's anchor audit: the anchor ids the app leaves out of its block
+index, and the page anchors it files under the previous page. Note and concept names are
+reduced to their numbers. Screenshots, `results.json`, and the logs stay under the run in
+`$DATA_DIR/book-ocr/obsidian-harness/runs/`. Read the screenshots of the PDF page links
+yourself: the harness checks the page the viewer opened, and a person or an agent reads its
+folio. The harness leaves judgement items, such as V11, to a reader.
 
 ## Troubleshooting
 
@@ -269,4 +319,6 @@ beside the run evidence holds an `obsidian://` link to each item. Fill `verdict`
 | Plugins disappeared after a re-render | The vault was published before `.obsidian/` was carried over, or the folder was moved. Re-install, or use a review copy |
 | My notes disappeared after a re-render | Keep them in `_workbench/` of a review copy, as in step 2 |
 | The graph is unreadable | Apply the path filter in step 5, or open the local graph of one note |
+| A concept or note is missing from the filtered graph | The filter lacks the folder anchor of step 5 |
+| A page link highlights the end of the previous page | The vault was rendered before page anchors moved onto their carriers; render it again. `book-ocr validate` reports such a vault as `unindexed-block-anchor` |
 | A formula shows raw LaTeX | Check the marker beside it. An unparsed formula keeps its crop for review |

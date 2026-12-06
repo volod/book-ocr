@@ -20,13 +20,13 @@ second run over the same ledgers writes the same bytes.
 
 | Module | Role |
 | --- | --- |
-| `src/book_ocr/structure/` | The inference: lines, page numbers, running headers, contents, headings, reconciliation, inventory |
+| `src/book_ocr/recovery/document/structure/` | The inference: lines, page numbers, running headers, contents, headings, reconciliation, inventory |
 | `src/book_ocr/contracts/structure.py` | The `book-ocr.document-structure` 1.0.0 model |
-| `src/book_ocr/cli/structure.py` | `book-ocr structure` |
+| `src/book_ocr/cli/recovery/structure.py` | `book-ocr structure` |
 | `make/recovery.mk` | `make book-ocr-structure` |
 
-Tests: `tests/recovery/test_structure.py`, over synthetic ledgers. No page of a real book
-enters git.
+Tests: `tests/recovery/document/structure/test_structure.py`, over synthetic ledgers. No page of a
+real book enters git.
 
 The file is `metadata/document_structure.json`. It holds one row per configured PDF page
 (`observed`, `gap`, `unnumbered`, or `front-matter`), the running headers, the hierarchy, the
@@ -85,7 +85,8 @@ contents column a layout engine reads as one block is read line by line, and a c
 A chapter opening is often read as one block: the number and title, the byline, and the
 chapter's outline. That block is too long to be a heading line. A contents entry that no heading
 matched is therefore looked for on the page carrying its printed number, then a page either side
-(`src/book_ocr/structure/anchors.py`): the first printed line of a block that opens with the
+(`src/book_ocr/recovery/document/structure/hierarchy/anchors.py`): the first printed line of a block
+that opens with the
 entry's number is its heading -- in the top 30% of the page for a chapter (`16 Communications
 Payloads`, `Appendix E`, or the bare number), anywhere for a section, and the last such line on the
 page, since an opening's outline lists its sections above the first one's heading. The node takes
@@ -97,7 +98,8 @@ heading whose title is its contents title followed by more words -- the byline o
 block also holds -- takes the contents title.
 
 Two kinds of numbered line name a section without opening it
-(`src/book_ocr/structure/previews.py`). On a chapter's opening page, a line numbered under that
+(`src/book_ocr/recovery/document/structure/hierarchy/previews.py`). On a chapter's opening page, a
+line numbered under that
 chapter is its outline when the contents puts that section more than a page later, or the same
 number heads a later line of the chapter. Inside chapter 11, a line numbered `7.1` whose title is
 not section 7.1's contents title is a table row, and so are the subsections under it; a section
@@ -181,7 +183,8 @@ rollback directory and restores it before a retry rebuilds the staging tree. A s
 clears the staging and rollback directories. Replacing the vault drops files absent from the new
 tree, except the top-level `.obsidian/` folder: the app's settings and installed plugins are the
 operator's state, so a re-render carries that folder over unchanged
-(`tests/recovery/test_audit_vault_settings.py`). Notes or files a plugin writes elsewhere in
+(`tests/recovery/publication/vault/test_settings_folder.py`). Notes or files a plugin writes
+elsewhere in
 the vault are dropped, as the [Obsidian review guide](../../../guide/obsidian-review.md) warns.
 Exit code 2 covers a missing structure, a bad path, or a destination inside the scan's
 directory. After publication, render runs [vault validation](#vault-validation) and exits 1
@@ -189,11 +192,11 @@ when a check fails.
 
 | Module | Role |
 | --- | --- |
-| `src/book_ocr/render/` | Names, line joining, section files, Markdown, cross-reference links, and publish |
-| `src/book_ocr/cli/render.py` | `book-ocr render` |
+| `src/book_ocr/recovery/publication/vault/` | Names, line joining, section files, Markdown, cross-reference links, and publish |
+| `src/book_ocr/cli/publication/render.py` | `book-ocr render` |
 | `make/recovery.mk` | `make book-ocr-render` |
 
-Tests: `tests/recovery/test_render.py`, over synthetic ledgers. No page of a real book
+Tests: `tests/recovery/publication/vault/test_render.py`, over synthetic ledgers. No page of a real book
 enters git.
 
 The vault renderer verifies the source PDF checksum before publishing. It keeps page paths
@@ -226,7 +229,8 @@ the note starts on. The page link is a relative path plus `#page=<n>`, counted f
 A sentence that crosses a page break reads whole in the note where it starts, or carries a link
 each way.
 
-- **Ownership** (`src/book_ocr/render/ownership.py`). A block belongs to the deepest node whose
+- **Ownership** (`src/book_ocr/recovery/publication/vault/notes/ownership.py`). A block belongs to
+  the deepest node whose
   heading it follows. The structure ends a node's page range on the page before the heading that
   closes it -- the next heading outside its subtree -- so the top of that page, above the
   closing heading, still belongs to the node. A section's last sentence that turns the page
@@ -234,15 +238,16 @@ each way.
   Before this rule, that text went to the parent node, and the vault opened a note of the parent
   that held only the end of the section. The closing heading is found by position in the
   hierarchy, not by id.
-- **Length splits** (`src/book_ocr/render/segment.py`). When the character cap closes a part
+- **Length splits** (`src/book_ocr/recovery/publication/vault/notes/segment.py`). When the character
+  cap closes a part
   before a passage that finishes an open passage of that part, the open passage moves into the
   next part, together with any open passages before it that it finishes in turn. The figures,
   tables, and furniture between them stay in the earlier part. The vault marks some figures as
   ornaments and the corpus does not, so the units between can differ between the two, and the
   moved passages cannot: both cut at the same place, and the corpus citations keep naming the
   vault note and anchor that hold each block.
-- **Links** (`src/book_ocr/render/continuity.py`). Where a heading or a span boundary still lies
-  between the two halves, the open passage ends with
+- **Links** (`src/book_ocr/recovery/publication/vault/text/continuity.py`). Where a heading or a
+  span boundary still lies between the two halves, the open passage ends with
   `*Continues in* [<section>, <page label>](<note>#^<page anchor>)`, and the continuation opens
   with `*Continued from* [...]` back to the open passage's page. The links are vault text only;
   the corpus document has neither.
@@ -259,7 +264,8 @@ or a marker in between ends the search. A list entry whose bullet is followed by
 table number (`- 19-8. Slewing ...`) is a caption whose label was misread as a bullet: it is
 passed like a caption and never opens a cut. An index never continues a passage.
 
-Tests: `tests/recovery/test_note_continuity.py` -- a synthetic run whose section turns the page
+Tests: `tests/recovery/publication/vault/test_note_continuity.py` -- a synthetic run whose section
+turns the page
 above the next heading reads whole and validates, one whose sentence resumes below a heading
 carries both links, a length split moves only the open passages, and the openings that are not
 continuations. The [CUDA run](full-run-evidence.md#cuda-run-of-the-branch-code-2026-12-02)
@@ -271,14 +277,14 @@ page beside it: `p. 52 (PDF 69)`, `pp. 52-53 (PDF 69-70)`, `p. v (PDF 6)`,
 `unnumbered (PDF 18)` for one later in the book. A span that crosses numberings names both ends,
 such as `front matter 1 to p. vi (PDF 1-7)`. The navigation link, the contents entries of a note's
 later parts, the figure, table, and equation lists, the page-image links (`scan p. 52`), and the
-concept notes' evidence links all use these labels (`src/book_ocr/structure/page_labels.py`).
+concept notes' evidence links all use these labels (`src/book_ocr/recovery/document/structure/folios/page_labels.py`).
 Identity stays on the PDF page: the `^pNNNN` anchor and the `#page=` target. A printed folio
 cannot be an identity, because a scan can hold pages twice: in the target book PDF 545-577 are
 pixel-identical copies of PDF 511-543 (printed 494-526), and PDF 1047-1067 repeat printed 84-104.
 
 **File names.** Every name a reader browses follows one pattern
-(`src/book_ocr/render/file_names.py`): the part of the book, the section, the title, the book
-pages, then the PDF pages.
+(`src/book_ocr/recovery/publication/vault/file_names.py`): the part of the book, the section, the
+title, the book pages, then the PDF pages.
 
 | File | Pattern | Example |
 | --- | --- | --- |
@@ -308,9 +314,21 @@ and `review_count`. Printed numbers stay strings, so a roman numeral is not read
 
 A numbered target's anchor is its printed number: `^ch-1`, `^sec-1-1`, `^sub-1-2-2`,
 `^fig-1-1`, `^tbl-2-1`, `^eq-1-1`. The first block of a PDF page carries `^p0007`. Changing
-block ordinals leaves those anchors in place. A block whose ledger kind is `figure` is one
-padded asset named by the pattern above, with a number slug only when
-the caption association is reliable. The rules are in
+block ordinals leaves those anchors in place.
+
+Each anchor is written where Obsidian files it
+(`src/book_ocr/recovery/publication/vault/block_ids.py`). Obsidian
+files a `^name` line under the Markdown section directly above it, and it keeps one id per
+section: a later id on the same section replaces the earlier one. A page anchor therefore sits
+on a carrier of its own, `<div></div>`, written just before the page's first block. The carrier
+is an empty HTML block. Obsidian indexes it and draws it 0 pixels high, so a link to `^p0007`
+opens with the page's first block at the top of the view. A numbered target's anchor follows
+its item and names the item's last section. When that section already carries an id, or the
+item rendered nothing, the anchor gets a carrier too. Anchor names did not change with this
+placement ([record 0065](../../records/0065-scanned-book-recovery-book-vault-block-anchors.md)).
+
+A block whose ledger kind is `figure` is one padded asset named by the pattern above, with a
+number slug only when the caption association is reliable. The rules are in
 [figure assets](formulas-tables-figures.md#figure-assets). Review crops keep the queue's
 16-pixel padding. A line engine that labels every block `body` yields the anchors and no
 figure crops.
@@ -399,6 +417,74 @@ kind `figure` on this slice with no crop. A numbered anchor that changes when on
 ordinals change. An Obsidian release that drops `#page=`: the recorded version and the link
 form change together.
 
+### Obsidian app check
+
+`make book-obsidian-harness` works both Obsidian checklists in a pinned Obsidian. It reads what
+the app resolves and renders, not the vault files. Obsidian 1.15.1, the four plugins of the
+[review guide](../../../guide/obsidian-review.md#6-install-community-plugins), and the Open
+Ontologies engine are pinned by sha256. `make book-obsidian-harness-install` downloads them into
+`$DATA_DIR`. The AppImage is unpacked with `unsquashfs`, without running it. The check runs in a
+Docker container with `--network none` under Xvfb, and a Node driver talks to the app's window
+over the DevTools protocol. The driver uses no npm package. Each vault opens as a hardlinked
+copy, read-only except for its own `.obsidian/`. The harness is a development tool, never
+shipped in the package.
+
+| Path | Role |
+| --- | --- |
+| `scripts/obsidian-harness/harness.sh` | Install, plant, prepare, check, and summarize |
+| `scripts/obsidian-harness/planted_book.py` | Planted vaults from the library's synthetic ontology book |
+| `scripts/obsidian-harness/driver/` | Session and DevTools client, vault setup, the checks per item kind, and the summary |
+| `make/obsidian-harness.mk` | `make book-obsidian-harness-install`, `make book-obsidian-harness` |
+| `samples/<book-slug>/obsidian-harness-verdicts.json` | App verdicts beside the recorded ones, plants, and anchor audit, without page content |
+
+A verdict comes from the app's own state:
+
+- the metadata cache's links and block index;
+- the sections the reading view renders, with MathJax output, tables, and loaded images;
+- the workspace after a link is followed: the PDF viewer's page, the image view, and the flashed
+  block;
+- the graph renderer, the Bases controller, and each plugin's loaded model, validation result,
+  or index.
+
+A checklist anchor that a re-render renumbered rebinds to the notes that open the same PDF
+page. The harness answers Obsidian's first-open dialog with "Trust author and enable plugins",
+as a person does, and enables only the plugins Obsidian has not loaded. Planted vaults hold a
+malformed formula, a broken anchor, a shadowed figure anchor, a page anchor without a carrier,
+a cyclic tag dictionary, unparseable Turtle, and an unquoted Ontomark link. Each must fail, and
+the failure must carry the evidence its plant produces, so a timeout does not count. A valid
+twin of each app item must pass. Each session also audits every block id against Obsidian's
+block index: the ids the app drops, the page anchors on their carriers, and the page anchors
+filed on the previous page.
+
+**What ran.** On 2026-12-05, on the RTX PRO 3000 Blackwell laptop host (CPU only; the app
+renders in software), the harness checked two renders of the target scan. The first was the
+2026-12-05 profile vaults and corpus vault of
+[record 0063](../../records/0063-pdf-source-ontology-book-ontology-vault-review.md)
+([record 0064](../../records/0064-scanned-book-recovery-book-obsidian-app-harness.md)). The
+second re-rendered the same run with the block-id placement above
+([record 0065](../../records/0065-scanned-book-recovery-book-vault-block-anchors.md)). The app
+checklist ran on each `core` vault. Ten sessions took about 3 min. Each session refused the
+app's update check, so the network was off.
+
+**What it found.**
+
+- On the re-rendered vaults, 30 of 31 items agree with their recorded verdicts. A11 differs as
+  recorded: a margin icon with no caption. V11 is judgement.
+- A01-A03: the PDF viewer opened PDF 69, 691, and 750, and their screenshots show printed 52,
+  678, and 737.
+- Every planted failure is reported for its own reason, and every valid twin passes.
+- Before the placement fix, Obsidian filed 1,830 of 1,847 page anchors on the previous page's
+  last block, and left 392 of 3,897 ids out of its block index, under 729 links. File checks
+  passed both, and A17 and V01 failed. After it, all 1,847 page anchors sit on their carriers,
+  no id is dropped, and no link targets a dropped id, in each of the four profile vaults. A17
+  and V01 pass, and a followed page link opens with the page's first block at the top.
+- The guide's graph filter hid 32 notes whose names contain a filtered folder's name. The guide
+  now anchors the filter to the folders.
+
+**What would overturn it.** An Obsidian release that indexes a block id on its own line, or
+several ids under one block, differently: rerun the harness on the new pin. A planted failure
+that passes, or a valid twin that fails.
+
 ## Obsidian ontology profiles
 
 Select one profile with `book-ocr render --ontology-profile` or set
@@ -445,16 +531,16 @@ it. No text is rewritten: an item only names the blocks it is made of, in order.
 
 | Module | Role |
 | --- | --- |
-| `src/book_ocr/flow/lines.py` | Consecutive body lines of one column as one run; the footnote, bullet, and index-line cues |
-| `src/book_ocr/flow/items.py` | Each run's item kind, and a figure or table bound to its neighbouring caption |
-| `src/book_ocr/flow/joins.py` | A passage that stops mid-sentence joined to the passage that finishes it |
-| `src/book_ocr/flow/geometry.py` | The column foot and head test, and what sits between two fragments |
-| `src/book_ocr/flow/place.py` | A cited table, figure, or numbered formula moved after its first citing passage |
-| `src/book_ocr/render/flow_units.py` | The vault and corpus adapter: units, the citation reader, the number each block prints |
-| `src/book_ocr/render/flow_record.py` | `metadata/flow.json` and the render log's flow counts |
-| `src/book_ocr/render/continuity.py` | A passage that a note boundary cuts: moved whole in a length split, or linked both ways ([note boundaries](#note-boundaries)) |
-| `src/book_ocr/flow/page.py` | One page's flow on its own, for the pilot pre-draft and the scorer's flow metrics |
-| `src/book_ocr/pilot_review/flow_order.py` | The pilot pre-draft as version 2 reference items, with a note per move and flag |
+| `src/book_ocr/recovery/document/flow/lines.py` | Consecutive body lines of one column as one run; the footnote, bullet, and index-line cues |
+| `src/book_ocr/recovery/document/flow/items.py` | Each run's item kind, and a figure or table bound to its neighbouring caption |
+| `src/book_ocr/recovery/document/flow/joins.py` | A passage that stops mid-sentence joined to the passage that finishes it |
+| `src/book_ocr/recovery/document/flow/geometry.py` | The column foot and head test, and what sits between two fragments |
+| `src/book_ocr/recovery/document/flow/place.py` | A cited table, figure, or numbered formula moved after its first citing passage |
+| `src/book_ocr/recovery/publication/vault/text/flow_units.py` | The vault and corpus adapter: units, the citation reader, the number each block prints |
+| `src/book_ocr/recovery/publication/vault/text/flow_record.py` | `metadata/flow.json` and the render log's flow counts |
+| `src/book_ocr/recovery/publication/vault/text/continuity.py` | A passage that a note boundary cuts: moved whole in a length split, or linked both ways ([note boundaries](#note-boundaries)) |
+| `src/book_ocr/recovery/document/flow/page.py` | One page's flow on its own, for the pilot pre-draft and the scorer's flow metrics |
+| `src/book_ocr/recovery/evaluation/pilot/flow_order.py` | The pilot pre-draft as version 2 reference items, with a note per move and flag |
 
 **Runs.** Consecutive body lines of one column join into a run. A block whose ledger
 `paragraph` flag is true joins the next body line only when its text ends in a hyphen. A
@@ -537,12 +623,12 @@ joins (`column`, `page`, `interruption`), whether it moved, its flags, and each 
 block id, PDF page, and region; it holds no recovered text. The render log adds
 `flow <items> items, <joins> joins, <moved> moved, <flags> flagged`.
 
-Tests: `tests/recovery/test_logical_flow.py` pins each rule on hand-placed blocks: three
+Tests: `tests/recovery/document/flow/test_flow.py` pins each rule on hand-placed blocks: three
 columns and a page in one passage, an interrupting figure and aside, a flagged capital, a
 paragraph gap, an index, a table cited before and after it is printed, a citation out of
 reach, a bound formula, a shared number, a list, paragraph regions, and each defect named in
-the evidence below. `tests/recovery/test_render.py` pins a column turn of OCR lines staying
-apart. `tests/recovery/test_logical_flow_run.py` runs the
+the evidence below. `tests/recovery/publication/vault/test_render.py` pins a column turn of OCR
+lines staying apart. `tests/recovery/test_logical_flow_run.py` runs the
 [planted flow pages](../../../../src/book_ocr/testing/flow_pages.py) -- two columns, three
 columns, and one -- through `run`, `structure`, `render`, `project`, and `resume`. Every planted
 passage is one paragraph, both cited tables follow their citing passage, the uncited figure
@@ -621,10 +707,22 @@ page-footer echo of that number is the running index line, not a second item. Tw
 with one number stay plain text, and so do several footers with no caption. The report names
 those keys. A section or a chapter is unique when one hierarchy node carries that number.
 
-A printed page links when one observed page carries that label. The link opens where the page
-starts. The structure records repeated folios even when only one claimant fits the monotone
-sequence. The vault and corpus leave those citations unresolved. A mapping gap also stays plain.
-The report counts a gap citation under unresolved and under gaps, and warns about gap and
+A printed page links when exactly one page of the scan carries that label, read or fitted: the
+rule the [scan condition](corpus-projection.md#scan-condition) counts a repeat by. A fitted
+folio is one the structure did not read but that the read folios on both sides fix (status
+`gap`); its link
+works like a read one, the projection marks it `fitted`, and the Pages map labels it. Two pages
+with one label stay plain, and so does a printed page the scan lacks. A numeral another page also
+showed (the structure's ambiguous folios) does not block a label the folio series settled on one
+page; a listed label no page carries stays ambiguous. The link opens the note where the page's
+printed text starts: a note cut at the section cap can close on the next page's running header
+and folio, and its anchor for that page would land on furniture, so the link takes the next
+note's `^pNNNN-note-N` anchor instead. A paragraph that runs onto a page and is cut at the
+section cap opens that page in every note it reaches, though the first cut piece may hold none
+of the page's text; the vault links the first such note, and the projection, a projected page
+citation, and a concept note's locator take the first note whose projected text holds the page.
+A mapping gap -- a fitted label no note holds -- stays
+plain. The report counts a gap citation under unresolved and under gaps, and warns about gap and
 ambiguous citations.
 
 An index note is one whose title matches an index title in the grammar. The handbook title is
@@ -633,8 +731,8 @@ dot leader before a comma list (`Term ....289, 291`) cites every page of the lis
 index is one entry. (An earlier reader also split a column glued into Python list cells; that text
 was a MinerU parser defect, fixed at parser revision 2, and the splitting was retired with it.) The
 same tails in any other note stay text. This 50-page slice has no index; the index rule is pinned by
-the fixture (`tests/recovery/test_index_terms.py`). The same index lines feed the [source
-ontology](source-ontology.md).
+the fixture (`tests/recovery/publication/citations/test_index_terms.py`). The same index lines feed
+the [source ontology](source-ontology.md).
 
 The link keeps the cue and wraps the number. `Fig. 1-1` points at `note.md#^fig-1-1`,
 `Eq. (1-1)` points at `note.md#^eq-1-1`, and `p. 4` points at `note.md#^p0004`. From a
@@ -655,16 +753,20 @@ report is a warning.
 
 | Module | Role |
 | --- | --- |
-| `src/book_ocr/render/grammar.py` | The handbook grammar, and a file that replaces it |
-| `src/book_ocr/render/catalog.py` | Which numbers are unique, ambiguous, or a mapping gap |
-| `src/book_ocr/render/link.py`, `index_links.py` | Citation spans, and index tails |
-| `src/book_ocr/render/lists.py`, `references.py` | The three lists and the count file |
-| `src/book_ocr/validate/references.py` | The report section and the gap warning |
+| `src/book_ocr/recovery/publication/citations/grammar.py` | The handbook grammar, and a file that replaces it |
+| `src/book_ocr/recovery/publication/citations/catalog.py` | Which numbers are unique, ambiguous, or a mapping gap; where each page's printed text opens |
+| `src/book_ocr/recovery/publication/vault/notes/link.py`, `index_links.py` | Citation spans, and index tails |
+| `src/book_ocr/recovery/publication/vault/notes/lists.py`, `references.py` | The three lists and the count file |
+| `src/book_ocr/recovery/publication/validate/report/references.py` | The report section and the gap warning |
 
-Tests: `tests/recovery/test_reference_links.py`. Every reference type resolves on a
-fixture. Two figures numbered `1-1` stay plain, and the key is reported. A printed page
-inside a mapping gap stays plain. A page split across two notes links to the note where that
-page starts. A grammar of one cue replaces the handbook cues.
+Tests: `tests/recovery/publication/citations/test_links.py`. Every reference type resolves on a
+fixture. Two figures numbered `1-1` stay plain, and the key is reported. A fitted folio links
+and the sidecar marks it; a printed page the scan lacks stays plain. A page split across two
+notes links to the note where that page starts. A grammar of one cue replaces the handbook cues.
+`tests/recovery/publication/citations/test_page_targets.py` plants a book whose index cites a
+read, a fitted, a split, a repeated, a missing, and a settled-ambiguous page
+(`tests/helpers/locator_book.py`): the split page links the note that prints its text, the
+fitted and settled pages link, and the repeated and missing pages stay plain.
 
 ### Evidence
 
@@ -724,7 +826,11 @@ Every content note is reachable from the contents. Previous and next name each o
 walking Next from the first note visits every content note once. The contents Next starts
 that chain.
 
-Every relative link, wikilink, embed, and block anchor resolves. A heading fragment uses the
+Every relative link, wikilink, embed, and block anchor resolves. Every block anchor is also
+one Obsidian keeps where it was meant (`unindexed-block-anchor`). It fails when an anchor line
+follows another anchor line, which loses the first anchor. It fails when an anchor line has no
+section above it. It fails when a page anchor is not on its carrier, which would file it on the
+previous page's last block. A heading fragment uses the
 same slug as `make lint-doc-links`. A PDF fragment is `#page=<n>` with `n` inside the source
 page count. An image under `assets/`, `review/`, or `source/pages/` is linked from a note, and
 every linked image exists. A note whose front matter does not name its PDF pages fails the
@@ -751,12 +857,12 @@ When a page opens more than one inferred chapter, the later heading receives the
 
 | Module | Role |
 | --- | --- |
-| `src/book_ocr/validate/` | The checks and the vault report |
-| `src/book_ocr/cli/validate.py` | `book-ocr validate` |
+| `src/book_ocr/recovery/publication/validate/` | The checks and the vault report |
+| `src/book_ocr/cli/publication/validate.py` | `book-ocr validate` |
 | `make/recovery.mk` | `make book-ocr-validate` |
 
-Tests: `tests/recovery/test_vault_validate.py`. The clean fixture passes. Each failure class is
-a broken copy of that fixture, and the finding names the file.
+Tests: `tests/recovery/publication/validate/test_check.py`. The clean fixture passes. Each failure
+class is a broken copy of that fixture, and the finding names the file.
 
 ### Evidence
 

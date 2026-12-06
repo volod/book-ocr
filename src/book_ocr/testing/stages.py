@@ -4,9 +4,9 @@ from collections import Counter
 from collections.abc import Mapping
 from typing import Any
 
-from book_ocr.stages import StageContext, StageRegistry, StageResult
-from book_ocr.stages.fake import FAKE_STAGES
-from book_ocr.stages.render import PAGE_IMAGE_FILENAME, RENDER_STAGE, RenderStage
+from book_ocr.recovery.stages import StageContext, StageRegistry, StageResult
+from book_ocr.recovery.stages.fake import FAKE_STAGES
+from book_ocr.recovery.stages.render import PAGE_IMAGE_FILENAME, RENDER_STAGE, RenderStage
 
 
 class SimulatedKill(BaseException):

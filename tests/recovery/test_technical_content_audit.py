@@ -14,16 +14,16 @@ from pathlib import Path
 import pytest
 
 from book_ocr.contracts.resolve import PageCorrectionOverlay, PageResolvedText
-from book_ocr.ledger.io import ledger_path, read_ledger
-from book_ocr.metrics.resolved import load_resolved
-from book_ocr.project.build import project_corpus
-from book_ocr.render.build import RenderOptions, build_vault
-from book_ocr.resolve.constants import AGREEMENT_EVIDENCE
-from book_ocr.resolve.io import read_overlay, read_resolved
-from book_ocr.review.build import build_review_queue
-from book_ocr.structure.build import build_structure
-from book_ocr.structure.io import read_structure, structure_path
-from book_ocr.validate.check import validate_book
+from book_ocr.recovery.document.structure.build import build_structure
+from book_ocr.recovery.document.structure.io import read_structure, structure_path
+from book_ocr.recovery.evaluation.metrics.resolved import load_resolved
+from book_ocr.recovery.ledger.io import ledger_path, read_ledger
+from book_ocr.recovery.publication.projection.build import project_corpus
+from book_ocr.recovery.publication.validate.check import validate_book
+from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
+from book_ocr.recovery.resolve.constants import AGREEMENT_EVIDENCE
+from book_ocr.recovery.resolve.io import read_overlay, read_resolved
+from book_ocr.recovery.review.build import build_review_queue
 from tests.recovery.technical_fixture import (
     AGREED_FORMULA,
     BODY,

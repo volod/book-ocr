@@ -20,17 +20,17 @@ from pathlib import Path
 
 import numpy as np
 
-from book_ocr.config import RunRequest
 from book_ocr.contracts.blocks import FormulaReading, TableReading
 from book_ocr.contracts.run import BookStageSpec
-from book_ocr.engines.protocol import EngineRead, EngineRequest, Proposed
-from book_ocr.engines.registry import AdapterRegistry
-from book_ocr.grid import formula_from_text, table_from_grid
-from book_ocr.runner import start_run
-from book_ocr.stages import StageRegistry
-from book_ocr.stages.recognize import recognition_stages
-from book_ocr.stages.render import RenderStage
-from book_ocr.stages.resolve import ResolveStage
+from book_ocr.recovery.pipeline.config import RunRequest
+from book_ocr.recovery.pipeline.runner import start_run
+from book_ocr.recovery.recognition.engines.protocol import EngineRead, EngineRequest, Proposed
+from book_ocr.recovery.recognition.engines.registry import AdapterRegistry
+from book_ocr.recovery.recognition.grid import formula_from_text, table_from_grid
+from book_ocr.recovery.stages import StageRegistry
+from book_ocr.recovery.stages.recognize import recognition_stages
+from book_ocr.recovery.stages.render import RenderStage
+from book_ocr.recovery.stages.resolve import ResolveStage
 
 PRIMARY = {"primary": {"stage": "formula", "engine": "alpha", "variant": "original"}}
 OPEN_FORMULA = r"v_1 - v_i = \Delta v (2-4)"

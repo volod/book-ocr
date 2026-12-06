@@ -38,6 +38,11 @@ review and its own gates.
 | `ontology/mappings.json` | Taxonomy alignment proposals (`book-ocr.taxonomy-mappings`) | Concept mapping candidates | SKOS mapping type, method, score, and evidence; never accepted on import; empty, never absent, when no reference scheme is aligned |
 | `ontology/graph.json` | Knowledge-graph record (`book-ocr.knowledge-graph`) | Relation assertion candidates | Only `asserted` edges become reported assertions awaiting review; `structural`, `mention`, and `mapped` edges are navigation |
 | `review/summary.json` | Queue and markers (`book-ocr.review-summary`) | Import quality results | Open markers and queue size per page; a large open count is a quality result, never a silent drop |
+| `corpus/scan-condition-<source-sha256>.json` | [Scan condition](../impl/current/book-recovery/corpus-projection.md#scan-condition) (`book-ocr.scan-condition`) | Evidence independence and import quality results | A repeated page's evidence names its first copy and is not counted as independent support; each run of printed pages the scan lacks, with the contents chapters inside it, is reported as missing; every other row is a per-page quality result. Exactly one per package, named for the manifest's source; a record naming a page past the manifest's page count refuses the package |
+
+The [kn-ontology extraction](kn-ontology.md#contracts) moves the ontology, mapping, and graph
+records to the `kn-ontology` namespace and the package to schema `2.0.0` before the final
+release. KN's pinned names and digests change once, at that tag.
 
 The package bytes are deterministic: sorted members, canonical JSON, and a ZIP whose entries
 are stored uncompressed with fixed timestamps and modes, since deflate output varies across
@@ -45,7 +50,8 @@ zlib builds. Republishing the same inputs, including after resume, gives the sam
 SHA-256, so KN's import of an unchanged package is `not_modified`. The ZIP holds no link, no
 directory entry, and no absolute or parent path, and `book-ocr validate-package` refuses a
 package that does, the same rules KN's unpacking applies. The fixed member set lets KN's package
-profile list the expected files.
+profile list the expected files; the scan condition's path follows from the manifest's source
+SHA-256.
 
 ## Rights, verification, language, identity
 
@@ -100,8 +106,9 @@ book-ocr-release-candidate (v1.0.0rc1) -> dev pin in KN uv.lock (available)
                                              -> book-export-exclusion
 book-kn-consumer-acceptance (accepted)  <- KN revision 1ab0e55: the pin and the staged import
                                            (the engine path and export checks stay KN tasks)
-book-ocr-release (final tag)            -> book-ocr-release-repin
-book-package-scan-defects (open)        -> book-package-scan-condition (package schema change)
+book-ocr-release-finalization            -> book-ocr-release-repin
+  (final tag, then both consumers' re-pin)
+book-package-scan-defects (accepted)    -> book-package-scan-condition (package schema 1.1.0)
 ```
 
 ### KN tasks this integration relies on
@@ -112,6 +119,7 @@ book-package-scan-defects (open)        -> book-package-scan-condition (package 
 | `book-package-archive-load` | agent | `ingestion-engine-implementation-audit` | the package contract | `kn source run` archives the package as a blob snapshot, writes the evidence, and replays to the same keys |
 | `book-export-exclusion` | agent | `book-package-archive-load` | the declared class | No `local-only` row in any KN export |
 | `book-ocr-release-repin` | agent | none | the final tag | The final release's digests and fixture pass KN's book tests |
+| `book-package-scan-condition` | agent | `book-package-archive-load` | package schema `1.1.0` and `book_ocr.testing.scan_condition_pages` | Each repeated page's evidence names its first copy and is not counted twice; the report names the gap's printed range and its contents chapter; a record naming a page past the manifest's page count refuses the package |
 | `approve-book-source` | human | none | none | The owner's rights review enables a real book |
 | `book-obsidian-references`, `book-concept-identity-matching`, `book-claim-extraction` | agent, optional | the KN audits they name | the vault anchors and permitted text | Explicit vault references, scored matches, and reviewed claim candidates |
 

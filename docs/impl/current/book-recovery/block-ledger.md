@@ -74,7 +74,8 @@ back to a weaker mode, raises `EngineRejected`. A process that crashes after wri
 file is accepted. Heavy libraries stay in the survey's own environment or in a vLLM container;
 importing the engine package does not import them. A server an engine needs is started once per
 batch and stopped before the next stage: a vLLM container, or a server from the engine's own
-environment (`LocalServer`, in `src/book_ocr/survey/local_server.py`) that listens on the loopback
+environment (`LocalServer`, in `src/book_ocr/recovery/evaluation/survey/servers/local.py`) that
+listens on the loopback
 and is stopped with its whole process group, so a crashed server leaves no child on the GPU.
 
 The registered engines are the survey shortlist plus the `fake` engine CI uses:
@@ -106,10 +107,10 @@ misread of display lettering; correcting it is a later stage.
 | Piece | Path |
 | --- | --- |
 | Contract | `src/book_ocr/contracts/blocks.py` |
-| Assembly and reconciliation | `src/book_ocr/ledger/` |
-| Adapters, parsers, runners | `src/book_ocr/engines/` |
-| Stages | `src/book_ocr/stages/recognize.py` (one engine stage), `stages/blocks.py` (the merge), `stages/routing.py` (the class route and the batch order) |
-| Tests | `tests/recovery/test_block_ledger.py`, `tests/recovery/test_paragraph_reading.py`, `tests/recovery/test_paragraph_pipeline.py`, `tests/recovery/test_engine_adapters.py` |
+| Assembly and reconciliation | `src/book_ocr/recovery/ledger/` |
+| Adapters, parsers, runners | `src/book_ocr/recovery/recognition/engines/` |
+| Stages | `src/book_ocr/recovery/stages/recognize.py` (one engine stage), `stages/blocks.py` (the merge), `stages/routing.py` (the class route and the batch order) |
+| Tests | `tests/recovery/ledger/test_block_ledger.py`, `tests/recovery/ledger/test_paragraph_reading.py`, `tests/recovery/test_paragraph_pipeline.py`, `tests/recovery/recognition/engines/test_adapters.py` |
 | List what can run here | `make book-ocr-engines` |
 
 `reading.json` inside an engine stage is that engine's proposals before the merge. The published
@@ -121,7 +122,7 @@ naming the same engine copies a sibling stage's `reading.json` and records `shar
 copy is outside the copying stage's cache key, so it is taken only when the sibling's committed
 record has the same tool, model, effective parameters (engine, variant, `ocr_language`, box-map
 recipe), and input digests, and its outputs still hash to that record. Otherwise the engine
-reads the page again. `tests/recovery/test_audit_shared_reading.py` covers a sibling read in
+reads the page again. `tests/recovery/stages/test_shared_reading.py` covers a sibling read in
 another language and a sibling file changed after its commit.
 
 ## How to run

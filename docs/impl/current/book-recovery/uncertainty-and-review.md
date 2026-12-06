@@ -12,29 +12,29 @@ stage writes the model edits this seam reads
 
 | Module | Owns |
 | --- | --- |
-| `src/book_ocr/resolve/apply.py` | The page rule: which edits attach, which are orphaned, which reading is primary |
-| `src/book_ocr/resolve/spans.py` | How one primary reading is tiled into adopted and unresolved spans |
-| `src/book_ocr/resolve/primary.py` | The configured reading, and the visible fallback when a block lacks it |
-| `src/book_ocr/resolve/anchor.py` | The block digest an edit must match |
-| `src/book_ocr/resolve/technical.py` | Spans a formula or a table holds open: disputed cells, contested captions, formula letters |
-| `src/book_ocr/resolve/numbers.py` | The text a number parser reads, with a number an open span touches masked |
-| `src/book_ocr/render/emitted.py` | Which formula or table structure a block publishes: as read, as corrected, or none |
-| `src/book_ocr/render/structured.py` | A formula or table block written as structure or as its passage, for the vault and the corpus |
-| `src/book_ocr/resolve/io.py` | Overlay, resolved text, model corrections, and the run-level reviewer file |
-| `src/book_ocr/stages/resolve.py` | The `resolve` stage |
-| `src/book_ocr/correct/` | The optional `correct` stage: proposals, the guard, and the adoption report |
+| `src/book_ocr/recovery/resolve/apply.py` | The page rule: which edits attach, which are orphaned, which reading is primary |
+| `src/book_ocr/recovery/resolve/spans.py` | How one primary reading is tiled into adopted and unresolved spans |
+| `src/book_ocr/recovery/resolve/primary.py` | The configured reading, and the visible fallback when a block lacks it |
+| `src/book_ocr/recovery/resolve/anchor.py` | The block digest an edit must match |
+| `src/book_ocr/recovery/resolve/technical.py` | Spans a formula or a table holds open: disputed cells, contested captions, formula letters |
+| `src/book_ocr/recovery/resolve/numbers.py` | The text a number parser reads, with a number an open span touches masked |
+| `src/book_ocr/recovery/publication/vault/text/emitted.py` | Which formula or table structure a block publishes: as read, as corrected, or none |
+| `src/book_ocr/recovery/publication/vault/text/structured.py` | A formula or table block written as structure or as its passage, for the vault and the corpus |
+| `src/book_ocr/recovery/resolve/io.py` | Overlay, resolved text, model corrections, and the run-level reviewer file |
+| `src/book_ocr/recovery/stages/resolve.py` | The `resolve` stage |
+| `src/book_ocr/recovery/correct/` | The optional `correct` stage: proposals, the guard, and the adoption report |
 | `src/book_ocr/contracts/resolve.py` | The four resolution families below |
-| `src/book_ocr/review/` | Markers, crops, the quality manifest, and the review queue |
-| `src/book_ocr/review/decide.py` | `apply_review_decision`: the one writer of a reviewer decision |
-| `src/book_ocr/review/worksheet.py` and `server.py` | Local queue navigation, source evidence, and individual decisions |
-| `src/book_ocr/cli/review_queue.py` | `book-ocr review-queue` |
+| `src/book_ocr/recovery/review/` | Markers, crops, the quality manifest, and the review queue |
+| `src/book_ocr/recovery/review/decide.py` | `apply_review_decision`: the one writer of a reviewer decision |
+| `src/book_ocr/recovery/review/worksheet/session.py` and `server.py` | Local queue navigation, source evidence, and individual decisions |
+| `src/book_ocr/cli/recovery/review_queue.py` | `book-ocr review-queue` |
 | `src/book_ocr/contracts/review.py` | The queue and the quality manifest |
 
-Tests: `tests/recovery/test_resolve.py`, `test_resolve_stage.py`, `test_ledger_reuse.py`,
-and `test_review_queue.py`. Model edits are `test_correct_guard.py` and `test_correct_stage.py`.
+Tests: `tests/recovery/resolve/test_resolve.py`, `tests/recovery/resolve/test_stage.py`, `test_ledger_reuse.py`,
+and `test_review_queue.py`. Model edits are `tests/recovery/correct/test_guard.py` and `tests/recovery/correct/test_stage.py`.
 Technical content is `test_technical_content_audit.py`, `test_technical_review_rebuild.py`, and
 `test_technical_seams.py`, over the planted scan in `technical_fixture.py`.
-`tests/recovery/test_queue_worksheet.py` exercises the worksheet through its HTTP endpoints.
+`tests/recovery/review/test_worksheet.py` exercises the worksheet through its HTTP endpoints.
 See the queue reader and action strings in the
 [library interface](library-interface.md#python-api).
 
@@ -124,8 +124,8 @@ The stage identity is `book-ocr-resolve 2`, so a page resolved under the earlier
 again.
 
 What a formula or a table block then publishes follows from its spans
-(`src/book_ocr/render/emitted.py`). The vault, the corpus, and the resolved score all ask
-the same function:
+(`src/book_ocr/recovery/publication/vault/text/emitted.py`). The vault, the corpus, and the resolved
+score all ask the same function:
 
 | Spans | Published |
 | --- | --- |
@@ -138,7 +138,7 @@ contested caption is not printed; the crop beside the marker shows it.
 
 A number is never read across an open span. The adopted text drops the span, so `Figure 12-3`
 with its `3` open adopts as `Figure 12-`. Structure inference and figure numbering read the
-number text instead (`src/book_ocr/resolve/numbers.py`): every run of letters, digits, and
+number text instead (`src/book_ocr/recovery/resolve/numbers.py`): every run of letters, digits, and
 number punctuation that touches an open span is one `?`. That caption is a numbered caption
 whose number is unread. It gets no asset number and is not attached by proximity. A folio read
 `125` with its `2` open is `?`, not printed page `15`. A citation whose number runs into a marker
@@ -263,7 +263,7 @@ Pass `--sample <file>` with one flag ID per line to review a fixed sample.
 
 | Reason | Evidence |
 | --- | --- |
-| `mapping-gap` | The index locator's printed page has no observed, unambiguous, linkable PDF page in the run. |
+| `mapping-gap` | The index locator's printed page is not carried by exactly one linkable page of the run, read or fitted: the scan lacks it, holds it twice, or no note prints its text. |
 | `index-term-absent` | The mapped page has resolved text but lacks the index heading, its concept label, and its printed aliases. The worksheet links both the index evidence and the mapped scan page. |
 | `near-miss` | A phrase differs by one character in one token from a term expected on an indexed page or in a printed heading's section. Accepted taxonomy labels can extend the expected forms on indexed pages. Known spellings and conservative plurals are skipped. |
 | `acronym-expansion` | A printed expansion conflicts with an acronym list, a glossary expansion, or another explicit introduction. |
@@ -283,19 +283,45 @@ OCR correction workflow after checking the scan. Rebuilding preserves decisions 
 evidence. Accepting a taxonomy mapping while cross-checking calls for a queue rebuild so the
 worksheet can derive flags from the newly accepted label.
 
-The check remains opt-in after the handbook run. Most of its 5,005 flags point to folio links.
+The check remains opt-in. On the handbook's release run it raised 4,012 flags; a seeded sample
+of 33 read against the scan confirmed 9, every one a mapping defect (a locator into a page the
+scan holds but the mapper cannot link, or a locator under the wrong heading) and none a
+misreading. The dominant reason, an index term absent from its page, confirmed 1 in 18
+([record 0063](../../records/0063-pdf-source-ontology-book-ontology-vault-review.md)).
 Set `recognition_cross_check: true` in the recovery profile to start a run's
 first queue with the check enabled. A queue build remembers its selection for subsequent builds.
 `--no-cross-check` switches it off and keeps the verdict journal for later use. The
 [task record](../../records/0045-pdf-source-ontology-book-ontology-recognition-cross-check.md)
 reports the planted checks and the reviewed handbook sample.
 
+## Silent misreadings
+
+A word the primary reading gets wrong, with no second reading that disagrees and no confidence
+below the cut, gets no marker and no queue row. MinerU, the release profile's reader, reports no
+confidence. So its misreadings reach the vault and the corpus unmarked. No router for them ships.
+
+Checked against the scan, MinerU misread 11 of 14,214 words on the 25 pilot pages
+(0.8 per thousand). Seven were numbers: five index locators at a curved gutter, a folio, and an
+equation number. Two local readers each read every MinerU block from its own upright crop:
+RapidOCR 3.10.0 and Tesseract 5.5.0. They mostly miss the same words. The best rule flags a
+number neither reader confirms. It caught 7 of the 11, but only 1 flag in 54 was real, at 15
+flags per page. On a seeded 20-page sample of the rest of the book, none of 48 adjudicated
+flags was real. A router ships only when at least 1 flag in 10 is real and it catches at least
+half the errors. Qwen3-VL 8B, the strongest vision model the 8 GB host runs, adjudicating the
+same flags blind, kept 147 of the 374 false ones (the bar is 54). The adjudicator a local reader
+would need is the reopening condition in the
+[closed-research register](../../future-research.md#book-silent-misreading-routing----routing-mineru-silent-misreadings-to-review).
+The measurement and the per-class numbers are in
+[record 0062](../../records/0062-scanned-book-recovery-book-silent-misreading-routing.md).
+**What would overturn it:** a local reader or adjudicator that does not share MinerU's blind
+spots, or a MinerU build that reports per-word confidence.
+
 ## Blank pages, unread regions, and failed pages
 
 Coverage is the share of a page's ink that falls inside a recognition box. The boxes are the OCR,
 formula, and table readings. When none of those readings was written, the ledger boxes stand in
 for them. A layout box marks a window whose ink still has to fall inside one of those boxes.
-Confidence is not an input. `account_page` in `src/book_ocr/review/coverage.py` is the
+Confidence is not an input. `account_page` in `src/book_ocr/recovery/review/spans/coverage.py` is the
 check the queue, the vault, and validation all call.
 
 A page with no ink and no blocks is `blank`. The manifest records it. The vault shows

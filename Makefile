@@ -84,14 +84,14 @@ lint-md: ## Lint repository Markdown and then validate relative links
 	@$(MAKE) --no-print-directory lint-doc-links
 
 lint-doc-links: ## Check that relative Markdown links and anchors resolve
-	@"$(PY)" -m book_ocr.quality.doc_links --root "$(PROJECT_ROOT)"
+	@"$(PY)" -m book_ocr.devtools.doc_links --root "$(PROJECT_ROOT)"
 
 lint-spec-plan: ## Check capability registry, plan tasks, and the closed-research register
-	@"$(PY)" -m book_ocr.quality.plan_integrity --root "$(PROJECT_ROOT)"
-	@"$(PY)" -m book_ocr.quality.research_register --root "$(PROJECT_ROOT)"
+	@"$(PY)" -m book_ocr.devtools.plan_integrity --root "$(PROJECT_ROOT)"
+	@"$(PY)" -m book_ocr.devtools.research_register --root "$(PROJECT_ROOT)"
 
 plan-status: ## Count tasks by lane/status and show declared priority
-	@"$(PY)" -m book_ocr.quality.plan_summary --root "$(PROJECT_ROOT)"
+	@"$(PY)" -m book_ocr.devtools.plan_summary --root "$(PROJECT_ROOT)"
 
 check-contracts: ## Check that schemas/ matches the record contracts byte for byte
 	@"$(PY)" -m book_ocr.contracts.catalog --root "$(PROJECT_ROOT)"
@@ -118,3 +118,4 @@ quality-report: ## Report Python/shell files over the 250-line soft limit
 		xargs -0 -r wc -l | awk '$$2 != "total" && $$1 > 250 {print}' | sort -nr
 
 include $(PROJECT_ROOT)/make/recovery.mk
+include $(PROJECT_ROOT)/make/obsidian-harness.mk

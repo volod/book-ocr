@@ -18,15 +18,15 @@ an installed wheel proves it.
 
 | Module | Role |
 | --- | --- |
-| `src/book_ocr/metadata.py` | `ProjectInfo` and `project_info()`: distribution, import package, installed version, and a source-checkout fallback |
+| `src/book_ocr/support/metadata.py` | `ProjectInfo` and `project_info()`: distribution, import package, installed version, and a source-checkout fallback |
 | `src/book_ocr/cli/__init__.py` | `book_app`, the one Typer application, and `main()` for the console script |
 | `src/book_ocr/cli/info.py` | `book-ocr info` |
 | `src/book_ocr/cli/runtime.py` | Logging (`LOG_LEVEL`), Ctrl-C, and crash reporting for the console script |
 | `src/book_ocr/__main__.py` | `python -m book_ocr` |
 | `pyproject.toml` | Distribution metadata, dependencies, the `docling` and `telemetry` extras, and both console scripts |
 
-Tests: `tests/test_metadata.py` covers the identity and its source-checkout fallback;
-`tests/test_cli.py` covers `info`, the exit status `main()` returns, and the command list.
+Tests: `tests/support/test_metadata.py` covers the identity and its source-checkout fallback;
+`tests/cli/test_cli.py` covers `info`, the exit status `main()` returns, and the command list.
 
 ## How it is verified
 

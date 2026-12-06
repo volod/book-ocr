@@ -2,7 +2,9 @@
 
 A citation names a span in this document and, when the book names one target, the span of
 that target's block in the document that holds it. An index line names its term and the PDF
-pages its printed pages map to. Nothing here copies the sentence the number was read in.
+pages its printed pages map to. A printed page maps when exactly one page of the scan carries
+it; `fitted` marks a page whose folio was not read but fixed by the read folios on both sides.
+Nothing here copies the sentence the number was read in.
 """
 
 from typing import Literal, Self
@@ -12,7 +14,7 @@ from pydantic import Field, model_validator
 from book_ocr.contracts.base import ArtifactContract, StrictRow
 
 REFERENCES_SCHEMA_ID: Literal["book-ocr.references"] = "book-ocr.references"
-REFERENCES_SCHEMA_VERSION: Literal["1.0.0"] = "1.0.0"
+REFERENCES_SCHEMA_VERSION: Literal["1.1.0"] = "1.1.0"
 REFERENCES_KIND: Literal["book-references"] = "book-references"
 
 
@@ -32,7 +34,10 @@ class ReferenceTarget(StrictRow):
 
 
 class PrintedCitation(StrictRow):
-    """One number the grammar found. Unresolved citations have no target."""
+    """One number the grammar found. Unresolved citations have no target.
+
+    `fitted` is true for a resolved page citation whose printed page has a fitted folio.
+    """
 
     kind: str = Field(min_length=1)
     key: str = Field(min_length=1)
@@ -41,6 +46,7 @@ class PrintedCitation(StrictRow):
     cue_start: int = Field(ge=0)
     cue_end: int = Field(ge=0)
     target: ReferenceTarget | None = None
+    fitted: bool = False
 
     @model_validator(mode="after")
     def _target_matches_outcome(self) -> Self:
@@ -49,18 +55,20 @@ class PrintedCitation(StrictRow):
         if self.outcome == "resolved":
             if self.target is None or self.reason:
                 raise ValueError("a resolved citation needs a target and no reason")
-        elif self.target is not None or not self.reason:
-            raise ValueError("an unresolved citation has a reason and no target")
+        elif self.target is not None or not self.reason or self.fitted:
+            raise ValueError("an unresolved citation has a reason, no target, and no folio")
         return self
 
 
 class IndexPage(StrictRow):
-    """One printed page an index line names, and the PDF page it maps to."""
+    """One printed page an index line names, the PDF page it maps to, and whether that page's
+    folio was fitted rather than read."""
 
     printed: str = Field(min_length=1)
     pdf_page: int = Field(ge=1)
     char_start: int = Field(ge=0)
     char_end: int = Field(ge=0)
+    fitted: bool = False
 
     @model_validator(mode="after")
     def _span_is_forward(self) -> Self:
@@ -116,7 +124,7 @@ class BookReferences(ArtifactContract):
     """`<document>.md.references.json`: the printed references of one projected document."""
 
     schema_id: Literal["book-ocr.references"] = REFERENCES_SCHEMA_ID
-    schema_version: Literal["1.0.0"] = REFERENCES_SCHEMA_VERSION
+    schema_version: Literal["1.1.0"] = REFERENCES_SCHEMA_VERSION
     kind: Literal["book-references"] = REFERENCES_KIND
     doc_id: str = Field(min_length=1)
     grammar: str = Field(min_length=1)

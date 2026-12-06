@@ -6,7 +6,8 @@ corpus shape a retrieval project already ingests from a PDF text lane: Markdown 
 page-citation sidecar. The vault keeps navigation, front matter, and Obsidian markers for a
 person. This rendering keeps the content, and it cites the PDF page of every character. The
 files beside each document are the export contract in `src/book_ocr/contracts/projection.py`;
-a consumer needs those, `contracts.references`, and `contracts.markers`, and nothing else.
+a consumer needs those, `contracts.references`, `contracts.markers`, and the book's
+[scan condition](#scan-condition) (`contracts.scan_condition`), and nothing else.
 
 `book-ocr project` is a command, not a stage. It needs a run that already has a document
 structure. The redistribution class has no default: a missing or unknown class is exit code 2.
@@ -34,22 +35,24 @@ source PDF. A second projection of an unchanged ledger writes the same bytes.
 
 | Module | Role |
 | --- | --- |
-| `src/book_ocr/project/text.py` | Content text: formulas as LaTeX, tables as Markdown, markers as tokens |
-| `src/book_ocr/project/spans.py` | Page spans that partition the document, and the block citation on each span |
-| `src/book_ocr/project/identity.py` | The document id, and `revision_of` when the text changes |
-| `src/book_ocr/project/write.py` | The Markdown file and its citation, reference, and metadata sidecars |
-| `src/book_ocr/project/references.py` | Citation spans, index lines, and the hierarchy place |
-| `src/book_ocr/project/locations.py` | Printed block offsets and vault target resolution |
-| `src/book_ocr/project/build.py` | `project_corpus` |
-| `src/book_ocr/render/index_segments.py` | One printed line per cell of a glued index column |
+| `src/book_ocr/recovery/publication/projection/text.py` | Content text: formulas as LaTeX, tables as Markdown, markers as tokens |
+| `src/book_ocr/recovery/publication/projection/spans.py` | Page spans that partition the document, and the block citation on each span |
+| `src/book_ocr/recovery/publication/projection/identity.py` | The document id, and `revision_of` when the text changes |
+| `src/book_ocr/recovery/publication/projection/write.py` | The Markdown file and its citation, reference, and metadata sidecars, and `scan-condition-<source-sha256>.json` |
+| `src/book_ocr/recovery/publication/projection/references.py` | Citation spans, index lines, and the hierarchy place |
+| `src/book_ocr/recovery/publication/projection/locations.py` | Printed block offsets and vault target resolution |
+| `src/book_ocr/recovery/publication/projection/build.py` | `project_corpus` |
+| `src/book_ocr/recovery/publication/citations/index_segments.py` | One printed line per cell of a glued index column |
 | `src/book_ocr/contracts/references.py` | The `book-ocr.references` contract |
 | `src/book_ocr/contracts/projection.py` | The sidecar names, the citation record, and the redistribution classes |
 | `src/book_ocr/contracts/markers.py` | The marker token and its reasons |
-| `src/book_ocr/cli/project.py` | `book-ocr project` |
+| `src/book_ocr/contracts/scan_condition.py` | The `book-ocr.scan-condition` contract |
+| `src/book_ocr/cli/publication/project.py` | `book-ocr project` |
 | `make/recovery.mk` | `make book-ocr-project` |
 
-Tests: `tests/recovery/test_project.py`, `tests/recovery/test_reference_links.py`,
-and `tests/recovery/test_index_terms.py`, on synthetic books. No page of a real book
+Tests: `tests/recovery/publication/projection/test_projection.py`, `tests/recovery/publication/citations/test_links.py`,
+and `tests/recovery/publication/citations/test_index_terms.py`, on synthetic books. No page of a
+real book
 enters git. What a consumer does with the files -- ingest, chunk page metadata, refusing a gold
 span over a marker, refusing egress of a `local-only` document -- is that consumer's contract
 test, with ingestion covered by the consumer.
@@ -91,15 +94,21 @@ the operator's value or the detected language. `licence` is the class the operat
 ## Printed references
 
 `book-ocr project` writes `<document>.md.references.json` beside each document, under
-the `book-ocr.references` contract at version `1.0.0`. The scan is the vault's catalog and
+the `book-ocr.references` contract at version `1.1.0`. The scan is the vault's catalog and
 resolvers, and `BOOK_REFERENCE_GRAMMAR` replaces the handbook cues for both. A resolved
 citation records the cited token's offsets in this document and the target block's offsets
 in the document that holds that block. An ambiguous key, a mapping gap, and a number with
 no target block in the projection stay unresolved and name no target. The reason is
 `ambiguous`, `gap`, or `absent`.
 
-An index line records the term's offsets and the PDF pages its printed pages map to. A
-printed label this projection does not observe stays on the line as unresolved. A range
+An index line records the term's offsets and the PDF pages its printed pages map to. A printed
+page maps when exactly one page of the scan carries it, by the vault's
+[page rule](structure-and-rendering.md#cross-references); `fitted: true` marks a page whose folio
+the structure fitted between read neighbours rather than read, and a resolved page citation
+carries the same mark. Index pages and page citations resolve to the first note whose
+projected text holds the page, so a page reached by a paragraph cut at the section cap maps to
+the note where its text falls. A printed label the scan lacks or holds twice stays on the line
+as unresolved. A range
 covers every printed page it spans, up to 40 pages, and a longer range keeps its endpoints.
 A line of only page numbers continues a term that already has a page list. A sub-entry
 records its parent's term offsets when the line is indented under one. When a recognizer glues
@@ -141,9 +150,48 @@ therefore cites both pages, and a cited table that moved after its citing passag
 the page it was printed on. `tests/recovery/test_logical_flow_run.py` checks that the page
 spans of every planted document partition its text and that every fragment keeps its region.
 
+## Scan condition
+
+`scan-condition-<source-sha256>.json` beside the documents is one `book-ocr.scan-condition` record
+per source (a corpus directory can hold several books, and each keeps its own): every [scan and book
+defect](scan-defects.md) the vault tells its reader about, from the same detectors
+(`render.scan_defects.scan_condition`), so the vault's callouts and the record cannot disagree. The
+projection keeps what the scan holds: a page the scan repeats keeps its text in the corpus, and the
+record is how a consumer counts that text once. Its file name ends in neither `.md` nor `.txt`, so
+an ingestion that discovers documents by suffix skips it.
+
+| Field | Holds |
+| --- | --- |
+| `source_sha256`, `page_count` | The source PDF and its page count; no row names a page past it |
+| `licence` | The declared class, as on every document's metadata |
+| `counts` | Rows per kind |
+| `defects` | One row per defect, by PDF page and then in the order a reader meets the kinds |
+
+Each row has `kind`, `pdf_page` (where a reader meets it), `severity` (`warning` when content is
+lost or misplaced, `info` for a blank or turned page or printed numbers the printer skipped),
+and what its kind needs:
+
+| Kind | `other_pdf_page` | `printed_first`-`printed_last` | `title` |
+| --- | --- | --- | --- |
+| `duplicate` | the first copy, never another copy | - | - |
+| `missing-pages`, `skipped-numbers` | the page before the gap | the printed range | - |
+| `missing-chapter` | the page before its gap; `pdf_page` is its gap's | the page the contents lists, inside the gap | the contents chapter |
+| `unrecognized-chapter` | - | the page the contents lists | the contents chapter |
+| `out-of-order`, `repeated-folio` | the page before | - | - |
+| `heading-order` | - | - | the heading; `section_before` and `section_after` name the in-order neighbours |
+| `blank`, `dark`, `partial`, `turned` | - | - | - (`measure` quotes the dark share or the page size) |
+
+The model refuses a row whose fields do not fit its kind, a duplicate that names a copy, a
+chapter outside every gap, counts that do not add up, and rows out of order. A printed page a
+consumer cannot find is either inside a `missing-pages` range (not in the scan) or a number
+the book never printed (`skipped-numbers`).
+`tests/recovery/publication/projection/test_scan_condition.py` covers the record on a planted book
+whose scan repeats five pages and lacks three printed pages with a chapter inside them.
+
 ## Redistribution
 
-The class is an argument, and it is recorded as `licence` in every document's metadata sidecar.
+The class is an argument, and it is recorded as `licence` in every document's metadata sidecar
+and in the scan-condition record.
 The projection makes no licence determination and enforces no egress: a consumer's egress gate
 reads the recorded class. Projection refuses an unknown class before writing any file.
 
@@ -152,7 +200,7 @@ earlier revisions of the same source records the newly declared class on those r
 and changes nothing else in their files. A downgrade from `redistributable` to `local-only`
 therefore leaves no readable revision of that book marked `redistributable`. The command logs
 how many earlier revisions it changed. `test_a_changed_class_reaches_every_earlier_revision`
-in `tests/recovery/test_project.py` covers this.
+in `tests/recovery/publication/projection/test_projection.py` covers this.
 
 ## Evidence
 

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from book_ocr.contracts.blocks import FormulaReading, TableReading
-from book_ocr.grid import formula_from_text, table_from_grid
+from book_ocr.recovery.recognition.grid import formula_from_text, table_from_grid
 from book_ocr.testing.pages import BACKGROUND, HEIGHT, WIDTH, upside_down
 
 PAGE_COUNT = 11
