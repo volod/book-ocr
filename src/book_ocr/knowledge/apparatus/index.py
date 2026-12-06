@@ -38,6 +38,7 @@ from book_ocr.knowledge.ontology.source import SourceDoc
 from book_ocr.knowledge.ontology.terms import concept_key, is_label
 from book_ocr.recovery.publication.citations.index_segments import index_segments
 from book_ocr.recovery.publication.citations.index_terms import IndexLine, index_lines
+from book_ocr.recovery.publication.projection.locations import PageTarget
 
 _PAREN_CLAUSE = re.compile(r"(?i)\(\s*see\s+(?P<also>also\s+)?(?P<targets>[^()]+?)\s*\)")
 _TAIL_CLAUSE = re.compile(
@@ -58,7 +59,7 @@ Found = tuple[int, int, bool, int]
 class _Pass:
     """What one index read carries from line to line and from document to document."""
 
-    printed_pages: dict[str, int]
+    printed_pages: dict[str, PageTarget]
     by_case: bool
     # Line positions case and order mark as headings; every other line sits under one.
     heads: set[int]
@@ -69,7 +70,7 @@ class _Pass:
     glued: set[int] = field(default_factory=set)
 
 
-def index_claims(docs: list[SourceDoc], printed_pages: dict[str, int]) -> Claims:
+def index_claims(docs: list[SourceDoc], printed_pages: dict[str, PageTarget]) -> Claims:
     """Every heading, cross-reference, and sub-entry of the index documents, in order."""
     read = [(doc, *_blank(doc)) for doc in docs]
     lines = [
@@ -244,16 +245,25 @@ def _subentry(term: Span, line: IndexLine, parent: TermClaim, state: _Pass) -> N
 
 
 def _locators(
-    doc: SourceDoc, line: IndexLine, printed_pages: dict[str, int], heading: str, subentry: str
+    doc: SourceDoc,
+    line: IndexLine,
+    printed_pages: dict[str, PageTarget],
+    heading: str,
+    subentry: str,
 ) -> list[Locator]:
-    return [
-        Locator(
-            label.printed,
-            printed_pages.get(label.printed),
-            Span(doc, label.start, label.end),
-            heading,
-            subentry,
+    found: list[Locator] = []
+    for label in line.pages:
+        if label.end <= label.start:
+            continue
+        page = printed_pages.get(label.printed)
+        found.append(
+            Locator(
+                label.printed,
+                page.pdf_page if page else None,
+                Span(doc, label.start, label.end),
+                heading,
+                subentry,
+                fitted=page.fitted if page else False,
+            )
         )
-        for label in line.pages
-        if label.end > label.start
-    ]
+    return found

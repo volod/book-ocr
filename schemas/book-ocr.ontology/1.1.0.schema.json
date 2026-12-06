@@ -193,10 +193,15 @@
     },
     "IndexLocator": {
       "additionalProperties": false,
-      "description": "One printed page an index line names for a concept, and the PDF page it maps to.\n\n`pdf_page` is null when the printed page falls in a mapping gap or is not observed.\n`heading` is the index heading as printed, which may be an alias of the concept. `subentry` is\nthe printed sub-entry the page sits under, or empty for the heading itself.",
+      "description": "One printed page an index line names for a concept, and the PDF page it maps to.\n\n`pdf_page` is null unless exactly one page of the scan carries the printed page: the scan\nlacks it, holds it twice, or no vault note prints its text. `fitted` marks a mapped page whose\nfolio was not read but fixed by the read folios on both sides. `heading` is the index heading\nas printed, which may be an alias of the concept. `subentry` is the printed sub-entry the\npage sits under, or empty for the heading itself.",
       "properties": {
         "evidence": {
           "$ref": "#/$defs/EvidenceSpan"
+        },
+        "fitted": {
+          "default": false,
+          "title": "Fitted",
+          "type": "boolean"
         },
         "heading": {
           "minLength": 1,
@@ -393,7 +398,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:book-ocr:artifact-contract:book-ocr.ontology:1.0.0",
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.ontology:1.1.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "`ontology/ontology.json`: the accepted concepts and relationships, and the proposals.",
@@ -448,8 +453,8 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "1.0.0",
-      "default": "1.0.0",
+      "const": "1.1.0",
+      "default": "1.1.0",
       "title": "Schema Version",
       "type": "string"
     },

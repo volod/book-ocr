@@ -55,7 +55,7 @@ def vault_ontology(
         f"{ONTOLOGY_DIRNAME}/{ONTOLOGY_FILENAME}": ontology_json(record).encode("utf-8"),
         CANDIDATES_RELATIVE: term_candidates_json(candidates).encode("ascii"),
     }
-    notes = ontology_notes(record, ctx.book, ctx.content_href, candidates, ctx.labels)
+    notes = ontology_notes(record, ctx.book, ctx.content_href, candidates, ctx.labels, source.pages)
     alignment = alignment_for_vault(run_dir, source, record, candidates)
     if alignment is not None:
         assets[MAPPINGS_RELATIVE] = taxonomy_json(alignment).encode("ascii")

@@ -1,6 +1,7 @@
 """Exercise the production commands on a longer book and follow a block to source pixels."""
 
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -133,16 +134,21 @@ def _fallback_pixels(scan: Path, run: Path, vault: Path) -> None:
 
 
 def _ambiguous(run: Path, vault: Path, corpus: Path) -> None:
+    # PDF 12 prints a stray 18, but the folio series settles 18 on PDF 11 alone: the structure
+    # lists the numeral as claimed twice, and the citation still opens the one page carrying it.
     assert read_structure(structure_path(run)).ambiguous_folios == ["18"]
-    assert _END in _vault_text(vault)
+    page = _REPEATED_FOLIO_PAGE - 1
+    assert re.search(rf"on page \[18\]\([^)#]+#\^p{page:04d}\)", _vault_text(vault))
     records = (
         BookReferences.model_validate_json(path.read_bytes())
         for path in corpus.glob("*.references.json")
     )
     (citation,) = [cite for record in records for cite in record.citations if cite.key == "page 18"]
-    assert (citation.outcome, citation.reason, citation.target) == ("unresolved", "ambiguous", None)
+    assert (citation.outcome, citation.reason, citation.fitted) == ("resolved", "", False)
+    assert citation.target is not None
+    assert citation.target.block_id.startswith(f"p{page:04d}-")
     report = json.loads((vault / "metadata/validation.json").read_bytes())
-    assert report["ok"] and report["references"]["ambiguous"] == {"page": 1}
+    assert report["ok"] and report["references"]["ambiguous"].get("page", 0) == 0
     queue = read_queue(queue_path(run))
     write_queue(queue_path(run), queue.model_copy(update={"entries": []}))
     try:

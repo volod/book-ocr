@@ -15,7 +15,7 @@ def _source(text: str, role: DocRole = "body", *, tainted: bool = False) -> Book
     fragment = Fragment("p0001-b0000", 1, 0, len(text), "content/x.md", "p0001", tainted)
     markers = tuple((match.start(), match.end()) for match in MARKER.finditer(text))
     doc = SourceDoc("sample.md", "node", role, text, (fragment,), markers)
-    return BookSource(_SHA, (doc,), {"1": 1, "2": 2})
+    return BookSource(_SHA, (doc,))
 
 
 def test_candidate_units_and_latex_symbols_in_lists() -> None:

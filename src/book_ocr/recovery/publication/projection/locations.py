@@ -11,7 +11,8 @@ from book_ocr.recovery.publication.citations.catalog import Target
 from book_ocr.recovery.publication.projection.write import ProjectedDocument
 from book_ocr.recovery.publication.vault.constants import CONTENT_DIRNAME
 
-_PAGE_ANCHOR = re.compile(r"^p(\d+)$")
+# A page anchor, including the -note-N form that opens a page inside a later note.
+_PAGE_ANCHOR = re.compile(r"^p(\d+)(?:-note-\d+)?$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +29,16 @@ class ProjectionLocations:
     by_page: dict[tuple[str, int], ProjectedBlock]
     by_id: dict[str, ProjectedBlock]
     text: dict[str, str]
+
+
+@dataclass(frozen=True, slots=True)
+class PageTarget:
+    """A printed page the vault opens: its PDF page, its anchor, and whether its folio was fitted."""
+
+    pdf_page: int
+    vault_file: str
+    vault_anchor: str
+    fitted: bool = False
 
 
 def reference_target(block: ProjectedBlock) -> ReferenceTarget:
@@ -49,6 +60,16 @@ def lookup_vault_target(
         return located.by_page.get((target.stem, int(match.group(1))))
     vault = f"{CONTENT_DIRNAME}/{target.stem}.md"
     return located.by_anchor.get((vault, target.anchor))
+
+
+def page_target(
+    pdf_page: int, target: Target | None, located: ProjectionLocations
+) -> PageTarget | None:
+    """The vault anchor of ``target`` when the projection holds printed text there."""
+    if target is None or lookup_vault_target(target, located) is None:
+        return None
+    vault = f"{CONTENT_DIRNAME}/{target.stem}.md"
+    return PageTarget(pdf_page, vault, target.anchor, target.fitted)
 
 
 def locate_blocks(items: list[tuple[ProjectedDocument, str]]) -> ProjectionLocations:

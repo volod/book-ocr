@@ -8,8 +8,9 @@ from pydantic import ValidationError
 from book_ocr.contracts.markers import marker_token
 from book_ocr.contracts.ontology import BookOntology
 from book_ocr.knowledge.ontology.assemble import assemble_ontology
-from book_ocr.knowledge.ontology.source import BookSource, DocRole, Fragment, SourceDoc
+from book_ocr.knowledge.ontology.source import BookSource, DocRole, Fragment, PageMap, SourceDoc
 from book_ocr.knowledge.ontology.terms import concept_id, concept_key, singular_key
+from book_ocr.recovery.publication.projection.locations import PageTarget
 
 _SHA = "a" * 64
 
@@ -27,7 +28,11 @@ def _doc(text: str, role: DocRole, doc_id: str = "book-1.md") -> SourceDoc:
 
 
 def _ontology(*docs: SourceDoc, pages: dict[str, int] | None = None) -> BookOntology:
-    return assemble_ontology(BookSource(_SHA, docs, pages or {}))
+    printed = {
+        label: PageTarget(pdf, "content/x.md", f"p{pdf:04d}")
+        for label, pdf in (pages or {}).items()
+    }
+    return assemble_ontology(BookSource(_SHA, docs, PageMap(printed)))
 
 
 def _id(record: BookOntology, key: str) -> str:

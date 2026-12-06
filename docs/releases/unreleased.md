@@ -34,7 +34,8 @@ page's text once and report a citation of a missing printed page as "not in the 
 | `book-ocr.scan-condition` | 1.0.0 (new) | `d2439cfa1a66c88790db29cea218c276d9ce5edd2940068f132d9a689d751abc` |
 
 Every other contract digest of the [candidate's notes](1.0.0rc1.md#contracts-a-consumer-pins) is
-unchanged. KN Event Horizon's reader pins package version `1.0.0` and the candidate's digests,
+unchanged, apart from the three in
+[Index locators open the cited passage](#index-locators-open-the-cited-passage). KN Event Horizon's reader pins package version `1.0.0` and the candidate's digests,
 so its consumer check reopens with its plan task `book-package-scan-condition`.
 
 ## Block ids Obsidian indexes
@@ -50,6 +51,34 @@ anchor is now in Obsidian's block index
   package read the same names. Only the note text around them changed.
 - `book-ocr validate` fails a vault where an anchor would be lost or filed on the wrong block
   (`unindexed-block-anchor`). A vault rendered before this change fails it, so render again.
+
+## Index locators open the cited passage
+
+A concept note's index locator now opens the page the index cites in the vault, beside its PDF
+page, and a printed page links wherever exactly one page of the scan carries it, read or fitted
+([record 0066](../impl/records/0066-pdf-source-ontology-book-concept-locator-navigation.md)).
+
+- A folio the structure fitted between read neighbours (status `gap`) now resolves in the vault,
+  the projection, and the ontology, and says so: `fitted: true` on the projection's `IndexPage`
+  and resolved page `PrintedCitation`, on the ontology's `IndexLocator`, and `folio fitted` on
+  the concept note. Before, every such citation was an unresolved mapping gap.
+- A printed page that one page of the scan carries links even when the structure lists it as an
+  ambiguous folio because a stray numeral elsewhere also claimed it. A printed page the scan
+  holds twice or lacks stays unresolved, as before; the concept note words it as the scan
+  condition does (`the scan holds p. N twice`, with a link to each copy, or `not in the scan`).
+- A page split across notes links the note where its printed text opens (`^pNNNN-note-N`), not
+  an earlier note that holds only its running header and folio. Vault page links, printed page
+  citations, and index locators all change with it; anchor names do not.
+- `book-ocr.references`, `book-ocr.ontology`, and `book-ocr.knowledge-graph` (which embeds the
+  ontology's concepts) move to `1.1.0`, each with the new `fitted` field; the 1.0.0 schemas are
+  gone. A `1.1.0` record carries more resolved locators and citations than the same run's
+  `1.0.0` one.
+
+| Contract | Version | Schema SHA-256 |
+| --- | --- | --- |
+| `book-ocr.references` | 1.1.0 | `6bec78fa6632267bc4f25e5ffa17dc40721ebeded812777e8e5b37d68f6dc96a` |
+| `book-ocr.ontology` | 1.1.0 | `bb038d93e19511b41fd679547052dadb792c0f4ae5f3747ed52ce67ec3ed1115` |
+| `book-ocr.knowledge-graph` | 1.1.0 | `911e985250673987a69a7f03c753e6e7cd819f59f5b67b334b630e06193e0705` |
 
 ## Corpus documents and node ids
 

@@ -7,7 +7,7 @@ taints only the characters its token covers.
 """
 
 from bisect import bisect_right
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from operator import attrgetter
 from typing import Literal
 
@@ -18,8 +18,15 @@ from book_ocr.recovery.document.structure.term_lists import TermListRole, term_l
 from book_ocr.recovery.publication.citations.catalog import Catalog, build_catalog
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar
 from book_ocr.recovery.publication.projection.build import identified, project_documents
-from book_ocr.recovery.publication.projection.locations import ProjectionLocations, locate_blocks
-from book_ocr.recovery.publication.projection.references import observed_pages
+from book_ocr.recovery.publication.projection.locations import (
+    PageTarget,
+    ProjectionLocations,
+    locate_blocks,
+)
+from book_ocr.recovery.publication.projection.references import (
+    pdf_page_targets,
+    printed_page_targets,
+)
 from book_ocr.recovery.publication.projection.write import ProjectedDocument
 from book_ocr.recovery.publication.vault.notes.segment import prepare
 from book_ocr.recovery.publication.vault.types import BookLoad
@@ -124,12 +131,25 @@ class SourceDoc:
 
 
 @dataclass(frozen=True, slots=True)
+class PageMap:
+    """Where a printed page opens in the vault, and the pages of the scan that carry each label.
+
+    ``printed`` holds a label exactly one page of the scan carries; ``holders`` holds every
+    label the structure numbered, so a label the scan lacks or repeats can be worded as such.
+    """
+
+    printed: dict[str, PageTarget] = field(default_factory=dict)
+    by_pdf: dict[int, PageTarget] = field(default_factory=dict)
+    holders: dict[str, tuple[int, ...]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
 class BookSource:
     """Every projected document of one run, and the printed page each folio maps to."""
 
     source_sha256: str
     docs: tuple[SourceDoc, ...]
-    printed_pages: dict[str, int]
+    pages: PageMap = field(default_factory=PageMap)
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,7 +182,11 @@ def source_projection(
         _doc(item, doc_id, _role(nodes_by_stem[item.stem].title, item.stem, catalog.index_stems))
         for item, doc_id in prepared
     )
-    pages = observed_pages(loaded.structure, catalog, located)
+    pages = PageMap(
+        printed_page_targets(loaded.structure, catalog, located),
+        pdf_page_targets(catalog, located),
+        catalog.page_holders,
+    )
     source = BookSource(loaded.config.source.sha256, docs, pages)
     return SourceProjection(source, prepared, catalog, located, nodes_by_stem)
 

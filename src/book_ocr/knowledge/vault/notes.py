@@ -1,19 +1,21 @@
 """The Obsidian view of the ontology: a concepts hub, one note per concept, and the proposals.
 
 Concept notes sit in ``concepts/`` and link every assertion to the vault anchor of its evidence,
-so a reader opens the passage the concept came from. Proposals sit in ``review/ontology/``.
+so a reader opens the passage the concept came from. An index locator links the page the index
+cites, in the vault and in the PDF ([locators](locators.py)). Proposals sit in ``review/ontology/``.
 The view adds notes and never changes a content note. It writes no definition of its own: a
 definition is the printed text, and a concept the glossary does not define has none.
 """
 
 import json
 import re
-from collections.abc import Callable
 
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.ontology import BookOntology, Concept, EvidenceSpan, Relationship
 from book_ocr.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.contracts.term_candidates import BookTermCandidates
+from book_ocr.knowledge.ontology.source import PageMap
+from book_ocr.knowledge.vault.locators import PageHref, locator_place
 from book_ocr.recovery.document.structure.folios.page_labels import PageLabels
 from book_ocr.recovery.publication.vault.names import ascii_slug
 
@@ -29,7 +31,6 @@ _WORDS: dict[str, tuple[str, str]] = {
     "related": ("Related", "Related"),
     "index-subentry": ("Index heading", "Index sub-entry"),
 }
-PageHref = Callable[[int], str]
 
 
 def ontology_notes(
@@ -38,6 +39,7 @@ def ontology_notes(
     page_href: PageHref,
     candidates: BookTermCandidates,
     labels: PageLabels,
+    pages: PageMap,
 ) -> dict[str, str]:
     """Relative path to Markdown. Empty when the book prints no concept and no proposal."""
     if not record.concepts and not record.proposals and not candidates.candidates:
@@ -47,7 +49,9 @@ def ontology_notes(
     by_id = {concept.concept_id: concept for concept in record.concepts}
     for concept in record.concepts:
         path = f"{CONCEPTS_DIRNAME}/{names[concept.concept_id]}.md"
-        notes[path] = _concept(concept, record.relationships, by_id, names, book, page_href, labels)
+        notes[path] = _concept(
+            concept, record.relationships, by_id, names, book, (page_href, pages), labels
+        )
     if record.proposals:
         notes[PROPOSALS_NOTE] = _proposals(record, names, labels)
     if candidates.candidates:
@@ -124,9 +128,10 @@ def _concept(
     by_id: dict[str, Concept],
     names: dict[str, str],
     book: str,
-    page_href: PageHref,
+    pages: tuple[PageHref, PageMap],
     labels: PageLabels,
 ) -> str:
+    page_href, page_map = pages
     rows = [
         *_front(concept, book),
         "",
@@ -157,11 +162,7 @@ def _concept(
     if concept.locators:
         rows += ["## Index", ""]
         for locator in concept.locators:
-            where = (
-                f"[{labels.page(locator.pdf_page)}]({page_href(locator.pdf_page)})"
-                if locator.pdf_page
-                else "unmapped"
-            )
+            where = locator_place(locator, page_map, labels, page_href, "../")
             label = ", ".join(
                 note_text(part) for part in (locator.heading, locator.subentry) if part
             )

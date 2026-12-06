@@ -47,7 +47,7 @@ RUNNER = CliRunner()
 _PROSE = (
     "See Figs. 2-2 and 2-3, Table 2-1, and Eq. (1-1). "
     "Secs. 1.1 and 1.2.1 sit here. Chapter 1 opens it. See p. 4. "
-    "Fig. 1-1 stays plain. See p. 9. Figures of Merit stay words. "
+    "Fig. 1-1 stays plain. See p. 9. See p. 7. Figures of Merit stay words. "
     "Chapter 22.1.5 stays plain.\n"
     "$$\n"
     "Eq. (9-9)\n"
@@ -73,6 +73,8 @@ def _assert_resolved(body: str) -> None:
     assert "[1.2.1](" in body
     assert "Chapter [1](" in body
     assert "p. [4](" in body
+    # p. 7 is a fitted folio: no numeral was read on PDF 3, but its neighbours fix it.
+    assert "p. [7](" in body
 
 
 def _assert_left_plain(body: str, index: str) -> None:
@@ -98,13 +100,16 @@ def _assert_lists_and_report(vault: Path) -> None:
     payload = json.loads((vault / "metadata" / "reference_links.json").read_text(encoding="utf-8"))
     assert payload["grammar"] == "default"
     assert "figure 1-1" in payload["ambiguous_keys"]
-    assert payload["gaps"] == 2
+    # A fitted folio links, and p. 9 is not in the scan: nothing falls in a mapping gap.
+    assert payload["gaps"] == 0
     assert payload["unresolved"].get("equation", 0) == 0
     assert payload["unresolved"].get("chapter", 0) == 0
+    assert payload["unresolved"].get("page", 0) == 1
+    assert payload["unresolved"].get("index", 0) == 1
     text = (vault / "metadata" / "processing_report.md").read_text(encoding="utf-8")
-    assert "Mapping gaps left unlinked: 2." in text
+    assert "Mapping gaps left unlinked: 0." in text
     assert "`figure 1-1`" in text
-    assert any("mapping gap" in item for item in report.warnings)
+    assert not any("mapping gap" in item for item in report.warnings)
 
 
 def test_a_split_page_lands_on_the_file_where_it_starts(tmp_path: Path) -> None:
@@ -254,6 +259,8 @@ def test_the_sidecar_names_the_citations_the_vault_links(tmp_path: Path) -> None
     )
     assert sum(item.reason == "gap" for item in citations) == report["gaps"]
     assert all(item.target is None for item in citations if item.outcome != "resolved")
+    fitted = [item for item in citations if item.fitted]
+    assert [(item.kind, item.key) for item in fitted] == [("page", "page 7")]
     _assert_index(out)
 
 
@@ -438,7 +445,7 @@ def _book(tmp: Path) -> Path:
         [
             _label(1, "4", "observed"),
             _label(2, "5", "observed"),
-            _label(3, "9", "gap"),
+            _label(3, "7", "gap"),
             _label(4, "6", "observed"),
         ],
         root,

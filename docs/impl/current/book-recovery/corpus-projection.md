@@ -94,15 +94,19 @@ the operator's value or the detected language. `licence` is the class the operat
 ## Printed references
 
 `book-ocr project` writes `<document>.md.references.json` beside each document, under
-the `book-ocr.references` contract at version `1.0.0`. The scan is the vault's catalog and
+the `book-ocr.references` contract at version `1.1.0`. The scan is the vault's catalog and
 resolvers, and `BOOK_REFERENCE_GRAMMAR` replaces the handbook cues for both. A resolved
 citation records the cited token's offsets in this document and the target block's offsets
 in the document that holds that block. An ambiguous key, a mapping gap, and a number with
 no target block in the projection stay unresolved and name no target. The reason is
 `ambiguous`, `gap`, or `absent`.
 
-An index line records the term's offsets and the PDF pages its printed pages map to. A
-printed label this projection does not observe stays on the line as unresolved. A range
+An index line records the term's offsets and the PDF pages its printed pages map to. A printed
+page maps when exactly one page of the scan carries it, by the vault's
+[page rule](structure-and-rendering.md#cross-references); `fitted: true` marks a page whose folio
+the structure fitted between read neighbours rather than read, and a resolved page citation
+carries the same mark. A printed label the scan lacks or holds twice stays on the line as
+unresolved. A range
 covers every printed page it spans, up to 40 pages, and a longer range keeps its endpoints.
 A line of only page numbers continues a term that already has a page list. A sub-entry
 records its parent's term offsets when the line is indented under one. When a recognizer glues

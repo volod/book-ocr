@@ -707,10 +707,17 @@ page-footer echo of that number is the running index line, not a second item. Tw
 with one number stay plain text, and so do several footers with no caption. The report names
 those keys. A section or a chapter is unique when one hierarchy node carries that number.
 
-A printed page links when one observed page carries that label. The link opens where the page
-starts. The structure records repeated folios even when only one claimant fits the monotone
-sequence. The vault and corpus leave those citations unresolved. A mapping gap also stays plain.
-The report counts a gap citation under unresolved and under gaps, and warns about gap and
+A printed page links when exactly one page of the scan carries that label, read or fitted: the
+rule the [scan condition](corpus-projection.md#scan-condition) counts a repeat by. A fitted folio is one
+the structure did not read but that the read folios on both sides fix (status `gap`); its link
+works like a read one, the projection marks it `fitted`, and the Pages map labels it. Two pages
+with one label stay plain, and so does a printed page the scan lacks. A numeral another page also
+showed (the structure's ambiguous folios) does not block a label the folio series settled on one
+page; a listed label no page carries stays ambiguous. The link opens the note where the page's
+printed text starts: a note cut at the section cap can close on the next page's running header
+and folio, and its anchor for that page would land on furniture, so the link takes the next
+note's `^pNNNN-note-N` anchor instead. A mapping gap -- a fitted label no note holds -- stays
+plain. The report counts a gap citation under unresolved and under gaps, and warns about gap and
 ambiguous citations.
 
 An index note is one whose title matches an index title in the grammar. The handbook title is
@@ -742,15 +749,19 @@ report is a warning.
 | Module | Role |
 | --- | --- |
 | `src/book_ocr/recovery/publication/citations/grammar.py` | The handbook grammar, and a file that replaces it |
-| `src/book_ocr/recovery/publication/citations/catalog.py` | Which numbers are unique, ambiguous, or a mapping gap |
+| `src/book_ocr/recovery/publication/citations/catalog.py` | Which numbers are unique, ambiguous, or a mapping gap; where each page's printed text opens |
 | `src/book_ocr/recovery/publication/vault/notes/link.py`, `index_links.py` | Citation spans, and index tails |
 | `src/book_ocr/recovery/publication/vault/notes/lists.py`, `references.py` | The three lists and the count file |
 | `src/book_ocr/recovery/publication/validate/report/references.py` | The report section and the gap warning |
 
 Tests: `tests/recovery/publication/citations/test_links.py`. Every reference type resolves on a
-fixture. Two figures numbered `1-1` stay plain, and the key is reported. A printed page
-inside a mapping gap stays plain. A page split across two notes links to the note where that
-page starts. A grammar of one cue replaces the handbook cues.
+fixture. Two figures numbered `1-1` stay plain, and the key is reported. A fitted folio links
+and the sidecar marks it; a printed page the scan lacks stays plain. A page split across two
+notes links to the note where that page starts. A grammar of one cue replaces the handbook cues.
+`tests/recovery/publication/citations/test_page_targets.py` plants a book whose index cites a
+read, a fitted, a split, a repeated, a missing, and a settled-ambiguous page
+(`tests/helpers/locator_book.py`): the split page links the note that prints its text, the
+fitted and settled pages link, and the repeated and missing pages stay plain.
 
 ### Evidence
 

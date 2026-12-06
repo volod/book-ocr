@@ -35,7 +35,7 @@ def test_normalized_match_and_changed_printed_evidence(tmp_path: Path) -> None:
             1,
         )
         acronyms = _doc("DPI: Detector Pulse Integrator", "acronyms", 2)
-        source = BookSource("a" * 64, (glossary, acronyms), {})
+        source = BookSource("a" * 64, (glossary, acronyms))
         terms = BookTerms(source, collect_candidates(source, CandidateConfig()))
         return {
             row.reference_id: row

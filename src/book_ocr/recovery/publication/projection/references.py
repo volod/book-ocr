@@ -22,9 +22,11 @@ from book_ocr.recovery.publication.citations.catalog import Catalog
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar
 from book_ocr.recovery.publication.citations.index_terms import index_lines
 from book_ocr.recovery.publication.projection.locations import (
+    PageTarget,
     ProjectionLocations,
     locate_blocks,
     lookup_vault_target,
+    page_target,
     printed_blocks,
     reference_target,
 )
@@ -43,7 +45,7 @@ def reference_sidecars(
 ) -> list[str]:
     """One JSON sidecar per document, in the same order as ``items``."""
     located = locate_blocks(items)
-    pages = observed_pages(structure, catalog, located)
+    pages = printed_page_targets(structure, catalog, located)
     places = _places(structure)
     return [
         _dump(_record(item, doc_id, catalog, grammar, located, pages, places, technical))
@@ -57,7 +59,7 @@ def _record(
     catalog: Catalog,
     grammar: ReferenceGrammar,
     located: ProjectionLocations,
-    pages: dict[str, int],
+    pages: dict[str, PageTarget],
     places: dict[str, list[HierarchyPlace]],
     technical: dict[str, TechnicalIdentity],
 ) -> BookReferences:
@@ -112,6 +114,7 @@ def _citation(hit: Cited, text: str, located: ProjectionLocations) -> PrintedCit
             cue_start=hit.start,
             cue_end=hit.end,
             target=reference_target(block),
+            fitted=hit.target.fitted if hit.target else False,
         )
     reason = _reason(hit.outcome)
     return PrintedCitation(
@@ -133,7 +136,7 @@ def _reason(outcome: str) -> Literal["ambiguous", "gap", "absent"]:
     return "absent"
 
 
-def _index(text: str, pages: dict[str, int]) -> list[IndexEntry]:
+def _index(text: str, pages: dict[str, PageTarget]) -> list[IndexEntry]:
     rows: list[IndexEntry] = []
     for line in index_lines(text):
         _span(text, line.term_start, line.term_end, "index term")
@@ -142,16 +145,17 @@ def _index(text: str, pages: dict[str, int]) -> list[IndexEntry]:
         mapped: list[IndexPage] = []
         missing: list[str] = []
         for label in line.pages:
-            pdf = pages.get(label.printed)
-            if pdf is None:
+            page = pages.get(label.printed)
+            if page is None:
                 missing.append(label.printed)
             else:
                 mapped.append(
                     IndexPage(
                         printed=label.printed,
-                        pdf_page=pdf,
+                        pdf_page=page.pdf_page,
                         char_start=label.start,
                         char_end=label.end,
+                        fitted=page.fitted,
                     )
                 )
         rows.append(
@@ -215,17 +219,29 @@ def _places(structure: DocumentStructure) -> dict[str, list[HierarchyPlace]]:
     return places
 
 
-def observed_pages(
+def printed_page_targets(
     structure: DocumentStructure, catalog: Catalog, located: ProjectionLocations
-) -> dict[str, int]:
-    """Printed page label to PDF page, for the observed folios a vault link can open."""
-    return {
-        norm_printed(page.printed): page.pdf_page
-        for page in structure.pages
-        if page.printed
-        and page.status == "observed"
-        and lookup_vault_target(catalog.pages.get(norm_printed(page.printed)), located) is not None
-    }
+) -> dict[str, PageTarget]:
+    """Printed page label to the page a vault link opens, read or fitted, held once by the scan."""
+    found: dict[str, PageTarget] = {}
+    for page in structure.pages:
+        if not page.printed:
+            continue
+        key = norm_printed(page.printed)
+        target = page_target(page.pdf_page, catalog.pages.get(key), located)
+        if target is not None and catalog.page_holders.get(key) == (page.pdf_page,):
+            found[key] = target
+    return found
+
+
+def pdf_page_targets(catalog: Catalog, located: ProjectionLocations) -> dict[int, PageTarget]:
+    """PDF page to the vault anchor where its printed text opens."""
+    found: dict[int, PageTarget] = {}
+    for pdf_page, target in sorted(catalog.page_targets.items()):
+        located_page = page_target(pdf_page, target, located)
+        if located_page is not None:
+            found[pdf_page] = located_page
+    return found
 
 
 def _span(text: str, start: int, end: int, label: str) -> None:

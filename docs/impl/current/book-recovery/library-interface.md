@@ -106,7 +106,7 @@ These modules provide the data a consumer reads when ingesting a projection.
 | --- | --- |
 | `book_ocr.contracts.projection` | The sidecar suffixes (`.citations.json`, `.references.json`, `.metadata.json`), `PdfCitations` and its page record, the redistribution classes, and `BOOK_OCR_PARSER` for recovered-book citations |
 | `book_ocr.contracts.structure` | `ITEM_KINDS`, the technical reference kinds (figure, table, equation) |
-| `book_ocr.contracts.references` | `BookReferences` (`book-ocr.references` 1.0.0) carries printed citations, index lines, and hierarchy place |
+| `book_ocr.contracts.references` | `BookReferences` (`book-ocr.references` 1.1.0) carries printed citations, index lines, and hierarchy place; a page mapped through a fitted folio is marked `fitted` |
 | `book_ocr.contracts.scan_condition` | `ScanCondition` (`book-ocr.scan-condition` 1.0.0), the projection's `scan-condition-<source-sha256>.json`: each page the scan repeats with its first copy, each run of printed pages it lacks with the contents chapters inside, and the other [scan and book defects](scan-defects.md), with `DEFECT_KINDS` and `INFO_KINDS` ([fields](corpus-projection.md#scan-condition)) |
 | `book_ocr.contracts.markers` | `MARKER` matches `{{book-ocr-marker:<reason>:<block-id>:<start>-<end>}}` and `MARKER_REASONS` enumerates reasons a consumer can apply in its gold-span policy |
 | `book_ocr.contracts.catalog` | `read_current(record)` and the JSON Schema of every record family |
@@ -130,7 +130,10 @@ package's `KnowledgePackageManifest` (`book-ocr.knowledge-package`) and `BookRev
 the shared page-citation record `PdfCitations`. All 29 families are at `1.0.0` except the pilot
 acceptance at `1.1.0`, which binds the agent check each page carried when it was accepted, and
 the knowledge package at `1.1.0`, which added the scan-condition member
-([record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)).
+([record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)),
+and the references, ontology, and knowledge graph at `1.1.0`, whose index pages and locators
+carry `fitted`
+([record 0066](../../records/0066-pdf-source-ontology-book-concept-locator-navigation.md)).
 28 use IDs of the form `book-ocr.<family>` and schema URNs of the form
 `urn:book-ocr:artifact-contract:<schema_id>:<version>`; the citation record keeps
 its shared ID `llb.pdf-citations` and the URN namespace of that ID,

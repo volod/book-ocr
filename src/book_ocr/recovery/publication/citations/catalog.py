@@ -3,37 +3,45 @@
 A figure, table, or equation number is unique when one caption or display
 number carries it. A page-footer echo of that same number is the running
 index line, not a second item. Two captions with one number are ambiguous,
-and so are several footer sightings with no caption. A printed page links
-only when one observed page carries that label. A gap, or two claimants,
-does not.
+and so are several footer sightings with no caption.
+
+A printed page links when exactly one page of the scan carries that label,
+read or fitted: the rule the scan condition counts a repeat by. A fitted
+folio (the structure's ``gap`` status: no numeral read, the read folios on
+both sides fix it) links and says so. Two pages with one label do not link.
+A page split across notes links to the note where its printed text opens,
+not to one that holds only its running header and folio.
 """
 
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 
 from book_ocr.contracts.structure import (
     DocumentStructure,
     NumberedItem,
-    PrintedPage,
     StructureNode,
 )
 from book_ocr.recovery.document.structure.text import norm_printed
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar
+from book_ocr.recovery.publication.vault.constants import FURNITURE_ROLES
 from book_ocr.recovery.publication.vault.names import anchor_map, walk
 from book_ocr.recovery.publication.vault.types import VaultFile
 
 _ANCHOR = re.compile(r"^\^([A-Za-z][A-Za-z0-9-]*)\s*$")
-_PAGE = re.compile(r"^p(\d+)$")
 _FOOTER = "page-footer"
+# Folio statuses that number a page of the scan: read, or fitted between read neighbours.
+_NUMBERED = frozenset({"observed", "gap"})
+_FITTED = "gap"
 
 
 @dataclass(frozen=True, slots=True)
 class Target:
-    """One block anchor in one content note."""
+    """One block anchor in one content note. ``fitted`` marks a page whose folio was not read."""
 
     anchor: str
     stem: str
+    fitted: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +66,10 @@ class Catalog:
     gaps: frozenset[str]
     rows: dict[str, tuple[ListRow, ...]]
     index_stems: frozenset[str]
+    # PDF page to the anchor where its printed text opens.
+    page_targets: dict[int, Target] = field(default_factory=dict)
+    # Printed label to every PDF page that carries it, read or fitted.
+    page_holders: dict[str, tuple[int, ...]] = field(default_factory=dict)
 
 
 def canonical(number: str) -> str:
@@ -75,7 +87,9 @@ def build_catalog(
     node_unique, node_ambiguous = _nodes(structure, grammar, names, anchors)
     unique.update(node_unique)
     ambiguous = ambiguous | node_ambiguous
-    pages, page_ambiguous, gaps = _pages(structure, anchors)
+    page_targets = _page_targets(files, anchors)
+    holders = _holders(structure)
+    pages, page_ambiguous, gaps = _pages(structure, holders, page_targets)
     return Catalog(
         unique=unique,
         ambiguous=ambiguous,
@@ -84,6 +98,8 @@ def build_catalog(
         gaps=gaps,
         rows=rows,
         index_stems=_index_stems(files, grammar),
+        page_targets=page_targets,
+        page_holders=holders,
     )
 
 
@@ -204,60 +220,75 @@ def _node_target(
     return Target(anchor, stem)
 
 
-def _pages(
-    structure: DocumentStructure, anchors: dict[str, str]
-) -> tuple[dict[str, Target], frozenset[str], frozenset[str]]:
-    observed: dict[str, list[Target | None]] = defaultdict(list)
-    gaps: set[str] = set()
+def _page_targets(files: list[VaultFile], anchors: dict[str, str]) -> dict[int, Target]:
+    """Each page's anchor in the first note that prints its text, else in the first note.
+
+    A note cut at the section cap can close on the next page's running header and folio. Its
+    anchor for that page opens no text of the page; the next note's ``-note-N`` anchor does.
+    """
+    found: dict[int, Target] = {}
+    printed: set[int] = set()
+    for file in files:
+        prints = _printed_pages(file)
+        for page, anchor in file.page_anchors.items():
+            if anchors.get(anchor) != file.stem or page in printed:
+                continue
+            if page in prints or page not in found:
+                found[page] = Target(anchor, file.stem)
+            if page in prints:
+                printed.add(page)
+    return found
+
+
+def _printed_pages(file: VaultFile) -> set[int]:
+    """The pages a note holds more of than furniture: what the projection publishes."""
+    return {
+        block.pdf_page
+        for unit in file.units
+        if unit.role not in FURNITURE_ROLES
+        for block in unit.blocks
+        if block.text.strip()
+    }
+
+
+def _holders(structure: DocumentStructure) -> dict[str, tuple[int, ...]]:
+    found: dict[str, list[int]] = defaultdict(list)
     for page in structure.pages:
-        _page(page, anchors, observed, gaps)
-    unique, ambiguous = _unique_pages(observed, gaps)
-    ambiguous.update(norm_printed(label) for label in structure.ambiguous_folios)
-    for key in ambiguous:
-        unique.pop(key, None)
-    gap_only = frozenset(gaps - set(unique) - ambiguous)
-    return unique, frozenset(ambiguous), gap_only
+        if page.printed and page.status in _NUMBERED:
+            found[norm_printed(page.printed)].append(page.pdf_page)
+    return {label: tuple(pages) for label, pages in found.items()}
 
 
-def _page(
-    page: PrintedPage,
-    anchors: dict[str, str],
-    observed: dict[str, list[Target | None]],
-    gaps: set[str],
-) -> None:
-    if not page.printed:
-        return
-    key = norm_printed(page.printed)
-    if page.status == "gap":
-        gaps.add(key)
-        return
-    if page.status != "observed":
-        return
-    anchor = _page_anchor(page, anchors)
-    observed[key].append(Target(anchor, anchors[anchor]) if anchor else None)
+def _pages(
+    structure: DocumentStructure,
+    holders: dict[str, tuple[int, ...]],
+    page_targets: dict[int, Target],
+) -> tuple[dict[str, Target], frozenset[str], frozenset[str]]:
+    """Labels one page carries, labels several carry, and fitted labels no note holds.
 
-
-def _page_anchor(page: PrintedPage, anchors: dict[str, str]) -> str | None:
-    if page.page_id in anchors:
-        return page.page_id
-    for name in anchors:
-        matched = _PAGE.match(name)
-        if matched and int(matched.group(1)) == page.pdf_page:
-            return name
-    return None
-
-
-def _unique_pages(
-    observed: dict[str, list[Target | None]], gaps: set[str]
-) -> tuple[dict[str, Target], set[str]]:
+    The structure's ambiguous folios are numerals another page also showed. When the folio
+    series settled the label on one page, that page carries it; the others' numerals were not
+    their folio. Only a listed label no page carries stays ambiguous.
+    """
+    fitted = {page.pdf_page for page in structure.pages if page.status == _FITTED}
     unique: dict[str, Target] = {}
     ambiguous: set[str] = set()
-    for key, targets in observed.items():
-        if len(targets) > 1 or key in gaps:
-            ambiguous.add(key)
-        elif targets[0] is not None:
-            unique[key] = targets[0]
-    return unique, ambiguous
+    gaps: set[str] = set()
+    for label, pages in holders.items():
+        if len(pages) > 1:
+            ambiguous.add(label)
+            continue
+        target = page_targets.get(pages[0])
+        if target is not None:
+            unique[label] = replace(target, fitted=pages[0] in fitted)
+        elif pages[0] in fitted:
+            gaps.add(label)
+    ambiguous.update(
+        key
+        for key in (norm_printed(label) for label in structure.ambiguous_folios)
+        if key not in holders
+    )
+    return unique, frozenset(ambiguous), frozenset(gaps)
 
 
 def _index_stems(files: list[VaultFile], grammar: ReferenceGrammar) -> frozenset[str]:

@@ -64,6 +64,7 @@ class Locator:
     span: Span
     heading: str
     subentry: str = ""
+    fitted: bool = False
 
 
 @dataclass(slots=True)

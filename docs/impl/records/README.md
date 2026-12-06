@@ -87,5 +87,6 @@ that repository that stayed there point at its `main` branch.
 | 0063 | `book-ontology-vault-review` | [0063-pdf-source-ontology-book-ontology-vault-review](0063-pdf-source-ontology-book-ontology-vault-review.md) |
 | 0064 | `book-obsidian-app-harness` | [0064-scanned-book-recovery-book-obsidian-app-harness](0064-scanned-book-recovery-book-obsidian-app-harness.md) |
 | 0065 | `book-vault-block-anchors` | [0065-scanned-book-recovery-book-vault-block-anchors](0065-scanned-book-recovery-book-vault-block-anchors.md) |
+| 0066 | `book-concept-locator-navigation` | [0066-pdf-source-ontology-book-concept-locator-navigation](0066-pdf-source-ontology-book-concept-locator-navigation.md) |
 
-Next unused sequence is `0066`.
+Next unused sequence is `0067`.

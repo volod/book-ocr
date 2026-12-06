@@ -21,8 +21,8 @@ from pydantic import BaseModel
 from book_ocr.contracts.blocks import PageBlockLedger
 from book_ocr.contracts.classes import PageClassRecord, PilotSelection
 from book_ocr.contracts.corpus_graph import CORPUS_GRAPH_SCHEMA_ID, CorpusKnowledgeGraph
-from book_ocr.contracts.graph import GRAPH_SCHEMA_ID, BookKnowledgeGraph
-from book_ocr.contracts.ontology import ONTOLOGY_SCHEMA_ID, BookOntology
+from book_ocr.contracts.graph import GRAPH_SCHEMA_ID, GRAPH_SCHEMA_VERSION, BookKnowledgeGraph
+from book_ocr.contracts.ontology import ONTOLOGY_SCHEMA_ID, ONTOLOGY_SCHEMA_VERSION, BookOntology
 from book_ocr.contracts.package import (
     PACKAGE_SCHEMA_ID,
     PACKAGE_SCHEMA_VERSION,
@@ -44,7 +44,11 @@ from book_ocr.contracts.pilot_review import (
 )
 from book_ocr.contracts.preprocess import PageSignals, VariantManifest
 from book_ocr.contracts.projection import CITATIONS_SCHEMA_ID, PdfCitations
-from book_ocr.contracts.references import REFERENCES_SCHEMA_ID, BookReferences
+from book_ocr.contracts.references import (
+    REFERENCES_SCHEMA_ID,
+    REFERENCES_SCHEMA_VERSION,
+    BookReferences,
+)
 from book_ocr.contracts.resolve import (
     ModelCorrections,
     PageCorrectionOverlay,
@@ -106,7 +110,12 @@ FAMILIES: tuple[ContractFamily, ...] = (
         "Printed pages, hierarchy, and figure, table, and equation numbers of one scanned book.",
         DocumentStructure,
     ),
-    ContractFamily(GRAPH_SCHEMA_ID, "Evidenced nodes and edges for one book.", BookKnowledgeGraph),
+    ContractFamily(
+        GRAPH_SCHEMA_ID,
+        "Evidenced nodes and edges for one book.",
+        BookKnowledgeGraph,
+        GRAPH_SCHEMA_VERSION,
+    ),
     ContractFamily(
         "book-ocr.model-corrections",
         "Model edits for one scanned page, read by resolution and not produced by it.",
@@ -116,6 +125,7 @@ FAMILIES: tuple[ContractFamily, ...] = (
         ONTOLOGY_SCHEMA_ID,
         "Source-grounded concepts, aliases, relationships, and review proposals of one book.",
         BookOntology,
+        ONTOLOGY_SCHEMA_VERSION,
     ),
     ContractFamily(
         "book-ocr.page-classes",
@@ -208,6 +218,7 @@ FAMILIES: tuple[ContractFamily, ...] = (
         REFERENCES_SCHEMA_ID,
         "Printed citations, index lines, and hierarchy place of one projected document.",
         BookReferences,
+        REFERENCES_SCHEMA_VERSION,
     ),
     ContractFamily(
         CITATIONS_SCHEMA_ID,

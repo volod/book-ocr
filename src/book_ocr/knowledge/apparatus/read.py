@@ -12,6 +12,6 @@ def apparatus_claims(source: BookSource) -> Claims:
         if doc.role == "glossary":
             claims.extend(glossary_claims(doc))
     claims.extend(
-        index_claims([doc for doc in source.docs if doc.role == "index"], source.printed_pages)
+        index_claims([doc for doc in source.docs if doc.role == "index"], source.pages.printed)
     )
     return claims

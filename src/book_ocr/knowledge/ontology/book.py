@@ -100,6 +100,7 @@ class Book:
                     IndexLocator(
                         printed=locator.printed,
                         pdf_page=locator.pdf_page,
+                        fitted=locator.fitted,
                         heading=locator.heading,
                         subentry=locator.subentry,
                         evidence=rows[0],

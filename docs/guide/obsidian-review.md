@@ -125,7 +125,10 @@ has an ontology profile, *Groups* can colour `concepts/`, `taxonomy/`, and `cont
 
 Open `04_Concepts.md` from the contents to browse by concept. A concept note quotes the
 definition the glossary prints, lists the aliases, relationships, and index locators, and links
-each one to the page anchor of the passage that prints it; the passage holds the exact words.
+each one to the page anchor of the passage that prints it; the passage holds the exact words. An
+index locator also opens the page the index cites, beside its PDF page; `folio fitted` means
+that page's number was not read on the scan but fixed by its neighbours, and a page the scan
+lacks or holds twice is named as such.
 `review/ontology/proposals.md` lists what the evidence did not settle -- an unresolved reading,
 an ambiguous term, a target the book never defines. Fix an unresolved reading in the review
 queue and render again; nothing in that list is an accepted assertion.

@@ -263,7 +263,7 @@ Pass `--sample <file>` with one flag ID per line to review a fixed sample.
 
 | Reason | Evidence |
 | --- | --- |
-| `mapping-gap` | The index locator's printed page has no observed, unambiguous, linkable PDF page in the run. |
+| `mapping-gap` | The index locator's printed page is not carried by exactly one linkable page of the run, read or fitted: the scan lacks it, holds it twice, or no note prints its text. |
 | `index-term-absent` | The mapped page has resolved text but lacks the index heading, its concept label, and its printed aliases. The worksheet links both the index evidence and the mapped scan page. |
 | `near-miss` | A phrase differs by one character in one token from a term expected on an indexed page or in a printed heading's section. Accepted taxonomy labels can extend the expected forms on indexed pages. Known spellings and conservative plurals are skipped. |
 | `acronym-expansion` | A printed expansion conflicts with an acronym list, a glossary expansion, or another explicit introduction. |

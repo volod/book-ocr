@@ -28,7 +28,7 @@ make book-ocr-ontology BOOK_RUN=<run-dir>
 
 | Module | Role |
 | --- | --- |
-| `src/book_ocr/contracts/ontology.py` | The `book-ocr.ontology` 1.0.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
+| `src/book_ocr/contracts/ontology.py` | The `book-ocr.ontology` 1.1.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
 | `src/book_ocr/knowledge/ontology/source.py` | The projected documents of a run, the role each one plays (glossary, index, body), and the taint of each span |
 | `src/book_ocr/knowledge/apparatus/glossary.py`, `index.py`, `index_case.py`, `statements.py` | The readers: glossary entries, index lines, and plain statements in running text |
 | `src/book_ocr/knowledge/ontology/assemble.py`, `aliases.py`, `relations.py`, `book.py` | What the evidence supports, and the proposals for the rest |
@@ -86,8 +86,11 @@ when it lies on the longest alphabetical run of capitalized lines, because an in
 headings in alphabetical order. A heading becomes a concept only when the index prints pages for
 it or its sub-entries, or a cross-reference. A line that ends in a hyphen or leaves a parenthesis
 unbalanced is a wrap and names no term. A sub-entry is a locator of its heading: printed page,
-the PDF page an observed folio maps it to (null in a mapping gap), the printed heading, and the
-sub-entry.
+the PDF page it maps to, `fitted` when that page's folio was fitted rather than read, the printed
+heading, and the sub-entry. A printed page maps when exactly one page of the scan carries it, read
+or fitted, and a vault note prints its text, by the vault's
+[page rule](structure-and-rendering.md#cross-references); the PDF page is null when the scan lacks
+the page or holds it twice.
 
 An index heading joins the glossary concept with the same key, or the concept a glossary alias
 names; otherwise it is an index concept with no definition. A heading whose key two glossary
@@ -141,7 +144,10 @@ equation lists, one note per concept under `concepts/`, and `review/ontology/pro
 A plain render's concept note has `bocr_kind: concept`, `bocr_concept_id`, `book`, and
 `aliases` in front matter. The note quotes the printed definition and lists aliases,
 relationships (outgoing and incoming, with their basis), and index locators, each linked to
-its evidence anchors. The view
+its evidence anchors. A mapped locator links the vault anchor of the cited page, where its
+printed text opens, with the PDF page beside it, and adds `folio fitted` for a fitted folio; a
+locator whose page the scan holds twice links each copy, and one the scan lacks says `not in the
+scan` (`src/book_ocr/knowledge/vault/locators.py`). The view
 writes no definition of its own and never changes a content note. The vault check resolves every
 link it adds ([vault validation](structure-and-rendering.md#vault-validation)). Select an
 [Obsidian ontology profile](structure-and-rendering.md#obsidian-ontology-profiles) for flat
@@ -172,8 +178,8 @@ In this run the MinerU index was a column of Python list cells -- the parser def
 136 relationship ends the book never heads (most are `Heading, sub-entry` targets) and 3 contested
 aliases. The hybrid route's index lines are mostly low-confidence OCR, so its blocks are tainted and
 212 of its 287 proposals are `unresolved-text`: the ontology accepts little rather than accepting
-noise. A printed page with no observed folio leaves the locator unmapped, as the reference sidecar
-does.
+noise. In this baseline a printed page with no observed folio left the locator unmapped, as the
+reference sidecar did; since record 0066 a fitted folio maps and is marked.
 
 **Checked against the scan.** On two seeded index pages, PDF 1010 and 1021, 41 of the 44 accepted
 headings are headings the page prints, with the printed label. The three errors are cells MinerU
@@ -339,7 +345,7 @@ counts. In Python, import `build_knowledge_graph` and `write_knowledge_graph` fr
 `book_ocr.knowledge`. To read the JSON, use `BookKnowledgeGraph` in `book_ocr.contracts.graph`
 or the [contract catalog](library-interface.md#record-contracts).
 
-The `book-ocr.knowledge-graph` 1.0.0 record contains concepts, evidenced typed entities,
+The `book-ocr.knowledge-graph` 1.1.0 record contains concepts, evidenced typed entities,
 structure nodes, and pages. Entity nodes come from acronym and nomenclature entries or
 parenthetical acronyms with resolved expansions. Their identity includes the printed
 definition, so two uses of the same symbol can differ. Repeated structure IDs have distinct

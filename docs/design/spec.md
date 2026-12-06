@@ -136,10 +136,12 @@ page by number, and the index maps the book's own terms to the pages that treat 
 turns those references into links for a reader. The projection records each one for a retrieval
 lane: the citation's span in its document and the span of the block it names in that block's
 document, an index line's term and the PDF pages its printed pages map to, and each document's
-place in the hierarchy. The projection records only a reference that resolved to one target. An
-ambiguous number or a mapping gap stays the words the page printed and is recorded as unresolved,
-never settled by proximity. Whether following them retrieves evidence a vector lane misses is a
-consumer's reading, on its own verified items.
+place in the hierarchy. The projection records only a reference that resolved to one target. A
+printed page resolves when exactly one page of the scan carries it; a folio the structure fitted
+between read neighbours rather than read resolves and is marked fitted. An ambiguous number, a
+printed page the scan lacks or holds twice, or a mapping gap stays the words the page printed and
+is recorded as unresolved, never settled by proximity. Whether following them retrieves evidence
+a vector lane misses is a consumer's reading, on its own verified items.
 
 The load-bearing properties:
 
