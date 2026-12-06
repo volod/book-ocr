@@ -10,7 +10,10 @@ library, including their published export contracts. Stage 2 qualifies installat
 mounting, and corpus ingestion in loc-lm-bench using the standalone release. Stage 3 qualifies
 the knowledge package that [KN Event Horizon](https://github.com/volod/kn-event-horizon) imports:
 the corpus, the book's ontology and knowledge graph, and its proposed mappings to domain
-taxonomies, under the operator's declared redistribution class.
+taxonomies, under the operator's declared redistribution class. Stage 4 moves the
+source-agnostic ontology and knowledge-graph engine into a separate library,
+[kn-ontology](https://github.com/volod/kn-ontology). book-ocr then depends on it, and the
+consumers install it through book-ocr.
 
 The specification is living. A product need discovered during implementation expands this document
 through [Extending This Specification](#extending-this-specification). It is not a fixed scope
@@ -528,6 +531,66 @@ archive and evidence store, and checking each KN export against the export audie
 work: they belong to KN's plan and do not gate this stage. Failures keep Stage 3 open and leave
 Stage 1 verdicts on their own evidence.
 
+### Stage 4 kn-ontology library extraction
+
+Several of the owner's projects need the same thing: source-grounded concepts, reviewable
+mappings to reference schemes, a typed knowledge graph, and an Obsidian view of them. KN Event
+Horizon re-parses book-ocr's ontology, mapping, and graph records with its own code. The two
+projects share a verification vocabulary only as a matched string. loc-lm-bench carries the same
+evidence-span shape in its own graph. Inside book-ocr, the knowledge domain reaches into recovery
+internals rather than reading only the projection it names as its evidence boundary. The
+analysis, the split, and the consumer assessment are in the
+[kn-ontology design](kn-ontology.md).
+
+The source-agnostic half of the knowledge domain moves to a library, `kn-ontology` (import
+package `kn_ontology`). It covers:
+
+- the claim and acceptance rules of the ontology;
+- term-candidate patterns;
+- reference-scheme loading with verification state, and mapping proposals with their decisions;
+- the term subgraph and its SKOS export;
+- cross-source grouping;
+- the Obsidian metadata profiles with their validation;
+- the lexicon cross-checks.
+
+The library also owns the ontology-family record contracts under the `kn-ontology` namespace,
+the rights class, and the scheme verification vocabulary. It reads evidence through a port that
+a producer implements: an evidence source, vault conventions, and a review store. No book-ocr
+type crosses that port.
+
+book-ocr keeps everything that knows a book: the apparatus readers, its evidence source over the
+projection, structure and printed cross-reference edges, printed-page locators, the bridges into
+the vault render and the review queue, the corpus of nested book vaults, the knowledge package,
+and every command. book-ocr declares kn-ontology as a git dependency that installs
+transitively. A consumer that imports kn-ontology itself pins the reference that book-ocr's
+release names. The knowledge package moves to schema `2.0.0` and names the `kn-ontology`
+contract digests. The extraction lands before the final release, so each consumer re-pins once.
+
+Boundary. kn-ontology is no general data-contract framework (ss-common owns ODCS contracts), no
+reasoner, editor, or service, and it makes no model call. The extraction changes no behavior:
+the same inputs give the same vault bytes, accepted concepts, mappings, edges, flags, and
+package members, apart from the contract identities. Integrating kn-ontology into KN, loc-lm-bench,
+or another repository is planned in that repository after the release. Ordering knowledge for
+a linear artifact is a later capability of kn-ontology's own specification.
+
+Evaluation. The synthetic book, the ontology fixtures, and the four profile vaults are compared
+before and after each step:
+
+- the vaults stay byte-identical;
+- the records differ only in schema identity and evidence locators, which a normalizing test
+  compares;
+- the knowledge package verifies at `2.0.0`.
+
+A layout test proves that the core imports nothing from book-ocr before the code moves. The
+library passes its own tests in its repository against an in-memory evidence source, with no
+book-ocr installed. A scratch consumer that depends only on book-ocr's git reference resolves
+kn-ontology. A consumer that pins a different kn-ontology reference fails resolution.
+
+Negative result. If the core cannot drop its book-ocr imports without a book-specific type in
+its public interface, the extraction stops. It also stops if byte identity cannot hold. In
+either case the isolated core stays in book-ocr, and the question goes to the closed-research
+register.
+
 ### Boundary
 
 This capability does not acquire, purchase, or redistribute books, and it makes no licence
@@ -603,8 +666,9 @@ upstream before downstream.
 | 3 | `scanned-book-recovery` | shipped | On a frozen pilot set of 20-30 difficult pages with a reference transcription checked against the scan block by block and accepted as continuous content by the owner or an independent model the owner designates: character and word error, missing and duplicated text, logical-flow order agreement with wrongly split and wrongly joined passages counted apart, formula fidelity after LaTeX normalization with every rendered formula parsing, table-structure similarity, figure-boundary overlap and caption association, and printed-page mapping accuracy, each reported per page class beside the baseline PDF lane on the same pages, with the dangerous-substitution rate (digit/letter, minus/dash, decimal point, Latin/Greek, index, unit, bracket, equation number) reported separately and never folded into an average; model-assisted correction adopted only when it lowers error on the pilot without raising the dangerous-substitution rate, with the correct raw tokens it made wrong counted apart from the errors it fixed; a full run accounts for every input page, reaches every content file from the table of contents, keeps every previous/next link reciprocal, resolves every link, anchor, and embed, renders no uncertain span without its marker and review-queue entry, and re-renders byte-identically after resuming from an interruption; the corpus projection cites a PDF page for every character, writes every unresolved span as a marker token, and carries exactly the printed references the vault links with every ambiguous or unresolved citation recorded as such and no reference the book does not print; candidate improvements are selected per page class under the [local PDF recognition evaluation](#local-pdf-recognition-evaluation); [mixed PDF fixtures](#mixed-pdf-recovery-and-visual-assets) preserve native text, recover OCR regions, and link source-backed visuals with exact provenance; a candidate without a safe gain leaves the current profile in place; a run that names a GPU engine is refused, or stops, when the GPU is unusable or an engine call held no GPU memory, and resumes without repeating committed stages; the independently installed wheel passes the public API and standalone CLI tests with committed schemas matching the models, and the required reviewer verdicts bind to the same release artifacts | [Scanned book recovery](../impl/current/book-recovery.md) |
 | 4 | `pdf-source-ontology` | shipped | Planted concepts and relationships are recovered with exact evidence anchors, unresolved spans and unsupported assertions stay out of accepted output, and the Obsidian view and machine-readable export agree after resume; planted terms and typed entities are proposed with their spans, reference-taxonomy mappings match planted gold and none is accepted without review, the recognition cross-check flags planted misreadings and mapping gaps without editing text and stays off when the reviewed sample shows fewer than one confirmed error per ten flags, books group only through accepted mappings, every Obsidian profile validates mechanically, and the SKOS and graph exports parse and repeat byte for byte | [Source ontology](../impl/current/book-recovery/source-ontology.md) and [knowledge graph export](../impl/current/book-recovery/source-ontology.md#knowledge-graph-export) |
 | 5 | `loc-lm-bench-integration` | shipped | The consumer pins a standalone release, passes mounted CLI parity, and reads the published citations, references, and markers with its provenance, gold-span, and egress checks | [Consumer verification](../impl/current/book-recovery/library-interface.md#consumer-verification) |
-| 6 | `kn-event-horizon-integration` | planned | The knowledge package validates against its schema, verifies its manifest hashes, and repeats byte for byte after resume, and its scan-condition record names each repeated page with its first copy and each folio gap with its printed range and contents chapters; at a pinned release a committed KN revision's staged import gives every document page-and-span evidence, classifies every proposed concept and mapping, binds a `local-only` package to no export audience, and reports an unchanged re-import as `not_modified` | [Stage 3 evaluation](#stage-3-kn-event-horizon-integration) |
-| 7 | `documentation-integrity` | shipped | Link, registry-plan, task-lane, metadata, ordering, prerequisites, forward-language, and closed-research register checks pass over fixtures and the repository tree | [Documentation checks](../guide/development.md#documentation-checks) |
+| 6 | `kn-ontology-extraction` | planned | The source-agnostic ontology core imports nothing from book-ocr and moves to kn-ontology, which passes its own tests against an in-memory evidence source; the synthetic book's vaults stay byte-identical, its records differ only in contract identity and locators, and the knowledge package verifies at `2.0.0`; a consumer that depends only on book-ocr resolves kn-ontology transitively, and a conflicting kn-ontology pin fails resolution | [Stage 4 evaluation](#stage-4-kn-ontology-library-extraction) |
+| 7 | `kn-event-horizon-integration` | planned | The knowledge package validates against its schema, verifies its manifest hashes, and repeats byte for byte after resume, and its scan-condition record names each repeated page with its first copy and each folio gap with its printed range and contents chapters; at a pinned release a committed KN revision's staged import gives every document page-and-span evidence, classifies every proposed concept and mapping, binds a `local-only` package to no export audience, and reports an unchanged re-import as `not_modified` | [Stage 3 evaluation](#stage-3-kn-event-horizon-integration) |
+| 8 | `documentation-integrity` | shipped | Link, registry-plan, task-lane, metadata, ordering, prerequisites, forward-language, and closed-research register checks pass over fixtures and the repository tree | [Documentation checks](../guide/development.md#documentation-checks) |
 
 ## Extending This Specification
 

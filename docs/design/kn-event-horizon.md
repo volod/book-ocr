@@ -40,6 +40,10 @@ review and its own gates.
 | `review/summary.json` | Queue and markers (`book-ocr.review-summary`) | Import quality results | Open markers and queue size per page; a large open count is a quality result, never a silent drop |
 | `corpus/scan-condition-<source-sha256>.json` | [Scan condition](../impl/current/book-recovery/corpus-projection.md#scan-condition) (`book-ocr.scan-condition`) | Evidence independence and import quality results | A repeated page's evidence names its first copy and is not counted as independent support; each run of printed pages the scan lacks, with the contents chapters inside it, is reported as missing; every other row is a per-page quality result. Exactly one per package, named for the manifest's source; a record naming a page past the manifest's page count refuses the package |
 
+The [kn-ontology extraction](kn-ontology.md#contracts) moves the ontology, mapping, and graph
+records to the `kn-ontology` namespace and the package to schema `2.0.0` before the final
+release. KN's pinned names and digests change once, at that tag.
+
 The package bytes are deterministic: sorted members, canonical JSON, and a ZIP whose entries
 are stored uncompressed with fixed timestamps and modes, since deflate output varies across
 zlib builds. Republishing the same inputs, including after resume, gives the same package
