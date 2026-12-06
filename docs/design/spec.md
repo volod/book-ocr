@@ -54,19 +54,28 @@ consuming project's. It ships no OCR model and installs none.
 ```text
 Make and GitHub Actions
         |
-        +-> src/book_ocr/cli/          the `book-ocr` Typer app (mountable by a consumer)
-        +-> src/book_ocr/runner.py     run, resume, batches, the stage cache
-        |     stages/ preprocess/ engines/ ledger/ resolve/ correct/ review/
-        |     structure/ render/ validate/ project/ metrics/ compare/ survey/ pilot_review/
+        +-> src/book_ocr/cli/          the `book-ocr` Typer app, commands grouped by domain
+        +-> src/book_ocr/recovery/     book recovery
+        |     pipeline/ stages/ preprocess/ recognition/ ledger/ correct/ resolve/
+        |     document/ (structure, flow, assets)  review/
+        |     evaluation/ (metrics, compare, survey, pilot)
+        |     publication/ (vault, validate, projection, citations)
+        +-> src/book_ocr/knowledge/    ontology and knowledge graphs
+        |     ontology/ apparatus/ candidates/ taxonomy/ graph/ recognition/ vault/ corpus/
+        +-> src/book_ocr/knowledge_package/  the knowledge package: both domains' outputs, verified
         +-> src/book_ocr/contracts/    record families, export contracts, schema catalog
         +-> src/book_ocr/support/      paths, files, PDF diagnostics, host probes
         +-> src/book_ocr/testing/      synthetic scans and runs for tests and consumers
-        +-> src/book_ocr/quality/      documentation and plan checks
+        +-> src/book_ocr/devtools/     documentation and plan checks
         `-> schemas/                   committed JSON Schemas of every record family
 ```
 
 Production behavior belongs below `src/book_ocr/`. CLI parsing stays at the boundary and domain
-logic lives in focused modules. Runtime artifacts resolve from caller paths or `DATA_DIR` and never
+logic lives in focused modules. Recovery publishes the projection and its sidecars through the
+export contracts; the knowledge domain reads that projection as its evidence boundary, and its
+recognition cross-check returns advisory evidence to recovery review. `contracts` and `support`
+import neither domain, and no product module imports `devtools`
+(`tests/test_package_layout.py`). Runtime artifacts resolve from caller paths or `DATA_DIR` and never
 enter source packages.
 
 ## Reproducible environment

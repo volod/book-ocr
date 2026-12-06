@@ -8,8 +8,8 @@ from pathlib import Path
 
 from book_ocr.contracts.projection import LOCAL_ONLY
 from book_ocr.contracts.references import BookReferences
-from book_ocr.project.spans import Fragment, assemble
-from book_ocr.project.write import ProjectedDocument, write_document
+from book_ocr.recovery.publication.projection.spans import Fragment, assemble
+from book_ocr.recovery.publication.projection.write import ProjectedDocument, write_document
 
 FIXTURE_SOURCE = "fixture.pdf"
 _SHA256 = re.compile(r"[0-9a-f]{64}")

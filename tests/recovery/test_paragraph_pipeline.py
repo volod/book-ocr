@@ -5,7 +5,6 @@ from pathlib import Path
 
 import numpy as np
 
-from book_ocr.config import RunRequest
 from book_ocr.contracts.classes import (
     PAGE_CLASS_IDS,
     PilotPageEntry,
@@ -13,24 +12,25 @@ from book_ocr.contracts.classes import (
     PlacedSignals,
 )
 from book_ocr.contracts.run import BookStageSpec
-from book_ocr.engines.protocol import EngineRead, EngineRequest, Proposed
-from book_ocr.engines.registry import AdapterRegistry
-from book_ocr.ledger.io import ledger_path, read_ledger
-from book_ocr.metrics.reference import parse_reference_page
-from book_ocr.pilot_review.prepare import DraftInput, prepare
-from book_ocr.preprocess.constants import BOX_TOLERANCE_PX
-from book_ocr.preprocess.images import read_grey
-from book_ocr.project.build import project_corpus
-from book_ocr.ranges import page_id
-from book_ocr.render.build import RenderOptions, build_vault
-from book_ocr.runner import start_run
-from book_ocr.source import sha256_file
-from book_ocr.stages import StageRegistry
-from book_ocr.stages.preprocess import SignalsStage, VariantsStage
-from book_ocr.stages.recognize import recognition_stages
-from book_ocr.stages.render import RenderStage
-from book_ocr.stages.resolve import ResolveStage
-from book_ocr.structure.build import build_structure
+from book_ocr.recovery.document.structure.build import build_structure
+from book_ocr.recovery.evaluation.metrics.reference.transcription import parse_reference_page
+from book_ocr.recovery.evaluation.pilot.prepare import DraftInput, prepare
+from book_ocr.recovery.ledger.io import ledger_path, read_ledger
+from book_ocr.recovery.pipeline.config import RunRequest
+from book_ocr.recovery.pipeline.ranges import page_id
+from book_ocr.recovery.pipeline.runner import start_run
+from book_ocr.recovery.pipeline.source import sha256_file
+from book_ocr.recovery.preprocess.constants import BOX_TOLERANCE_PX
+from book_ocr.recovery.preprocess.images import read_grey
+from book_ocr.recovery.publication.projection.build import project_corpus
+from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
+from book_ocr.recovery.recognition.engines.protocol import EngineRead, EngineRequest, Proposed
+from book_ocr.recovery.recognition.engines.registry import AdapterRegistry
+from book_ocr.recovery.stages import StageRegistry
+from book_ocr.recovery.stages.preprocess import SignalsStage, VariantsStage
+from book_ocr.recovery.stages.recognize import recognition_stages
+from book_ocr.recovery.stages.render import RenderStage
+from book_ocr.recovery.stages.resolve import ResolveStage
 from book_ocr.testing.pages import (
     bleed_page,
     blob_box,
@@ -38,8 +38,8 @@ from book_ocr.testing.pages import (
     upside_down,
     with_blob,
 )
-from tests.recovery._planted_page import HEIGHT, LAYOUT, LINES, WIDTH, page_key, scaled
-from tests.recovery.test_paragraph_reading import _ORDER
+from tests.recovery.ledger.test_paragraph_reading import _ORDER
+from tests.recovery.planted_page import HEIGHT, LAYOUT, LINES, WIDTH, page_key, scaled
 
 _PRIMARY = {"primary": {"stage": "layout", "engine": "layout-plant", "variant": "original"}}
 

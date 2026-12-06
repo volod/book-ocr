@@ -5,19 +5,19 @@ from pathlib import Path
 import numpy as np
 from typer.testing import CliRunner
 
-from book_ocr.classes.content import ink_mask
-from book_ocr.classes.layout import column_spans
 from book_ocr.cli import book_app
-from book_ocr.config import RunRequest
 from book_ocr.contracts.run import BookStageSpec
-from book_ocr.engines.protocol import EngineRead, EngineRequest, Proposed
-from book_ocr.engines.registry import AdapterRegistry
-from book_ocr.preprocess.images import read_grey
-from book_ocr.runner import start_run
-from book_ocr.stages import StageRegistry
-from book_ocr.stages.recognize import recognition_stages
-from book_ocr.stages.render import RenderStage
-from book_ocr.stages.resolve import ResolveStage
+from book_ocr.recovery.pipeline.config import RunRequest
+from book_ocr.recovery.pipeline.runner import start_run
+from book_ocr.recovery.preprocess.images import read_grey
+from book_ocr.recovery.recognition.classes.content import ink_mask
+from book_ocr.recovery.recognition.classes.layout import column_spans
+from book_ocr.recovery.recognition.engines.protocol import EngineRead, EngineRequest, Proposed
+from book_ocr.recovery.recognition.engines.registry import AdapterRegistry
+from book_ocr.recovery.stages import StageRegistry
+from book_ocr.recovery.stages.recognize import recognition_stages
+from book_ocr.recovery.stages.render import RenderStage
+from book_ocr.recovery.stages.resolve import ResolveStage
 
 _WIDTH = 640
 _HEIGHT = 800
@@ -79,7 +79,7 @@ def recover(pdf: Path, out: Path) -> Path:
     )
     built = command("structure", str(outcome.run_dir))
     assert built.exit_code == 0, built.output
-    queued = command("review-queue", str(outcome.run_dir))
+    queued = command("review-queue", "build", str(outcome.run_dir))
     assert queued.exit_code == 0, queued.output
     return outcome.run_dir
 

@@ -60,3 +60,34 @@ the chapter headings of
 which documents a real book projects into and the hierarchy node ids behind their logical keys.
 No contract changed for them, but a real book's package changes with them, so the consumers'
 checks run again on the final build.
+
+## Package layout: recovery and knowledge domains
+
+The library is regrouped into two domains, so module import paths below `book_ocr` changed, and
+no old path is kept as an alias. No record, contract, schema, or option changed, one legacy command
+form was removed, and no run output changed: stage keys name no module, so an existing run resumes
+and reuses its stages.
+
+- Unchanged import paths: `book_ocr.project_info`, `book_ocr.cli` (`book_app`,
+  `cli.context.set_stage_registry`), every `book_ocr.contracts` module, every `book_ocr.testing`
+  fixture, and `book_ocr.support` (`paths.resolve_data_dir`, `gpu.GpuRequirementError`). A
+  consumer that imports only these, as loc-lm-bench and KN Event Horizon do, needs no change.
+- The knowledge package writer and reader moved from `book_ocr.package` to
+  `book_ocr.knowledge_package` (`write_package`, `read_package`, `verify_package`), named for its
+  contract `book-ocr.knowledge-package`. The `book-ocr package` command is unchanged.
+- Recovery moved under `book_ocr.recovery`: the runner (`check_request`, `start_run`,
+  `resume_run`) is `book_ocr.recovery.pipeline.runner`; the review queue is
+  `book_ocr.recovery.review` (`build`, `io`, `decide`, `constants`); structure is
+  `book_ocr.recovery.document.structure.build`; the vault is `book_ocr.recovery.publication.vault`;
+  its check is `book_ocr.recovery.publication.validate.check`; the projection is
+  `book_ocr.recovery.publication.projection.build`.
+- Ontology and graphs moved to `book_ocr.knowledge`, which exports the same entry points the old
+  `book_ocr.ontology` package did; the cross-book vault is `book_ocr.knowledge.corpus.build` and
+  its check `book_ocr.knowledge.corpus.validate`.
+- The command list of `book-ocr --help` is in workflow order: recovery, evaluation, publication,
+  knowledge, then `info`.
+- `book-ocr review-queue <run-dir>` is gone; the queue is built with
+  `book-ocr review-queue build <run-dir>`, as `make book-ocr-review-queue` now does.
+
+Every moved entry point is in the
+[library interface](../impl/current/book-recovery/library-interface.md#python-api).

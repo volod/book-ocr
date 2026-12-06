@@ -3,7 +3,7 @@
 import typer
 
 from book_ocr.cli import book_app
-from book_ocr.metadata import project_info
+from book_ocr.support.metadata import project_info
 
 
 @book_app.command("info")

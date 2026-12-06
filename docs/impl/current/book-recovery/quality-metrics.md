@@ -41,7 +41,7 @@ inside the page. `caption_id` on anything but a figure is refused. Score also re
 formula whose LaTeX does not parse.
 
 The synthetic page the pins use is
-`tests/recovery/fixtures/metrics/reference/pages/p0001.json`: class `normal`, printed page
+`tests/fixtures/metrics/reference/pages/p0001.json`: class `normal`, printed page
 `57`, one body line, one formula, one 2-by-2 table, one figure, its caption, and the page number.
 
 ### Version 2: the page's flow
@@ -166,7 +166,8 @@ alignment the substitution classes and the correction report read (`metrics/alig
 records each grid cell's backtrace step in one byte and keeps two rows of costs, so a page of
 several thousand characters aligns in megabytes; the full grid of Python integers it replaced
 needed several gigabytes and ran the host out of memory on the target pilot. Its edit script is
-unchanged: `tests/recovery/test_alignment_memory.py` compares it with the full-grid backtrace on
+unchanged: `tests/recovery/evaluation/metrics/test_alignment_memory.py` compares it with the
+full-grid backtrace on
 3,000 seeded string pairs and bounds the peak memory of a 1,200-character alignment at 8 MB
 (the full grid takes 54 MB there).
 
@@ -174,8 +175,8 @@ The distance itself is the bit-parallel form of the Levenshtein recurrence: one 
 grid is an integer. The alignment computes only the cells within `|row - column| <= distance`
 of the main diagonal, because a cell costs at least its distance from the diagonal, so no cell
 outside that band lies on an optimal path or ties a step the backtrace compares. Both equal the
-plain dynamic program (`tests/recovery/test_align_equivalence.py`). On 2026-12-01 a 25-page
-pilot lane of the target scan scored in 18 seconds, where it had taken three and a half
+plain dynamic program (`tests/recovery/evaluation/metrics/test_align_equivalence.py`). On 2026-12-01
+a 25-page pilot lane of the target scan scored in 18 seconds, where it had taken three and a half
 minutes.
 
 ## Dangerous substitutions
@@ -271,7 +272,8 @@ These metrics need a version 2 reference; on a version 1 page `flow_order_agreem
 agreement is `absent` and the counts are null.
 
 The lane's page is read into items by the same flow builder the vault reads
-(`book_ocr.flow.page`), on that page alone, so joins stop at the page edge, as they do in the
+(`book_ocr.recovery.document.flow.page`), on that page alone, so joins stop at the page edge, as
+they do in the
 pilot pre-draft. Each lane block goes to the reference block covering the largest share of its
 area, when that share is at least 0.5 (`COVER_SHARE`): a figure, table, or formula only to a
 reference block of its own kind, and text only to a reference block with a reading. A reference
@@ -299,28 +301,30 @@ Lanes are not averaged together.
 
 | Piece | Path |
 | --- | --- |
-| Reference, both versions | `src/book_ocr/metrics/reference.py`, `reference_flow.py`, `reference_parts.py` |
-| Flow order, splits, joins | `src/book_ocr/metrics/flow_score.py`, `src/book_ocr/flow/page.py` |
-| Ledger and citation loaders | `src/book_ocr/metrics/submission.py` |
-| Character and word error | `src/book_ocr/metrics/align.py` |
-| Confusion classes | `src/book_ocr/metrics/confusion.py` |
-| LaTeX spelling, the parse check, term fidelity | `src/book_ocr/metrics/latex_norm.py`, `latex_parse.py`, `latex.py` |
-| Table tree | `src/book_ocr/metrics/tables.py` |
-| Overlap, matching, rank agreement | `src/book_ocr/metrics/geometry.py`, `layout.py` |
-| Resolved lane | `src/book_ocr/metrics/resolved.py` |
-| One page, the report | `src/book_ocr/metrics/page_score.py`, `score.py`, `report.py` |
-| Command | `src/book_ocr/cli/score.py`, `make book-ocr-score` |
-| Pilot comparison | `src/book_ocr/compare/`, `src/book_ocr/cli/compare.py`, `make book-ocr-compare` |
+| Reference, both versions | `src/book_ocr/recovery/evaluation/metrics/reference/transcription.py`, `flow.py`, `parts.py` |
+| Flow order, splits, joins | `src/book_ocr/recovery/evaluation/metrics/layout/flow.py`, `src/book_ocr/recovery/document/flow/page.py` |
+| Ledger and citation loaders | `src/book_ocr/recovery/evaluation/metrics/submission.py` |
+| Character and word error | `src/book_ocr/recovery/evaluation/metrics/text/align.py` |
+| Confusion classes | `src/book_ocr/recovery/evaluation/metrics/text/confusion.py` |
+| LaTeX spelling, the parse check, term fidelity | `src/book_ocr/recovery/evaluation/metrics/formulas/normalize.py`, `parse.py`, `fidelity.py` |
+| Table tree | `src/book_ocr/recovery/evaluation/metrics/layout/tables.py` |
+| Overlap, matching, rank agreement | `src/book_ocr/recovery/evaluation/metrics/layout/geometry.py`, `layout.py` |
+| Resolved lane | `src/book_ocr/recovery/evaluation/metrics/resolved.py` |
+| One page, the report | `src/book_ocr/recovery/evaluation/metrics/page_score.py`, `score.py`, `report.py` |
+| Command | `src/book_ocr/cli/evaluation/score.py`, `make book-ocr-score` |
+| Pilot comparison | `src/book_ocr/recovery/evaluation/compare/`, `src/book_ocr/cli/evaluation/compare.py`, `make book-ocr-compare` |
 
-The survey smoke scorer (`src/book_ocr/survey/score.py`) is a separate check that a candidate
-tool ran. It is not this harness. The ledger the score reads is the
+The survey smoke scorer (`src/book_ocr/recovery/evaluation/survey/smoke/score.py`) is a separate
+check that a candidate tool ran. It is not this harness. The ledger the score reads is the
 [block ledger](block-ledger.md). The citation sidecar is the baseline PDF lane's page spans.
 
-Tests: `tests/recovery/test_quality_text.py` (error rates and each confusion class),
-`test_quality_structure.py` (LaTeX, tables, boxes, order), `test_quality_score.py` (the
-fixture page, the existing lane, and the command), and `test_quality_resolved.py` (the resolved
+Tests: `tests/recovery/evaluation/metrics/test_text.py` (error rates and each confusion class),
+`tests/recovery/evaluation/metrics/test_structure.py` (LaTeX, tables, boxes, order),
+`tests/recovery/evaluation/metrics/test_score.py` (the
+fixture page, the existing lane, and the command), and
+`tests/recovery/evaluation/metrics/test_resolved.py` (the resolved
 lane beside the raw engines). The synthetic runs live in `resolved_score_fixture.py` and
-`resolved_score_cases.py`. `tests/recovery/test_pilot_flow_reference.py` scores the
+`resolved_score_cases.py`. `tests/recovery/evaluation/pilot/test_flow_reference.py` scores the
 [synthetic flow pilot](../../../../src/book_ocr/testing/flow_pilot.py): the planted pages read
 by a clean layout lane, a lane whose alpha tail opens with a capital, a lane whose eta opens in
 lowercase after the open zeta, and a lane that reads page 3 bottom first, against the planted
@@ -377,7 +381,8 @@ overturns the pin.
   rollup for `normal` has `5/S` rate 0. `ScoreReport` and `PageScore` have no `score` or
   `headline` field. A ledger of that page through `book-ocr score --json` exits 0 on lane
   `book-ocr/fake` and the JSON has no `score`. A figure whose `caption_id` names nothing exits 2.
-- Checked on 2026-11-29 by `test_pilot_flow_reference.py`, on the CPU. Against the planted true
+- Checked on 2026-11-29 by `tests/recovery/evaluation/pilot/test_flow_reference.py`, on the CPU.
+  Against the planted true
   flow, the clean layout lane scores flow-order 1 with 0 splits and 0 joins on all three pages.
   The capital-tail lane has 1 split on page 1 and nothing else; the lowercase-eta lane has 1
   join on page 2 and nothing else; the bottom-first lane has flow-order 0 on page 3 and no split
@@ -386,7 +391,7 @@ overturns the pin.
 
 ## Resolved-lane evidence
 
-Checked on 2026-11-24. The synthetic counts are what `tests/recovery/test_quality_resolved.py`
+Checked on 2026-11-24. The synthetic counts are what `tests/recovery/evaluation/metrics/test_resolved.py`
 asserts. No model was loaded.
 
 - Prose class, two pages. Page 1 adopts `cat` against `cat` and withholds one symbol. Page 2 has
@@ -448,12 +453,12 @@ metadata for the frozen selection. Run the fixture gates with `make ci`.
 
 | Property | Fixture or command | Consequence |
 | --- | --- | --- |
-| The pilot comes from the expected source and covers the declared strata | `test_pilot_frozen.py`, the committed handbook pilot check in `test_page_class_stage.py`, and the full-run replay below | A changed source, a class record filed under the wrong page, or frozen selection drift stops selection before a report is written |
-| Variant regions refer to the original pixels | `test_rotated_corner_mark_reaches_an_exact_original_crop` and `test_grid_box_contains_the_bow_between_its_corners` in `test_pilot_audit.py` | The OCR box from the rotated 11-by-13 pixel mark yields exactly the original 143 black pixels at zero padding. The grid test encloses an eight-pixel bow beyond the straight box edge |
-| Clipped gutter text, signs, and decimal points survive preprocessing | The edge and faint-mark tests in `test_pilot_audit.py` | Keeping a separate neighbour strip cannot hide the loss of the planted clipped fragment. Erasing either one of two faint marks independently refuses the candidate, even with dark text two pixels from the point |
-| Class precedence and ordinary controls stay stable | `test_page_classes.py`, `test_page_class_stage.py`, and `test_page_signals.py` | A two-column page can route on a higher-priority defect. Unmatched pages route as normal. A clean synthetic page requests no correction |
-| Reading order and glyph damage have independent measurements | The two-column score tests in `test_pilot_audit.py` | The clean reading gets order 1 and character error 0. Reversing two intact columns gives order 0 and character error 2/21 with zero substitutions and unchanged word inventory. A `5` read as `S`, a deleted minus, and a deleted decimal point each leave order at 1 and give character error 1/21 with one count in the corresponding class. A `5` read as `6` has the same character error and zero counts in the named classes |
-| Neighbour bleed remains outside the body score | The bleed-signal check in `test_page_signals.py` and `test_neighbour_bleed_contributes_no_body_text` in `test_pilot_audit.py` | The synthetic signal locates a strip in original coordinates. A ledger block labelled as bleed supplies no body characters or words |
+| The pilot comes from the expected source and covers the declared strata | `tests/recovery/evaluation/compare/test_frozen_pilot.py`, the committed handbook pilot check in `tests/recovery/recognition/classes/test_stage.py`, and the full-run replay below | A changed source, a class record filed under the wrong page, or frozen selection drift stops selection before a report is written |
+| Variant regions refer to the original pixels | `test_rotated_corner_mark_reaches_an_exact_original_crop` and `test_grid_box_contains_the_bow_between_its_corners` in `tests/recovery/evaluation/pilot/test_audit.py` | The OCR box from the rotated 11-by-13 pixel mark yields exactly the original 143 black pixels at zero padding. The grid test encloses an eight-pixel bow beyond the straight box edge |
+| Clipped gutter text, signs, and decimal points survive preprocessing | The edge and faint-mark tests in `tests/recovery/evaluation/pilot/test_audit.py` | Keeping a separate neighbour strip cannot hide the loss of the planted clipped fragment. Erasing either one of two faint marks independently refuses the candidate, even with dark text two pixels from the point |
+| Class precedence and ordinary controls stay stable | `tests/recovery/recognition/classes/test_classes.py`, `tests/recovery/recognition/classes/test_stage.py`, and `tests/recovery/preprocess/test_signals.py` | A two-column page can route on a higher-priority defect. Unmatched pages route as normal. A clean synthetic page requests no correction |
+| Reading order and glyph damage have independent measurements | The two-column score tests in `tests/recovery/evaluation/pilot/test_audit.py` | The clean reading gets order 1 and character error 0. Reversing two intact columns gives order 0 and character error 2/21 with zero substitutions and unchanged word inventory. A `5` read as `S`, a deleted minus, and a deleted decimal point each leave order at 1 and give character error 1/21 with one count in the corresponding class. A `5` read as `6` has the same character error and zero counts in the named classes |
+| Neighbour bleed remains outside the body score | The bleed-signal check in `tests/recovery/preprocess/test_signals.py` and `test_neighbour_bleed_contributes_no_body_text` in `tests/recovery/evaluation/pilot/test_audit.py` | The synthetic signal locates a strip in original coordinates. A ledger block labelled as bleed supplies no body characters or words |
 
 ### Handbook replay
 

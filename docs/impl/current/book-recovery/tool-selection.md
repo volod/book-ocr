@@ -21,21 +21,23 @@ frozen handbook pilot.
 
 | Module | Owns |
 | --- | --- |
-| `src/book_ocr/survey/candidates.py` | Candidate registry and isolated environment pins, including the PDF evaluation environments |
-| `src/book_ocr/survey/envs.py` | Environment install (`uv venv` plus `uv pip install --exclude-newer`), the freeze file, and the process environment a smoke runs in (every model cache under `$DATA_DIR/cache/book-survey/`, telemetry off) |
-| `src/book_ocr/survey/page_content.py`, `fixture.py` | The synthetic smoke page: content and transcription, then the seeded degradation into a 150 dpi greyscale JPEG in an image-only PDF; a real page rendered at native resolution |
-| `src/book_ocr/survey/measure.py` | One measured run: wall time, peak RSS of the process tree, peak VRAM held by the tree's PIDs and the device-wide rise over the pre-run baseline; the wait for VRAM to come back |
-| `src/book_ocr/survey/ollama_smoke.py` | A page read by an Ollama vision model, with Ollama's own placement (`/api/ps`) as the VRAM reading and `keep_alive: 0` so it unloads at once |
-| `src/book_ocr/survey/vllm_server.py`, `served.py` | A model served from the pinned vLLM image for one smoke: the Docker preflight (`nvidia` runtime, room for the image), the container started as the invoking user and always stopped, its log kept, the page read through the OpenAI-compatible API |
-| `src/book_ocr/survey/smoke.py`, `results.py`, `report.py`, `score.py` | One candidate on one page (status, measurements, reading), the survey walk and its `survey.json` / `survey.md`, the smoke reading against the transcription, and the rescore from saved readings |
-| `src/book_ocr/survey/runners/` | Scripts that run INSIDE a candidate environment (OpenCV preprocessing, RapidOCR, PaddleOCR), standard library plus the tool only |
-| `src/book_ocr/cli/survey.py`, `make/recovery.mk` | `book-ocr survey list / install / smoke / rescore`; `make book-survey-list`, `book-survey-install`, `book-survey-smoke`, `book-survey-rescore` |
+| `src/book_ocr/recovery/evaluation/survey/candidates/catalog.py` | Candidate registry and isolated environment pins, including the PDF evaluation environments |
+| `src/book_ocr/recovery/evaluation/survey/envs.py` | Environment install (`uv venv` plus `uv pip install --exclude-newer`), the freeze file, and the process environment a smoke runs in (every model cache under `$DATA_DIR/cache/book-survey/`, telemetry off) |
+| `src/book_ocr/recovery/evaluation/survey/smoke/page_content.py`, `fixture.py` | The synthetic smoke page: content and transcription, then the seeded degradation into a 150 dpi greyscale JPEG in an image-only PDF; a real page rendered at native resolution |
+| `src/book_ocr/recovery/evaluation/survey/smoke/measure.py` | One measured run: wall time, peak RSS of the process tree, peak VRAM held by the tree's PIDs and the device-wide rise over the pre-run baseline; the wait for VRAM to come back |
+| `src/book_ocr/recovery/evaluation/survey/servers/ollama.py` | A page read by an Ollama vision model, with Ollama's own placement (`/api/ps`) as the VRAM reading and `keep_alive: 0` so it unloads at once |
+| `src/book_ocr/recovery/evaluation/survey/servers/vllm.py`, `served.py` | A model served from the pinned vLLM image for one smoke: the Docker preflight (`nvidia` runtime, room for the image), the container started as the invoking user and always stopped, its log kept, the page read through the OpenAI-compatible API |
+| `src/book_ocr/recovery/evaluation/survey/smoke/run.py`, `smoke/score.py`, `survey/results.py`, `survey/report.py` | One candidate on one page (status, measurements, reading), the survey walk and its `survey.json` / `survey.md`, the smoke reading against the transcription, and the rescore from saved readings |
+| `src/book_ocr/recovery/evaluation/survey/runners/` | Scripts that run INSIDE a candidate environment (OpenCV preprocessing, RapidOCR, PaddleOCR), standard library plus the tool only |
+| `src/book_ocr/cli/evaluation/survey.py`, `make/recovery.mk` | `book-ocr survey list / install / smoke / rescore`; `make book-survey-list`, `book-survey-install`, `book-survey-smoke`, `book-survey-rescore` |
 
-Tests: `tests/recovery/test_survey_fixture_score.py` (the page is byte-identical on rerun,
-image-only, and degraded; the scorer's classes) and `test_survey_registry_smoke.py` (every row
+Tests: `tests/recovery/evaluation/survey/test_fixture_score.py` (the page is byte-identical on rerun,
+image-only, and degraded; the scorer's classes) and
+`tests/recovery/evaluation/survey/test_registry_smoke.py` (every row
 complete, every pin exact and resolved at the cutoff, every cache under `$DATA_DIR`, and the smoke
 orchestrator over injected candidates: scored, silently fallen back, empty, hung, not installed,
-blocked, rescored) and `test_survey_served.py` (the vLLM route over a faked Docker CLI: no
+blocked, rescored) and `tests/recovery/evaluation/survey/test_served.py` (the vLLM route over a
+faked Docker CLI: no
 `nvidia` runtime, no room for the image, a layout-JSON reading, a server that never comes up or
 runs out of KV cache).
 
@@ -348,9 +350,10 @@ segfaulted at teardown (exit -11) after writing its output. A page where the two
 a word, or a CUDA reading scored lower on the accepted pilot reference, would overturn the
 equivalence; the full reference was not on this host, so the pilot was not rescored.
 
-The package is `src/book_ocr/compare/`. The commands are `src/book_ocr/cli/compare.py` and
-`src/book_ocr/cli/pilot_run.py`. Tests are `tests/recovery/test_pilot_comparison.py`,
-`test_pilot_comparison_config.py`, and `test_pilot_campaign.py`.
+The package is `src/book_ocr/recovery/evaluation/compare/`. The commands are
+`src/book_ocr/cli/evaluation/compare.py` and
+`src/book_ocr/cli/evaluation/pilot_run.py`. Tests are `tests/recovery/evaluation/compare/test_comparison.py`,
+`tests/recovery/evaluation/compare/test_comparison_config.py`, and `tests/recovery/evaluation/compare/test_campaign.py`.
 
 ### Handbook pilot reading
 
@@ -504,9 +507,10 @@ The selector verifies the source bytes and each class record's page identity bef
 the seed, pages, signals, and coverage. See the [pilot input audit](quality-metrics.md#pilot-input-audit).
 
 How a routed engine stage consumes the class is [the block ledger](block-ledger.md#engines).
-The modules are `src/book_ocr/classes/`, `src/book_ocr/stages/classes.py`, and
-`src/book_ocr/cli/pilot.py`. Tests are `tests/recovery/test_page_classes.py` and
-`tests/recovery/test_page_class_stage.py`.
+The modules are `src/book_ocr/recovery/recognition/classes/`,
+`src/book_ocr/recovery/stages/classes.py`, and `src/book_ocr/cli/evaluation/pilot.py`. Tests are
+`tests/recovery/recognition/classes/test_classes.py` and
+`tests/recovery/recognition/classes/test_stage.py`.
 
 ### Evidence
 
@@ -662,7 +666,7 @@ and the vLLM page readers are not installed on the 8 GB host and are not compare
 overturn it:** an accepted reference that differs from the checked draft where the lanes
 disagree, or a reviewer edit rate on confirmed fields above the margins above.
 
-Tests: `tests/recovery/test_pilot_flow_reference.py` prepares the
+Tests: `tests/recovery/evaluation/pilot/test_flow_reference.py` prepares the
 [synthetic flow pilot](../../../../src/book_ocr/testing/flow_pilot.py) from a planted layout engine
 and a planted line engine, and checks that every page's pre-draft holds the planted true flow,
 item for item; it records an agent check and refuses one on another draft, on a field that does
@@ -671,11 +675,11 @@ verdict missing its reason; it saves a moved item and an acceptance through the 
 server, finalizes, and reads back the pre-draft, the check, and both revisions apart; it pins a
 stray unowned line leaving a column turn joined, a turned page joining nothing in the draft or the
 score, and a lone caption line beside a table staying a caption.
-`tests/recovery/test_pilot_agent_report.py` covers corrections and retirements, parseable LaTeX,
-strict and in-progress coverage reports, and artifact tampering.
+`tests/recovery/evaluation/pilot/test_agent_report.py` covers corrections and retirements, parseable
+LaTeX, strict and in-progress coverage reports, and artifact tampering.
 `tests/recovery/test_paragraph_pipeline.py` drafts a two-column planted page from runs and
-`tests/recovery/test_pilot_review.py` pins the merge notes, the revision history, and the HTTP
-surface.
+`tests/recovery/evaluation/pilot/test_review.py` pins the merge notes, the revision history, and the
+HTTP surface.
 
 ## Not installed, and why
 

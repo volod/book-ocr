@@ -12,29 +12,29 @@ stage writes the model edits this seam reads
 
 | Module | Owns |
 | --- | --- |
-| `src/book_ocr/resolve/apply.py` | The page rule: which edits attach, which are orphaned, which reading is primary |
-| `src/book_ocr/resolve/spans.py` | How one primary reading is tiled into adopted and unresolved spans |
-| `src/book_ocr/resolve/primary.py` | The configured reading, and the visible fallback when a block lacks it |
-| `src/book_ocr/resolve/anchor.py` | The block digest an edit must match |
-| `src/book_ocr/resolve/technical.py` | Spans a formula or a table holds open: disputed cells, contested captions, formula letters |
-| `src/book_ocr/resolve/numbers.py` | The text a number parser reads, with a number an open span touches masked |
-| `src/book_ocr/render/emitted.py` | Which formula or table structure a block publishes: as read, as corrected, or none |
-| `src/book_ocr/render/structured.py` | A formula or table block written as structure or as its passage, for the vault and the corpus |
-| `src/book_ocr/resolve/io.py` | Overlay, resolved text, model corrections, and the run-level reviewer file |
-| `src/book_ocr/stages/resolve.py` | The `resolve` stage |
-| `src/book_ocr/correct/` | The optional `correct` stage: proposals, the guard, and the adoption report |
+| `src/book_ocr/recovery/resolve/apply.py` | The page rule: which edits attach, which are orphaned, which reading is primary |
+| `src/book_ocr/recovery/resolve/spans.py` | How one primary reading is tiled into adopted and unresolved spans |
+| `src/book_ocr/recovery/resolve/primary.py` | The configured reading, and the visible fallback when a block lacks it |
+| `src/book_ocr/recovery/resolve/anchor.py` | The block digest an edit must match |
+| `src/book_ocr/recovery/resolve/technical.py` | Spans a formula or a table holds open: disputed cells, contested captions, formula letters |
+| `src/book_ocr/recovery/resolve/numbers.py` | The text a number parser reads, with a number an open span touches masked |
+| `src/book_ocr/recovery/publication/vault/text/emitted.py` | Which formula or table structure a block publishes: as read, as corrected, or none |
+| `src/book_ocr/recovery/publication/vault/text/structured.py` | A formula or table block written as structure or as its passage, for the vault and the corpus |
+| `src/book_ocr/recovery/resolve/io.py` | Overlay, resolved text, model corrections, and the run-level reviewer file |
+| `src/book_ocr/recovery/stages/resolve.py` | The `resolve` stage |
+| `src/book_ocr/recovery/correct/` | The optional `correct` stage: proposals, the guard, and the adoption report |
 | `src/book_ocr/contracts/resolve.py` | The four resolution families below |
-| `src/book_ocr/review/` | Markers, crops, the quality manifest, and the review queue |
-| `src/book_ocr/review/decide.py` | `apply_review_decision`: the one writer of a reviewer decision |
-| `src/book_ocr/review/worksheet.py` and `server.py` | Local queue navigation, source evidence, and individual decisions |
-| `src/book_ocr/cli/review_queue.py` | `book-ocr review-queue` |
+| `src/book_ocr/recovery/review/` | Markers, crops, the quality manifest, and the review queue |
+| `src/book_ocr/recovery/review/decide.py` | `apply_review_decision`: the one writer of a reviewer decision |
+| `src/book_ocr/recovery/review/worksheet/session.py` and `server.py` | Local queue navigation, source evidence, and individual decisions |
+| `src/book_ocr/cli/recovery/review_queue.py` | `book-ocr review-queue` |
 | `src/book_ocr/contracts/review.py` | The queue and the quality manifest |
 
-Tests: `tests/recovery/test_resolve.py`, `test_resolve_stage.py`, `test_ledger_reuse.py`,
-and `test_review_queue.py`. Model edits are `test_correct_guard.py` and `test_correct_stage.py`.
+Tests: `tests/recovery/resolve/test_resolve.py`, `tests/recovery/resolve/test_stage.py`, `test_ledger_reuse.py`,
+and `test_review_queue.py`. Model edits are `tests/recovery/correct/test_guard.py` and `tests/recovery/correct/test_stage.py`.
 Technical content is `test_technical_content_audit.py`, `test_technical_review_rebuild.py`, and
 `test_technical_seams.py`, over the planted scan in `technical_fixture.py`.
-`tests/recovery/test_queue_worksheet.py` exercises the worksheet through its HTTP endpoints.
+`tests/recovery/review/test_worksheet.py` exercises the worksheet through its HTTP endpoints.
 See the queue reader and action strings in the
 [library interface](library-interface.md#python-api).
 
@@ -124,8 +124,8 @@ The stage identity is `book-ocr-resolve 2`, so a page resolved under the earlier
 again.
 
 What a formula or a table block then publishes follows from its spans
-(`src/book_ocr/render/emitted.py`). The vault, the corpus, and the resolved score all ask
-the same function:
+(`src/book_ocr/recovery/publication/vault/text/emitted.py`). The vault, the corpus, and the resolved
+score all ask the same function:
 
 | Spans | Published |
 | --- | --- |
@@ -138,7 +138,7 @@ contested caption is not printed; the crop beside the marker shows it.
 
 A number is never read across an open span. The adopted text drops the span, so `Figure 12-3`
 with its `3` open adopts as `Figure 12-`. Structure inference and figure numbering read the
-number text instead (`src/book_ocr/resolve/numbers.py`): every run of letters, digits, and
+number text instead (`src/book_ocr/recovery/resolve/numbers.py`): every run of letters, digits, and
 number punctuation that touches an open span is one `?`. That caption is a numbered caption
 whose number is unread. It gets no asset number and is not attached by proximity. A folio read
 `125` with its `2` open is `?`, not printed page `15`. A citation whose number runs into a marker
@@ -321,7 +321,7 @@ spots, or a MinerU build that reports per-word confidence.
 Coverage is the share of a page's ink that falls inside a recognition box. The boxes are the OCR,
 formula, and table readings. When none of those readings was written, the ledger boxes stand in
 for them. A layout box marks a window whose ink still has to fall inside one of those boxes.
-Confidence is not an input. `account_page` in `src/book_ocr/review/coverage.py` is the
+Confidence is not an input. `account_page` in `src/book_ocr/recovery/review/spans/coverage.py` is the
 check the queue, the vault, and validation all call.
 
 A page with no ink and no blocks is `blank`. The manifest records it. The vault shows

@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 from book_ocr.contracts.review import ReviewQueueEntry
-from book_ocr.ledger.io import ledger_path, read_ledger
-from book_ocr.review.io import queue_path, read_manifest, read_queue, write_queue
+from book_ocr.recovery.ledger.io import ledger_path, read_ledger
+from book_ocr.recovery.review.io import queue_path, read_manifest, read_queue, write_queue
 from tests.recovery.region_fixture import (
     AFTER,
     BEFORE,

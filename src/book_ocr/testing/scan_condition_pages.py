@@ -13,19 +13,19 @@ from pathlib import Path
 
 import numpy as np
 
-from book_ocr.config import RunRequest
 from book_ocr.contracts.projection import LOCAL_ONLY
 from book_ocr.contracts.run import BookStageSpec
-from book_ocr.engines.protocol import EngineRead, EngineRequest, Proposed
-from book_ocr.engines.registry import AdapterRegistry
-from book_ocr.package.build import write_package
-from book_ocr.review.build import build_review_queue
-from book_ocr.runner import start_run
-from book_ocr.stages import StageRegistry
-from book_ocr.stages.recognize import recognition_stages
-from book_ocr.stages.render import RenderStage
-from book_ocr.stages.resolve import ResolveStage
-from book_ocr.structure.build import build_structure
+from book_ocr.knowledge_package.build import write_package
+from book_ocr.recovery.document.structure.build import build_structure
+from book_ocr.recovery.pipeline.config import RunRequest
+from book_ocr.recovery.pipeline.runner import start_run
+from book_ocr.recovery.recognition.engines.protocol import EngineRead, EngineRequest, Proposed
+from book_ocr.recovery.recognition.engines.registry import AdapterRegistry
+from book_ocr.recovery.review.build import build_review_queue
+from book_ocr.recovery.stages import StageRegistry
+from book_ocr.recovery.stages.recognize import recognition_stages
+from book_ocr.recovery.stages.render import RenderStage
+from book_ocr.recovery.stages.resolve import ResolveStage
 
 WIDTH = 900
 HEIGHT = 1200

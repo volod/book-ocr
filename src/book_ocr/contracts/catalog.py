@@ -62,7 +62,7 @@ from book_ocr.contracts.scan_condition import SCAN_CONDITION_SCHEMA_ID, ScanCond
 from book_ocr.contracts.structure import STRUCTURE_SCHEMA_ID, DocumentStructure
 from book_ocr.contracts.taxonomy import TAXONOMY_SCHEMA_ID, BookTaxonomyMappings
 from book_ocr.contracts.term_candidates import TERM_CANDIDATES_SCHEMA_ID, BookTermCandidates
-from book_ocr.quality.project_root import discover_project_root
+from book_ocr.support.project_root import discover_project_root
 
 _LOG = logging.getLogger(__name__)
 

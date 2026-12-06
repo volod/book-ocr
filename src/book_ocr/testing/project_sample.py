@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-from book_ocr.config import write_config
-from book_ocr.constants import BLOCK_LEDGER_SCHEMA_ID, CONTRACT_VERSION, RUN_CONFIG_SCHEMA_ID
 from book_ocr.contracts.blocks import Block, PageBlockLedger, RawReading, Region
 from book_ocr.contracts.resolve import PageResolvedText, ResolvedBlock, ResolvedSpan
 from book_ocr.contracts.run import BookOcrRunConfig, BookSourceRecord, BookStageSpec
@@ -16,11 +14,17 @@ from book_ocr.contracts.structure import (
     PrintedPage,
     StructureNode,
 )
-from book_ocr.ledger.io import write_ledger
-from book_ocr.ranges import page_id
-from book_ocr.resolve.constants import RESOLVED_KIND, RESOLVED_SCHEMA_ID, SCHEMA_VERSION
-from book_ocr.resolve.io import read_resolved, write_resolved
-from book_ocr.structure.io import write_structure
+from book_ocr.recovery.document.structure.io import write_structure
+from book_ocr.recovery.ledger.io import write_ledger
+from book_ocr.recovery.pipeline.config import write_config
+from book_ocr.recovery.pipeline.constants import (
+    BLOCK_LEDGER_SCHEMA_ID,
+    CONTRACT_VERSION,
+    RUN_CONFIG_SCHEMA_ID,
+)
+from book_ocr.recovery.pipeline.ranges import page_id
+from book_ocr.recovery.resolve.constants import RESOLVED_KIND, RESOLVED_SCHEMA_ID, SCHEMA_VERSION
+from book_ocr.recovery.resolve.io import read_resolved, write_resolved
 from book_ocr.support.fsutil import sha256_file
 
 _W = 800

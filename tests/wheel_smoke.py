@@ -22,17 +22,18 @@ from book_ocr.contracts.projection import (
 from book_ocr.contracts.references import BookReferences
 from book_ocr.contracts.scan_condition import ScanCondition
 from book_ocr.contracts.structure import ITEM_KINDS
-from book_ocr.ontology import build_knowledge_graph, build_ontology
-from book_ocr.package import read_package
-from book_ocr.project.build import project_corpus
-from book_ocr.render.build import RenderOptions, build_vault
-from book_ocr.resolve.io import read_resolved
-from book_ocr.review.build import build_review_queue
-from book_ocr.review.constants import CLEAR_DECISION
-from book_ocr.review.decide import apply_review_decision
-from book_ocr.review.io import read_queue
-from book_ocr.runner import resume_run
-from book_ocr.structure.build import build_structure
+from book_ocr.knowledge import build_knowledge_graph, build_ontology
+from book_ocr.knowledge_package import read_package
+from book_ocr.recovery.document.structure.build import build_structure
+from book_ocr.recovery.pipeline.runner import resume_run
+from book_ocr.recovery.publication.projection.build import project_corpus
+from book_ocr.recovery.publication.validate.check import validate_book
+from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
+from book_ocr.recovery.resolve.io import read_resolved
+from book_ocr.recovery.review.build import build_review_queue
+from book_ocr.recovery.review.constants import CLEAR_DECISION
+from book_ocr.recovery.review.decide import apply_review_decision
+from book_ocr.recovery.review.io import read_queue
 from book_ocr.testing import ontology_pages, scan_condition_pages
 from book_ocr.testing.knowledge_package import write_fixture_package
 from book_ocr.testing.pdf_recognition import COLUMN_ORDER, LINES, TABLE, write_controls
@@ -40,7 +41,6 @@ from book_ocr.testing.projected import PageFragment, write_projected_document
 from book_ocr.testing.review_run import write_orphaned_queue
 from book_ocr.testing.scan import make_scan
 from book_ocr.testing.synthetic_book import begin, make_registry, write_scan
-from book_ocr.validate.check import validate_book
 
 
 def verify_projection(corpus: Path) -> tuple[int, int]:
@@ -209,7 +209,7 @@ def main() -> None:
     assert find_spec("llb") is None
     assert files("book_ocr").joinpath("py.typed").is_file()
     for asset in ("worksheet.html", "worksheet.css", "worksheet.js", "flow.js"):
-        assert files("book_ocr.pilot_review").joinpath(asset).is_file()
+        assert files("book_ocr.recovery.evaluation.pilot.worksheet").joinpath(asset).is_file()
     os.environ.pop("DATA_DIR", None)
     root = Path.cwd()
     verify_api(root)

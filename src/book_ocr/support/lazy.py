@@ -1,10 +1,11 @@
 """Package exports resolved on first use.
 
 A package that re-exports its entry points eagerly imports its heaviest module whenever any of
-its submodules is imported. `project`, `render`, and `ontology` depend on each other's small
-helpers, so eager exports closed an import cycle: importing `book_ocr.project.build` first
-failed. A lazy export keeps `from book_ocr.render import build_vault` working and loads the
-module only when that name is read.
+its submodules is imported. The projection, the reading vault, and the knowledge domain depend on
+each other's small helpers, so eager exports closed an import cycle: importing
+`book_ocr.recovery.publication.projection.build` first failed. A lazy export keeps
+`from book_ocr.recovery.publication.vault import build_vault` working and loads the module only
+when that name is read.
 """
 
 from collections.abc import Callable, Mapping

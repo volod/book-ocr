@@ -29,18 +29,18 @@ make book-ocr-ontology BOOK_RUN=<run-dir>
 | Module | Role |
 | --- | --- |
 | `src/book_ocr/contracts/ontology.py` | The `book-ocr.ontology` 1.0.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
-| `src/book_ocr/ontology/source.py` | The projected documents of a run, the role each one plays (glossary, index, body), and the taint of each span |
-| `src/book_ocr/ontology/glossary.py`, `index.py`, `index_case.py`, `statements.py` | The readers: glossary entries, index lines, and plain statements in running text |
-| `src/book_ocr/ontology/assemble.py`, `aliases.py`, `relations.py`, `book.py` | What the evidence supports, and the proposals for the rest |
-| `src/book_ocr/ontology/terms.py` | Concept keys, label checks, and the stable ids |
-| `src/book_ocr/contracts/term_candidates.py`, `src/book_ocr/ontology/candidate_patterns.py` | The typed candidate record and the printed-term rules |
-| `src/book_ocr/ontology/vault.py` | The concepts hub, concept notes, and review notes |
-| `src/book_ocr/ontology/build.py`, `src/book_ocr/cli/ontology.py` | `build_ontology`, `write_ontology`, and `book-ocr ontology` |
+| `src/book_ocr/knowledge/ontology/source.py` | The projected documents of a run, the role each one plays (glossary, index, body), and the taint of each span |
+| `src/book_ocr/knowledge/apparatus/glossary.py`, `index.py`, `index_case.py`, `statements.py` | The readers: glossary entries, index lines, and plain statements in running text |
+| `src/book_ocr/knowledge/ontology/assemble.py`, `aliases.py`, `relations.py`, `book.py` | What the evidence supports, and the proposals for the rest |
+| `src/book_ocr/knowledge/ontology/terms.py` | Concept keys, label checks, and the stable ids |
+| `src/book_ocr/contracts/term_candidates.py`, `src/book_ocr/knowledge/candidates/patterns.py` | The typed candidate record and the printed-term rules |
+| `src/book_ocr/knowledge/vault/notes.py` | The concepts hub, concept notes, and review notes |
+| `src/book_ocr/knowledge/ontology/build.py`, `src/book_ocr/cli/knowledge/ontology.py` | `build_ontology`, `write_ontology`, and `book-ocr ontology` |
 | `src/book_ocr/testing/ontology_pages.py` | The planted book and its gold |
 
-Tests: `tests/recovery/test_source_ontology.py` runs the planted book through `run`,
+Tests: `tests/knowledge/ontology/test_source.py` runs the planted book through `run`,
 `structure`, the ontology, `render`, `validate`, `project`, a reviewer decision, and `resume`.
-`tests/recovery/test_ontology_readers.py` pins each reader rule on planted text. No page of a real
+`tests/knowledge/ontology/test_readers.py` pins each reader rule on planted text. No page of a real
 book enters git.
 
 ## Evidence
@@ -98,7 +98,7 @@ re-render, and a correction elsewhere in the book. A relationship id digests its
 and a proposal id its claim (kind, reason, method, label, relation, ends) and the printed block
 of its first span. No id digests a document offset, which a different section cap moves: the
 same claim made twice in one block is one proposal with both spans.
-`tests/recovery/test_stage1_ontology_seams.py` rebuilds the planted book at the smallest section
+`tests/knowledge/test_stage1_seams.py` rebuilds the planted book at the smallest section
 cap and finds every concept, alias, relationship, proposal, and graph node and source edge
 unchanged.
 
@@ -336,7 +336,7 @@ Use the vault's `--section-cap`, `--slug`, `--reference-grammar`, and `--candida
 overrides any of them. `--language` sets the language tag for labels and definitions.
 By default the projection's script detector supplies it. The command reports node and edge
 counts. In Python, import `build_knowledge_graph` and `write_knowledge_graph` from
-`book_ocr.ontology`. To read the JSON, use `BookKnowledgeGraph` in `book_ocr.contracts.graph`
+`book_ocr.knowledge`. To read the JSON, use `BookKnowledgeGraph` in `book_ocr.contracts.graph`
 or the [contract catalog](library-interface.md#record-contracts).
 
 The `book-ocr.knowledge-graph` 1.0.0 record contains concepts, evidenced typed entities,
@@ -363,7 +363,7 @@ symbols, and units. It writes both directions of the SKOS broader/narrower pair,
 statements. Accepted mappings point to the supplied reference IRI or to a scheme-scoped IRI
 for a local table ID. The JSON carries edge provenance and navigation.
 
-`tests/recovery/test_knowledge_graph.py` checks planted relationships and edge kinds, resolves
+`tests/knowledge/graph/test_graph.py` checks planted relationships and edge kinds, resolves
 every edge's evidence against the corpus citations and rendered vault, parses the Turtle with
 RDFLib, and compares export bytes after recovery resumes.
 
@@ -390,8 +390,8 @@ In the checkout, use `make book-ocr-corpus-graph BOOK_VAULT=<vault> BOOK_OTHER_V
 with optional `BOOK_OUTPUT` and `BOOK_CORPUS_DECISIONS`. Use
 `make book-ocr-validate-corpus BOOK_DIR=<corpus-vault>` to check the result. The default corpus
 path is `$DATA_DIR/book-ocr/corpus/`. The Python entry points are
-`book_ocr.render.corpus.build_corpus(vaults, output, decisions=...)` and
-`book_ocr.validate.corpus.validate_corpus(root)`.
+`book_ocr.knowledge.corpus.build.build_corpus(vaults, output, decisions=...)` and
+`book_ocr.knowledge.corpus.validate.validate_corpus(root)`.
 
 Open `index.md` for the contents of each book under `books/<slug>/` and each shared concept
 under `hubs/`. The corpus rebases book-root wikilinks and external PDF references for nesting.

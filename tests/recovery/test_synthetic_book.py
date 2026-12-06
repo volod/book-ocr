@@ -7,15 +7,15 @@ generated here; no page of a real book is an input.
 from collections.abc import Callable
 from pathlib import Path
 
-from book_ocr.classes.records import read_classes
-from book_ocr.ledger.io import read_ledger
-from book_ocr.ledger.manifest import read_manifest
-from book_ocr.preprocess.records import read_signals
-from book_ocr.resolve.io import read_resolved
-from book_ocr.review.build import build_review_queue
-from book_ocr.review.settled import terminal_failure
-from book_ocr.runner import resume_run
-from book_ocr.structure.build import build_structure
+from book_ocr.recovery.document.structure.build import build_structure
+from book_ocr.recovery.ledger.io import read_ledger
+from book_ocr.recovery.ledger.manifest import read_manifest
+from book_ocr.recovery.pipeline.runner import resume_run
+from book_ocr.recovery.preprocess.variants.records import read_signals
+from book_ocr.recovery.recognition.classes.records import read_classes
+from book_ocr.recovery.resolve.io import read_resolved
+from book_ocr.recovery.review.build import build_review_queue
+from book_ocr.recovery.review.settled import terminal_failure
 from book_ocr.testing.synthetic_book import begin, make_registry, write_scan
 from book_ocr.testing.synthetic_pages import (
     CHAPTER,
@@ -33,7 +33,7 @@ from book_ocr.testing.synthetic_pages import (
     TABLE_PAGE,
     UPSIDE_PAGE,
 )
-from tests.recovery.synthetic_publish import _clean, _registry, _run, publish_steps
+from tests.helpers.synthetic_publish import _clean, _registry, _run, publish_steps
 
 _State = dict[str, object]
 _Step = Callable[[_State], None]

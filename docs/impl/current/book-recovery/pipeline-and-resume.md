@@ -11,22 +11,22 @@ resume, reuse, and failure isolation run over a real book. Operator usage:
 
 | Module | Owns |
 | --- | --- |
-| `src/book_ocr/runner.py` | `start_run`, `resume_run`, `execute`: batch-major, then stage-major, walk; manifest and report after every batch and on the way out of an interrupt |
-| `src/book_ocr/stage_exec.py` | One stage on one page: skip, reuse, or execute with bounded retry; the failed and blocked outcomes |
-| `src/book_ocr/cache.py` | Cache keys, committed stage directories, the atomic `.partial` -> `<stage>` commit, debris removal, `ReuseIndex` |
-| `src/book_ocr/config.py` | `RunRequest`, `preflight` (the whole dry run), `config.json` read and write |
-| `src/book_ocr/ranges.py` | Page-range parsing, batching, page ids |
-| `src/book_ocr/source.py` | Source fingerprint (`support.fsutil.sha256_file`), the copy, symlink, and reference policies, the overlap refusal, resume verification |
-| `src/book_ocr/inventory.py` | Document diagnostics (`support.pdf.inspect_pdf`), per-page inventory, native-resolution rendering |
-| `src/book_ocr/ledger/` | The page manifest projected from the stage records (`manifest.py`); block assembly is the [block ledger](block-ledger.md) |
-| `src/book_ocr/report.py`, `logs.py` | The Markdown report and the JSON-lines event log |
-| `src/book_ocr/models.py` | Stage-model availability: `ollama:<tag>` against the daemon's served tags, `fake:<name>` |
-| `src/book_ocr/stages/` | The `Stage` protocol and registry, `render`, `signals`, `variants`, `classes`, `fake-preprocess`, `fake-ocr`, `hybrid`, the configured recognition stages, `correct`, and `resolve` |
+| `src/book_ocr/recovery/pipeline/runner.py` | `start_run`, `resume_run`, `execute`: batch-major, then stage-major, walk; manifest and report after every batch and on the way out of an interrupt |
+| `src/book_ocr/recovery/pipeline/stage_exec.py` | One stage on one page: skip, reuse, or execute with bounded retry; the failed and blocked outcomes |
+| `src/book_ocr/recovery/pipeline/cache.py` | Cache keys, committed stage directories, the atomic `.partial` -> `<stage>` commit, debris removal, `ReuseIndex` |
+| `src/book_ocr/recovery/pipeline/config.py` | `RunRequest`, `preflight` (the whole dry run), `config.json` read and write |
+| `src/book_ocr/recovery/pipeline/ranges.py` | Page-range parsing, batching, page ids |
+| `src/book_ocr/recovery/pipeline/source.py` | Source fingerprint (`support.fsutil.sha256_file`), the copy, symlink, and reference policies, the overlap refusal, resume verification |
+| `src/book_ocr/recovery/pipeline/inventory.py` | Document diagnostics (`support.pdf.inspect_pdf`), per-page inventory, native-resolution rendering |
+| `src/book_ocr/recovery/ledger/` | The page manifest projected from the stage records (`manifest.py`); block assembly is the [block ledger](block-ledger.md) |
+| `src/book_ocr/recovery/pipeline/report.py`, `logs.py` | The Markdown report and the JSON-lines event log |
+| `src/book_ocr/recovery/pipeline/models.py` | Stage-model availability: `ollama:<tag>` against the daemon's served tags, `fake:<name>` |
+| `src/book_ocr/recovery/stages/` | The `Stage` protocol and registry, `render`, `signals`, `variants`, `classes`, `fake-preprocess`, `fake-ocr`, `hybrid`, the configured recognition stages, `correct`, and `resolve` |
 | `src/book_ocr/cli/` | The `book-ocr` Typer app: `run`, `status`, `score`, `pilot-select`, `engines`, `review-queue`, `structure`, `render`, `validate`, and the rest ([library interface](library-interface.md#commands)) |
 | `src/book_ocr/contracts/` (`run.py`, `blocks.py`, `preprocess.py`, `classes.py`, `resolve.py`, `review.py`, `structure.py`, `catalog.py`) | The registered families and their schema exports |
 | `make/recovery.mk` | `make book-ocr`, `make book-ocr-status`, `make book-ocr-score`, `make book-ocr-pilot-select`, `make book-ocr-engines`, `make book-ocr-review-queue`, `make book-ocr-structure`, `make book-ocr-render`, `make book-ocr-validate` |
 
-Tests: `tests/recovery/` (ranges, run, resume) and `tests/test_cli.py`, over a
+Tests: `tests/recovery/` (ranges, run, resume) and `tests/cli/test_cli.py`, over a
 synthetic six-page scan built by `src/book_ocr/testing/scan.py` -- grey line patterns at
 150 dpi, one landscape page, one RGB page, one landscape scan placed rotated onto a portrait page,
 one page with embedded text -- so no page of a real book enters git.
@@ -141,9 +141,9 @@ A GPU engine fails loudly instead of reading on the CPU, as the
 | Module | Owns |
 | --- | --- |
 | `src/book_ocr/support/gpu.py` | `probe_gpus` (the `nvidia-smi` answer or its problem), `require_gpu`, `GpuRequirementError`, and `GpuUseWatch`, which samples `nvidia-smi --query-compute-apps` while an engine runs and walks `/proc` parents to the engine's process |
-| `src/book_ocr/stages/gpu.py` | Which configured stages need the GPU, the declared VRAM budget, and the preflight refusal |
-| `src/book_ocr/engines/shortlist.py` | `CPU_ENGINES`: `rapidocr` reads on the CPU, and every other shortlisted adapter carries `gpu=True` |
-| `src/book_ocr/engines/launch.py`, `engines/candidate.py` | The watched engine call and the stop on a CPU fallback, including an Ollama model placed without VRAM |
+| `src/book_ocr/recovery/stages/gpu.py` | Which configured stages need the GPU, the declared VRAM budget, and the preflight refusal |
+| `src/book_ocr/recovery/recognition/engines/shortlist.py` | `CPU_ENGINES`: `rapidocr` reads on the CPU, and every other shortlisted adapter carries `gpu=True` |
+| `src/book_ocr/recovery/recognition/engines/launch.py`, `engines/candidate.py` | The watched engine call and the stop on a CPU fallback, including an Ollama model placed without VRAM |
 
 A stage declares GPU users through `gpu_users(spec)`. An engine stage names each selectable
 engine flagged as a GPU engine or given a positive `vram_mb` budget. The correction stage names
@@ -163,7 +163,8 @@ manifest, and re-raises with the run directory. The CLI exits `3`. The interrupt
 discarded on resume. A fully cached resume of a GPU profile still needs the GPU, because the check
 runs before cache lookup.
 
-`tests/recovery/test_gpu_requirement.py` covers the probe messages, process-tree attribution and
+`tests/recovery/pipeline/test_gpu_requirement.py` covers the probe messages, process-tree
+attribution and
 the device-rise fallback, the engine flags, preflight refusal including a busy GPU, a GPU lost
 between batches, a CPU fallback mid-run with resume, and the CLI exit code. With each guard
 removed, its tests fail. The whole suite also passes with the probe forced to report no GPU,

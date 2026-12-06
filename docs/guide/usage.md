@@ -297,8 +297,7 @@ make book-ocr-review-queue-open BOOK_RUN=<run-dir>
 | `BOOK_QUEUE_TAXONOMY` | Set to `1` to browse reference taxonomy mappings | full queue |
 
 The build command prints kind counts and coverage counts. It exits with code 2 for an invalid
-run path or an unfinished page. The standalone forms are `book-ocr review-queue build <run-dir>`
-and `book-ocr review-queue <run-dir>`.
+run path or an unfinished page. The standalone form is `book-ocr review-queue build <run-dir>`.
 
 Open the URL printed by the Make target or by `book-ocr review-queue open <run-dir>`. Compare
 the crop, scanned PDF page, raw reading, and candidate reading. Accept raw, accept the candidate

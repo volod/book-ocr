@@ -24,9 +24,20 @@ Tool-specific files contain only integration-specific routing.
 
 ## Code organization
 
-- Production Python lives under `src/book_ocr/`; tests live under `tests/` (`tests/recovery/` for
-  the pipeline). Synthetic fixtures a consumer may also use live in `src/book_ocr/testing/`.
-- `src/book_ocr/cli/` owns command parsing: one Typer app, `book_app`, one module per command.
+- Production Python lives under `src/book_ocr/`, in two domains: `recovery/` (scanned PDF to
+  reviewed, published text) and `knowledge/` (ontology, term candidates, taxonomy, knowledge
+  graphs, and their vaults). `knowledge_package/` composes both; `contracts/` and `support/` sit
+  below them and import neither; `devtools/` holds repository checks no product module imports.
+  The package root holds only `__init__.py` and `__main__.py`.
+- Tests mirror the source tree: a module under `src/book_ocr/<path>/` is tested under
+  `tests/<path>/`; a test that crosses a whole domain sits at that domain's root. Helpers shared
+  across domains live in `tests/helpers/`, and committed fixtures in `tests/fixtures/`. Synthetic
+  fixtures a consumer may also use live in `src/book_ocr/testing/`.
+- A package with more than about a dozen modules groups them into subpackages along a functional
+  seam, and a module name does not repeat its package (`survey/smoke/run.py`, not
+  `survey/survey_smoke.py`).
+- `src/book_ocr/cli/` owns command parsing: one Typer app, `book_app`, one module per command,
+  grouped by domain in `cli/<domain>/`.
   Domain behavior belongs in focused modules, not in CLI handlers or top-level shell scripts.
 - Record contracts live in `src/book_ocr/contracts/` and are registered in `catalog.py`. A contract
   change regenerates `schemas/` with `make generate-contracts` in the same change; the drift check

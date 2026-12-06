@@ -12,7 +12,7 @@ from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
 from book_ocr.cli.context import set_stage_registry
-from book_ocr.preprocess import images
+from book_ocr.recovery.preprocess import images
 from book_ocr.testing.stages import SimulatedKill
 from book_ocr.testing.synthetic_book import make_registry, stage_specs
 from book_ocr.testing.synthetic_pages import folio, line
@@ -91,7 +91,7 @@ def _run(scan: Path, root: Path, *, kill: bool = False) -> tuple[Path, typer.Typ
 
 
 def _settle(run: Path) -> None:
-    _book("review-queue", run)
+    _book("review-queue", "build", run)
     _book("structure", run)
 
 

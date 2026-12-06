@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from book_ocr.project.build import project_corpus
-from book_ocr.render import swap
-from book_ocr.render.publish import publish
-from book_ocr.review.markers import marker_layout_size, render_marker
+from book_ocr.recovery.publication.projection.build import project_corpus
+from book_ocr.recovery.publication.vault import swap
+from book_ocr.recovery.publication.vault.publish import publish
+from book_ocr.recovery.review.spans.markers import marker_layout_size, render_marker
 from book_ocr.testing.stages import SimulatedKill
-from tests.recovery.test_render import _CAP, _WORDS, _oversized, _vault
+from tests.recovery.publication.vault.test_render import _CAP, _WORDS, _oversized, _vault
 
 
 def test_swap_restores_previous_vault_before_rebuilding(

@@ -19,7 +19,7 @@ tracks the provisional handbook profile and its acceptance gates.
 | `src/book_ocr/testing/synthetic_pages.py` | The eleven-page scan: pixels and the text the engines return |
 | `src/book_ocr/testing/synthetic_book.py` | The fake engines, the planted kill, and the run start |
 | `tests/recovery/test_synthetic_book.py` | The seam runner. A failure names the stage whose output the next stage could not use |
-| `tests/recovery/synthetic_publish.py` | The vault, the projection, the export contracts a consumer reads, and the reviewer revision |
+| `tests/helpers/synthetic_publish.py` | The vault, the projection, the export contracts a consumer reads, and the reviewer revision |
 | `tests/recovery/publication_fixture.py` | The 64-page extension, command driver, and decoded-image measurement |
 | `tests/recovery/test_publication_audit.py` | Interruption and retry, fallback pixels, a repeated folio, and a retrieval hit traced to its page region |
 | `tests/recovery/test_publication_edges.py` | Rollback on filesystems without directory exchange and exact projection of split paragraphs |

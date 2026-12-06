@@ -2,7 +2,7 @@
 
 import typer
 
-from book_ocr.stages import StageRegistry
+from book_ocr.recovery.stages import StageRegistry
 
 _STAGE_REGISTRY_KEY = "book_ocr.stage_registry"
 

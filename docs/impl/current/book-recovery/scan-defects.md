@@ -25,12 +25,14 @@ callout, not a review marker.
 
 ## Detected today
 
-`src/book_ocr/render/scan_defects.py` and `sequence_defects.py` find these once per vault or
-projection, as the rows of one `book-ocr.scan-condition` record
-(`src/book_ocr/contracts/scan_condition.py`); `src/book_ocr/render/defect_notes.py` words those
+`src/book_ocr/recovery/publication/vault/defects/scan_defects.py` and `sequence_defects.py` find
+these once per vault or projection, as the rows of one `book-ocr.scan-condition` record
+(`src/book_ocr/contracts/scan_condition.py`);
+`src/book_ocr/recovery/publication/vault/defects/notes.py` words those
 rows for the vault, and the projection writes the record itself
-([outside the vault](#outside-the-vault)). Tests: `tests/recovery/test_scan_defects.py` and
-`tests/recovery/test_scan_condition.py`.
+([outside the vault](#outside-the-vault)). Tests:
+`tests/recovery/publication/vault/test_scan_defects.py` and
+`tests/recovery/publication/projection/test_scan_condition.py`.
 
 | Defect | Evidence | What the reader sees |
 | --- | --- | --- |

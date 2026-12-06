@@ -53,8 +53,9 @@ sampled mapping-gap flags.
   locator link, and the same lookup for printed page references. Out of scope -- pages the scan
   lacks or repeats (they stay unmapped, worded as the scan-condition layer words them), and
   index attribution (`book-index-entry-attribution`).
-- Data and artifact paths: `src/book_ocr/render/catalog.py`, `src/book_ocr/project/`,
-  `src/book_ocr/ontology/`; tests under `tests/recovery/`; the re-rendered profile vaults under
+- Data and artifact paths: `src/book_ocr/recovery/publication/citations/catalog.py`,
+  `src/book_ocr/recovery/publication/projection/`, `src/book_ocr/knowledge/`; tests under
+  `tests/recovery/publication/` and `tests/knowledge/`; the re-rendered profile vaults under
   `$DATA_DIR`.
 - Execution path: a planted book with a page split across two notes, a fitted folio, a repeated
   and a missing page; fix the seam; re-render the target scan's profile vaults and rebuild its
@@ -87,7 +88,8 @@ Facility locator takes a page from the next heading's range. In record 0063's se
   it under, and a hyphen-wrapped heading is one heading.
 - Scope boundary: in scope -- index line grouping for headings without locators, hyphen-wrapped
   headings, and run-on locator ranges. Out of scope -- recognition of the index text itself.
-- Data and artifact paths: `src/book_ocr/ontology/index.py`; tests under `tests/recovery/`.
+- Data and artifact paths: `src/book_ocr/knowledge/apparatus/index.py`; tests under
+  `tests/knowledge/`.
 - Execution path: plant the three shapes in the synthetic index; fix the grouping; rebuild the
   target scan's ontology and re-render its profile vaults.
 - Acceptance gates: the planted shapes give the expected headings, sub-entries, and locators,

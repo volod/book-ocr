@@ -10,17 +10,18 @@ import pytest
 import typer
 
 from book_ocr.contracts.references import BookReferences
-from book_ocr.preprocess import images
-from book_ocr.project import write
-from book_ocr.render import swap
-from book_ocr.review.constants import ENTER_TEXT
-from book_ocr.review.decide import apply_review_decision
-from book_ocr.review.io import queue_path, read_queue, write_queue
-from book_ocr.structure.io import read_structure, structure_path
+from book_ocr.recovery.document.structure.io import read_structure, structure_path
+from book_ocr.recovery.preprocess import images
+from book_ocr.recovery.publication.projection import write
+from book_ocr.recovery.publication.validate.constants import MARKER_MISMATCH, QUEUE_STALE
+from book_ocr.recovery.publication.vault import swap
+from book_ocr.recovery.review.constants import ENTER_TEXT
+from book_ocr.recovery.review.decide import apply_review_decision
+from book_ocr.recovery.review.io import queue_path, read_queue, write_queue
 from book_ocr.testing.stages import SimulatedKill
 from book_ocr.testing.synthetic_book import write_scan
 from book_ocr.testing.synthetic_pages import DISPUTE, FAILED_PAGE
-from book_ocr.validate.constants import MARKER_MISMATCH, QUEUE_STALE
+from tests.helpers.synthetic_publish import _snapshot, _vault_text
 from tests.recovery.publication_fixture import (
     _END,
     _LONG,
@@ -32,7 +33,6 @@ from tests.recovery.publication_fixture import (
     _run,
     _settle,
 )
-from tests.recovery.synthetic_publish import _snapshot, _vault_text
 
 _UNRESOLVED = "{{book-ocr-marker:unresolved:"
 

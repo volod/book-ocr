@@ -71,8 +71,8 @@ sets; a run's own `ontology/` exports keep their bytes.
 
 | Entry point | What it does |
 | --- | --- |
-| `book_ocr.package.write_package(run_dir, out, licence, language=..., section_cap=..., slug=..., reference_grammar=..., candidate_config=...)` | Write the package; returns the path, manifest, package SHA-256, archive SHA-256, and whether anything changed |
-| `book_ocr.package.read_package(path)`, `verify_package(path)` | Verify a directory or ZIP and return the package (manifest and member bytes) or its manifest; `PackageError` names every problem |
+| `book_ocr.knowledge_package.write_package(run_dir, out, licence, language=..., section_cap=..., slug=..., reference_grammar=..., candidate_config=...)` | Write the package; returns the path, manifest, package SHA-256, archive SHA-256, and whether anything changed |
+| `book_ocr.knowledge_package.read_package(path)`, `verify_package(path)` | Verify a directory or ZIP and return the package (manifest and member bytes) or its manifest; `PackageError` names every problem |
 | `book-ocr package <run-dir> --out <path> --licence <class>` | The command; `make book-ocr-package` defaults the target to `$DATA_DIR/book-ocr/packages/<run>.zip` |
 | `book-ocr validate-package <path>` | Exit 1 when the package does not verify; `make book-ocr-validate-package` |
 | `book_ocr.testing.knowledge_package.write_fixture_package(root, licence=..., archive=...)` | The planted six-page ontology book, recovered, aligned to two planted schemes, queued, and packaged on the CPU |
@@ -84,20 +84,20 @@ changed.
 
 | Path | Role |
 | --- | --- |
-| `src/book_ocr/package/build.py` | Assembly, the manifest, and the class stamp |
-| `src/book_ocr/package/members.py` | Member roles and the contract digests |
-| `src/book_ocr/package/summary.py` | The review summary |
-| `src/book_ocr/package/archive.py`, `publish.py` | The deterministic ZIP, the safe reader, and atomic publication |
-| `src/book_ocr/package/verify.py` | `read_package` and `verify_package` |
+| `src/book_ocr/knowledge_package/build.py` | Assembly, the manifest, and the class stamp |
+| `src/book_ocr/knowledge_package/members.py` | Member roles and the contract digests |
+| `src/book_ocr/knowledge_package/summary.py` | The review summary |
+| `src/book_ocr/knowledge_package/archive.py`, `publish.py` | The deterministic ZIP, the safe reader, and atomic publication |
+| `src/book_ocr/knowledge_package/verify.py` | `read_package` and `verify_package` |
 | `src/book_ocr/contracts/package.py` | `KnowledgePackageManifest` and `BookReviewSummary` |
 | `src/book_ocr/contracts/scan_condition.py` | `ScanCondition`, written by the projection |
 
-Tests: `tests/recovery/test_knowledge_package.py` (manifest, schemas, the class on every member,
+Tests: `tests/knowledge_package/test_package.py` (manifest, schemas, the class on every member,
 evidence opening in the package corpus, markers against the summary, records equal to the run's
-own), `tests/recovery/test_package_publication.py` (republication in both forms, an interrupted
+own), `tests/knowledge_package/test_publication.py` (republication in both forms, an interrupted
 publication, a killed and resumed run, refusals, the reader's refusals, the commands), and
-`tests/recovery/test_consumer_fixtures.py` (the fixture read through public names only, with no
-host path in any member), and `tests/recovery/test_package_seams.py` (every evidence and citation
+`tests/testing/test_consumer_fixtures.py` (the fixture read through public names only, with no
+host path in any member), and `tests/knowledge_package/test_seams.py` (every evidence and citation
 anchor opens in a vault from the same run, a resolved decision publishes a new package, a run
 export rebuild leaves the package alone, and a member dropped from its own manifest is refused;
 [audit record](../../records/0057-kn-event-horizon-integration-stage-3-implementation-audit.md)).

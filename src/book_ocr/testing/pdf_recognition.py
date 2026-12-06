@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pymupdf
 
-from book_ocr.metrics.geometry import Box
+from book_ocr.recovery.evaluation.metrics.layout.geometry import Box
 
 WIDTH_PT = 612
 HEIGHT_PT = 792

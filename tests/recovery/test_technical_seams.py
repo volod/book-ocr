@@ -1,20 +1,26 @@
 """The seams a technical value crosses, each pinned on its own small input."""
 
 from book_ocr.contracts.blocks import RawReading
-from book_ocr.engines.protocol import EngineRead, Proposed
-from book_ocr.grid import formula_from_text, table_from_grid
-from book_ocr.ledger.assemble import assemble
-from book_ocr.ledger.cells import cell_disputes
-from book_ocr.render.emitted import EDITED, OPEN, VERBATIM, emitted_structure, resolution_state
-from book_ocr.render.grammar import load_grammar
-from book_ocr.resolve.anchor import block_anchor
-from book_ocr.resolve.apply import resolve_page
-from book_ocr.resolve.numbers import number_text
-from book_ocr.resolve.primary import PrimaryChoice
-from book_ocr.review.alternates import candidate_text
-from book_ocr.structure.inventory import inventory_of
-from book_ocr.structure.lines import Line
-from tests.recovery.test_resolve import _edit
+from book_ocr.recovery.document.structure.inventory import inventory_of
+from book_ocr.recovery.document.structure.lines import Line
+from book_ocr.recovery.ledger.assemble import assemble
+from book_ocr.recovery.ledger.cells import cell_disputes
+from book_ocr.recovery.publication.citations.grammar import load_grammar
+from book_ocr.recovery.publication.vault.text.emitted import (
+    EDITED,
+    OPEN,
+    VERBATIM,
+    emitted_structure,
+    resolution_state,
+)
+from book_ocr.recovery.recognition.engines.protocol import EngineRead, Proposed
+from book_ocr.recovery.recognition.grid import formula_from_text, table_from_grid
+from book_ocr.recovery.resolve.anchor import block_anchor
+from book_ocr.recovery.resolve.apply import resolve_page
+from book_ocr.recovery.resolve.numbers import number_text
+from book_ocr.recovery.resolve.primary import PrimaryChoice
+from book_ocr.recovery.review.spans.alternates import candidate_text
+from tests.recovery.resolve.test_resolve import _edit
 
 _CHOICE = PrimaryChoice("ocr", "a", "original", None, "")
 

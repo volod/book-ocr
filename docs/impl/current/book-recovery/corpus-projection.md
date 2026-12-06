@@ -35,23 +35,24 @@ source PDF. A second projection of an unchanged ledger writes the same bytes.
 
 | Module | Role |
 | --- | --- |
-| `src/book_ocr/project/text.py` | Content text: formulas as LaTeX, tables as Markdown, markers as tokens |
-| `src/book_ocr/project/spans.py` | Page spans that partition the document, and the block citation on each span |
-| `src/book_ocr/project/identity.py` | The document id, and `revision_of` when the text changes |
-| `src/book_ocr/project/write.py` | The Markdown file and its citation, reference, and metadata sidecars, and `scan-condition-<source-sha256>.json` |
-| `src/book_ocr/project/references.py` | Citation spans, index lines, and the hierarchy place |
-| `src/book_ocr/project/locations.py` | Printed block offsets and vault target resolution |
-| `src/book_ocr/project/build.py` | `project_corpus` |
-| `src/book_ocr/render/index_segments.py` | One printed line per cell of a glued index column |
+| `src/book_ocr/recovery/publication/projection/text.py` | Content text: formulas as LaTeX, tables as Markdown, markers as tokens |
+| `src/book_ocr/recovery/publication/projection/spans.py` | Page spans that partition the document, and the block citation on each span |
+| `src/book_ocr/recovery/publication/projection/identity.py` | The document id, and `revision_of` when the text changes |
+| `src/book_ocr/recovery/publication/projection/write.py` | The Markdown file and its citation, reference, and metadata sidecars, and `scan-condition-<source-sha256>.json` |
+| `src/book_ocr/recovery/publication/projection/references.py` | Citation spans, index lines, and the hierarchy place |
+| `src/book_ocr/recovery/publication/projection/locations.py` | Printed block offsets and vault target resolution |
+| `src/book_ocr/recovery/publication/projection/build.py` | `project_corpus` |
+| `src/book_ocr/recovery/publication/citations/index_segments.py` | One printed line per cell of a glued index column |
 | `src/book_ocr/contracts/references.py` | The `book-ocr.references` contract |
 | `src/book_ocr/contracts/projection.py` | The sidecar names, the citation record, and the redistribution classes |
 | `src/book_ocr/contracts/markers.py` | The marker token and its reasons |
 | `src/book_ocr/contracts/scan_condition.py` | The `book-ocr.scan-condition` contract |
-| `src/book_ocr/cli/project.py` | `book-ocr project` |
+| `src/book_ocr/cli/publication/project.py` | `book-ocr project` |
 | `make/recovery.mk` | `make book-ocr-project` |
 
-Tests: `tests/recovery/test_project.py`, `tests/recovery/test_reference_links.py`,
-and `tests/recovery/test_index_terms.py`, on synthetic books. No page of a real book
+Tests: `tests/recovery/publication/projection/test_projection.py`, `tests/recovery/publication/citations/test_links.py`,
+and `tests/recovery/publication/citations/test_index_terms.py`, on synthetic books. No page of a
+real book
 enters git. What a consumer does with the files -- ingest, chunk page metadata, refusing a gold
 span over a marker, refusing egress of a `local-only` document -- is that consumer's contract
 test, with ingestion covered by the consumer.
@@ -178,8 +179,8 @@ The model refuses a row whose fields do not fit its kind, a duplicate that names
 chapter outside every gap, counts that do not add up, and rows out of order. A printed page a
 consumer cannot find is either inside a `missing-pages` range (not in the scan) or a number
 the book never printed (`skipped-numbers`).
-`tests/recovery/test_scan_condition.py` covers the record on a planted book whose scan repeats
-five pages and lacks three printed pages with a chapter inside them.
+`tests/recovery/publication/projection/test_scan_condition.py` covers the record on a planted book
+whose scan repeats five pages and lacks three printed pages with a chapter inside them.
 
 ## Redistribution
 
@@ -193,7 +194,7 @@ earlier revisions of the same source records the newly declared class on those r
 and changes nothing else in their files. A downgrade from `redistributable` to `local-only`
 therefore leaves no readable revision of that book marked `redistributable`. The command logs
 how many earlier revisions it changed. `test_a_changed_class_reaches_every_earlier_revision`
-in `tests/recovery/test_project.py` covers this.
+in `tests/recovery/publication/projection/test_projection.py` covers this.
 
 ## Evidence
 
