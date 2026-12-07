@@ -6,8 +6,8 @@ why the source-agnostic half of the knowledge domain moves into a separate libra
 what moves and what stays, the port between them, the contracts, how the library reaches the
 consumers, and which other repositories it would serve. The
 [Stage 4 audit record](../impl/records/0073-kn-ontology-extraction-stage-4-implementation-audit.md)
-maps the extraction to its verification. The remaining release work is in the
-[plan](../impl/plan.md#book-ocr-release-finalization).
+maps the extraction to its verification. The final release and consumer checks are in the
+[release record](../impl/records/0074-kn-event-horizon-integration-book-ocr-release-finalization.md).
 
 ## Decision
 

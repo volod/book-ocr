@@ -153,7 +153,7 @@ This change affects the harness fixture builder and leaves the release wheel's s
 
 ## Acceptance evidence
 
-Status: open.
+Status: accepted on 2026-12-07. The consumer working trees are ready for the owner's commits.
 
 ### Release checklist
 
@@ -162,8 +162,8 @@ Status: open.
 - [x] Run `make ci` and `make quality` on the release tree.
 - [x] Smoke-test the wheel in a clean venv and compare the fixture with the committed schemas.
 - [x] Re-render the target scan and run both Obsidian checklists on the release build.
-- [ ] Owner reviews the build and publishes the approved `main` commit under the release tag.
-- [ ] Re-pin both consumer checkouts and complete their acceptance runs.
+- [x] Owner reviews the build and publishes the approved `main` commit under the release tag.
+- [x] Re-pin both consumer checkouts and complete their acceptance runs.
 
 ### Wheel and contracts
 
@@ -189,7 +189,9 @@ branch measurement was 91.55% against the 90% floor. Formatting, lint, mypy (489
 complexity, shell lint, Markdown, links, plan integrity, the closed-research register, and
 all 29 schema families passed. The build wrote the `1.0.0` wheel and source distribution.
 The rebuilt wheel's 497 payload files and distribution metadata match the tested installation
-byte for byte. The tagged-commit gate remains open until publication.
+byte for byte. The owner published `v1.0.0` on `main` at `a245dc9`. The clean checkout at that
+exact commit passed `make -j2 ci quality` again, with 796 tests in each gate and 91.55% coverage.
+[Published release](https://github.com/volod/book-ocr/releases/tag/v1.0.0)
 
 ### Obsidian re-render
 
@@ -216,19 +218,33 @@ seed 67 sample retain their assessed attribution on this build. A changed note, 
 locator would reopen that judgement.
 [Previous V11 review](0067-pdf-source-ontology-book-index-entry-attribution.md#acceptance-evidence)
 
-### Consumer preflight
+### Consumer migration and verification
 
 The prepared KN checkout at `f732e98` uses one `book_ocr` module, its fixture helper. The
 loc-lm-bench checkout at `5a5f75c8` uses 22 modules, seven with moved paths, plus the removed
-queue invocation in its Make target and parity test. The KN fixture helper and all 45
-loc-lm-bench import targets resolve at the documented destinations in the installed wheel.
-Both consumers still pin the candidate. A direct call to KN's package reader refused the
-wheel's planted `2.0.0` package with `package_version`, before staging any evidence. KN's
-open `book-package-archive-load` acceptance remains a prerequisite for its scan-condition task.
+queue invocation in its Make target and parity test. Both lockfiles now resolve book-ocr to
+`a245dc9` and kn-ontology transitively to `c14010b`. The loc-lm-bench adapter, tests, and Make
+target use the moved paths and `review-queue build`. The artifact registry exports the library's
+`book-ocr.references` `1.1.0` schema. The owner requested testing the consumer working trees
+before committing them, so the consumer evidence below identifies the tested changes and the
+KN importer code digest.
+
+| Check | Result |
+| --- | --- |
+| loc-lm-bench book seams | 19 tests passed across the book seams, mounted CLI, and workbench adapter. The focused artifact registry suite passed its 16 tests. |
+| Real six-page mount and standalone | On 2026-12-07 on the GeForce RTX 5050 Laptop host, `make book-ocr` used MinerU Standard 4.2.3 at PDF pages 18, 131, 258, 768, 963, and 1006 of the 1,067-page aerospace engineering scan. Layout used ONNX WebGPU over Vulkan and llama.cpp's GPU policy. All 36 stages completed in 86.36 s. Standalone `book-ocr run --reuse-from` reused all 36 in 1.38 s. Both vaults validated without findings or warnings. |
+| Corpus and package parity | The mounted and standalone projections of the same recovered run were byte-identical across all 29 files. Comparing the two separately created runs, 22 corpus files were byte-identical and seven governance sidecars differed only in acquisition run ID and capture time. These are the run fields excluded by the Stage 2 specification. The two 34-member packages agreed in all 27 other members. The additional member since the candidate records scan condition. A cache miss or any other difference would fail the check. |
+| KN release pin | All eight `PINNED_CONTRACTS` entries match the published release notes and installed package manifest. The reader verifies the `2.0.0` manifest, the named scan-condition record, the `kn-ontology.*` members, and the tagged page locators. |
+| KN staged imports | On the same host using the CPU, `kn book import` imported the 27-member synthetic package (5 documents and 53 evidence spans) and the 35-member local-only pilot package (7 documents and 80 spans). Both repeats returned `not_modified`. The pilot had 43 accepted concepts and 18 open proposals, up from 42 and 16 on the candidate after the printed-index and publication changes. The typed term and three relation candidates still need mapping. No span was refused, and both packages had export audience `none`. |
+| KN archive and scan condition | The PostgreSQL fixture run replayed offline and rebuilt with the same evidence IDs and proposal keys. The sixteen-page scan fixture linked five repeated pages to their first copies and reported missing printed pages 6-8 and chapter 3. Out-of-range defects and a missing scan-condition member failed before staging. |
+| Final CI | `book-ocr`: 796 passed. `loc-lm-bench`: 4,998 passed, 2 skipped and 50 deselected by the normal selection. `kn-event-horizon`: 1,703 passed and 234 local-only cases deselected. The separate KN book suite passed 34 cases, including the four PostgreSQL cases. |
+
+KN's staged runs used importer code digest
+`385ee1ee77da8b15f5fdefe5ab50ce72248fc6ce1f006816a12145fc9fb32d47`.
 
 ## Handoff
 
-The plan still has one human-assisted task and zero agent tasks. The owner reviews, commits,
-and publishes the approved build from `main`. After publication, verify the tag and run the
-consumer migrations and checks in the two prepared checkouts. `kn-event-horizon-integration`
-remains open pending publication and both consumer gates.
+The book-ocr plan moved from one human-assisted task to zero open tasks.
+`kn-event-horizon-integration` is marked shipped. KN moved from 104 to 101 tasks after its
+re-pin, archive, and scan-condition checks. loc-lm-bench remains at 62 tasks. The owner will
+commit the tested consumer working trees after the release finalization.

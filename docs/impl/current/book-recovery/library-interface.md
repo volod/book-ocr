@@ -6,7 +6,7 @@ scans and projected documents.
 
 ## Install
 
-After the owner publishes the approved `1.0.0` build under `v1.0.0`:
+Install the published `v1.0.0` tag:
 
 ```sh
 uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v1.0.0"
@@ -202,53 +202,25 @@ against its token, and `diagnostics.source_sha256` as the source PDF's digest), 
 
 ## Consumer verification
 
-loc-lm-bench is the first consumer ([Stage 2](../../../design/spec.md#stage-2-loc-lm-bench-integration)),
-and it pins the release candidate `v1.0.0rc1` as its uv git source. `llb book-ocr` mounts
-`book_app` with the consumer's data root, and the parity test injects planted engines through
-`cli.context.set_stage_registry`. The registry uses the candidate's `book-ocr.references`
-schema, the gold-span policy uses `contracts.markers`, and fixtures come from `book_ocr.testing`.
-The [migration notes](../../../releases/1.0.0.md#package-layout-recovery-and-knowledge-domains)
-map the recovery imports and mounted queue command that the consumer must update.
+Both consumers pin book-ocr `v1.0.0` at `a245dc9`. The pinned library also installs
+kn-ontology from its own release tag. The [release record](../../records/0074-kn-event-horizon-integration-book-ocr-release-finalization.md#consumer-migration-and-verification)
+holds the measured results and the comparison with the candidate.
 
-On 2026-12-02, at the tag, its book seam tests and `make ci` passed. Through the mount, the
-release-candidate MinerU profile recovered six pilot pages of the target scan on the GPU. The
-standalone command reused all 36 of the mounted run's stages and wrote a byte-identical corpus,
-and knowledge packages written through the mount and standalone agreed in every member but the
-run's metadata. The final release is re-pinned the same way; a re-pin whose results differ
-reopens the check. [Consumer record](../../records/0052-loc-lm-bench-integration-book-contract-namespace.md)
+**loc-lm-bench.** The [Stage 2 consumer](../../../design/spec.md#stage-2-loc-lm-bench-integration)
+mounts `book_app` as `llb book-ocr` with its data root. It uses the public recovery module
+paths, `review-queue build`, and the `book-ocr.references` `1.1.0` schema. In the six-page GPU
+pilot, the standalone command reused all 36 mounted stages. Both commands produced identical
+projections when given the same run. The independent runs' corpus and package differences were
+limited to the acquisition run ID and capture time in their governance sidecars and the
+package manifest's corresponding metadata.
 
-KN Event Horizon is the second consumer
-([Stage 3](../../../design/spec.md#stage-3-kn-event-horizon-integration)). Its `dev` extra pins
-`v1.0.0rc1` as a uv git source only for `book_ocr.testing`; its runtime never imports
-`book_ocr`. It reads the [knowledge package](knowledge-package.md) with its own reader, pins
-every member contract digest of the release notes, and refuses any other. Its staged import,
-`kn book import`, turns every document into page-and-span evidence
-(`page=<n>;chars=<start>-<end>;doc=<doc-id>`, split around markers), classifies every concept,
-typed term, open proposal, mapping, and relation with a reason, binds `local-only` to no export
-audience, and reports an unchanged package as `not_modified` in directory or ZIP form.
-
-On 2026-12-02, at KN revision `1ab0e55`, its book, package-reader, SATCOM, and CLI tests passed
-(70), and both imports reproduced: the fixture package with 5 documents and 53 evidence spans,
-and a `local-only` package of the target scan's six pilot pages with 7 documents, 80 spans, and
-no refused span; each repeat was `not_modified`. KN carries the package into its raw archive and
-evidence store, and checks its exports, as its own later work. A package schema or digest change
-reopens this check on both sides.
-[Consumer record](../../records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)
-
-That check is open for the final release. Package schema `2.0.0` includes the scan-condition
-member and the `kn-ontology.*` members. KN's reader at `1ab0e55` pins schema `1.0.0` and
-the candidate's digests. The final release task coordinates the consumer update and
-re-runs both staged imports. The scan-condition fixture is
-`book_ocr.testing.scan_condition_pages`.
-[Record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)
-[Record 0069](../../records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md)
-
-The Stage 3 audit maps every clause of the evaluation to a book-ocr or KN test and pins the
-package against the vault, a review decision, and the run's own exports. It found that the
-reader accepted a package missing a member its manifest also dropped. book-ocr now refuses that
-package. KN's reader at `1ab0e55` still accepts a document without its metadata sidecar, and
-that finding was reported to KN's owner.
-[Audit record](../../records/0057-kn-event-horizon-integration-stage-3-implementation-audit.md)
+**KN Event Horizon.** The [Stage 3 consumer](../../../design/spec.md#stage-3-kn-event-horizon-integration)
+uses book-ocr in its test extra for the fixture. Its runtime verifies the package on disk against
+the eight published schema digests. The staged reader accepts the `2.0.0` manifest and resolves
+the `kn-ontology.*` page locators. It reports scan defects and links each repeated page to the
+first copy's evidence. The released fixture and local-only pilot both staged with page-and-span
+evidence, classified reconciliation, and export audience `none`. Both repeats were
+`not_modified`. The archive fixture also rebuilt with the same evidence IDs and proposal keys.
 
 ## Extraction evidence
 
