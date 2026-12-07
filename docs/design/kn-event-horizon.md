@@ -3,8 +3,8 @@
 This page is the design detail behind
 [Stage 3 KN Event Horizon integration](spec.md#stage-3-kn-event-horizon-integration). It records
 the contract between the two projects, how their plans depend on each other, and the KN Event
-Horizon tasks the integration relies on. The book-ocr tasks are in the
-[plan](../impl/plan.md) under `pdf-source-ontology` and `kn-event-horizon-integration`.
+Horizon tasks the integration relies on. The released consumer check is in the
+[release record](../impl/records/0074-kn-event-horizon-integration-book-ocr-release-finalization.md).
 
 The KN design was read from the
 [KN Event Horizon specification](https://github.com/volod/kn-event-horizon/blob/main/docs/design/spec.md)
@@ -22,8 +22,8 @@ not an authority that writes facts. KN's ingestion prefers structured sources an
 document extraction last. A recovered book therefore arrives as one owner-supplied package with a
 checksum, a package profile, and a reviewed source configuration. KN's staged import,
 `kn book import`, verifies and classifies it and is the consumer check book-ocr's Stage 3
-evaluation relies on; carrying it through KN's prefetched-dataset method into the raw archive
-and evidence store is KN's own later work. KN never runs recovery inside its ingestion engine.
+evaluation relies on. KN also carries it through its prefetched-dataset method into the raw
+archive and evidence store. KN never runs recovery inside its ingestion engine.
 KN's AI extraction lane may later propose claims from permitted package text, under its own
 review and its own gates.
 
@@ -41,8 +41,8 @@ review and its own gates.
 | `corpus/scan-condition-<source-sha256>.json` | [Scan condition](../impl/current/book-recovery/corpus-projection.md#scan-condition) (`book-ocr.scan-condition`) | Evidence independence and import quality results | A repeated page's evidence names its first copy and is not counted as independent support; each run of printed pages the scan lacks, with the contents chapters inside it, is reported as missing; every other row is a per-page quality result. Exactly one per package, named for the manifest's source; a record naming a page past the manifest's page count refuses the package |
 
 The [kn-ontology extraction](kn-ontology.md#contracts) moves the ontology, mapping, and graph
-records to the `kn-ontology` namespace. The current package schema is `2.0.0`. KN updates its
-pinned names and digests at the final release tag.
+records to the `kn-ontology` namespace. KN pins the eight final digests and package schema
+`2.0.0` from book-ocr `v1.0.0`.
 
 The package bytes are deterministic: sorted members, canonical JSON, and a ZIP whose entries
 are stored uncompressed with fixed timestamps and modes, since deflate output varies across
@@ -91,37 +91,17 @@ schema version reopens the consumer acceptance on both sides.
 
 KN registers the import as its own capability, `book-sources`, with the
 [book-ocr integration design](https://github.com/volod/kn-event-horizon/blob/main/docs/design/integrations/book-ocr.md)
-on its side. The verification, locators, classification, and rights that this page proposed as
-`book-package-source`, `book-scheme-proposal-import`, and `book-evidence-locators` are available
-in KN as a staged import, `kn book import`, which writes nothing to KN's database. The engine
-path through KN's prefetched-dataset method and the export-time exclusion are KN plan tasks.
+on its side. KN verifies the released fixture and the local-only pilot with staged `kn book import`.
+Both repeats return `not_modified`. The schema `2.0.0` reader verifies the scan condition
+and resolves the `kn-ontology.*` page locators. Its prefetched-dataset path also archives
+the released package and reproduces evidence IDs and proposal keys on replay.
 
-```text
-book-ocr                                   KN Event Horizon
-book-kn-knowledge-package (shipped) -> package schema + book_ocr.testing fixture
-book-ocr-release-candidate (v1.0.0rc1) -> dev pin in KN uv.lock (available)
-                                           kn book import, staged (available)
-                                           prefetched-dataset-method (open)
-                                             -> book-package-archive-load
-                                             -> book-export-exclusion
-book-kn-consumer-acceptance (accepted)  <- KN revision 1ab0e55: the pin and the staged import
-                                           (the engine path and export checks stay KN tasks)
-book-ocr-release-finalization            -> book-ocr-release-repin
-  (final tag, then both consumers' re-pin)
-book-package-scan-defects (accepted)    -> book-package-scan-condition (schema 2.0.0)
-```
-
-### KN tasks this integration relies on
-
-| KN task | Lane | Requires (KN) | Dependencies (book-ocr) | Acceptance |
-| --- | --- | --- | --- | --- |
-| staged import (KN record 0064, revision `1ab0e55`) | available | none | `v1.0.0rc1` fixture and schema digests | The fixture imports with page-and-span evidence for every document, every row classified with a reason, `local-only` without an export audience, `not_modified` on repetition; hostile, drifted, and wider-rights packages refused |
-| `book-package-archive-load` | agent | `ingestion-engine-implementation-audit` | the package contract | `kn source run` archives the package as a blob snapshot, writes the evidence, and replays to the same keys |
-| `book-export-exclusion` | agent | `book-package-archive-load` | the declared class | No `local-only` row in any KN export |
-| `book-ocr-release-repin` | agent | none | the final tag | The final release's digests and fixture pass KN's book tests |
-| `book-package-scan-condition` | agent | `book-package-archive-load` | package schema `2.0.0` and `book_ocr.testing.scan_condition_pages` at the final tag | Each repeated page's evidence names its first copy and is not counted twice; the report names the gap's printed range and its contents chapter; a record naming a page past the manifest's page count refuses the package |
-| `approve-book-source` | human | none | none | The owner's rights review enables a real book |
-| `book-obsidian-references`, `book-concept-identity-matching`, `book-claim-extraction` | agent, optional | the KN audits they name | the vault anchors and permitted text | Explicit vault references, scored matches, and reviewed claim candidates |
+| KN dependency | State |
+| --- | --- |
+| `book-ocr-release-repin` | Test extra and lock resolve to `v1.0.0` at `a245dc9`. |
+| `book-package-scan-condition` | The repeated-page fixture links the first copies, counts their evidence once, and reports the missing printed pages and chapter. |
+| `book-package-archive-load` | The PostgreSQL fixture restores the same evidence and reports from retained package members. |
+| `approve-book-source` and `book-export-exclusion` | KN's owner enablement and export-time checks remain in its own plan. |
 
 ## What would change this design
 
