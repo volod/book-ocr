@@ -259,6 +259,20 @@ fixes touched. The ontology and graph rows are new.
 | Obsidian profiles validate mechanically and never change content | `test_profile_cli_validates_and_repeats_with_the_same_content`, `test_profile_check_reports_damaged_metadata`, `test_tag_dictionary_check_rejects_invalid_entries`, `test_tag_projection_cites_a_cycle_without_putting_it_in_the_dictionary` | Plugin views checked against each plugin's parsing rule in record 0063 (10 of 11 pass; V11 routed to `book-concept-locator-navigation`, fixed in [record 0066](0066-pdf-source-ontology-book-concept-locator-navigation.md), and `book-index-entry-attribution`); app-level views checked in the pinned Obsidian by `make book-obsidian-harness` ([record 0064](0064-scanned-book-recovery-book-obsidian-app-harness.md): 28 of 31 items agree; page-anchor placement and dropped ids fixed in [record 0065](0065-scanned-book-recovery-book-vault-block-anchors.md), regression fixture `tests/recovery/test_block_ids.py` and validation check `unindexed-block-anchor`) |
 | Registry row 4: Obsidian view and export agree after resume; SKOS and graph repeat byte for byte | `test_publication_repeats_byte_for_byte_after_resume`, `test_export_after_resume_preserves_review_and_vault_evidence` | none |
 
+### Release checklist findings
+
+The [release checklist](0074-kn-event-horizon-integration-book-ocr-release-finalization.md#release-checklist)
+binds these checks to the final build.
+
+| Finding | Regression fixture or non-goal |
+| --- | --- |
+| Mid-sentence note breaks and missed chapter headings (A21) | `tests/recovery/publication/vault/test_note_continuity.py` covers continuation across pages and note ownership. `test_a_chapter_that_lists_its_sections_keeps_each_heading_where_its_text_starts` covers the recovered heading and its sections. |
+| Links land before the page or a figure anchor disappears (A17, V01) | `tests/recovery/publication/vault/test_block_ids.py` and Obsidian plants P14-P17 protect carrier placement and shadowed ids. |
+| Index links land on note furniture or stop at a fitted folio (A22-A24, V02) | `tests/knowledge/vault/test_locator_navigation.py` and `tests/recovery/publication/citations/test_page_targets.py` cover fitted, split, repeated, and missing pages. Selecting a line within a paragraph that crosses pages is a non-goal. The anchor opens the passage containing the cited page. |
+| Index sub-entries attach to the neighbouring heading (V11) | `tests/knowledge/apparatus/test_index_attribution.py` covers split headings, wrapped locators, and an unlabelled heading that stops attribution. Recovering glued labels with insufficient layout cues, a third index level from flattened lines, unreadable locator tails, and text misread as line numbers are non-goals for these rules. |
+| A captionless margin icon is extracted as a figure (A11) | Filtering icons out of the recognition inventory is a non-goal. The figure asset should still show the selected region. The app reports the absent caption. |
+| Unmarked equation-number substitutions (A21) | The opt-in cross-check has planted cases in the map above. Detecting all silent recognition errors remains a non-goal for this release. |
+
 ### Formal comparison on the accepted reference
 
 On 2026-12-01 the owner recorded the 25 page acceptances by running a script the agent prepared,

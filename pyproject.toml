@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "book-ocr"
-version = "1.0.0rc1"
+version = "1.0.0"
 description = "Recover a scanned PDF book into a reviewable Obsidian vault and a page-cited retrieval corpus"
 readme = "README.md"
 requires-python = ">=3.12"

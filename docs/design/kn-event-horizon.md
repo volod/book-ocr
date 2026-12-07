@@ -108,7 +108,7 @@ book-kn-consumer-acceptance (accepted)  <- KN revision 1ab0e55: the pin and the 
                                            (the engine path and export checks stay KN tasks)
 book-ocr-release-finalization            -> book-ocr-release-repin
   (final tag, then both consumers' re-pin)
-book-package-scan-defects (accepted)    -> book-package-scan-condition (package schema 1.1.0)
+book-package-scan-defects (accepted)    -> book-package-scan-condition (schema 2.0.0)
 ```
 
 ### KN tasks this integration relies on
@@ -119,7 +119,7 @@ book-package-scan-defects (accepted)    -> book-package-scan-condition (package 
 | `book-package-archive-load` | agent | `ingestion-engine-implementation-audit` | the package contract | `kn source run` archives the package as a blob snapshot, writes the evidence, and replays to the same keys |
 | `book-export-exclusion` | agent | `book-package-archive-load` | the declared class | No `local-only` row in any KN export |
 | `book-ocr-release-repin` | agent | none | the final tag | The final release's digests and fixture pass KN's book tests |
-| `book-package-scan-condition` | agent | `book-package-archive-load` | package schema `1.1.0` and `book_ocr.testing.scan_condition_pages` | Each repeated page's evidence names its first copy and is not counted twice; the report names the gap's printed range and its contents chapter; a record naming a page past the manifest's page count refuses the package |
+| `book-package-scan-condition` | agent | `book-package-archive-load` | package schema `2.0.0` and `book_ocr.testing.scan_condition_pages` at the final tag | Each repeated page's evidence names its first copy and is not counted twice; the report names the gap's printed range and its contents chapter; a record naming a page past the manifest's page count refuses the package |
 | `approve-book-source` | human | none | none | The owner's rights review enables a real book |
 | `book-obsidian-references`, `book-concept-identity-matching`, `book-claim-extraction` | agent, optional | the KN audits they name | the vault anchors and permitted text | Explicit vault references, scored matches, and reviewed claim candidates |
 

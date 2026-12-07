@@ -435,6 +435,7 @@ shipped in the package.
 | --- | --- |
 | `scripts/obsidian-harness/harness.sh` | Install, plant, prepare, check, and summarize |
 | `scripts/obsidian-harness/planted_book.py` | Planted vaults from the library's synthetic ontology book |
+| `tests/devtools/test_obsidian_harness.py` | Checks that the fixture builder writes its session manifest, with no Docker dependency |
 | `scripts/obsidian-harness/driver/` | Session and DevTools client, vault setup, the checks per item kind, and the summary |
 | `make/obsidian-harness.mk` | `make book-obsidian-harness-install`, `make book-obsidian-harness` |
 | `samples/<book-slug>/obsidian-harness-verdicts.json` | App verdicts beside the recorded ones, plants, and anchor audit, without page content |

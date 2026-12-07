@@ -6,16 +6,17 @@ scans and projected documents.
 
 ## Install
 
+After the owner publishes the approved `1.0.0` build under `v1.0.0`:
+
 ```sh
-uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v1.0.0rc1"
+uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v1.0.0"
 ```
 
 A consumer that locks its dependencies pins the tag as a uv git source:
-`book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v1.0.0rc1" }` under
-`[tool.uv.sources]`. The release candidate `1.0.0rc1` is the build the Stage 2 and Stage 3
-consumers verify against; it carries no reviewer verdict. What it holds, the contract digests a
-consumer pins, and the changes from the pre-release `main` are in its
-[release notes](../../../releases/1.0.0rc1.md).
+`book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v1.0.0" }` under
+`[tool.uv.sources]`. Check that `book-ocr info` reports `1.0.0` before switching a consumer.
+The [release notes](../../../releases/1.0.0.md) give the contract digests and import and command
+migration from the release candidate.
 
 The current build installs kn-ontology transitively using the Git tag `v1.0.0`. Consumers
 that import `kn_ontology` directly can use the following PEP 508 dependency.
@@ -28,7 +29,7 @@ uv rejects a conflicting Git reference. The tag's Python distribution reports `0
 which is the value recorded in the knowledge package manifest. The release tag and the
 Python version are separate identifiers.
 [kn-ontology release](https://github.com/volod/kn-ontology/releases/tag/v1.0.0)
-[Import migration](../../../releases/unreleased.md#ontology-library-imports)
+[Import migration](../../../releases/1.0.0.md#ontology-library-imports)
 
 | Requirement | What it is |
 | --- | --- |
@@ -179,7 +180,7 @@ These installed fixtures generate synthetic data on the CPU.
 | --- | --- |
 | `src/book_ocr/cli/` | `book_app`, one module per command grouped by domain, and the console-script runtime |
 | `src/book_ocr/recovery/` | The recovery domain: `pipeline` (the runner), `stages`, `preprocess`, `recognition`, `ledger`, `correct`, `resolve`, `document`, `review`, `evaluation`, and `publication` (vault, validation, projection) |
-| `src/book_ocr/knowledge/` | The knowledge domain: ontology, apparatus readers, term candidates, taxonomy alignment, graphs, the cross-book corpus, and their vault views. Its source-agnostic `core` reads the book through a [port](source-ontology.md#the-ontology-core-and-its-port) |
+| `src/book_ocr/knowledge/` | The knowledge domain: ontology adapters, apparatus readers, term candidates, taxonomy alignment, graphs, the cross-book corpus, and their vault views. `kn_ontology` reads the book through a [port](source-ontology.md#the-ontology-core-and-its-port) |
 | `src/book_ocr/contracts/` | Record families, export contracts, and `catalog.py` |
 | `src/book_ocr/knowledge_package/` | The knowledge package writer and its verifying reader |
 | `src/book_ocr/support/` | `paths`, `fsutil`, `pdf` diagnostics, `hardware`, `telemetry`, `vram`, `ollama`, `metadata`, `markdown` anchors, `project_root` |
@@ -202,11 +203,12 @@ against its token, and `diagnostics.source_sha256` as the source PDF's digest), 
 ## Consumer verification
 
 loc-lm-bench is the first consumer ([Stage 2](../../../design/spec.md#stage-2-loc-lm-bench-integration)),
-and it pins the release candidate `v1.0.0rc1` as its uv git source. Every `book_ocr` import it
-makes is on this interface: `llb book-ocr` mounts `book_app` and adds only its data root, its
-mounted parity test passes the planted engines through `cli.context.set_stage_registry`, its
-artifact registry holds `book-ocr.references` with a schema byte-identical to `schemas/`, it reads
-markers with `contracts.markers`, and its fixtures come from `book_ocr.testing`.
+and it pins the release candidate `v1.0.0rc1` as its uv git source. `llb book-ocr` mounts
+`book_app` with the consumer's data root, and the parity test injects planted engines through
+`cli.context.set_stage_registry`. The registry uses the candidate's `book-ocr.references`
+schema, the gold-span policy uses `contracts.markers`, and fixtures come from `book_ocr.testing`.
+The [migration notes](../../../releases/1.0.0.md#package-layout-recovery-and-knowledge-domains)
+map the recovery imports and mounted queue command that the consumer must update.
 
 On 2026-12-02, at the tag, its book seam tests and `make ci` passed. Through the mount, the
 release-candidate MinerU profile recovered six pilot pages of the target scan on the GPU. The

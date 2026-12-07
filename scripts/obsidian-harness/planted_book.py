@@ -18,12 +18,11 @@ import shutil
 import sys
 from pathlib import Path
 
-from book_ocr.knowledge import build_knowledge_graph, build_ontology
+from book_ocr.knowledge import OntologyProfile, build_knowledge_graph, build_ontology
+from book_ocr.recovery.document.structure.build import build_structure
 from book_ocr.recovery.publication.vault.block_ids import ANCHOR_CARRIER
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
-from book_ocr.knowledge.vault.metadata import OntologyProfile
 from book_ocr.recovery.review.build import build_review_queue
-from book_ocr.recovery.document.structure.build import build_structure
 from book_ocr.testing import ontology_pages
 
 PROFILES = tuple(OntologyProfile)

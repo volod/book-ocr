@@ -175,4 +175,4 @@ and uv 0.13.7.
 - Current state: [Source ontology](../current/book-recovery/source-ontology.md#the-ontology-core-and-its-port),
   the architecture note of [Book recovery](../current/book-recovery.md), the
   [library interface](../current/book-recovery/library-interface.md) layout table, and the
-  [unreleased changes](../../releases/unreleased.md#package-layout-recovery-and-knowledge-domains).
+  [1.0.0 migration notes](../../releases/1.0.0.md#package-layout-recovery-and-knowledge-domains).

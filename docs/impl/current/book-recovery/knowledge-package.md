@@ -36,7 +36,7 @@ and digests of the ontology, taxonomy mappings, and knowledge graph under `kn-on
 The reader checks the declared schemas against its catalog and
 each member's role and contract against its path. Republish pre-2.0.0 packages from their
 runs to use this reader. The term-candidate and corpus-graph contracts are standalone exports.
-[Contract migration](../../../releases/unreleased.md#ontology-record-contracts-and-knowledge-package-200)
+[Contract migration](../../../releases/1.0.0.md#ontology-record-contracts-and-knowledge-package-200)
 
 ## Guarantees
 
