@@ -121,13 +121,13 @@ The ontology family moves to the `kn-ontology` namespace, one family per record:
 - book-ocr names kn-ontology in `project.dependencies` as a PEP 508 git reference:
   `kn-ontology @ git+https://github.com/volod/kn-ontology@<ref>`. A consumer that installs
   book-ocr from its tag gets kn-ontology without configuring it.
-- During development, the reference is a commit. The final release pins a kn-ontology tag that
-  the owner pushes before tagging book-ocr.
+- The owner publishes the kn-ontology tag before book-ocr adopts it. book-ocr's lock records
+  the commit resolved by that tag.
 - A consumer that imports `kn_ontology` itself declares the same reference that book-ocr's
   release names. A different reference fails resolution, and that is the intended signal. KN,
   which never imports book-ocr at runtime, can import kn-ontology without importing its producer.
-- Co-development uses a Make target that installs a local kn-ontology checkout editable into
-  `.venv`, from a directory given in an environment variable, without changing `uv.lock`.
+- Co-development uses [`make kn-ontology-editable`](../guide/development.md#setup)
+  with `KN_ONTOLOGY_DIR` to install a checkout into `.venv` without changing `uv.lock`.
 - kn-ontology needs Python 3.12 or newer. Its runtime dependencies are `pydantic`, `rdflib`,
   and `pyyaml`. It has no command of its own at extraction: the commands stay in `book-ocr`.
 
@@ -183,9 +183,9 @@ negative result.
 ```text
 kn-ontology repository (owner creates from agent-py)
 book-ocr: kn-ontology-core-isolation -> kn-ontology-record-contracts
-        -> kn-ontology-library-extraction (code moves to kn-ontology, pinned by commit)
-        -> book-ocr-kn-ontology-adoption
-        -> book-ocr-release-finalization (owner tags kn-ontology, then book-ocr)
+        -> kn-ontology-library-extraction (owner publishes the kn-ontology tag)
+        -> book-ocr-kn-ontology-adoption (book-ocr pins the published tag)
+        -> book-ocr-release-finalization (owner tags book-ocr)
         -> KN book-ocr-release-repin, loc-lm-bench re-pin (package schema 2.0.0)
         -> integration tasks in KN and loc-lm-bench, planned in their own repositories
 ```

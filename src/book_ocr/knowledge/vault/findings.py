@@ -2,8 +2,9 @@
 
 from pathlib import Path
 
-from book_ocr.knowledge.core.vault.validate.profiles import ontology_findings as profile_findings
-from book_ocr.knowledge.core.vault.validate.types import RenderedVault
+from kn_ontology.vault.validate.profiles import ontology_findings as profile_findings
+from kn_ontology.vault.validate.types import RenderedVault
+
 from book_ocr.knowledge.vault.conventions import BOOK_VAULT
 from book_ocr.recovery.publication.validate.types import BookContext, Finding
 from book_ocr.recovery.publication.vault.constants import RENDER_MANIFEST_FILENAME

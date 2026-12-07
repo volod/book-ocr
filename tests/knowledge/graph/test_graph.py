@@ -5,6 +5,13 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from kn_ontology.contracts.graph import (
+    BookKnowledgeGraph,
+    ConceptNode,
+    EntityNode,
+    ReferenceConcept,
+)
+from kn_ontology.contracts.ontology import Concept
 from pydantic import ValidationError
 from rdflib import RDF, SKOS, Graph, Literal, URIRef
 from typer.testing import CliRunner
@@ -17,13 +24,6 @@ from book_ocr.knowledge import (
     skos_turtle,
     write_knowledge_graph,
 )
-from book_ocr.knowledge.core.contracts.graph import (
-    BookKnowledgeGraph,
-    ConceptNode,
-    EntityNode,
-    ReferenceConcept,
-)
-from book_ocr.knowledge.core.contracts.ontology import Concept
 from book_ocr.knowledge.taxonomy.decisions import save_mapping_decision
 from book_ocr.recovery.document.structure.build import build_structure
 from book_ocr.recovery.document.structure.io import read_structure, structure_path, write_structure

@@ -4,6 +4,9 @@ import json
 from pathlib import Path
 
 import pytest
+from kn_ontology.contracts.graph import BookKnowledgeGraph, EntityNode
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings
 from rdflib import RDF, SKOS, Graph, Literal
 from rdflib.namespace import DCTERMS
 
@@ -17,9 +20,6 @@ from book_ocr.contracts.projection import (
 )
 from book_ocr.contracts.references import BookReferences
 from book_ocr.contracts.structure import ITEM_KINDS
-from book_ocr.knowledge.core.contracts.graph import BookKnowledgeGraph, EntityNode
-from book_ocr.knowledge.core.contracts.ontology import BookOntology
-from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge_package import read_package
 from book_ocr.recovery.publication.projection.constants import PARSER
 from book_ocr.recovery.review.constants import CLEAR_DECISION, ENTER_TEXT

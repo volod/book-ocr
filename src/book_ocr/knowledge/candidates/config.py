@@ -3,9 +3,9 @@
 from pathlib import Path
 
 import yaml
+from kn_ontology.candidates.config import CandidateConfig as CoreCandidateConfig
 
 from book_ocr.contracts.markers import MARKER_PREFIX
-from book_ocr.knowledge.core.candidates.config import CandidateConfig as CoreCandidateConfig
 
 
 class CandidateConfig(CoreCandidateConfig):

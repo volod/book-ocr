@@ -16,7 +16,8 @@ export MYPY_CACHE_DIR := $(DATA_ROOT)/cache/mypy
 
 .DEFAULT_GOAL := help
 
-.PHONY: help bootstrap venv lock run doctor format format-check lint typecheck test coverage \
+.PHONY: help bootstrap venv lock kn-ontology-editable run doctor format format-check \
+	lint typecheck test coverage \
 	complexity-gate shell-lint-gate lint-md lint-doc-links lint-spec-plan plan-status \
 	check-contracts generate-contracts ci-checks ci ci-github build quality code-quality \
 	quality-report
@@ -33,6 +34,15 @@ venv: bootstrap ## Alias for bootstrap
 
 lock: ## Refresh uv.lock after dependency changes
 	@source "$(PROJECT_ROOT)/scripts/shared/common.sh"; bocr_load_env; uv lock
+
+kn-ontology-editable: ## Install KN_ONTOLOGY_DIR editable into .venv without changing uv.lock
+	@cd "$(PROJECT_ROOT)"; source scripts/shared/common.sh; bocr_load_env; \
+		test -x "$(PY)" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }; \
+		if [ -z "$$KN_ONTOLOGY_DIR" ] || [ ! -f "$$KN_ONTOLOGY_DIR/pyproject.toml" ] || \
+			[ ! -f "$$KN_ONTOLOGY_DIR/src/kn_ontology/__init__.py" ]; then \
+			echo "ERROR: set KN_ONTOLOGY_DIR to a kn-ontology checkout"; exit 1; \
+		fi; \
+		uv pip install --python "$(PY)" --no-deps --editable "$$KN_ONTOLOGY_DIR"
 
 run: ## Show the installed book-ocr identity
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }

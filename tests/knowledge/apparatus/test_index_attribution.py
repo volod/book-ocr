@@ -5,8 +5,14 @@ the book orders by other rules than this reader, a heading wrapped with a hyphen
 layout engine cut off, entries whose see clause runs over several lines, and a letter heading.
 """
 
-from book_ocr.knowledge.core.contracts.ontology import BookOntology, Concept
-from tests.helpers.planted_source import planted_doc, planted_ontology
+from kn_ontology.candidates.extract import collect_candidates
+from kn_ontology.contracts.ontology import BookOntology, Concept
+from kn_ontology.ontology.assemble import assemble_ontology
+
+from book_ocr.knowledge import CandidateConfig
+from book_ocr.knowledge.apparatus.read import apparatus_claims
+from book_ocr.knowledge.ontology.source import BookSource
+from tests.helpers.planted_source import SHA, planted_doc, planted_ontology
 
 # Every printed page a planted line cites, each on a PDF page of its own.
 _CITED = (
@@ -48,6 +54,23 @@ def _concepts(record: BookOntology) -> dict[str, Concept]:
 
 def _locators(concept: Concept) -> list[tuple[str, str]]:
     return [(row.printed, row.subentry) for row in concept.index_locators]
+
+
+def test_inverted_index_names_are_excluded_with_their_claims() -> None:
+    index = planted_doc(
+        "Orbits, frozen, 1\n"
+        "van Vennick, Mira T., 1. See also Orbits, frozen\n"
+        "O'Keel, A. N., see Orbits, frozen\n"
+        "Cold sensors, 2",
+        "index",
+    )
+    source = BookSource(SHA, (index,))
+    claims = apparatus_claims(source)
+    accepted = assemble_ontology(source, claims)
+    assert {item.key for item in accepted.concepts} == {"cold sensors", "orbits, frozen"}
+    assert all(not item.aliases for item in accepted.concepts)
+    candidates = collect_candidates(source, CandidateConfig(), claims).candidates
+    assert {item.label for item in candidates} == {"Cold sensors", "Orbits, frozen"}
 
 
 def test_headings_the_book_orders_by_other_rules_keep_their_sub_entries() -> None:

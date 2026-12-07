@@ -4,6 +4,10 @@ import hashlib
 import re
 from pathlib import Path
 
+from kn_ontology.contracts.graph import GRAPH_SCHEMA_ID
+from kn_ontology.contracts.ontology import ONTOLOGY_SCHEMA_ID
+from kn_ontology.contracts.taxonomy import TAXONOMY_SCHEMA_ID
+
 from book_ocr.contracts.catalog import family, schema_digest
 from book_ocr.contracts.package import (
     PACKAGE_SCHEMA_ID,
@@ -24,9 +28,6 @@ from book_ocr.contracts.scan_condition import (
     SCAN_CONDITION_SCHEMA_ID,
     scan_condition_name,
 )
-from book_ocr.knowledge.core.contracts.graph import GRAPH_SCHEMA_ID
-from book_ocr.knowledge.core.contracts.ontology import ONTOLOGY_SCHEMA_ID
-from book_ocr.knowledge.core.contracts.taxonomy import TAXONOMY_SCHEMA_ID
 from book_ocr.knowledge_package.constants import (
     CORPUS_DIR,
     DOCUMENT_SUFFIX,

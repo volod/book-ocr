@@ -4,6 +4,12 @@ import json
 from pathlib import Path
 
 import pytest
+from kn_ontology.candidates.extract import collect_candidates
+from kn_ontology.contracts.evidence import EvidenceSpan
+from kn_ontology.contracts.term_candidates import BookTermCandidates, TermType
+from kn_ontology.layout import CANDIDATES_RELATIVE
+from kn_ontology.ontology.terms import concept_key
+from kn_ontology.vault.notes import CANDIDATES_NOTE, CONCEPTS_HUB
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
@@ -16,12 +22,6 @@ from book_ocr.knowledge import (
     term_candidates_json,
 )
 from book_ocr.knowledge.apparatus.read import apparatus_claims
-from book_ocr.knowledge.core.candidates.extract import collect_candidates
-from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
-from book_ocr.knowledge.core.contracts.term_candidates import BookTermCandidates, TermType
-from book_ocr.knowledge.core.layout import CANDIDATES_RELATIVE
-from book_ocr.knowledge.core.ontology.terms import concept_key
-from book_ocr.knowledge.core.vault.notes import CANDIDATES_NOTE, CONCEPTS_HUB
 from book_ocr.knowledge.ontology.build import load_source
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.projection.build import project_corpus

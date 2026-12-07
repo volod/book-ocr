@@ -6,14 +6,9 @@ from pathlib import Path
 
 import pytest
 import yaml
-from rdflib import SKOS, Graph, Literal, URIRef
-from typer.testing import CliRunner
-
-from book_ocr.cli import book_app
-from book_ocr.knowledge import align_taxonomy, build_knowledge_graph, build_ontology, skos_turtle
-from book_ocr.knowledge.core.contracts.ontology import BookOntology
-from book_ocr.knowledge.core.ontology.terms import relationship_id
-from book_ocr.knowledge.core.vault.metadata import (
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.ontology.terms import relationship_id
+from kn_ontology.vault.metadata import (
     CLASS_DIR,
     ENTITY_DIR,
     MAPPING_REVIEW,
@@ -24,9 +19,14 @@ from book_ocr.knowledge.core.vault.metadata import (
     OntologyProfile,
     concept_paths,
 )
-from book_ocr.knowledge.core.vault.tags import tag_ontology
-from book_ocr.knowledge.core.vault.taxonomy import VaultTaxonomy
-from book_ocr.knowledge.core.vault.validate.tags import dictionary_tags
+from kn_ontology.vault.tags import tag_ontology
+from kn_ontology.vault.taxonomy import VaultTaxonomy
+from kn_ontology.vault.validate.tags import dictionary_tags
+from rdflib import SKOS, Graph, Literal, URIRef
+from typer.testing import CliRunner
+
+from book_ocr.cli import book_app
+from book_ocr.knowledge import align_taxonomy, build_knowledge_graph, build_ontology, skos_turtle
 from book_ocr.knowledge.taxonomy.decisions import save_mapping_decision
 from book_ocr.knowledge.vault.conventions import BOOK_VAULT
 from book_ocr.recovery.pipeline.runner import resume_run

@@ -14,6 +14,19 @@ import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from kn_ontology.contracts.catalog import (
+    FAMILIES as ONTOLOGY_FAMILIES,
+)
+from kn_ontology.contracts.catalog import (
+    ContractFamily,
+    json_bytes,
+    json_schema,
+)
+from kn_ontology.contracts.catalog import (
+    schema_exports as render_schema_exports,
+)
+from kn_ontology.contracts.catalog import schema_relative_path as schema_relative_path
+from kn_ontology.contracts.catalog import schema_urn as schema_urn
 from pydantic import BaseModel
 
 from book_ocr.contracts.blocks import PageBlockLedger
@@ -59,19 +72,6 @@ from book_ocr.contracts.review import (
 from book_ocr.contracts.run import BookOcrRunConfig, BookPageManifest, BookStageRecord
 from book_ocr.contracts.scan_condition import SCAN_CONDITION_SCHEMA_ID, ScanCondition
 from book_ocr.contracts.structure import STRUCTURE_SCHEMA_ID, DocumentStructure
-from book_ocr.knowledge.core.contracts.catalog import (
-    FAMILIES as ONTOLOGY_FAMILIES,
-)
-from book_ocr.knowledge.core.contracts.catalog import (
-    ContractFamily,
-    json_bytes,
-    json_schema,
-)
-from book_ocr.knowledge.core.contracts.catalog import (
-    schema_exports as render_schema_exports,
-)
-from book_ocr.knowledge.core.contracts.catalog import schema_relative_path as schema_relative_path
-from book_ocr.knowledge.core.contracts.catalog import schema_urn as schema_urn
 from book_ocr.support.project_root import discover_project_root
 
 _LOG = logging.getLogger(__name__)

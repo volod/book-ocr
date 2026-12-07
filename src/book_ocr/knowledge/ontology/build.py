@@ -10,11 +10,12 @@ import json
 import logging
 from pathlib import Path
 
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.layout import ONTOLOGY_DIRNAME, ONTOLOGY_FILENAME
+from kn_ontology.ontology.assemble import assemble_ontology
+from kn_ontology.ontology.claims import Claims
+
 from book_ocr.knowledge.apparatus.read import apparatus_claims
-from book_ocr.knowledge.core.contracts.ontology import BookOntology
-from book_ocr.knowledge.core.layout import ONTOLOGY_DIRNAME, ONTOLOGY_FILENAME
-from book_ocr.knowledge.core.ontology.assemble import assemble_ontology
-from book_ocr.knowledge.core.ontology.claims import Claims
 from book_ocr.knowledge.ontology.source import BookSource, book_source
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar, load_grammar
 from book_ocr.recovery.publication.vault.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP

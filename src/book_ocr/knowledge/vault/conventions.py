@@ -2,8 +2,9 @@
 
 from dataclasses import dataclass
 
+from kn_ontology.contracts.ontology import IndexLocator
+
 from book_ocr.contracts.markers import MARKER
-from book_ocr.knowledge.core.contracts.ontology import IndexLocator
 from book_ocr.knowledge.ontology.source import PageMap
 from book_ocr.knowledge.vault.locators import PageHref, locator_place
 from book_ocr.recovery.document.structure.folios.page_labels import PageLabels

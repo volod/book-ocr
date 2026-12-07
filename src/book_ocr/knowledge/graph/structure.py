@@ -4,12 +4,13 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass
 
+from kn_ontology.contracts.evidence import EvidenceSpan, PageLocator
+from kn_ontology.contracts.graph import GraphEdge, PageNode, StructureNode
+from kn_ontology.contracts.ontology import Concept
+from kn_ontology.ontology.documents import SourceDoc
+
 from book_ocr.contracts.references import PrintedCitation
 from book_ocr.contracts.structure import DocumentStructure
-from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan, PageLocator
-from book_ocr.knowledge.core.contracts.graph import GraphEdge, PageNode, StructureNode
-from book_ocr.knowledge.core.contracts.ontology import Concept
-from book_ocr.knowledge.core.ontology.documents import SourceDoc
 from book_ocr.knowledge.ontology.source import SourceProjection
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar
 from book_ocr.recovery.publication.projection.references import printed_citations

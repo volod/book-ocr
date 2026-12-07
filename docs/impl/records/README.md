@@ -93,5 +93,6 @@ that repository that stayed there point at its `main` branch.
 | 0069 | `kn-ontology-record-contracts` | [0069-kn-ontology-extraction-kn-ontology-record-contracts](0069-kn-ontology-extraction-kn-ontology-record-contracts.md) |
 | 0070 | `kn-ontology-repository` | [0070-kn-ontology-extraction-kn-ontology-repository](0070-kn-ontology-extraction-kn-ontology-repository.md) |
 | 0071 | `kn-ontology-library-extraction` | [0071-kn-ontology-extraction-kn-ontology-library-extraction](0071-kn-ontology-extraction-kn-ontology-library-extraction.md) |
+| 0072 | `book-ocr-kn-ontology-adoption` | [0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption](0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md) |
 
-Next unused sequence is `0072`.
+Next unused sequence is `0073`.

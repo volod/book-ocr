@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from book_ocr.knowledge.core.contracts.vocabulary import KN_SEMANTIC_NAMESPACE
+from kn_ontology.contracts.vocabulary import KN_SEMANTIC_NAMESPACE
 
 ROOT = "urn:book-ocr:test:taxonomy:"
 

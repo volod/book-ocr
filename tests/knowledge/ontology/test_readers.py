@@ -1,13 +1,13 @@
 """The glossary, index, and statement readers on planted text, and the record's own refusals."""
 
 import pytest
+from kn_ontology.contracts.evidence import NoteLocator, PageLocator
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.ontology.documents import Fragment, SourceDoc
+from kn_ontology.ontology.terms import concept_id, concept_key, singular_key
 from pydantic import ValidationError
 
 from book_ocr.contracts.markers import marker_token
-from book_ocr.knowledge.core.contracts.evidence import NoteLocator, PageLocator
-from book_ocr.knowledge.core.contracts.ontology import BookOntology
-from book_ocr.knowledge.core.ontology.documents import Fragment, SourceDoc
-from book_ocr.knowledge.core.ontology.terms import concept_id, concept_key, singular_key
 from tests.helpers.planted_source import SHA, planted_doc, planted_ontology
 
 

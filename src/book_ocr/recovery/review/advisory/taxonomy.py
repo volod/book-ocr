@@ -4,9 +4,10 @@ from collections import defaultdict
 from collections.abc import Iterator
 from pathlib import Path
 
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings, MappingDecision
+
 from book_ocr.contracts.review import ReviewQueue, TaxonomyMapping, TaxonomyReviewEntry
 from book_ocr.knowledge import registered_inputs, save_mapping_decision, taxonomy_inputs_path
-from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings, MappingDecision
 from book_ocr.recovery.document.structure.io import structure_path
 from book_ocr.recovery.review.io import queue_path, write_queue
 

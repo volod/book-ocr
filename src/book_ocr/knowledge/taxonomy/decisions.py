@@ -5,8 +5,9 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from book_ocr.knowledge.core.contracts.taxonomy import MappingDecision
-from book_ocr.knowledge.core.taxonomy.decisions import DECISIONS_NAME, save_decision
+from kn_ontology.contracts.taxonomy import MappingDecision
+from kn_ontology.taxonomy.decisions import DECISIONS_NAME, save_decision
+
 from book_ocr.recovery.resolve.constants import REVIEW_DIRNAME
 from book_ocr.recovery.review.lock import review_lock
 from book_ocr.support.fsutil import write_record

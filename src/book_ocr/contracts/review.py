@@ -7,6 +7,8 @@ decisions themselves stay in `review/decisions.json`; this file only records tha
 
 from typing import Final, Literal
 
+from kn_ontology.contracts.taxonomy import MappingFields, MappingState, ReferenceScheme
+from kn_ontology.contracts.taxonomy import TaxonomyMapping as LocatedMapping
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
@@ -14,8 +16,6 @@ from book_ocr.contracts.blocks import UncertaintyClass
 from book_ocr.contracts.recognition_review import RecognitionReviewEntry
 from book_ocr.contracts.resolve import OrphanReason
 from book_ocr.contracts.review_evidence import EvidenceSpan
-from book_ocr.knowledge.core.contracts.taxonomy import MappingFields, MappingState, ReferenceScheme
-from book_ocr.knowledge.core.contracts.taxonomy import TaxonomyMapping as LocatedMapping
 
 MarkerKind = Literal["unreadable", "low-confidence", "formula-table", "page-failed"]
 MARKER_KINDS: tuple[MarkerKind, ...] = (

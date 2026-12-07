@@ -7,10 +7,10 @@ printed page, a part, or a figure number. A node exists only where a page suppli
 
 from typing import Final, Literal
 
+from kn_ontology.contracts.structure import NodeLevel as NodeLevel
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
-from book_ocr.knowledge.core.contracts.structure import NodeLevel as NodeLevel
 
 PageStatus = Literal["observed", "gap", "unnumbered", "front-matter"]
 PAGE_STATUSES: tuple[PageStatus, ...] = ("observed", "gap", "unnumbered", "front-matter")

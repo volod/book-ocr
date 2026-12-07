@@ -17,10 +17,23 @@ consumers verify against; it carries no reviewer verdict. What it holds, the con
 consumer pins, and the changes from the pre-release `main` are in its
 [release notes](../../../releases/1.0.0rc1.md).
 
+The current build installs kn-ontology transitively using the Git tag `v1.0.0`. Consumers
+that import `kn_ontology` directly can use the following PEP 508 dependency.
+
+```text
+kn-ontology @ git+https://github.com/volod/kn-ontology@v1.0.0
+```
+
+uv rejects a conflicting Git reference. The tag's Python distribution reports `0.1.0`,
+which is the value recorded in the knowledge package manifest. The release tag and the
+Python version are separate identifiers.
+[kn-ontology release](https://github.com/volod/kn-ontology/releases/tag/v1.0.0)
+[Import migration](../../../releases/unreleased.md#ontology-library-imports)
+
 | Requirement | What it is |
 | --- | --- |
 | Python | 3.12 or newer |
-| Runtime dependencies | `httpx`, `numpy`, `opencv-python-headless==5.1.0.95`, `pydantic`, `pymupdf<2`, `pyyaml`, `typer` |
+| Runtime dependencies | `httpx`, `kn-ontology`, `numpy`, `opencv-python-headless==5.1.0.95`, `pydantic`, `pymupdf<2`, `pyyaml`, `typer` |
 | `book-ocr[docling]` | Docling in-process, for the baseline PDF lane; without it the lane runs in the isolated `book-docling` environment |
 | `book-ocr[telemetry]` | `nvidia-ml-py` and `psutil`: peak RAM and VRAM readings for the survey and the engine lease |
 
@@ -125,7 +138,7 @@ quality manifest, document structure, the four pilot-review records (review mani
 revision, agent check, and acceptance), the projected references, the book ontology,
 term candidates, reference taxonomy mappings, the book and corpus graphs, the knowledge
 package and its review summary, the scan condition, and the shared page-citation record.
-Five of the 29 families come from `book_ocr.knowledge.core.contracts.catalog` and use
+Five of the 29 families come from `kn_ontology.contracts.catalog` and use
 `kn-ontology.<family>` at schema `1.0.0`. The package manifest is at `2.0.0`. The pilot
 acceptance and projected references are at `1.1.0`. All other families are at `1.0.0`.
 
@@ -241,10 +254,10 @@ Run `make ci` for schema drift and integration coverage, and `make quality` for 
 gate and distribution build. Install the wheel in a fresh environment and run
 `python -I /path/to/checkout/tests/wheel_smoke.py` from an empty working directory to exercise the
 installed API and CLI: recovery with an interruption and resume, review, the vault and its
-validation, projection, the planted ontology and graph through the API and the `ontology` and
-`knowledge-graph` commands, and the native, raster, and mixed controls through the hybrid route
-(which needs Tesseract with English data on the host). On 2026-12-01 it passed in 12.8 s with a
-289 MB peak in a fresh Python 3.12 venv outside the checkout.
+validation, projection, the planted ontology and graph through the API and CLI, all four
+ontology vault profiles, knowledge package validation, and the native, raster, and mixed controls
+through the hybrid route, which needs Tesseract with English data on the host.
+[Adoption verification](../../records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
 
 The `project`, `render`, and `ontology` packages export their entry points lazily: importing any
 of their modules loads only what it needs. With eager exports, importing

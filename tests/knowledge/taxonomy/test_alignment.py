@@ -5,6 +5,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from kn_ontology.candidates.extract import collect_candidates
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings, TaxonomyMapping
+from kn_ontology.layout import MAPPINGS_RELATIVE
+from kn_ontology.taxonomy.input import load_scheme, read_scheme_input
+from kn_ontology.taxonomy.terms import BookTerms
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
@@ -12,11 +17,6 @@ from book_ocr.contracts.catalog import read_current
 from book_ocr.knowledge import align_taxonomy, build_ontology
 from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.candidates.config import CandidateConfig
-from book_ocr.knowledge.core.candidates.extract import collect_candidates
-from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings, TaxonomyMapping
-from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE
-from book_ocr.knowledge.core.taxonomy.input import load_scheme, read_scheme_input
-from book_ocr.knowledge.core.taxonomy.terms import BookTerms
 from book_ocr.knowledge.ontology.build import load_source
 from book_ocr.knowledge.taxonomy.build import taxonomy_inputs_path
 from book_ocr.recovery.pipeline.runner import resume_run
@@ -262,7 +262,8 @@ def test_csv_and_turtle_refuse_invalid_metadata(tmp_path: Path) -> None:
 
 
 def test_only_the_kn_iri_supplies_verification(tmp_path: Path) -> None:
-    from book_ocr.knowledge.core.contracts.vocabulary import KN_SEMANTIC_NAMESPACE
+    from kn_ontology.contracts.vocabulary import KN_SEMANTIC_NAMESPACE
+
     from book_ocr.testing.taxonomy_scheme import TURTLE
 
     turtle = tmp_path / "foreign-vocabulary.ttl"

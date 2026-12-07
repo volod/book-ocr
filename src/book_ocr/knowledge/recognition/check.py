@@ -2,16 +2,17 @@
 
 from pathlib import Path
 
+from kn_ontology.candidates.extract import collect_candidates
+from kn_ontology.contracts.evidence import EvidenceSpan as LocatedSpan
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings
+from kn_ontology.lexicon.consistency import consistency_flags
+from kn_ontology.lexicon.evidence import LexiconFlag, RecognitionText
+from kn_ontology.lexicon.labels import lexicon_flags
+
 from book_ocr.contracts.recognition_review import RecognitionFlag
 from book_ocr.contracts.review_evidence import EvidenceSpan
 from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.candidates.config import CandidateConfig
-from book_ocr.knowledge.core.candidates.extract import collect_candidates
-from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan as LocatedSpan
-from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
-from book_ocr.knowledge.core.lexicon.consistency import consistency_flags
-from book_ocr.knowledge.core.lexicon.evidence import LexiconFlag, RecognitionText
-from book_ocr.knowledge.core.lexicon.labels import lexicon_flags
 from book_ocr.knowledge.ontology.build import load_source, ontology_from_source
 from book_ocr.knowledge.taxonomy.build import alignment_for_vault
 from book_ocr.recovery.evaluation.metrics.text.confusion import step_class

@@ -9,10 +9,11 @@ taints only the characters its token covers. `BookSource` implements the core's
 
 from dataclasses import dataclass, field
 
+from kn_ontology.contracts.evidence import NoteLocator, PageLocator
+from kn_ontology.ontology.documents import DocRole, Fragment, SourceDoc
+
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.structure import StructureNode
-from book_ocr.knowledge.core.contracts.evidence import NoteLocator, PageLocator
-from book_ocr.knowledge.core.ontology.documents import DocRole, Fragment, SourceDoc
 from book_ocr.recovery.document.structure.term_lists import term_list_role
 from book_ocr.recovery.publication.citations.catalog import Catalog, build_catalog
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar

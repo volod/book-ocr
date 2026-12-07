@@ -15,21 +15,21 @@ Unresolved text is a `contracts.markers` token, never prose.
 
 from typing import Final, Literal
 
+from kn_ontology.contracts.vocabulary import (
+    LOCAL_ONLY as LOCAL_ONLY,
+)
+from kn_ontology.contracts.vocabulary import (
+    REDISTRIBUTABLE as REDISTRIBUTABLE,
+)
+from kn_ontology.contracts.vocabulary import (
+    REDISTRIBUTION_CLASSES as REDISTRIBUTION_CLASSES,
+)
+from kn_ontology.contracts.vocabulary import (
+    RedistributionClass as RedistributionClass,
+)
 from pydantic import Field
 
 from book_ocr.contracts.base import ArtifactContract, JsonObject, StrictRow
-from book_ocr.knowledge.core.contracts.vocabulary import (
-    LOCAL_ONLY as LOCAL_ONLY,
-)
-from book_ocr.knowledge.core.contracts.vocabulary import (
-    REDISTRIBUTABLE as REDISTRIBUTABLE,
-)
-from book_ocr.knowledge.core.contracts.vocabulary import (
-    REDISTRIBUTION_CLASSES as REDISTRIBUTION_CLASSES,
-)
-from book_ocr.knowledge.core.contracts.vocabulary import (
-    RedistributionClass as RedistributionClass,
-)
 
 BOOK_OCR_PARSER: Final = "book-ocr"
 CITATION_SUFFIX = ".citations.json"

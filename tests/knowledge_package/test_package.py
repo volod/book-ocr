@@ -7,11 +7,17 @@ and queued once; each test packages it again, which never changes the run.
 import json
 from collections import Counter
 from collections.abc import Iterator
+from importlib.metadata import version
 from pathlib import Path
 from typing import get_args
 
 import pytest
 from jsonschema.validators import validator_for
+from kn_ontology.contracts.evidence import EvidenceSpan
+from kn_ontology.contracts.graph import BookKnowledgeGraph
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings
+from kn_ontology.layout import MAPPINGS_RELATIVE
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, RDF, SKOS
 
@@ -24,12 +30,6 @@ from book_ocr.contracts.package import (
     MemberRole,
 )
 from book_ocr.knowledge import build_knowledge_graph, build_ontology
-from book_ocr.knowledge.core.contracts import KN_ONTOLOGY_VERSION
-from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
-from book_ocr.knowledge.core.contracts.graph import BookKnowledgeGraph
-from book_ocr.knowledge.core.contracts.ontology import BookOntology
-from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
-from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE
 from book_ocr.knowledge_package import KnowledgePackage, PackageError, read_package, write_package
 from book_ocr.knowledge_package.members import PACKAGE_CONTRACTS
 from book_ocr.recovery.pipeline.config import read_config
@@ -64,7 +64,7 @@ def test_the_manifest_names_the_run_the_contracts_and_every_member(
     config = read_config(planted)
     assert manifest.book_ocr_version == project_info().version
     assert manifest.schema_version == "2.0.0"
-    assert manifest.kn_ontology_version == KN_ONTOLOGY_VERSION
+    assert manifest.kn_ontology_version == version("kn-ontology")
     assert {c.schema_id for c in manifest.contracts if c.schema_id.startswith("kn-ontology.")} == {
         "kn-ontology.knowledge-graph",
         "kn-ontology.ontology",

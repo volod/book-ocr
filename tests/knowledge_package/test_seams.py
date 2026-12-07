@@ -11,18 +11,18 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from kn_ontology.contracts.evidence import EvidenceSpan
+from kn_ontology.contracts.graph import BookKnowledgeGraph, ConceptNode, EntityNode
+from kn_ontology.contracts.ontology import (
+    BookOntology,
+    Concept,
+)
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings
+from kn_ontology.layout import MAPPINGS_RELATIVE
 
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.package import MANIFEST_NAME
 from book_ocr.contracts.projection import LOCAL_ONLY
-from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
-from book_ocr.knowledge.core.contracts.graph import BookKnowledgeGraph, ConceptNode, EntityNode
-from book_ocr.knowledge.core.contracts.ontology import (
-    BookOntology,
-    Concept,
-)
-from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
-from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE
 from book_ocr.knowledge.ontology.build import build_ontology, write_ontology
 from book_ocr.knowledge_package import KnowledgePackage, PackageError, read_package, write_package
 from book_ocr.recovery.pipeline.runner import resume_run

@@ -4,18 +4,18 @@ import json
 from pathlib import Path
 
 import pytest
+from kn_ontology.contracts.evidence import EvidenceSpan
+from kn_ontology.contracts.ontology import (
+    BookOntology,
+    Concept,
+)
+from kn_ontology.ontology.terms import concept_id, concept_key
+from kn_ontology.vault.notes import CONCEPTS_HUB, PROPOSALS_NOTE, note_names
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.review import ReviewQueue
-from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
-from book_ocr.knowledge.core.contracts.ontology import (
-    BookOntology,
-    Concept,
-)
-from book_ocr.knowledge.core.ontology.terms import concept_id, concept_key
-from book_ocr.knowledge.core.vault.notes import CONCEPTS_HUB, PROPOSALS_NOTE, note_names
 from book_ocr.knowledge.ontology.build import build_ontology, default_path, ontology_json
 from book_ocr.knowledge.vault.conventions import BOOK_VAULT
 from book_ocr.recovery.document.structure.build import build_structure

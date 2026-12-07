@@ -2,10 +2,9 @@
 
 from typing import Self
 
+from kn_ontology.contracts.evidence import EvidenceCore
+from kn_ontology.contracts.evidence import EvidenceSpan as LocatedSpan
 from pydantic import Field
-
-from book_ocr.knowledge.core.contracts.evidence import EvidenceCore
-from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan as LocatedSpan
 
 
 class EvidenceSpan(EvidenceCore):

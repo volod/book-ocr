@@ -5,23 +5,23 @@ from collections.abc import Sequence
 from os.path import relpath
 from pathlib import Path
 
-from pydantic import TypeAdapter
-
-from book_ocr.knowledge.apparatus.read import apparatus_claims
-from book_ocr.knowledge.candidates.config import CandidateConfig
-from book_ocr.knowledge.core.candidates.extract import collect_candidates
-from book_ocr.knowledge.core.contracts.ontology import BookOntology
-from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
-from book_ocr.knowledge.core.contracts.term_candidates import BookTermCandidates
-from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE, ONTOLOGY_DIRNAME
-from book_ocr.knowledge.core.taxonomy.align import align
-from book_ocr.knowledge.core.taxonomy.decisions import read_decisions
-from book_ocr.knowledge.core.taxonomy.input import (
+from kn_ontology.candidates.extract import collect_candidates
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings
+from kn_ontology.contracts.term_candidates import BookTermCandidates
+from kn_ontology.layout import MAPPINGS_RELATIVE, ONTOLOGY_DIRNAME
+from kn_ontology.taxonomy.align import align
+from kn_ontology.taxonomy.decisions import read_decisions
+from kn_ontology.taxonomy.input import (
     Scheme,
     SchemeInput,
     load_scheme,
     read_scheme_input,
 )
+from pydantic import TypeAdapter
+
+from book_ocr.knowledge.apparatus.read import apparatus_claims
+from book_ocr.knowledge.candidates.config import CandidateConfig
 from book_ocr.knowledge.ontology.build import load_source, ontology_from_source
 from book_ocr.knowledge.ontology.source import BookSource
 from book_ocr.knowledge.taxonomy.decisions import RunReviewStore

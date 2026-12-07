@@ -4,10 +4,11 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from book_ocr.knowledge.core.contracts.corpus_graph import CorpusKnowledgeGraph, CorpusMembership
-from book_ocr.knowledge.core.contracts.evidence import EvidenceSpan
-from book_ocr.knowledge.core.corpus.graph import group_corpus
-from book_ocr.knowledge.core.corpus.links import BOOKS_DIRNAME, CORPUS_GRAPH_FILENAME, book_folder
+from kn_ontology.contracts.corpus_graph import CorpusKnowledgeGraph, CorpusMembership
+from kn_ontology.contracts.evidence import EvidenceSpan
+from kn_ontology.corpus.graph import group_corpus
+from kn_ontology.corpus.links import BOOKS_DIRNAME, CORPUS_GRAPH_FILENAME, book_folder
+
 from book_ocr.knowledge.corpus.notes import HUBS_DIRNAME, corpus_notes
 from book_ocr.knowledge.corpus.publication import read_book_publication
 from book_ocr.recovery.publication.validate.check import validate_book

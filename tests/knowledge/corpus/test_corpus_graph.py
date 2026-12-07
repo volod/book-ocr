@@ -5,17 +5,17 @@ from pathlib import Path
 
 import pymupdf
 import pytest
+from kn_ontology.contracts.corpus_graph import (
+    CORPUS_GRAPH_SCHEMA_ID,
+    CorpusKnowledgeGraph,
+)
+from kn_ontology.contracts.taxonomy import MappingDecision
+from kn_ontology.corpus.links import CORPUS_GRAPH_FILENAME
+from kn_ontology.vault.metadata import OntologyProfile
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
 from book_ocr.contracts.catalog import read_current
-from book_ocr.knowledge.core.contracts.corpus_graph import (
-    CORPUS_GRAPH_SCHEMA_ID,
-    CorpusKnowledgeGraph,
-)
-from book_ocr.knowledge.core.contracts.taxonomy import MappingDecision
-from book_ocr.knowledge.core.corpus.links import CORPUS_GRAPH_FILENAME
-from book_ocr.knowledge.core.vault.metadata import OntologyProfile
 from book_ocr.knowledge.corpus.build import build_corpus
 from book_ocr.knowledge.corpus.publication import read_book_publication
 from book_ocr.knowledge.corpus.validate import validate_corpus

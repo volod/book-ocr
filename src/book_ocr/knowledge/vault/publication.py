@@ -2,32 +2,33 @@
 
 from pathlib import Path
 
-from book_ocr.knowledge.apparatus.read import apparatus_claims
-from book_ocr.knowledge.candidates.build import term_candidates_json
-from book_ocr.knowledge.candidates.config import load_candidate_config
-from book_ocr.knowledge.core.candidates.extract import collect_candidates
-from book_ocr.knowledge.core.contracts.graph import EntityNode
-from book_ocr.knowledge.core.contracts.ontology import BookOntology
-from book_ocr.knowledge.core.contracts.term_candidates import BookTermCandidates
-from book_ocr.knowledge.core.graph.native import term_graph
-from book_ocr.knowledge.core.graph.skos import skos_turtle
-from book_ocr.knowledge.core.graph.terms import entity_nodes
-from book_ocr.knowledge.core.layout import (
+from kn_ontology.candidates.extract import collect_candidates
+from kn_ontology.contracts.graph import EntityNode
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.contracts.term_candidates import BookTermCandidates
+from kn_ontology.graph.native import term_graph
+from kn_ontology.graph.skos import skos_turtle
+from kn_ontology.graph.terms import entity_nodes
+from kn_ontology.layout import (
     CANDIDATES_RELATIVE,
     MAPPINGS_RELATIVE,
     ONTOLOGY_DIRNAME,
     ONTOLOGY_RELATIVE,
 )
-from book_ocr.knowledge.core.vault.metadata import TURTLE_PATH, OntologyProfile, concept_paths
-from book_ocr.knowledge.core.vault.notes import (
+from kn_ontology.vault.metadata import TURTLE_PATH, OntologyProfile, concept_paths
+from kn_ontology.vault.notes import (
     CANDIDATES_NOTE,
     CONCEPTS_HUB,
     PROPOSALS_NOTE,
     add_mapping_notes,
     ontology_notes,
 )
-from book_ocr.knowledge.core.vault.profiles import apply_profile
-from book_ocr.knowledge.core.vault.taxonomy import VaultTaxonomy
+from kn_ontology.vault.profiles import apply_profile
+from kn_ontology.vault.taxonomy import VaultTaxonomy
+
+from book_ocr.knowledge.apparatus.read import apparatus_claims
+from book_ocr.knowledge.candidates.build import term_candidates_json
+from book_ocr.knowledge.candidates.config import load_candidate_config
 from book_ocr.knowledge.ontology.build import ontology_from_source, ontology_json
 from book_ocr.knowledge.ontology.source import book_source
 from book_ocr.knowledge.taxonomy.build import alignment_for_vault, taxonomy_json

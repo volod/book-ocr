@@ -1,12 +1,10 @@
 """The package layout's dependency rules: shared layers stay below the two domains.
 
-The knowledge domain's `core` is kn-ontology's staging copy: it must stay self-contained, so it
-can leave the package as a relocation. Recovery reaches knowledge only through the domain's
-public entry points, never a module inside it.
+The source-agnostic core lives in kn-ontology. Recovery reaches the book-specific knowledge
+adapters only through the domain's public entry points.
 """
 
 import ast
-import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -15,8 +13,7 @@ from tests.paths import PROJECT_ROOT
 PACKAGE_ROOT = PROJECT_ROOT / "src" / "book_ocr"
 ENTRY_MODULES = {"__init__.py", "__main__.py"}
 
-# Where the knowledge domain's book adapters still read recovery internals. The core reads none;
-# this set must not grow.
+# Where the knowledge domain's book adapters read recovery internals.
 KNOWLEDGE_READS_RECOVERY = {
     "book_ocr.recovery.document",
     "book_ocr.recovery.evaluation",
@@ -32,9 +29,8 @@ def _module(path: Path) -> str:
 
 
 KNOWLEDGE = "book_ocr.knowledge"
-CORE = f"{KNOWLEDGE}.core"
-ONTOLOGY_CONTRACTS = f"{CORE}.contracts"
-CORE_THIRD_PARTY = frozenset({"pydantic", "rdflib", "yaml"})
+ONTOLOGY_CONTRACTS = "kn_ontology.contracts"
+SHARED_ROOTS = ("book_ocr", "kn_ontology")
 
 
 def _imports(path: Path) -> Iterator[str]:
@@ -46,32 +42,14 @@ def _imports(path: Path) -> Iterator[str]:
 
 
 def _edges(package: str) -> set[tuple[str, str]]:
-    """Every (module, imported book_ocr module) pair for the modules under `package`."""
+    """Every (module, imported project module) pair for modules under `package`."""
     found: set[tuple[str, str]] = set()
     for path in sorted((PACKAGE_ROOT.parent / package.replace(".", "/")).rglob("*.py")):
         module = _module(path)
         for target in _imports(path):
-            if target == "book_ocr" or target.startswith("book_ocr."):
+            if any(target == root or target.startswith(f"{root}.") for root in SHARED_ROOTS):
                 found.add((module, target))
     return found
-
-
-def _all_imports(package: str) -> set[tuple[str, str]]:
-    """Every (module, imported module) pair under ``package``, third-party and stdlib too."""
-    folder = PACKAGE_ROOT.parent / package.replace(".", "/")
-    return {(_module(path), target) for path in folder.rglob("*.py") for target in _imports(path)}
-
-
-def core_leaks(edges: set[tuple[str, str]]) -> list[str]:
-    """Imports of the core that kn-ontology could not carry."""
-
-    def allowed(target: str) -> bool:
-        top = target.split(".")[0]
-        if top != "book_ocr":
-            return top in sys.stdlib_module_names or top in CORE_THIRD_PARTY
-        return target == CORE or target.startswith(f"{CORE}.")
-
-    return sorted(f"{module} -> {target}" for module, target in edges if not allowed(target))
 
 
 def _outside(edges: set[tuple[str, str]], *allowed: str) -> list[str]:
@@ -120,24 +98,17 @@ def test_knowledge_reads_recovery_only_through_the_known_seam() -> None:
     assert reached <= KNOWLEDGE_READS_RECOVERY, sorted(reached - KNOWLEDGE_READS_RECOVERY)
 
 
-def test_the_knowledge_core_is_self_contained() -> None:
-    edges = _all_imports(CORE)
-    assert edges, "the core holds modules"
-    assert core_leaks(edges) == []
-
-
-def test_the_core_check_refuses_a_planted_recovery_import() -> None:
-    planted = {(f"{CORE}.port", "book_ocr.recovery.review.lock")}
-    assert core_leaks(_all_imports(CORE) | planted) == [
-        f"{CORE}.port -> book_ocr.recovery.review.lock"
-    ]
+def test_the_knowledge_core_lives_in_the_installed_library() -> None:
+    knowledge = PACKAGE_ROOT / "knowledge"
+    assert not (knowledge / "core").exists()
+    assert not (knowledge / "core.py").exists()
 
 
 def test_recovery_reads_knowledge_only_through_its_public_entry_points() -> None:
     reached = sorted(
         f"{module} -> {target}"
         for module, target in _edges("book_ocr.recovery")
-        if target.startswith(f"{KNOWLEDGE}.") and not target.startswith(f"{ONTOLOGY_CONTRACTS}.")
+        if target.startswith(f"{KNOWLEDGE}.")
     )
     assert reached == []
     lazy = sorted(

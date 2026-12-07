@@ -8,16 +8,17 @@ release's notes are drawn from this page, and the owner chooses its version
 
 The ontology, term candidates, taxonomy mappings, knowledge graph, and corpus graph now use
 `kn-ontology.*` contracts. Change Python imports for these five models from
-`book_ocr.contracts` to the corresponding modules under `book_ocr.knowledge.core.contracts`
-until the separate library is adopted. The top-level catalog dispatches the records by schema ID.
+`book_ocr.contracts` to the corresponding modules under `kn_ontology.contracts`.
+The book-ocr catalog dispatches the records by schema ID.
 
 Evidence keeps the document ID, character range, role, and method. Page and note coordinates
 move into `locators` tagged `page` and `note`. Each concept's index source carries the printed
 page locators. Consumers can regenerate older exports and republish packages from their runs.
 
 The manifest is now schema `2.0.0`. It names the ontology, mappings, and graph at their new IDs
-and digests and records the staging library's `kn_ontology_version` as `0.1.0`. KN's staged
-reader must update its package pin and member models for the final release.
+and digests. `kn_ontology_version` records the installed Python distribution version, `0.1.0`
+at the Git tag `v1.0.0`. KN's staged reader must update its package pin and member models
+for the final release.
 [Record 0069](../impl/records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md)
 
 | Previous contract | Previous schema SHA-256 | Current contract | Current schema SHA-256 |
@@ -28,6 +29,80 @@ reader must update its package pin and member models for the final release.
 | `book-ocr.knowledge-graph` 1.1.0 | `911e985250673987a69a7f03c753e6e7cd819f59f5b67b334b630e06193e0705` | `kn-ontology.knowledge-graph` 1.0.0 | `2eb4db2bd07825c5f0c0fe9bf2886aefbccfa74ef0ffb2cf1dc5a8524f5a5c19` |
 | `book-ocr.corpus-graph` 1.0.0 | `4dd7499df9bf1ba5ce26c183639d921fdd146c3f6556e166caad24dfde071488` | `kn-ontology.corpus-graph` 1.0.0 | `05d24a75717e57cd918a8513b14859d6e0904e041350b1a6d9fdf5882cb49381` |
 | `book-ocr.knowledge-package` 1.1.0 | `8ec188117749b363e584ff83f40d0acf14af10ec67f66d85518a0239b89d22c9` | `book-ocr.knowledge-package` 2.0.0 | `b707afb6c51e4cd6033e44ed0cc0d5533b43dafd97686fa5f681d8a73bb14771` |
+
+## Ontology library imports
+
+Book-ocr installs kn-ontology transitively from the Git tag `v1.0.0`.
+Consumers that import it directly should specify the same
+`kn-ontology @ git+https://github.com/volod/kn-ontology@v1.0.0` reference.
+The book adapters and their public entry points remain under `book_ocr.knowledge`.
+[Adoption record](../impl/records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
+
+| Previous record module | Current record module |
+| --- | --- |
+| `book_ocr.contracts.corpus_graph` | `kn_ontology.contracts.corpus_graph` |
+| `book_ocr.contracts.graph` | `kn_ontology.contracts.graph` |
+| `book_ocr.contracts.ontology` | `kn_ontology.contracts.ontology` |
+| `book_ocr.contracts.taxonomy` | `kn_ontology.contracts.taxonomy` |
+| `book_ocr.contracts.term_candidates` | `kn_ontology.contracts.term_candidates` |
+
+| Previous staging import | Current import |
+| --- | --- |
+| `book_ocr.knowledge.core` | `kn_ontology` |
+| `book_ocr.knowledge.core.candidates` | `kn_ontology.candidates` |
+| `book_ocr.knowledge.core.candidates.config` | `kn_ontology.candidates.config` |
+| `book_ocr.knowledge.core.candidates.extract` | `kn_ontology.candidates.extract` |
+| `book_ocr.knowledge.core.candidates.patterns` | `kn_ontology.candidates.patterns` |
+| `book_ocr.knowledge.core.contracts` | `kn_ontology.contracts` |
+| `book_ocr.knowledge.core.contracts.base` | `kn_ontology.contracts.base` |
+| `book_ocr.knowledge.core.contracts.catalog` | `kn_ontology.contracts.catalog` |
+| `book_ocr.knowledge.core.contracts.corpus_graph` | `kn_ontology.contracts.corpus_graph` |
+| `book_ocr.knowledge.core.contracts.evidence` | `kn_ontology.contracts.evidence` |
+| `book_ocr.knowledge.core.contracts.graph` | `kn_ontology.contracts.graph` |
+| `book_ocr.knowledge.core.contracts.ontology` | `kn_ontology.contracts.ontology` |
+| `book_ocr.knowledge.core.contracts.structure` | `kn_ontology.contracts.structure` |
+| `book_ocr.knowledge.core.contracts.taxonomy` | `kn_ontology.contracts.taxonomy` |
+| `book_ocr.knowledge.core.contracts.term_candidates` | `kn_ontology.contracts.term_candidates` |
+| `book_ocr.knowledge.core.contracts.vocabulary` | `kn_ontology.contracts.vocabulary` |
+| `book_ocr.knowledge.core.corpus` | `kn_ontology.corpus` |
+| `book_ocr.knowledge.core.corpus.graph` | `kn_ontology.corpus.graph` |
+| `book_ocr.knowledge.core.corpus.links` | `kn_ontology.corpus.links` |
+| `book_ocr.knowledge.core.graph` | `kn_ontology.graph` |
+| `book_ocr.knowledge.core.graph.native` | `kn_ontology.graph.native` |
+| `book_ocr.knowledge.core.graph.skos` | `kn_ontology.graph.skos` |
+| `book_ocr.knowledge.core.graph.terms` | `kn_ontology.graph.terms` |
+| `book_ocr.knowledge.core.layout` | `kn_ontology.layout` |
+| `book_ocr.knowledge.core.lexicon` | `kn_ontology.lexicon` |
+| `book_ocr.knowledge.core.lexicon.consistency` | `kn_ontology.lexicon.consistency` |
+| `book_ocr.knowledge.core.lexicon.evidence` | `kn_ontology.lexicon.evidence` |
+| `book_ocr.knowledge.core.lexicon.labels` | `kn_ontology.lexicon.labels` |
+| `book_ocr.knowledge.core.ontology` | `kn_ontology.ontology` |
+| `book_ocr.knowledge.core.ontology.aliases` | `kn_ontology.ontology.aliases` |
+| `book_ocr.knowledge.core.ontology.assemble` | `kn_ontology.ontology.assemble` |
+| `book_ocr.knowledge.core.ontology.book` | `kn_ontology.ontology.book` |
+| `book_ocr.knowledge.core.ontology.claims` | `kn_ontology.ontology.claims` |
+| `book_ocr.knowledge.core.ontology.documents` | `kn_ontology.ontology.documents` |
+| `book_ocr.knowledge.core.ontology.relations` | `kn_ontology.ontology.relations` |
+| `book_ocr.knowledge.core.ontology.statements` | `kn_ontology.ontology.statements` |
+| `book_ocr.knowledge.core.ontology.terms` | `kn_ontology.ontology.terms` |
+| `book_ocr.knowledge.core.port` | `kn_ontology.port` |
+| `book_ocr.knowledge.core.taxonomy` | `kn_ontology.taxonomy` |
+| `book_ocr.knowledge.core.taxonomy.align` | `kn_ontology.taxonomy.align` |
+| `book_ocr.knowledge.core.taxonomy.decisions` | `kn_ontology.taxonomy.decisions` |
+| `book_ocr.knowledge.core.taxonomy.input` | `kn_ontology.taxonomy.input` |
+| `book_ocr.knowledge.core.taxonomy.match` | `kn_ontology.taxonomy.match` |
+| `book_ocr.knowledge.core.taxonomy.terms` | `kn_ontology.taxonomy.terms` |
+| `book_ocr.knowledge.core.vault` | `kn_ontology.vault` |
+| `book_ocr.knowledge.core.vault.metadata` | `kn_ontology.vault.metadata` |
+| `book_ocr.knowledge.core.vault.notes` | `kn_ontology.vault.notes` |
+| `book_ocr.knowledge.core.vault.profiles` | `kn_ontology.vault.profiles` |
+| `book_ocr.knowledge.core.vault.tags` | `kn_ontology.vault.tags` |
+| `book_ocr.knowledge.core.vault.taxonomy` | `kn_ontology.vault.taxonomy` |
+| `book_ocr.knowledge.core.vault.validate` | `kn_ontology.vault.validate` |
+| `book_ocr.knowledge.core.vault.validate.metadata` | `kn_ontology.vault.validate.metadata` |
+| `book_ocr.knowledge.core.vault.validate.profiles` | `kn_ontology.vault.validate.profiles` |
+| `book_ocr.knowledge.core.vault.validate.tags` | `kn_ontology.vault.validate.tags` |
+| `book_ocr.knowledge.core.vault.validate.types` | `kn_ontology.vault.validate.types` |
 
 ## Knowledge package schema 1.1.0: the scan condition
 
@@ -162,13 +237,8 @@ and reuses its stages.
 - Ontology and graphs moved to `book_ocr.knowledge`, which exports the same entry points the old
   `book_ocr.ontology` package did; the cross-book vault is `book_ocr.knowledge.corpus.build` and
   its check `book_ocr.knowledge.corpus.validate`.
-- Inside `book_ocr.knowledge`, the source-agnostic modules (claims and their acceptance,
-  candidate patterns, scheme loading and matching, the term graph and SKOS, cross-source grouping,
-  the ontology vault notes and profiles, and the lexicon checks) moved into
-  `book_ocr.knowledge.core`, the staging copy of the kn-ontology library
-  ([record 0068](../impl/records/0068-kn-ontology-extraction-kn-ontology-core-isolation.md)). The
-  names `book_ocr.knowledge` exports, `corpus.build`, and `corpus.validate` are unchanged, and
-  `book_ocr.knowledge` now also exports the entry points recovery uses.
+- Direct imports from the source-agnostic ontology core move to `kn_ontology`.
+  [Import migration](#ontology-library-imports)
 - The command list of `book-ocr --help` is in workflow order: recovery, evaluation, publication,
   knowledge, then `info`.
 - `book-ocr review-queue <run-dir>` is gone; the queue is built with

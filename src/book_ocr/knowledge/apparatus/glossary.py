@@ -9,9 +9,7 @@ and cross-references and are not part of the definition. ``1. ... 2. ...`` are s
 
 import re
 
-from book_ocr.contracts.markers import MARKER, MARKER_PREFIX_PATTERN
-from book_ocr.knowledge.apparatus.text import unmarked
-from book_ocr.knowledge.core.ontology.claims import (
+from kn_ontology.ontology.claims import (
     AliasClaim,
     Claims,
     RelationClaim,
@@ -20,8 +18,11 @@ from book_ocr.knowledge.core.ontology.claims import (
     list_items,
     trimmed,
 )
-from book_ocr.knowledge.core.ontology.documents import SourceDoc
-from book_ocr.knowledge.core.ontology.terms import is_label
+from kn_ontology.ontology.documents import SourceDoc
+from kn_ontology.ontology.terms import is_label
+
+from book_ocr.contracts.markers import MARKER, MARKER_PREFIX_PATTERN
+from book_ocr.knowledge.apparatus.text import unmarked
 
 _LEAD = rf"(?:{MARKER_PREFIX_PATTERN}[^}}]*\}}\}}\s*)*"
 # A marker token holds colons of its own, so a headword reads it as one piece.

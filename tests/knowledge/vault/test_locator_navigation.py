@@ -3,9 +3,9 @@
 from pathlib import Path
 
 import pytest
+from kn_ontology.contracts.ontology import BookOntology, IndexLocator
 from pydantic import ValidationError
 
-from book_ocr.knowledge.core.contracts.ontology import BookOntology, IndexLocator
 from book_ocr.knowledge.ontology.build import build_ontology
 from book_ocr.knowledge.recognition.check import recognition_cross_check
 from tests.helpers.locator_book import SECTION_CAP, joined_book, locator_book

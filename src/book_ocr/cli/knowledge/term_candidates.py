@@ -26,9 +26,10 @@ def term_candidates_cmd(
     ),
 ) -> None:
     """Publish printed term and entity proposals for review."""
+    from kn_ontology.layout import CANDIDATES_RELATIVE
+
     from book_ocr.knowledge.candidates.build import build_term_candidates, write_term_candidates
     from book_ocr.knowledge.candidates.config import load_candidate_config
-    from book_ocr.knowledge.core.layout import CANDIDATES_RELATIVE
 
     try:
         record = build_term_candidates(

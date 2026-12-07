@@ -28,15 +28,15 @@ make book-ocr-ontology BOOK_RUN=<run-dir>
 
 | Module | Role |
 | --- | --- |
-| `src/book_ocr/knowledge/core/contracts/ontology.py` | The `kn-ontology.ontology` 1.0.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
+| `kn_ontology.contracts.ontology` | The `kn-ontology.ontology` 1.0.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
 | `src/book_ocr/knowledge/ontology/source.py` | The book's evidence source: the projected documents of a run, the role each one plays (glossary, index, body), the taint of each span, and the printed-page map |
-| `src/book_ocr/knowledge/core/ontology/documents.py` | A document and its blocks as the core reads them, and how a span of one becomes evidence |
+| `kn_ontology.ontology.documents` | A document and its blocks as the core reads them, and how a span of one becomes evidence |
 | `src/book_ocr/knowledge/apparatus/glossary.py`, `index.py`, `index_case.py`, `index_wraps.py` | The readers of the printed apparatus: glossary entries, and index lines (their levels by case and order, and entries printed over several lines) |
-| `src/book_ocr/knowledge/core/ontology/statements.py` | Plain relationship and alias statements in running text |
-| `src/book_ocr/knowledge/core/ontology/assemble.py`, `aliases.py`, `relations.py`, `book.py` | What the evidence supports, and the proposals for the rest |
-| `src/book_ocr/knowledge/core/ontology/terms.py` | Concept keys, label checks, and the stable ids |
-| `src/book_ocr/knowledge/core/contracts/term_candidates.py`, `src/book_ocr/knowledge/core/candidates/patterns.py` | The typed candidate record and the printed-term rules |
-| `src/book_ocr/knowledge/core/vault/notes.py` | The concepts hub, concept notes, and review notes |
+| `kn_ontology.ontology.statements` | Plain relationship and alias statements in running text |
+| `kn_ontology.ontology` (`assemble`, `aliases`, `relations`, `book`) | What the evidence supports, and the proposals for the rest |
+| `kn_ontology.ontology.terms` | Concept keys, label checks, and the stable ids |
+| `kn_ontology.contracts.term_candidates`, `kn_ontology.candidates.patterns` | The typed candidate record and the printed-term rules |
+| `kn_ontology.vault.notes` | The concepts hub, concept notes, and review notes |
 | `src/book_ocr/knowledge/ontology/build.py`, `src/book_ocr/cli/knowledge/ontology.py` | `build_ontology`, `write_ontology`, and `book-ocr ontology` |
 | `src/book_ocr/testing/ontology_pages.py` | The planted book and its gold |
 
@@ -47,21 +47,16 @@ book enters git.
 
 ### The ontology core and its port
 
-The source-agnostic part of the knowledge domain sits in one subpackage,
-`src/book_ocr/knowledge/core/`. The
-[standalone library interface](https://github.com/volod/kn-ontology/blob/main/docs/impl/current/product-core.md)
-describes the extracted package. Book-ocr uses the staging copy until the published ref
-passes the [extraction gate](../../records/0071-kn-ontology-extraction-kn-ontology-library-extraction.md).
-The core holds the ontology claims and their acceptance, term-candidate patterns and
-extraction, scheme loading, mapping
-proposals and decisions, the term subgraph and its Turtle, cross-source grouping, the Obsidian
-notes and metadata profiles with their checks, and the lexicon cross-checks. It imports only the
-standard library, pydantic, rdflib, PyYAML, and its own modules. `tests/test_package_layout.py`
-enforces that boundary. Recovery calls knowledge behavior through `book_ocr.knowledge` and shares
-the record types through the ontology core's contracts.
+Book-ocr uses the source-agnostic builders and contracts from `kn_ontology`, pinned to the
+published Git tag `v1.0.0`. The library owns claim acceptance, term-candidate extraction,
+scheme loading and matching, the term graph and SKOS, cross-source grouping, the ontology
+notes and metadata profiles, and the lexicon cross-check. Recovery calls book-specific
+knowledge behavior through `book_ocr.knowledge` and uses shared types from
+`kn_ontology.contracts`. `tests/test_package_layout.py` guards this boundary.
+[Standalone library interface](https://github.com/volod/kn-ontology/blob/v1.0.0/docs/impl/current/product-core.md)
 
-The core reads everything producer-specific through the protocols of
-`src/book_ocr/knowledge/core/port.py`, which book-ocr implements beside it:
+The core reads producer-specific evidence through protocols in `kn_ontology.port`.
+Book-ocr supplies the following implementations.
 
 | Port | What it supplies | book-ocr's implementation |
 | --- | --- | --- |
@@ -76,9 +71,9 @@ and printed cross-reference edges, the nested corpus vault, and the bridge into 
 stay book adapters. The lexicon check reports its own flag type, and the adapter turns each flag
 into the `book-ocr.recognition-review` row the queue holds. The candidate configuration that
 `book_ocr.knowledge.CandidateConfig` names is the core's, refusing also a gazetteer label that
-holds a marker token. The split changed no output: every vault, record, Turtle file, corpus file,
-and package member of the planted books is byte-identical across it
-([record 0068](../../records/0068-kn-ontology-extraction-kn-ontology-core-isolation.md)).
+holds a marker token. The adoption reproduces the post-migration vaults, records, Turtle,
+corpus, and package of both planted books byte for byte.
+[Adoption record](../../records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
 
 ## Evidence
 
@@ -463,7 +458,7 @@ Use the vault's `--section-cap`, `--slug`, `--reference-grammar`, and `--candida
 overrides any of them. `--language` sets the language tag for labels and definitions.
 By default the projection's script detector supplies it. The command reports node and edge
 counts. In Python, import `build_knowledge_graph` and `write_knowledge_graph` from
-`book_ocr.knowledge`. To read the JSON, use `BookKnowledgeGraph` in `book_ocr.knowledge.core.contracts.graph`
+`book_ocr.knowledge`. To read the JSON, use `BookKnowledgeGraph` in `kn_ontology.contracts.graph`
 or the [contract catalog](library-interface.md#record-contracts).
 
 The `kn-ontology.knowledge-graph` 1.0.0 record contains concepts, evidenced typed entities,

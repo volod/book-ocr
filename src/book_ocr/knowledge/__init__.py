@@ -1,10 +1,10 @@
 """Knowledge: the source-grounded ontology, term candidates, taxonomy alignment, and graphs.
 
 The domain reads a recovery through its published projection and builds what a reader navigates.
-The source-agnostic part, kn-ontology's staging copy, is `core`: it reads its evidence through a
-[port](core/port.py) and imports nothing of recovery. The book adapters beside it implement that
-port over the projection (`ontology.source`), the vault (`vault.conventions`), and the run's review
-store (`taxonomy.decisions`), read the printed `apparatus`, and publish the records of one run.
+The source-agnostic builders in kn-ontology read evidence through the protocols in
+`kn_ontology.port`. The book adapters implement that port over the projection
+(`ontology.source`), the vault (`vault.conventions`), and the run's review store
+(`taxonomy.decisions`), read the printed `apparatus`, and publish the records of one run.
 `recognition` feeds advisory cross-checks back into recovery review.
 
 The names below are the domain's public entry points, imported on first use. Recovery imports the
@@ -16,16 +16,17 @@ from typing import TYPE_CHECKING
 from book_ocr.support.lazy import lazy_exports
 
 if TYPE_CHECKING:
+    from kn_ontology.corpus.links import local_wikis
+    from kn_ontology.graph.skos import skos_turtle
+    from kn_ontology.vault.metadata import OntologyProfile
+    from kn_ontology.vault.notes import CONCEPTS_HUB
+
     from book_ocr.knowledge.candidates.build import (
         build_term_candidates,
         term_candidates_json,
         write_term_candidates,
     )
     from book_ocr.knowledge.candidates.config import CandidateConfig
-    from book_ocr.knowledge.core.corpus.links import local_wikis
-    from book_ocr.knowledge.core.graph.skos import skos_turtle
-    from book_ocr.knowledge.core.vault.metadata import OntologyProfile
-    from book_ocr.knowledge.core.vault.notes import CONCEPTS_HUB
     from book_ocr.knowledge.graph.build import (
         build_knowledge_graph,
         graph_json,
@@ -74,23 +75,23 @@ __all__ = [
 __getattr__ = lazy_exports(
     __name__,
     {
-        "CONCEPTS_HUB": "book_ocr.knowledge.core.vault.notes",
+        "CONCEPTS_HUB": "kn_ontology.vault.notes",
         "CandidateConfig": "book_ocr.knowledge.candidates.config",
-        "OntologyProfile": "book_ocr.knowledge.core.vault.metadata",
+        "OntologyProfile": "kn_ontology.vault.metadata",
         "align_taxonomy": "book_ocr.knowledge.taxonomy.build",
         "build_knowledge_graph": "book_ocr.knowledge.graph.build",
         "build_ontology": "book_ocr.knowledge.ontology.build",
         "build_term_candidates": "book_ocr.knowledge.candidates.build",
         "current_alignment": "book_ocr.knowledge.taxonomy.build",
         "graph_json": "book_ocr.knowledge.graph.build",
-        "local_wikis": "book_ocr.knowledge.core.corpus.links",
+        "local_wikis": "kn_ontology.corpus.links",
         "mapping_decisions_path": "book_ocr.knowledge.taxonomy.decisions",
         "ontology_findings": "book_ocr.knowledge.vault.findings",
         "ontology_json": "book_ocr.knowledge.ontology.build",
         "recognition_cross_check": "book_ocr.knowledge.recognition.check",
         "registered_inputs": "book_ocr.knowledge.taxonomy.build",
         "save_mapping_decision": "book_ocr.knowledge.taxonomy.decisions",
-        "skos_turtle": "book_ocr.knowledge.core.graph.skos",
+        "skos_turtle": "kn_ontology.graph.skos",
         "taxonomy_inputs_path": "book_ocr.knowledge.taxonomy.build",
         "taxonomy_json": "book_ocr.knowledge.taxonomy.build",
         "term_candidates_json": "book_ocr.knowledge.candidates.build",

@@ -2,11 +2,12 @@
 
 from pathlib import Path
 
-from book_ocr.knowledge.core.contracts.corpus_graph import CorpusBook
-from book_ocr.knowledge.core.contracts.ontology import BookOntology
-from book_ocr.knowledge.core.contracts.taxonomy import BookTaxonomyMappings
-from book_ocr.knowledge.core.corpus.graph import BookPublication, book_publication
-from book_ocr.knowledge.core.layout import MAPPINGS_RELATIVE, ONTOLOGY_RELATIVE
+from kn_ontology.contracts.corpus_graph import CorpusBook
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings
+from kn_ontology.corpus.graph import BookPublication, book_publication
+from kn_ontology.layout import MAPPINGS_RELATIVE, ONTOLOGY_RELATIVE
+
 from book_ocr.knowledge.vault.conventions import BOOK_VAULT
 from book_ocr.recovery.publication.validate.load import read_render_manifest
 

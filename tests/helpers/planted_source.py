@@ -2,11 +2,12 @@
 
 import re
 
+from kn_ontology.contracts.evidence import NoteLocator, PageLocator
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.ontology.assemble import assemble_ontology
+from kn_ontology.ontology.documents import DocRole, Fragment, SourceDoc
+
 from book_ocr.knowledge.apparatus.read import apparatus_claims
-from book_ocr.knowledge.core.contracts.evidence import NoteLocator, PageLocator
-from book_ocr.knowledge.core.contracts.ontology import BookOntology
-from book_ocr.knowledge.core.ontology.assemble import assemble_ontology
-from book_ocr.knowledge.core.ontology.documents import DocRole, Fragment, SourceDoc
 from book_ocr.knowledge.ontology.source import BookSource, PageMap
 from book_ocr.recovery.publication.projection.locations import PageTarget
 

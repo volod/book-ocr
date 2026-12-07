@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 
 import pytest
+from kn_ontology.contracts import catalog as ontology_catalog
 
 from book_ocr.contracts import catalog
-from book_ocr.knowledge.core.contracts import catalog as ontology_catalog
 
 
 def test_schema_export_check_and_regeneration(tmp_path: Path) -> None:

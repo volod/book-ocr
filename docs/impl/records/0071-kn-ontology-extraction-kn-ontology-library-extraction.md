@@ -55,13 +55,22 @@ a versioned schema catalog and an in-memory Markdown fixture for downstream test
 | --- | --- |
 | `tests/knowledge/core/contracts/test_evidence.py` | `tests/contracts/test_evidence.py`, including all field and locator cases |
 | Candidate list symbols, unresolved spans and blocks, fragmented evidence, and normalization in `tests/knowledge/core/candidates/test_readers.py` | `tests/candidates/test_readers.py` |
-| Printed-index personal-name exclusion in `test_inverted_index_names_are_excluded_with_their_claims` | Original book-ocr test, to be relocated beside its printed-index adapter during adoption |
+| Printed-index personal-name exclusion in `test_inverted_index_names_are_excluded_with_their_claims` | book-ocr's `tests/knowledge/apparatus/test_index_attribution.py` |
 | Taxonomy normalization, evidence, and mapping ID stability in `tests/knowledge/core/taxonomy/test_match.py` | `tests/taxonomy/test_match.py` |
 
 ## Acceptance evidence
 
-Status: local implementation verified on 2026-12-07. Pushed CI and installation from the Git
-ref are pending. `make ci` passed in the target checkout on Python 3.12.16 with 82 tests and 69
+Status: accepted on 2026-12-07. The owner verified the standalone library and published
+[`v1.0.0`](https://github.com/volod/kn-ontology/releases/tag/v1.0.0) at
+`c14010b8456a58061c14a8d994dee3b37f655c61`.
+[Published GitHub CI](https://github.com/volod/kn-ontology/actions/runs/47800182946)
+passed on Python 3.12 and 3.13. With uv 0.13.7 and Python 3.12.16, a clean
+`uv pip install "kn-ontology @ git+https://github.com/volod/kn-ontology@v1.0.0"`
+installed with the three declared runtime dependencies and built the expected three concepts
+from `kn_ontology.testing.planted_source`. All five exports from the installed catalog matched
+the record 0069 schemas byte for byte.
+
+In the earlier local check, `make ci` passed on Python 3.12.16 with 82 tests and 69
 source files checked by mypy. Markdown and plan checks passed. The independent test suite builds
 ontology, candidate, taxonomy, graph, corpus, vault, and lexicon results from synthetic Markdown.
 A clean Python 3.12.16 installation of the built wheel declared exactly the three runtime
@@ -76,7 +85,6 @@ with branch measurement enabled against its 90% release quality floor.
 
 ## Handoff
 
-Keep `kn-ontology-library-extraction` open in the human-assisted lane until the owner publishes
-the ref. Check GitHub CI and repeat the fixture smoke from that Git ref. Then unblock
-`book-ocr-kn-ontology-adoption`. The target plan tracks coverage before first publication,
-including the install check, and retains optional knowledge-ordering research.
+Publication closes the human-assisted task and satisfies the adoption prerequisite.
+[Record 0072](0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md) records
+the combined plan transition and book-ocr's adoption checks.

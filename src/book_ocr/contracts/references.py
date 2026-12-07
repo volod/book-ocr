@@ -9,10 +9,10 @@ Nothing here copies the sentence the number was read in.
 
 from typing import Literal, Self
 
+from kn_ontology.contracts.structure import ReferenceTarget as ReferenceTarget
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
-from book_ocr.knowledge.core.contracts.structure import ReferenceTarget as ReferenceTarget
 
 REFERENCES_SCHEMA_ID: Literal["book-ocr.references"] = "book-ocr.references"
 REFERENCES_SCHEMA_VERSION: Literal["1.1.0"] = "1.1.0"

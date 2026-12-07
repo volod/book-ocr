@@ -20,6 +20,18 @@ produce follow [heavy runs and evidence](heavy-runs-and-evidence.md).
 The lockfile is committed. After changing dependencies in `pyproject.toml`, run `make lock` and
 include the resulting `uv.lock` change.
 
+For co-development, bootstrap book-ocr and install the local kn-ontology checkout in editable
+mode.
+
+```bash
+make bootstrap
+KN_ONTOLOGY_DIR=../kn-ontology make kn-ontology-editable
+```
+
+The target resolves relative paths from the book-ocr root and installs the checkout editable
+into `.venv` using the dependencies already installed by `make bootstrap`. It leaves
+`uv.lock` intact. Run `make bootstrap` again to restore the locked Git release.
+
 ## Quality workflows
 
 `make ci` is the required fast gate. GitHub Actions runs its explicit alias, `make ci-github`, on

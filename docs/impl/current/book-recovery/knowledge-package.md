@@ -30,9 +30,10 @@ their sidecars. The ontology, mapping,
 and graph records carry an optional `licence` field that a run leaves absent and the package
 sets. Packaging leaves the run's own `ontology/` files untouched.
 
-The manifest is `book-ocr.knowledge-package` schema `2.0.0`. It records `kn_ontology_version`
-and the identities, versions, and digests of the ontology, taxonomy mappings, and knowledge
-graph under `kn-ontology.*`. The reader checks the declared schemas against its catalog and
+The manifest is `book-ocr.knowledge-package` schema `2.0.0`. Its `kn_ontology_version` field
+records the installed Python distribution version. It also records the identities, versions,
+and digests of the ontology, taxonomy mappings, and knowledge graph under `kn-ontology.*`.
+The reader checks the declared schemas against its catalog and
 each member's role and contract against its path. Republish pre-2.0.0 packages from their
 runs to use this reader. The term-candidate and corpus-graph contracts are standalone exports.
 [Contract migration](../../../releases/unreleased.md#ontology-record-contracts-and-knowledge-package-200)

@@ -15,14 +15,14 @@ the highest-priority candidate in each lane after filtering open task prerequisi
 external and manual dependencies before starting.
 
 The Stage 1 capabilities, `scanned-book-recovery` and `pdf-source-ontology`, are shipped: every
-fix the Obsidian checklists routed has landed. Before the final release, Stage 4 moves the
-source-agnostic ontology core into the separate `kn-ontology` library
-([design](../design/kn-ontology.md)). The owner chose this order so each consumer re-pins once.
-The human-assisted task `book-ocr-release-finalization` then cuts the final release and moves
-both consumers onto it. KN
-Event Horizon's staged import passed against the release candidate `v1.0.0rc1` at KN revision
-`1ab0e55`, and loc-lm-bench's mounted check passed at the same tag. Since then the package schema
-moved to `1.1.0` with the scan-condition record
+fix the Obsidian checklists routed has landed. Stage 4 shipped the source-agnostic ontology
+core in the separate `kn-ontology` library
+([adoption record](records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)).
+The human-assisted task `book-ocr-release-finalization` cuts the final release and moves
+both consumers onto it, so each consumer re-pins once. KN Event Horizon's staged import passed
+against the release candidate `v1.0.0rc1` at KN revision `1ab0e55`, and loc-lm-bench's mounted
+check passed at the same tag. Since then the package schema moved to `1.1.0` with the
+scan-condition record
 ([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)), and the
 library was regrouped into recovery and knowledge domains with no alias kept for an old import
 path or command form. The package now uses schema `2.0.0` with the migrated ontology contracts
@@ -35,53 +35,6 @@ another repository are named in `Dependencies`; the cross-project order is the
 
 ### Stage 4 kn-ontology library extraction -- `kn-ontology-extraction`
 
-#### book-ocr-kn-ontology-adoption
-
-book-ocr still carries its staging copy of the core. It switches to the library and removes
-that copy.
-
-1. Declare kn-ontology as a PEP 508 git reference pinned at the extracted commit, and update
-   `uv.lock`.
-2. Import `kn_ontology` wherever the core was used, and delete `src/book_ocr/knowledge/core/` and
-   its tests.
-3. Keep the book adapters and the end-to-end tests. Relocate
-   `test_inverted_index_names_are_excluded_with_their_claims` to the printed-index adapter tests
-   before deleting the staging core tests.
-4. Add a Make target that installs a local kn-ontology checkout editable into `.venv`, from a
-   directory given in an environment variable, without changing the lock.
-5. Write the migration rows for every moved import path.
-
-- Serves: `kn-ontology-extraction` -- [Stage 4 kn-ontology library extraction](../design/spec.md#stage-4-kn-ontology-library-extraction)
-- Agent status: CLEAR
-- Requires: `kn-ontology-library-extraction`
-- Dependencies: the extracted kn-ontology commit, reachable from GitHub.
-- User-visible outcome: book-ocr behaves as before, and a consumer gets kn-ontology by installing
-  book-ocr. The docs say which imports moved and how a consumer that imports kn-ontology pins it.
-- Scope boundary:
-  - In scope: the dependency and lock, the import switch, the deletion, the development target,
-    the library interface and current-state docs, and the unreleased notes with the migration
-    table.
-  - Out of scope: re-rendering the target scan's vaults and the Obsidian harness, which run
-    under `book-ocr-release-finalization`; the tags; and any consumer repository.
-- Data and artifact paths: `pyproject.toml`, `uv.lock`, `Makefile` or `make/`, `src/book_ocr/`,
-  `tests/`, `docs/impl/current/book-recovery/`, `docs/releases/unreleased.md`, and a task record.
-- Execution path:
-  1. Switch, rerun the captured outputs, and run `make ci` and `make quality`.
-  2. Make a clean-venv wheel run of ontology, profiles, and packaging.
-  3. Run a scratch consumer test: a project depending only on book-ocr's git reference resolves
-     kn-ontology, and a project that also pins kn-ontology at another reference fails to
-     resolve.
-- Acceptance gates:
-  - No module below `src/book_ocr/` defines what kn-ontology exports. The layout test now
-    refuses a `book_ocr.knowledge.core` package.
-  - Every captured output is byte-identical to the post-migration capture in
-    [record 0069](records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md).
-  - The wheel run passes. Both scratch-consumer cases behave as stated, with the uv version
-    recorded.
-  - The migration table covers every moved path.
-- Documentation target: [Library interface](current/book-recovery/library-interface.md) and
-  [Source ontology](current/book-recovery/source-ontology.md).
-
 #### stage-4-implementation-audit (optional)
 
 Each Stage 4 task proves its own step. The seams between them still need checking as a whole:
@@ -90,7 +43,6 @@ install.
 
 - Serves: `kn-ontology-extraction` -- [Stage 4 kn-ontology library extraction](../design/spec.md#stage-4-kn-ontology-library-extraction)
 - Agent status: CLEAR
-- Requires: `book-ocr-kn-ontology-adoption`
 - Dependencies: none.
 - User-visible outcome: Every Stage 4 promise maps to a test, and every seam has an integration
   test that fails when the seam is broken.
@@ -109,29 +61,6 @@ install.
 - Documentation target: [Book recovery](current/book-recovery.md).
 
 ## Human-Assisted Tasks
-
-### Stage 4 kn-ontology library extraction -- `kn-ontology-extraction`
-
-#### kn-ontology-library-extraction
-
-Verify the standalone library at the pushed Git ref so book-ocr can adopt it. The
-[extraction record](records/0071-kn-ontology-extraction-kn-ontology-library-extraction.md)
-preserves the migration, local evidence, and test mapping.
-
-- Serves: `kn-ontology-extraction` -- [Stage 4 kn-ontology library extraction](../design/spec.md#stage-4-kn-ontology-library-extraction)
-- Agent status: BLOCKED BY HUMAN
-- Dependencies: the owner publishes the kn-ontology Git release and provides its ref.
-- User-visible outcome: A clean environment installs the typed library from a reachable Git ref
-  and builds an ontology from the shipped synthetic fixture.
-- Scope boundary: Verify the published extraction and its schema digests. Book-ocr's import
-  switch and the removal of its staging core belong to `book-ocr-kn-ontology-adoption`.
-- Data and artifact paths: the kn-ontology Git ref, its CI run, and the extraction record.
-- Execution path: Check green CI for the published commit. Install the Git ref into a fresh
-  environment and build a planted ontology using `kn_ontology.testing`.
-- Acceptance gates: Pushed CI passes. The clean Git installation uses the three runtime
-  dependencies and produces the expected concepts. The installed catalog exports the five
-  baseline schemas byte for byte.
-- Documentation target: [Source ontology](current/book-recovery/source-ontology.md).
 
 ### Stage 3 KN Event Horizon integration -- `kn-event-horizon-integration`
 
@@ -158,7 +87,7 @@ fixtures that passed. Since the candidate, several things changed:
   then `2.0.0` with the `kn-ontology.*` contracts
   ([record 0069](records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md));
 - the library's module paths, moved by the package layout, and one command form, removed, with no
-  alias kept; Stage 4 moves the source-agnostic ontology core to `kn_ontology`.
+  alias kept. Stage 4 moved the source-agnostic ontology core to `kn_ontology`.
 
 The release is therefore a breaking change for both consumers. Both pin `v1.0.0rc1`:
 
@@ -189,9 +118,8 @@ opens a pull request against a consumer repository, only when the owner asks.
    `make quality`, and the clean-venv wheel run of recovery, ontology, profiles, and packaging
    with the knowledge package.
 3. Owner: review the checklist -- every acceptance on the same build, schemas and contracts
-   frozen, the wheel run green -- and choose the version. Push a kn-ontology tag first; the agent
-   then moves book-ocr's kn-ontology reference from the commit to that tag and reruns `make ci`.
-   Merge into `main`, and push the book-ocr tag there.
+   frozen, the wheel run green, and the kn-ontology tag verified -- and choose the version.
+   Merge into `main` and push the book-ocr tag there.
 4. Agent, in each consumer when the owner asks: re-pin to the tag, list every `book_ocr` import
    and `book-ocr` command form against the release notes' migration table, move them, and run
    the consumer's checks. A consumer gets kn-ontology through book-ocr and pins it itself only at
@@ -208,7 +136,6 @@ opens a pull request against a consumer repository, only when the owner asks.
 
 - Serves: `kn-event-horizon-integration` -- [Stage 3 KN Event Horizon integration](../design/spec.md#stage-3-kn-event-horizon-integration)
 - Agent status: HUMAN-GATED
-- Requires: `book-ocr-kn-ontology-adoption`
 - Dependencies:
   - Agent support is ready: the four ontology-profile vaults and a corpus vault of the handbook
     and the planted companion book, re-rendered after record 0067; both checklists with verdicts

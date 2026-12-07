@@ -2,10 +2,11 @@
 
 from html import escape
 
-from book_ocr.knowledge.core.contracts.corpus_graph import CorpusHub, CorpusKnowledgeGraph
-from book_ocr.knowledge.core.corpus.graph import corpus_graph_bytes
-from book_ocr.knowledge.core.corpus.links import CORPUS_GRAPH_FILENAME, book_folder
-from book_ocr.knowledge.core.vault.metadata import ascii_markdown
+from kn_ontology.contracts.corpus_graph import CorpusHub, CorpusKnowledgeGraph
+from kn_ontology.corpus.graph import corpus_graph_bytes
+from kn_ontology.corpus.links import CORPUS_GRAPH_FILENAME, book_folder
+from kn_ontology.vault.metadata import ascii_markdown
+
 from book_ocr.recovery.publication.vault.constants import TOC_FILENAME
 
 CORPUS_INDEX = "index.md"

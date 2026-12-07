@@ -5,6 +5,7 @@ from shutil import copytree
 
 import pymupdf
 import pytest
+from kn_ontology.vault.metadata import OntologyProfile
 
 from book_ocr.knowledge import (
     align_taxonomy,
@@ -15,7 +16,6 @@ from book_ocr.knowledge import (
     write_ontology,
     write_term_candidates,
 )
-from book_ocr.knowledge.core.vault.metadata import OntologyProfile
 from book_ocr.knowledge.corpus.build import build_corpus
 from book_ocr.knowledge.taxonomy.decisions import save_mapping_decision
 from book_ocr.knowledge_package.build import write_package

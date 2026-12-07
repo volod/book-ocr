@@ -3,11 +3,11 @@
 from collections.abc import Sequence
 from pathlib import Path
 
+from kn_ontology.contracts.corpus_graph import CorpusDecision, CorpusKnowledgeGraph
+from kn_ontology.corpus.graph import group_corpus
+from kn_ontology.corpus.links import CORPUS_GRAPH_FILENAME, local_wikis
 from pydantic import TypeAdapter
 
-from book_ocr.knowledge.core.contracts.corpus_graph import CorpusDecision, CorpusKnowledgeGraph
-from book_ocr.knowledge.core.corpus.graph import group_corpus
-from book_ocr.knowledge.core.corpus.links import CORPUS_GRAPH_FILENAME, local_wikis
 from book_ocr.knowledge.corpus.notes import corpus_notes
 from book_ocr.knowledge.corpus.publication import read_book_publication
 from book_ocr.knowledge.corpus.tree import stage_book
