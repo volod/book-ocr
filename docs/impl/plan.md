@@ -35,45 +35,6 @@ another repository are named in `Dependencies`; the cross-project order is the
 
 ### Stage 4 kn-ontology library extraction -- `kn-ontology-extraction`
 
-#### kn-ontology-library-extraction
-
-The core leaves book-ocr: the isolated subpackage and its contracts become `kn_ontology` in the
-`volod/kn-ontology` repository, with tests that need no recovery run.
-
-1. Move the core with its git history where the template allows, and its tests and catalog.
-2. Write `kn_ontology.testing`, an in-memory evidence source over synthetic Markdown documents
-   with planted glossary terms, aliases, relationships, near-misses, a planted reference scheme,
-   and a second source sharing concepts.
-3. Port each moved test to that fixture, and commit the schemas.
-
-- Serves: `kn-ontology-extraction` -- [Stage 4 kn-ontology library extraction](../design/spec.md#stage-4-kn-ontology-library-extraction)
-- Agent status: CLEAR
-- Requires: `kn-ontology-repository`
-- Dependencies: none. Commits and pushes in `volod/kn-ontology` happen when the owner asks, as in
-  any repository.
-- User-visible outcome: kn-ontology installs from git without book-ocr. It is a typed library with
-  committed schemas and synthetic fixtures that another project can test against.
-- Scope boundary:
-  - In scope: the code, tests, fixtures, schemas, and current-state docs in kn-ontology, and its
-    plan entry closing the intake.
-  - Out of scope: any behavior change, a command-line interface, a package-index release, the
-    tag (the release task pins one), and book-ocr's own changes.
-- Data and artifact paths: the kn-ontology checkout (`src/kn_ontology/`, `tests/`, `schemas/`,
-  `docs/`). Here, a task record.
-- Execution path: move and port in kn-ontology, run its `make ci`, then install it into a clean
-  venv from its git commit and run a smoke import that builds an ontology from
-  `kn_ontology.testing`.
-- Acceptance gates:
-  - kn-ontology's `make ci` passes on a pushed commit.
-  - A clean venv with no book-ocr installs it with only `pydantic`, `rdflib`, and `pyyaml` as
-    runtime dependencies.
-  - Every assertion of a moved book-ocr test has a counterpart in kn-ontology, or stays in
-    book-ocr as an adapter or end-to-end test. The record lists the mapping.
-  - Its schemas match the exports in
-    [record 0069](records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md) byte for byte.
-- Documentation target: kn-ontology's current-state docs. Here,
-  [Source ontology](current/book-recovery/source-ontology.md) links to them.
-
 #### book-ocr-kn-ontology-adoption
 
 book-ocr still carries its staging copy of the core. It switches to the library and removes
@@ -83,7 +44,9 @@ that copy.
    `uv.lock`.
 2. Import `kn_ontology` wherever the core was used, and delete `src/book_ocr/knowledge/core/` and
    its tests.
-3. Keep the book adapters and the end-to-end tests.
+3. Keep the book adapters and the end-to-end tests. Relocate
+   `test_inverted_index_names_are_excluded_with_their_claims` to the printed-index adapter tests
+   before deleting the staging core tests.
 4. Add a Make target that installs a local kn-ontology checkout editable into `.venv`, from a
    directory given in an environment variable, without changing the lock.
 5. Write the migration rows for every moved import path.
@@ -149,40 +112,26 @@ install.
 
 ### Stage 4 kn-ontology library extraction -- `kn-ontology-extraction`
 
-#### kn-ontology-repository
+#### kn-ontology-library-extraction
 
-The library needs its own repository before code can move. The owner creates `volod/kn-ontology`
-from the `agent-py` template. The agent then personalizes it as
-[record 0001](records/0001-project-identity-personalize-template-project.md) did for this
-repository. It writes kn-ontology's specification and capability registry from the
-[library's scope](../design/kn-ontology.md#the-librarys-scope), and plans the code intake as a
-task that this repository's `kn-ontology-library-extraction` carries out.
+Verify the standalone library at the pushed Git ref so book-ocr can adopt it. The
+[extraction record](records/0071-kn-ontology-extraction-kn-ontology-library-extraction.md)
+preserves the migration, local evidence, and test mapping.
 
 - Serves: `kn-ontology-extraction` -- [Stage 4 kn-ontology library extraction](../design/spec.md#stage-4-kn-ontology-library-extraction)
 - Agent status: BLOCKED BY HUMAN
-- Dependencies: the owner creates the repository from the template and gives the agent a
-  checkout. The agent can prepare the specification text and the registry now, from the
-  design page.
-- User-visible outcome: kn-ontology exists with its identity, its governance and CI, a
-  specification whose registry lists the library's capabilities, and a plan for the intake.
-  Knowledge ordering for linear artifacts is listed as a planned research capability.
-- Scope boundary:
-  - In scope: the identity, the README, the specification, the registry, the plan, and green CI
-    on the template's skeleton.
-  - Out of scope: the code, which comes with `kn-ontology-library-extraction`; any tag; and any
-    other repository.
-- Data and artifact paths: the kn-ontology checkout. Here, a task record.
-- Execution path: the owner creates the repository. The agent personalizes it, writes the
-  specification and the plan, and runs `make ci` and `make plan-status` there.
-- Human step: creating `volod/kn-ontology` from the template, and asking for each commit and
-  push.
-- Acceptance gates:
-  - The repository exists and its `make ci` passes.
-  - Its registry names every capability in the library's scope, each with an evaluation, and
-    its plan holds the intake task.
-  - Nothing in it names a book-ocr type.
-- Documentation target: [kn-ontology design](../design/kn-ontology.md), with a link to the
-  repository's specification.
+- Dependencies: the owner publishes the kn-ontology Git release and provides its ref.
+- User-visible outcome: A clean environment installs the typed library from a reachable Git ref
+  and builds an ontology from the shipped synthetic fixture.
+- Scope boundary: Verify the published extraction and its schema digests. Book-ocr's import
+  switch and the removal of its staging core belong to `book-ocr-kn-ontology-adoption`.
+- Data and artifact paths: the kn-ontology Git ref, its CI run, and the extraction record.
+- Execution path: Check green CI for the published commit. Install the Git ref into a fresh
+  environment and build a planted ontology using `kn_ontology.testing`.
+- Acceptance gates: Pushed CI passes. The clean Git installation uses the three runtime
+  dependencies and produces the expected concepts. The installed catalog exports the five
+  baseline schemas byte for byte.
+- Documentation target: [Source ontology](current/book-recovery/source-ontology.md).
 
 ### Stage 3 KN Event Horizon integration -- `kn-event-horizon-integration`
 

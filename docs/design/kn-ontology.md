@@ -133,8 +133,8 @@ The ontology family moves to the `kn-ontology` namespace, one family per record:
 
 ## The library's scope
 
-The scope below is a draft for kn-ontology's own specification. The repository task turns it
-into that repository's spec and registry.
+The [standalone specification](https://github.com/volod/kn-ontology/blob/main/docs/design/spec.md)
+defines the library's capabilities, their boundaries, and their evaluations.
 
 - **Evidence-grounded ontology records.** A concept, alias, or relationship is accepted only
   when cited source text settles it. An ambiguous or ungrounded claim stays a proposal.

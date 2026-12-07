@@ -48,9 +48,12 @@ book enters git.
 ### The ontology core and its port
 
 The source-agnostic part of the knowledge domain sits in one subpackage,
-`src/book_ocr/knowledge/core/`, which the separate kn-ontology library will take over
-([design](../../../design/kn-ontology.md#what-moves-and-what-stays)). It holds the ontology
-claims and their acceptance, term-candidate patterns and extraction, scheme loading, mapping
+`src/book_ocr/knowledge/core/`. The
+[standalone library interface](https://github.com/volod/kn-ontology/blob/main/docs/impl/current/product-core.md)
+describes the extracted package. Book-ocr uses the staging copy until the published ref
+passes the [extraction gate](../../records/0071-kn-ontology-extraction-kn-ontology-library-extraction.md).
+The core holds the ontology claims and their acceptance, term-candidate patterns and
+extraction, scheme loading, mapping
 proposals and decisions, the term subgraph and its Turtle, cross-source grouping, the Obsidian
 notes and metadata profiles with their checks, and the lexicon cross-checks. It imports only the
 standard library, pydantic, rdflib, PyYAML, and its own modules. `tests/test_package_layout.py`
