@@ -28,7 +28,7 @@ from book_ocr.recovery.document.structure.constants import (
     PAGE_NUMBER_BAND,
 )
 from book_ocr.recovery.document.structure.folios.folio_chain import Observation, folio_chain
-from book_ocr.recovery.document.structure.hierarchy.headings import front_matter_title
+from book_ocr.recovery.document.structure.hierarchy.headings import standalone_section_title
 from book_ocr.recovery.document.structure.lines import Line
 from book_ocr.recovery.document.structure.text import (
     header_key,
@@ -179,7 +179,7 @@ def _header_line(line: Line, number_ids: set[str]) -> bool:
         return False
     if len(text) > HEADER_MAX_CHARS or len(text.split()) > HEADER_MAX_WORDS:
         return False
-    if _numeral(text) is not None or front_matter_title(text):
+    if _numeral(text) is not None or standalone_section_title(text):
         return False
     parts = split_heading(text)
     return not (parts is not None and parts.number)

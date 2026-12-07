@@ -124,6 +124,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pymupdf" },
     { name = "pyyaml" },
+    { name = "rdflib" },
     { name = "typer" },
 ]
 
@@ -136,7 +137,6 @@ dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "radon" },
-    { name = "rdflib" },
     { name = "ruff" },
     { name = "shellcheck-py" },
 ]
@@ -167,7 +167,7 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=6,<8" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "radon", marker = "extra == 'dev'", specifier = "==6.0.1" },
-    { name = "rdflib", marker = "extra == 'dev'", specifier = ">=7.6,<8" },
+    { name = "rdflib", specifier = ">=7.6,<8" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.11,<0.17" },
     { name = "shellcheck-py", marker = "extra == 'dev'", specifier = "==0.11.0.1" },
     { name = "typer", specifier = ">=0.12" },

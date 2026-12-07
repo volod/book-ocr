@@ -29,7 +29,7 @@ from book_ocr.recovery.document.structure.text import (
     split_heading,
 )
 
-_FRONT = frozenset(
+_STANDALONE_TITLES = frozenset(
     {
         "preface",
         "foreword",
@@ -39,6 +39,11 @@ _FRONT = frozenset(
         "bibliography",
         "references",
         "index",
+        "errata",
+        "erratum",
+        "errataaddendum",
+        "corrigenda",
+        "corrigendum",
     }
 )
 _BARE_CHAPTER = re.compile(r"^\d{1,2}$")
@@ -75,10 +80,10 @@ def headings_of(
     return _once(found)
 
 
-def front_matter_title(text: str) -> bool:
-    """A section name a book prints alone, such as Preface, Index, or List of Acronyms."""
+def standalone_section_title(text: str) -> bool:
+    """A section name a book prints alone, such as Preface, Index, or Errata."""
     letters = re.sub(r"[^a-z]", "", norm_space(text).lower())
-    return letters in _FRONT or term_list_role(text) is not None
+    return letters in _STANDALONE_TITLES or term_list_role(text) is not None
 
 
 def _once(found: list[Heading]) -> list[Heading]:
@@ -249,7 +254,7 @@ def _typography(line: Line) -> Heading | None:
     text = norm_space(line.text)
     if line.y_frac > TYPOGRAPHY_MAX_Y or not _short(text):
         return None
-    if not front_matter_title(text):
+    if not standalone_section_title(text):
         return None
     title = clean_title(text)
     if not title:

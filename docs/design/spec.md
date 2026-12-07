@@ -165,7 +165,9 @@ The load-bearing properties:
   every engine and image variant that read it, with engine, model, and parameter identity. A
   correction -- by agreement across variants, by a model, or by a reviewer -- is a recorded edit over
   that raw text together with its evidence. Both renderings show the corrected text; the ledger
-  keeps the diff.
+  keeps the diff. A typo verified on the page is part of the transcription. A bound errata section
+  stays citable on its own page, with links to amended pages when the printed-page
+  map settles them.
 - **Model-assisted correction is evidence-constrained.** A language or vision model may propose
   replacing a probable misreading where the scan and the surrounding text support it. It may not
   rewrite, summarise, modernise, reorder, complete, or translate, and it may not supply a value,

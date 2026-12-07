@@ -53,17 +53,6 @@ _CORPUS: tuple[tuple[str, MemberRole, str | None], ...] = (
 )
 _SIDECAR_ROLES: frozenset[MemberRole] = frozenset(("citations", "references", "metadata"))
 _SCAN_CONDITION = re.compile(SCAN_CONDITION_NAME_PATTERN)
-# Every contract a member validates as, and the manifest's own.
-PACKAGE_CONTRACTS = (
-    CITATIONS_SCHEMA_ID,
-    REFERENCES_SCHEMA_ID,
-    ONTOLOGY_SCHEMA_ID,
-    TAXONOMY_SCHEMA_ID,
-    GRAPH_SCHEMA_ID,
-    SUMMARY_SCHEMA_ID,
-    SCAN_CONDITION_SCHEMA_ID,
-    PACKAGE_SCHEMA_ID,
-)
 
 
 def scan_condition_member(source_sha256: str) -> str:
@@ -127,13 +116,17 @@ def describe(path: str, data: bytes) -> PackageMember:
 
 
 def contract_digests() -> list[ContractDigest]:
+    """The contracts of all supported member roles, plus the manifest itself."""
+    schemas = {PACKAGE_SCHEMA_ID, SCAN_CONDITION_SCHEMA_ID}
+    schemas.update(schema_id for _, schema_id in _FIXED.values() if schema_id is not None)
+    schemas.update(schema_id for _, _, schema_id in _CORPUS if schema_id is not None)
     return [
         ContractDigest(
             schema_id=schema_id,
             schema_version=family(schema_id).version,
             sha256=schema_digest(schema_id),
         )
-        for schema_id in sorted(PACKAGE_CONTRACTS)
+        for schema_id in sorted(schemas)
     ]
 
 

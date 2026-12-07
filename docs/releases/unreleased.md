@@ -4,6 +4,15 @@ The changes on `main` after the release candidate that a consumer must re-check.
 release's notes are drawn from this page, and the owner chooses its version
 ([plan](../impl/plan.md#book-ocr-release-finalization)).
 
+## Stage 4 audit fixes
+
+Bound errata headings open their own vault sections and corpus documents. Printed typos stay
+citable on their original pages, and uniquely resolved page references in the errata link back
+to them. `validate-package` reports the member path when a JSON member contains an array or
+scalar in place of a record. It parses the packaged SKOS scheme and checks the rights declared
+on the scheme.
+[Stage 4 audit](../impl/records/0073-kn-ontology-extraction-stage-4-implementation-audit.md)
+
 ## Ontology record contracts and knowledge package 2.0.0
 
 The ontology, term candidates, taxonomy mappings, knowledge graph, and corpus graph now use

@@ -75,6 +75,9 @@ candidate on the frozen pilot and the whole target scan, and records the fixes i
 nested index lines, folios on a scan whose text block drifts or whose pages repeat or go
 missing, upside-down pages read upright, the page image a PDF-reading engine receives, stable
 ontology proposal ids, the scorer's speed, and an import cycle the installed wheel hit.
+The [Stage 4 implementation audit](../records/0073-kn-ontology-extraction-stage-4-implementation-audit.md)
+maps the extraction to its tests, including the book adapters, contract identity, package
+verification, and installation through the published dependency.
 
 | Page | What it answers |
 | --- | --- |

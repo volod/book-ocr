@@ -75,6 +75,12 @@ holds a marker token. The adoption reproduces the post-migration vaults, records
 corpus, and package of both planted books byte for byte.
 [Adoption record](../../records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
 
+The Stage 4 audit checks that whole-block uncertainty reaches `SourceDoc`, the taxonomy
+review store shares the worksheet lock, packaged records dispatch to the standalone models,
+and the runtime Git requirement resolves to the locked release. The replay includes both
+planted books and all four vault profiles.
+[Stage 4 audit and property map](../../records/0073-kn-ontology-extraction-stage-4-implementation-audit.md)
+
 ## Evidence
 
 The record reads the documents the corpus projection would write with the same section cap,

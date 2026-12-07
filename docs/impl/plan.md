@@ -17,7 +17,8 @@ external and manual dependencies before starting.
 The Stage 1 capabilities, `scanned-book-recovery` and `pdf-source-ontology`, are shipped: every
 fix the Obsidian checklists routed has landed. Stage 4 shipped the source-agnostic ontology
 core in the separate `kn-ontology` library
-([adoption record](records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)).
+([adoption record](records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md),
+[implementation audit](records/0073-kn-ontology-extraction-stage-4-implementation-audit.md)).
 The human-assisted task `book-ocr-release-finalization` cuts the final release and moves
 both consumers onto it, so each consumer re-pins once. KN Event Horizon's staged import passed
 against the release candidate `v1.0.0rc1` at KN revision `1ab0e55`, and loc-lm-bench's mounted
@@ -33,32 +34,7 @@ another repository are named in `Dependencies`; the cross-project order is the
 
 ## Agent Implementation Tasks
 
-### Stage 4 kn-ontology library extraction -- `kn-ontology-extraction`
-
-#### stage-4-implementation-audit (optional)
-
-Each Stage 4 task proves its own step. The seams between them still need checking as a whole:
-the port, the catalog composition, the package manifest's contract list, and the transitive
-install.
-
-- Serves: `kn-ontology-extraction` -- [Stage 4 kn-ontology library extraction](../design/spec.md#stage-4-kn-ontology-library-extraction)
-- Agent status: CLEAR
-- Dependencies: none.
-- User-visible outcome: Every Stage 4 promise maps to a test, and every seam has an integration
-  test that fails when the seam is broken.
-- Scope boundary:
-  - In scope: a property-to-test map of the Stage 4 section and its registry row, a logic review
-    of the seams, and an integration test for each unpinned seam, shown once to fail with the
-    seam broken on purpose.
-  - Every finding is fixed here or in kn-ontology, or routed to a task.
-  - Out of scope: new capability.
-- Data and artifact paths: `tests/`, the kn-ontology checkout where a finding lands there, and a
-  task record.
-- Execution path: the
-  [closing implementation audit](../guide/planning-workflow.md#closing-implementation-audit).
-- Acceptance gates: the map covers every property of the Stage 4 section and registry row. Each
-  new seam test is shown failing with the seam broken. `make ci` passes here and in kn-ontology.
-- Documentation target: [Book recovery](current/book-recovery.md).
+No open agent implementation tasks.
 
 ## Human-Assisted Tasks
 

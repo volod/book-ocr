@@ -47,8 +47,9 @@ runs to use this reader. The term-candidate and corpus-graph contracts are stand
   `taxonomy-mappings.json` is always built with the default cap and slug; the package rebuilds
   the mappings with the package's options instead.
 - **The class on every member.** The manifest, every document's metadata, the five records, and
-  the SKOS scheme carry the declared class. `validate-package` refuses a member that records
-  another class.
+  the SKOS scheme carry the declared class. `validate-package` parses the Turtle and checks
+  `dcterms:accessRights` on its sole concept scheme. It refuses unreadable Turtle or a class
+  that differs from the manifest's.
 - **Deterministic bytes.** Canonical JSON, members in path order, and a ZIP stored uncompressed
   with fixed timestamps and modes (deflate output varies across zlib builds). The package
   SHA-256 is the manifest's SHA-256; it is the same for the directory and the ZIP form.
@@ -59,7 +60,9 @@ runs to use this reader. The term-candidate and corpus-graph contracts are stand
   replaced.
 - **What a consumer's unpacker refuses, the reader refuses.** `read_package` rejects a missing,
   changed, or unlisted member, an absolute or parent path, a link, a directory entry, and a
-  duplicate name, and validates every member that has a contract.
+  duplicate name, and validates every member that has a contract. JSON members must contain
+  objects. The manifest lists its own schema and every supported member schema, with each
+  version and the SHA-256 of its canonical schema export.
 - **The member set is fixed.** A manifest that agrees with its files is not enough: the reader
   requires the five fixed members, exactly one scan-condition record named for the manifest's
   source, the citations, references, and metadata sidecars of every

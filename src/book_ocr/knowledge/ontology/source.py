@@ -4,7 +4,7 @@ The ontology reads the same text the corpus publishes, so every evidence offset 
 consumer can open. An unresolved reading is a marker token in that text and never evidence. A
 block's own marker (low confidence, orphaned edit) taints the whole block; an unresolved span
 taints only the characters its token covers. `BookSource` implements the core's
-[evidence source](../core/port.py) over these documents.
+evidence source protocol in `kn_ontology.port` over these documents.
 """
 
 from dataclasses import dataclass, field

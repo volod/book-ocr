@@ -477,6 +477,13 @@ in the run's processing report. To enable the first queue build through a profil
 `recognition_cross_check: true`. To disable an existing queue's flags, rebuild with
 `--no-cross-check`. See [flag meanings and evidence](../impl/current/book-recovery/uncertainty-and-review.md#recognition-cross-check).
 
+For a printed typo, choose **Reject flag** after comparing the crop with the original page.
+Read bound errata in their own vault section and follow the printed-page link to compare the two
+passages. A separately scanned publisher addendum can use its own recovery run and page
+citations. Keep its edition and publication details and cite both sources when you use a
+corrected value.
+[Printed typos and publisher errata](../impl/current/book-recovery/uncertainty-and-review.md#printed-typos-and-publisher-errata)
+
 ## Corpus projection
 
 `book-ocr project` writes a retrieval corpus from a run that already has a document structure.

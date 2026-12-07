@@ -4,8 +4,10 @@ This page is the design detail behind
 [Stage 4 kn-ontology library extraction](spec.md#stage-4-kn-ontology-library-extraction). It records
 why the source-agnostic half of the knowledge domain moves into a separate library, `kn-ontology`,
 what moves and what stays, the port between them, the contracts, how the library reaches the
-consumers, and which other repositories it would serve. The book-ocr tasks are in the
-[plan](../impl/plan.md) under `kn-ontology-extraction`.
+consumers, and which other repositories it would serve. The
+[Stage 4 audit record](../impl/records/0073-kn-ontology-extraction-stage-4-implementation-audit.md)
+maps the extraction to its verification. The remaining release work is in the
+[plan](../impl/plan.md#book-ocr-release-finalization).
 
 ## Decision
 
