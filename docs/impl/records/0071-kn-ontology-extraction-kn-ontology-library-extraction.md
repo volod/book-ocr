@@ -78,7 +78,7 @@ dependencies and built the planted ontology and mapping proposals. The executabl
 imports of 54 transferred core modules match the source after rewriting import paths.
 
 All five schema exports match the originals and the SHA-256 values in
-[the migration notes](../../releases/unreleased.md) byte for byte. The original core and
+[the migration notes](../../releases/1.0.0.md) byte for byte. The original core and
 record migration tests in book-ocr passed (17 tests), as did its complete `make ci` (800 tests).
 The target coverage report was 80.50%
 with branch measurement enabled against its 90% release quality floor.

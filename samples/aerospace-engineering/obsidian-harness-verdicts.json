@@ -11,8 +11,8 @@
       "open-ontologies": "1.2.0"
     },
     "network": "none (container --network none; the app's update check is refused)",
-    "started": "2026-12-06T13:22:47.452Z",
-    "finished": "2026-12-06T13:25:52.339Z",
+    "started": "2026-12-07T13:30:31.853Z",
+    "finished": "2026-12-07T13:33:34.280Z",
     "reviewer": "agent, through the app (scripts/obsidian-harness)",
     "method": "Each item ran in the pinned Obsidian on a hardlinked copy of the vault, read-only but for its own .obsidian/, in a container with --network none under Xvfb, driven over the DevTools protocol. A verdict comes from the app's own state: the metadata cache's links and block anchors, the reading view's rendered sections (MathJax output, tables, loaded images), the workspace after a link is followed (the PDF viewer's page, the image view, the flashed anchor), the graph renderer, the Bases controller, and each plugin's loaded model, validation result, or index."
   },
@@ -1414,7 +1414,7 @@
         "errors": [
           "Parser error between line 144 column 38 and line 145 column 1: Unexpected end of file"
         ],
-        "engine": "Engine v1.2.0 ready on port 44659",
+        "engine": "Engine ready on port 35757",
         "notices": []
       },
       "screenshot": true,
@@ -1472,8 +1472,8 @@
       "name": "core",
       "plant": false,
       "digests": {
-        "app": "bbaf04472c2eb041903d59d72d4aeee01e214751fdcb16d734d8153aaeb7f615",
-        "view": "07e25c1cc088a518861634baf2dfce05889413acb769104abe3c2b43f2f21340",
+        "app": "fe4e1602a8c7871f5db165af3e1020635ebcaa97c806a106987bef819067e896",
+        "view": "2c93449d8d039bb6b1a9abb1d2d151b5d4b3c3215f97f29ff73217b4a2cf9da8",
         "files": 4199
       },
       "obsidian_version": "1.15.1",
@@ -1482,8 +1482,8 @@
           "version": "0.6.7"
         }
       },
-      "index_ms": 8653,
-      "ms": 81808,
+      "index_ms": 7922,
+      "ms": 80026,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
@@ -1507,8 +1507,8 @@
       "name": "tag-ontology",
       "plant": false,
       "digests": {
-        "app": "105213d7c6be55b9726bf5fc308cb7c3c0abbac577ac5b62a48364d8473f166d",
-        "view": "560a105042dc4ec14fc62a4ae87187e9da80b265a7fc507e8b4ecf1ca2fbd519",
+        "app": "ef2e2a5468fc3f660499bc66296d88d2ec2e54223cabe9e5246a05459c59dec2",
+        "view": "0b0c4de964274e68e12632e8a6dd1c68d77e9eac54acc2b75ad3b00e0e0b1468",
         "files": 4200
       },
       "obsidian_version": "1.15.1",
@@ -1517,8 +1517,8 @@
           "version": "0.14.6"
         }
       },
-      "index_ms": 8100,
-      "ms": 13907,
+      "index_ms": 8061,
+      "ms": 14240,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
@@ -1542,8 +1542,8 @@
       "name": "open-ontologies",
       "plant": false,
       "digests": {
-        "app": "6c0ee350bd085a6a9cb681b39c9dcdb490c1699e0cbfca9e56302054e66d3f51",
-        "view": "df261e0263646f599f387e82a71eda6601649a2d4cb096916da5dd09f0a25ce6",
+        "app": "a0d66d8474a3761fd8af3c6cbb9cfd77e02dcaab68ae55090af41c71b1bbe886",
+        "view": "1d75f033dbf2cd4043767032a6172cec4826962c2f075256c638bf639bf13102",
         "files": 4787
       },
       "obsidian_version": "1.15.1",
@@ -1552,8 +1552,8 @@
           "version": "0.1.4"
         }
       },
-      "index_ms": 8202,
-      "ms": 10099,
+      "index_ms": 8087,
+      "ms": 10019,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
@@ -1577,8 +1577,8 @@
       "name": "ontomark",
       "plant": false,
       "digests": {
-        "app": "2ed205ed7a3b6699187b9db3e3bf761956b0d1e4f04e7e59601297ad30f8d79a",
-        "view": "e04b33720f4609fe46b02d8cf80dde6311271d311efe45c5b0f4d4045a710a27",
+        "app": "e7a9476ae3813a6e9150c3d9b5aa29bf9f6e890d0981448804b7d1f420bdbf66",
+        "view": "fb10fa955b2dbfd161bad380fac5021bb81dc03837655ee665d4fa7efee75376",
         "files": 4788
       },
       "obsidian_version": "1.15.1",
@@ -1587,8 +1587,8 @@
           "version": "0.9.0"
         }
       },
-      "index_ms": 8140,
-      "ms": 12244,
+      "index_ms": 8806,
+      "ms": 12898,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
@@ -1612,14 +1612,14 @@
       "name": "corpus",
       "plant": false,
       "digests": {
-        "app": "78012964a62a9696afeac30c8a10425173a0dfba8dc61bf5f1a5d2207cf93037",
-        "view": "8e879bdd6ac865a80840e0c68a6eb011fe964c390c09e6bb1e30cef2b735cf6c",
+        "app": "67eb9b042d31a4d8ffbdc1cf5d85b1a463e28ec96ecad3e927e10df4952163f6",
+        "view": "108b9a9b4cabb1c81300bd8df382ba447ea473c3784c9d134c7a0d61870f3027",
         "files": 4249
       },
       "obsidian_version": "1.15.1",
       "plugins": {},
-      "index_ms": 10062,
-      "ms": 12026,
+      "index_ms": 9318,
+      "ms": 11260,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
@@ -1645,8 +1645,8 @@
       "digests": null,
       "obsidian_version": "1.15.1",
       "plugins": {},
-      "index_ms": 6878,
-      "ms": 32755,
+      "index_ms": 6811,
+      "ms": 32443,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
@@ -1685,8 +1685,8 @@
           "version": "0.14.6"
         }
       },
-      "index_ms": 5595,
-      "ms": 9201,
+      "index_ms": 5122,
+      "ms": 8716,
       "error": null,
       "console_errors": 1,
       "network_refused": 4,
@@ -1716,8 +1716,8 @@
           "version": "0.1.4"
         }
       },
-      "index_ms": 5558,
-      "ms": 6685,
+      "index_ms": 5557,
+      "ms": 6666,
       "error": null,
       "console_errors": 0,
       "network_refused": 4,
@@ -1747,7 +1747,7 @@
           "version": "0.9.0"
         }
       },
-      "index_ms": 5542,
+      "index_ms": 5547,
       "ms": 6146,
       "error": null,
       "console_errors": 0,

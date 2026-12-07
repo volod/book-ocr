@@ -109,7 +109,7 @@ Status: **accepted** on 2026-12-05.
 | --- | --- |
 | Synthetic fixture: the record names each repeated page with its first copy and the gap with its printed range and contents chapter, matching the vault's callouts | `tests/recovery/test_scan_condition.py`: the five copies name PDF 2-6; one `missing-pages` row (PDF 12 after PDF 6, pp. 6-8) and one `missing-chapter` row (`3 Power`, p. 7). The vault built from the same run says `unnumbered (PDF 7-8) repeat pp. 1-2 (PDF 2-3)`, `... (PDF 9-11) repeat pp. 3-5 (PDF 4-6)`, `Printed pp. 6-8 are not in the scan`, `Chapter 3 Power ... falls in those missing pages`, and its Pages row `pp. 6-8 ... holds chapter 3 Power`. The vault's rows equal the package's |
 | The package validates, verifies its hashes, and repeats byte for byte after resume | The record and the manifest validate against the committed schemas; `read_package` verifies every member; after `resume_run` the republished ZIP is `unchanged` with the same SHA-256, and the package SHA-256 equals the first publication's. A record with another source digest, another page count, or a page past the count is refused (`test_verification_refuses_a_record_about_another_scan`); dropping the member is refused (`test_package_seams.py`) |
-| Package schema version and release notes record the change | `book-ocr.knowledge-package` 1.1.0 (schema `8ec18811...`), `book-ocr.scan-condition` 1.0.0 (schema `d2439cfa...`), in [changes since 1.0.0rc1](../../releases/unreleased.md) |
+| Package schema version and release notes record the change | `book-ocr.knowledge-package` 1.1.0 (schema `8ec18811...`), `book-ocr.scan-condition` 1.0.0 (schema `d2439cfa...`), in [changes since 1.0.0rc1](../../releases/1.0.0.md) |
 | `make ci` | Passed: format, lint, typing, 758 tests, complexity, shell lint, links, spec-plan integrity, 29 contract families |
 
 **Target scan.** What ran: on 2026-12-05, on the development host (RTX 5050 Laptop GPU, unused:
@@ -144,7 +144,7 @@ sit beside the run evidence under `$DATA_DIR`.
   record and re-pins the final release. loc-lm-bench reads only `.md` and `.txt` from a
   projection, so the new file needs no change there; its re-pin of the final release confirms it.
 - `book-ocr-release` now names this schema change and starts its notes from
-  [changes since 1.0.0rc1](../../releases/unreleased.md).
+  [changes since 1.0.0rc1](../../releases/1.0.0.md).
 - Plan: the agent lane went from 1 task to 0; the human lane is unchanged at 4
   (`book-silent-misreading-routing`, `book-ontology-vault-review`, `stage-1-finalization`,
   `book-ocr-release`). `kn-event-horizon-integration` stays `planned` until both consumers
