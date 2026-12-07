@@ -5,29 +5,29 @@ from collections.abc import Sequence
 from os.path import relpath
 from pathlib import Path
 
+from kn_ontology.candidates.extract import collect_candidates
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings
+from kn_ontology.contracts.term_candidates import BookTermCandidates
+from kn_ontology.layout import MAPPINGS_RELATIVE, ONTOLOGY_DIRNAME
+from kn_ontology.taxonomy.align import align
+from kn_ontology.taxonomy.decisions import read_decisions
+from kn_ontology.taxonomy.input import (
+    Scheme,
+    SchemeInput,
+    load_scheme,
+    read_scheme_input,
+)
 from pydantic import TypeAdapter
 
-from book_ocr.contracts.ontology import BookOntology
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
-from book_ocr.contracts.term_candidates import BookTermCandidates
 from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.candidates.config import CandidateConfig
-from book_ocr.knowledge.candidates.extract import collect_candidates
-from book_ocr.knowledge.ontology.build import (
-    ONTOLOGY_DIRNAME,
-    load_source,
-    ontology_from_source,
-    write_record,
-)
+from book_ocr.knowledge.ontology.build import load_source, ontology_from_source
 from book_ocr.knowledge.ontology.source import BookSource
-from book_ocr.knowledge.taxonomy.decisions import read_mapping_decisions
-from book_ocr.knowledge.taxonomy.input import Scheme, SchemeInput, load_scheme, read_scheme_input
-from book_ocr.knowledge.taxonomy.match import propose_mappings
-from book_ocr.knowledge.taxonomy.terms import BookTerms
+from book_ocr.knowledge.taxonomy.decisions import RunReviewStore
 from book_ocr.recovery.publication.vault.constants import SECTION_CHAR_CAP
-from book_ocr.recovery.review.lock import review_lock
+from book_ocr.support.fsutil import write_record
 
-MAPPINGS_RELATIVE = f"{ONTOLOGY_DIRNAME}/taxonomy-mappings.json"
 _INPUTS = f"{ONTOLOGY_DIRNAME}/taxonomy-inputs.json"
 _INPUT_ADAPTER = TypeAdapter(list[SchemeInput])
 _ACRONYMS = CandidateConfig(enabled_types=["acronym"])
@@ -48,7 +48,7 @@ def align_taxonomy(
     run_dir: Path, manifests: Sequence[Path] = (), *, output: Path | None = None
 ) -> BookTaxonomyMappings:
     """Pin the given manifests (or reuse pinned inputs) and publish the run's mapping record."""
-    with review_lock(run_dir):
+    with RunReviewStore(run_dir).lock():
         inputs = [_relative_input(path, run_dir) for path in manifests] or registered_inputs(
             run_dir
         )
@@ -77,7 +77,7 @@ def alignment_for_vault(
     if not schemes:
         return None
     if "acronym" not in candidates.enabled_types:
-        candidates = collect_candidates(source, _ACRONYMS)
+        candidates = collect_candidates(source, _ACRONYMS, apparatus_claims(source))
     return _align(run_dir, source, book, candidates, schemes)
 
 
@@ -113,16 +113,4 @@ def _align(
     candidates: BookTermCandidates,
     schemes: list[Scheme],
 ) -> BookTaxonomyMappings:
-    terms = BookTerms(source, candidates)
-    decisions = read_mapping_decisions(run_dir)
-    proposals = [row for scheme in schemes for row in propose_mappings(book, terms, scheme)]
-    return BookTaxonomyMappings(
-        source_sha256=book.source_sha256,
-        schemes=[item.metadata for item in schemes],
-        mappings=[
-            row.model_copy(update={"state": decisions[row.mapping_id]})
-            if row.mapping_id in decisions
-            else row
-            for row in proposals
-        ],
-    )
+    return align(source, book, candidates, schemes, read_decisions(RunReviewStore(run_dir)))

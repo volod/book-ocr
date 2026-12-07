@@ -7,13 +7,15 @@ decisions themselves stay in `review/decisions.json`; this file only records tha
 
 from typing import Final, Literal
 
+from kn_ontology.contracts.taxonomy import MappingFields, MappingState, ReferenceScheme
+from kn_ontology.contracts.taxonomy import TaxonomyMapping as LocatedMapping
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
 from book_ocr.contracts.blocks import UncertaintyClass
 from book_ocr.contracts.recognition_review import RecognitionReviewEntry
 from book_ocr.contracts.resolve import OrphanReason
-from book_ocr.contracts.taxonomy import ReferenceScheme, TaxonomyMapping
+from book_ocr.contracts.review_evidence import EvidenceSpan
 
 MarkerKind = Literal["unreadable", "low-confidence", "formula-table", "page-failed"]
 MARKER_KINDS: tuple[MarkerKind, ...] = (
@@ -104,6 +106,22 @@ class ReviewQueueEntry(StrictRow):
         ):
             raise ValueError("queue entry box must be x0, y0, x1, y1 with positive area")
         return self
+
+
+class TaxonomyMapping(MappingFields):
+    """One directional SKOS mapping from the book concept to the reference concept."""
+
+    evidence: list[EvidenceSpan] = Field(min_length=1)
+    state: MappingState = "proposed"
+
+    @classmethod
+    def from_located(cls, mapping: LocatedMapping) -> "TaxonomyMapping":
+        return cls.model_validate(
+            {
+                **mapping.model_dump(exclude={"evidence"}),
+                "evidence": [EvidenceSpan.from_located(span) for span in mapping.evidence],
+            }
+        )
 
 
 class TaxonomyReviewEntry(StrictRow):

@@ -1,8 +1,9 @@
 """Read the glossary and index once for accepted ontology and candidate publication."""
 
+from kn_ontology.ontology.claims import Claims
+
 from book_ocr.knowledge.apparatus.glossary import glossary_claims
 from book_ocr.knowledge.apparatus.index import index_claims
-from book_ocr.knowledge.ontology.claims import Claims
 from book_ocr.knowledge.ontology.source import BookSource
 
 

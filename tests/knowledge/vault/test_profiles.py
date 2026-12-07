@@ -6,15 +6,9 @@ from pathlib import Path
 
 import pytest
 import yaml
-from rdflib import SKOS, Graph, Literal, URIRef
-from typer.testing import CliRunner
-
-from book_ocr.cli import book_app
-from book_ocr.contracts.ontology import BookOntology
-from book_ocr.knowledge import align_taxonomy, build_knowledge_graph, build_ontology, skos_turtle
-from book_ocr.knowledge.ontology.terms import relationship_id
-from book_ocr.knowledge.taxonomy.decisions import save_mapping_decision
-from book_ocr.knowledge.vault.metadata import (
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.ontology.terms import relationship_id
+from kn_ontology.vault.metadata import (
     CLASS_DIR,
     ENTITY_DIR,
     MAPPING_REVIEW,
@@ -25,9 +19,16 @@ from book_ocr.knowledge.vault.metadata import (
     OntologyProfile,
     concept_paths,
 )
-from book_ocr.knowledge.vault.tags import tag_ontology
-from book_ocr.knowledge.vault.taxonomy import VaultTaxonomy
-from book_ocr.knowledge.vault.validate.tags import dictionary_tags
+from kn_ontology.vault.tags import tag_ontology
+from kn_ontology.vault.taxonomy import VaultTaxonomy
+from kn_ontology.vault.validate.tags import dictionary_tags
+from rdflib import SKOS, Graph, Literal, URIRef
+from typer.testing import CliRunner
+
+from book_ocr.cli import book_app
+from book_ocr.knowledge import align_taxonomy, build_knowledge_graph, build_ontology, skos_turtle
+from book_ocr.knowledge.taxonomy.decisions import save_mapping_decision
+from book_ocr.knowledge.vault.conventions import BOOK_VAULT
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.validate import validate_book
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
@@ -80,15 +81,15 @@ def test_profile_cli_validates_and_repeats_with_the_same_content(
     assert _snapshot(vault) == _snapshot(_render(profile_run, tmp_path / "repeat", profile))
     assert json.loads((vault / "metadata/render.json").read_bytes())["ontology_profile"] == profile
     record = BookOntology.model_validate_json((vault / "ontology/ontology.json").read_bytes())
-    paths = concept_paths(record.concepts)
+    paths = concept_paths(record.concepts, BOOK_VAULT)
     for concept in record.concepts:
         props = _props(vault / paths[concept.concept_id])
         assert props["bocr_concept_id"] == concept.concept_id
         links = props["evidence"]
         assert isinstance(links, list)
         for span in concept.evidence:
-            assert f"[[{span.vault_file.removesuffix('.md')}#^{span.vault_anchor}]]" in links
-            assert f"^{span.vault_anchor}" in (vault / span.vault_file).read_text()
+            assert f"[[{span.note.file.removesuffix('.md')}#^{span.note.anchor}]]" in links
+            assert f"^{span.note.anchor}" in (vault / span.note.file).read_text()
     assert (vault / NATIVE_HUB).is_file()
     assert len(list((vault / "taxonomy").glob("*/index.md"))) == 3
     targets = (path for path in (vault / "taxonomy").glob("*/*.md") if path.name != "index.md")
@@ -248,7 +249,7 @@ def test_tag_projection_cites_a_cycle_without_putting_it_in_the_dictionary(
         }
     )
     record.relationships.append(back)
-    taxonomy = VaultTaxonomy(None, concept_paths(record.concepts))
+    taxonomy = VaultTaxonomy(None, concept_paths(record.concepts, BOOK_VAULT), BOOK_VAULT)
     _, dictionary, review = tag_ontology(record, taxonomy)
     path = tmp_path / TAG_DICTIONARY
     path.parent.mkdir()
@@ -256,5 +257,5 @@ def test_tag_projection_cites_a_cycle_without_putting_it_in_the_dictionary(
     assert dictionary_tags(tmp_path) == set(json.loads(dictionary))
     assert "# Cyclic broader links omitted" in review
     assert "[[concepts/circular-orbit]] -> [[concepts/geostationary-orbit]]" in review
-    assert f"#^{back.evidence[0].vault_anchor}]]" in review
+    assert f"#^{back.evidence[0].note.anchor}]]" in review
     assert back in record.relationships

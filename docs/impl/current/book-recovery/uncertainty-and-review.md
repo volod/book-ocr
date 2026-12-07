@@ -283,6 +283,18 @@ OCR correction workflow after checking the scan. Rebuilding preserves decisions 
 evidence. Accepting a taxonomy mapping while cross-checking calls for a queue rebuild so the
 worksheet can derive flags from the newly accepted label.
 
+### Printed typos and publisher errata
+
+Reject a recognition flag when the scan confirms the flagged spelling or value. The verdict
+persists across queue rebuilds, and the source reading remains citable. Bound errata appear as
+their own section, where readers can follow uniquely resolved printed-page references back to
+the amended pages. Keep a separately published errata sheet with its edition and publication
+details and cite it alongside the original passage when using the corrected value. OCR
+correction decisions are for readings verified against the scanned page.
+[Stage 4 audit](../../records/0073-kn-ontology-extraction-stage-4-implementation-audit.md)
+
+### Cross-check evidence and defaults
+
 The check remains opt-in. On the handbook's release run it raised 4,012 flags; a seeded sample
 of 33 read against the scan confirmed 9, every one a mapping defect (a locator into a page the
 scan holds but the mapper cannot link, or a locator under the wrong heading) and none a

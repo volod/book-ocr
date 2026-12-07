@@ -9,6 +9,7 @@ Nothing here copies the sentence the number was read in.
 
 from typing import Literal, Self
 
+from kn_ontology.contracts.structure import ReferenceTarget as ReferenceTarget
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
@@ -16,21 +17,6 @@ from book_ocr.contracts.base import ArtifactContract, StrictRow
 REFERENCES_SCHEMA_ID: Literal["book-ocr.references"] = "book-ocr.references"
 REFERENCES_SCHEMA_VERSION: Literal["1.1.0"] = "1.1.0"
 REFERENCES_KIND: Literal["book-references"] = "book-references"
-
-
-class ReferenceTarget(StrictRow):
-    """The block a resolved citation names, as offsets in that block's document."""
-
-    doc_id: str = Field(min_length=1)
-    block_id: str = Field(min_length=1)
-    char_start: int = Field(ge=0)
-    char_end: int = Field(ge=0)
-
-    @model_validator(mode="after")
-    def _span_is_forward(self) -> Self:
-        if self.char_end <= self.char_start:
-            raise ValueError("reference target span is empty")
-        return self
 
 
 class PrintedCitation(StrictRow):

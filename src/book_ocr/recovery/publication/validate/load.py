@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from book_ocr.knowledge.corpus.links import local_wikis
+from book_ocr.knowledge import local_wikis
 from book_ocr.recovery.document.structure.io import read_structure, structure_path
 from book_ocr.recovery.ledger.manifest import read_manifest
 from book_ocr.recovery.pipeline.config import read_config

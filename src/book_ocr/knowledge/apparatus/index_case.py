@@ -19,7 +19,7 @@ sits under the heading before it. No line sits under a heading across a letter h
 import re
 from bisect import bisect_left, bisect_right
 
-from book_ocr.knowledge.ontology.claims import unmarked
+from book_ocr.knowledge.apparatus.text import unmarked
 from book_ocr.recovery.publication.citations.index_segments import index_segments
 
 # Case marks a heading when at least this share of index lines open with a capital, and fewer

@@ -9,6 +9,8 @@ bytes, which keeps a consumer's snapshot identity stable across republication an
 
 from typing import Final, Literal, Self
 
+from kn_ontology.contracts.graph import LANGUAGE_TAG
+from kn_ontology.contracts.taxonomy import SHA256_PATTERN
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import (
@@ -17,13 +19,11 @@ from book_ocr.contracts.base import (
     ArtifactContract,
     StrictRow,
 )
-from book_ocr.contracts.graph import LANGUAGE_TAG
 from book_ocr.contracts.markers import MARKER_REASONS
 from book_ocr.contracts.projection import RedistributionClass
-from book_ocr.contracts.taxonomy import SHA256_PATTERN
 
 PACKAGE_SCHEMA_ID: Final = "book-ocr.knowledge-package"
-PACKAGE_SCHEMA_VERSION: Final = "1.1.0"
+PACKAGE_SCHEMA_VERSION: Final = "2.0.0"
 SUMMARY_SCHEMA_ID: Final = "book-ocr.review-summary"
 SUMMARY_SCHEMA_VERSION: Final = "1.0.0"
 MANIFEST_NAME: Final = "manifest.json"
@@ -89,9 +89,10 @@ class KnowledgePackageManifest(ArtifactContract):
     """`manifest.json`: the package's identity, provenance, rights, and member digests."""
 
     schema_id: Literal["book-ocr.knowledge-package"] = PACKAGE_SCHEMA_ID
-    schema_version: Literal["1.1.0"] = PACKAGE_SCHEMA_VERSION
+    schema_version: Literal["2.0.0"] = PACKAGE_SCHEMA_VERSION
     kind: Literal["book-ocr-knowledge-package"] = "book-ocr-knowledge-package"
     book_ocr_version: str = Field(min_length=1)
+    kn_ontology_version: str = Field(min_length=1)
     contracts: list[ContractDigest] = Field(min_length=1)
     source: PackageSource
     licence: RedistributionClass

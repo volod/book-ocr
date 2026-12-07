@@ -89,5 +89,11 @@ that repository that stayed there point at its `main` branch.
 | 0065 | `book-vault-block-anchors` | [0065-scanned-book-recovery-book-vault-block-anchors](0065-scanned-book-recovery-book-vault-block-anchors.md) |
 | 0066 | `book-concept-locator-navigation` | [0066-pdf-source-ontology-book-concept-locator-navigation](0066-pdf-source-ontology-book-concept-locator-navigation.md) |
 | 0067 | `book-index-entry-attribution` | [0067-pdf-source-ontology-book-index-entry-attribution](0067-pdf-source-ontology-book-index-entry-attribution.md) |
+| 0068 | `kn-ontology-core-isolation` | [0068-kn-ontology-extraction-kn-ontology-core-isolation](0068-kn-ontology-extraction-kn-ontology-core-isolation.md) |
+| 0069 | `kn-ontology-record-contracts` | [0069-kn-ontology-extraction-kn-ontology-record-contracts](0069-kn-ontology-extraction-kn-ontology-record-contracts.md) |
+| 0070 | `kn-ontology-repository` | [0070-kn-ontology-extraction-kn-ontology-repository](0070-kn-ontology-extraction-kn-ontology-repository.md) |
+| 0071 | `kn-ontology-library-extraction` | [0071-kn-ontology-extraction-kn-ontology-library-extraction](0071-kn-ontology-extraction-kn-ontology-library-extraction.md) |
+| 0072 | `book-ocr-kn-ontology-adoption` | [0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption](0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md) |
+| 0073 | `stage-4-implementation-audit` | [0073-kn-ontology-extraction-stage-4-implementation-audit](0073-kn-ontology-extraction-stage-4-implementation-audit.md) |
 
-Next unused sequence is `0068`.
+Next unused sequence is `0074`.

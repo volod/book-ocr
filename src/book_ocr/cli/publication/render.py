@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 
 import typer
+from kn_ontology.vault.metadata import OntologyProfile
 
 from book_ocr.cli import book_app
-from book_ocr.knowledge.vault.metadata import OntologyProfile
 from book_ocr.recovery.pipeline.constants import METADATA_DIRNAME, SOURCE_POLICY_SYMLINK
 from book_ocr.recovery.publication.vault.constants import (
     REFERENCE_REPORT_FILENAME,

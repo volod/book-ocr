@@ -4,15 +4,20 @@ import json
 from pathlib import Path
 
 import pytest
+from kn_ontology.contracts.evidence import EvidenceSpan
+from kn_ontology.contracts.ontology import (
+    BookOntology,
+    Concept,
+)
+from kn_ontology.ontology.terms import concept_id, concept_key
+from kn_ontology.vault.notes import CONCEPTS_HUB, PROPOSALS_NOTE, note_names
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
 from book_ocr.contracts.markers import MARKER
-from book_ocr.contracts.ontology import BookOntology, Concept, EvidenceSpan
 from book_ocr.contracts.review import ReviewQueue
 from book_ocr.knowledge.ontology.build import build_ontology, default_path, ontology_json
-from book_ocr.knowledge.ontology.terms import concept_id, concept_key
-from book_ocr.knowledge.vault.notes import CONCEPTS_HUB, PROPOSALS_NOTE, note_names
+from book_ocr.knowledge.vault.conventions import BOOK_VAULT
 from book_ocr.recovery.document.structure.build import build_structure
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.projection.build import project_corpus
@@ -43,7 +48,9 @@ def test_planted_concepts_aliases_and_relationships_match_the_gold(planted_run: 
     # An unresolved digit keeps the definition out and the headword in.
     assert concepts["dry mass"].definition is None
     # A term the index prints but the glossary does not define has no definition of its own.
-    assert concepts["orbit"].definition is None and concepts["orbit"].sources == ["index"]
+    assert concepts["orbit"].definition is None and [
+        source.kind for source in concepts["orbit"].sources
+    ] == ["index"]
     aliases = {
         (concept.key, alias.label) for concept in record.concepts for alias in concept.aliases
     }
@@ -117,7 +124,7 @@ def _assert_concept(corpus: Path, concept: Concept) -> None:
 def _accepted_evidence(concept: Concept) -> list[EvidenceSpan]:
     rows = list(concept.evidence)
     rows.extend(row for alias in concept.aliases for row in alias.evidence)
-    rows.extend(locator.evidence for locator in concept.locators)
+    rows.extend(locator.evidence for locator in concept.index_locators)
     return rows
 
 
@@ -130,13 +137,13 @@ def _assert_cited(corpus: Path, row: EvidenceSpan) -> None:
         (page["page"], block)
         for page in sidecar["pages"]
         for block in page["blocks"]
-        if block["block_id"] == row.block_id
+        if block["block_id"] == row.page.block_id
     ]
     assert len(blocks) == 1, row
     page, block = blocks[0]
-    assert page == row.pdf_page
+    assert page == row.page.page
     assert block["char_start"] <= row.char_start and row.char_end <= block["char_end"]
-    assert block["vault_file"] == row.vault_file and block["vault_anchor"] == row.vault_anchor
+    assert block["vault_file"] == row.note.file and block["vault_anchor"] == row.note.anchor
 
 
 def _text(corpus: Path, row: EvidenceSpan) -> str:
@@ -154,7 +161,7 @@ def test_vault_view_links_every_concept_to_its_evidence(planted_run: Path, tmp_p
     assert report.ok, [(item.check, item.file, item.detail) for item in report.findings]
     record = BookOntology.model_validate_json((vault / "ontology" / "ontology.json").read_text())
     assert ontology_json(record) == ontology_json(build_ontology(planted_run))
-    names = note_names(record.concepts)
+    names = note_names(record.concepts, BOOK_VAULT)
     hub = (vault / CONCEPTS_HUB).read_text()
     assert f"]({CONCEPTS_HUB})" in (vault / "00_Table_of_Contents.md").read_text()
     for concept in record.concepts:
@@ -162,9 +169,9 @@ def test_vault_view_links_every_concept_to_its_evidence(planted_run: Path, tmp_p
         assert f"concepts/{names[concept.concept_id]}.md" in hub
         assert f'bocr_concept_id: "{concept.concept_id}"' in note
         for row in concept.evidence:
-            assert f"(../{row.vault_file}#^{row.vault_anchor})" in note
-            anchor_note = (vault / row.vault_file).read_text()
-            assert f"^{row.vault_anchor}" in anchor_note
+            assert f"(../{row.note.file}#^{row.note.anchor})" in note
+            anchor_note = (vault / row.note.file).read_text()
+            assert f"^{row.note.anchor}" in anchor_note
     proposals = (vault / PROPOSALS_NOTE).read_text()
     assert "{{book-ocr-marker:" not in proposals and "\\[unresolved\\]" in proposals
     assert sum(line.startswith("- ") for line in proposals.splitlines()) == len(record.proposals)

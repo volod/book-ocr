@@ -1,33 +1,44 @@
-"""Persist evidence-scoped mapping verdicts outside the correction overlay."""
+"""The run's review directory as the core's review store, and mapping verdicts kept in it."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated
 
-from pydantic import Field, TypeAdapter
+from kn_ontology.contracts.taxonomy import MappingDecision
+from kn_ontology.taxonomy.decisions import DECISIONS_NAME, save_decision
 
-from book_ocr.contracts.taxonomy import MAPPING_ID_PATTERN, MappingDecision
-from book_ocr.knowledge.ontology.build import write_record
 from book_ocr.recovery.resolve.constants import REVIEW_DIRNAME
+from book_ocr.recovery.review.lock import review_lock
+from book_ocr.support.fsutil import write_record
 
-_ADAPTER = TypeAdapter(dict[Annotated[str, Field(pattern=MAPPING_ID_PATTERN)], MappingDecision])
+
+@dataclass(frozen=True, slots=True)
+class RunReviewStore:
+    """Records under ``<run>/review/``, serialized by the run's review lock."""
+
+    run_dir: Path
+
+    def path(self, name: str) -> Path:
+        return self.run_dir / REVIEW_DIRNAME / name
+
+    def read(self, name: str) -> bytes | None:
+        path = self.path(name)
+        return path.read_bytes() if path.is_file() else None
+
+    def write(self, name: str, text: str) -> None:
+        write_record(text, self.path(name))
+
+    @contextmanager
+    def lock(self) -> Iterator[None]:
+        with review_lock(self.run_dir):
+            yield
 
 
 def mapping_decisions_path(run_dir: Path) -> Path:
-    return run_dir / REVIEW_DIRNAME / "taxonomy-decisions.json"
-
-
-def read_mapping_decisions(run_dir: Path) -> dict[str, MappingDecision]:
-    path = mapping_decisions_path(run_dir)
-    if not path.is_file():
-        return {}
-    return _ADAPTER.validate_json(path.read_bytes())
+    return RunReviewStore(run_dir).path(DECISIONS_NAME)
 
 
 def save_mapping_decision(run_dir: Path, mapping_id: str, verdict: MappingDecision) -> None:
     """Save under the review lock before updating the derived queue."""
-    decisions = read_mapping_decisions(run_dir)
-    if mapping_id in decisions:
-        raise ValueError("this taxonomy mapping already has a decision")
-    decisions[mapping_id] = verdict
-    text = _ADAPTER.dump_json(dict(sorted(decisions.items())), indent=2).decode("ascii")
-    write_record(text + "\n", mapping_decisions_path(run_dir))
+    save_decision(RunReviewStore(run_dir), mapping_id, verdict)

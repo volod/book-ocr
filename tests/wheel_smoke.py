@@ -9,6 +9,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 import pymupdf
+from kn_ontology import project_info as ontology_info
 
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.projection import (
@@ -22,7 +23,7 @@ from book_ocr.contracts.projection import (
 from book_ocr.contracts.references import BookReferences
 from book_ocr.contracts.scan_condition import ScanCondition
 from book_ocr.contracts.structure import ITEM_KINDS
-from book_ocr.knowledge import build_knowledge_graph, build_ontology
+from book_ocr.knowledge import OntologyProfile, build_knowledge_graph, build_ontology
 from book_ocr.knowledge_package import read_package
 from book_ocr.recovery.document.structure.build import build_structure
 from book_ocr.recovery.pipeline.runner import resume_run
@@ -160,6 +161,11 @@ def verify_ontology(root: Path) -> None:
     assert "knowledge graph" in command("knowledge-graph", run, "--language", "en")
     assert (run / "ontology" / "book.ttl").is_file()
     print(f"Ontology: {len(record.concepts)} planted concepts, graph {len(graph.edges)} edges")
+    for profile in OntologyProfile:
+        vault = root / profile.value
+        result = command("render", run, "--output", vault, "--ontology-profile", profile.value)
+        assert "validate ok" in result
+    print(f"Vaults: {len(OntologyProfile)} ontology profiles rendered and validated")
 
 
 def verify_package(root: Path) -> None:
@@ -167,6 +173,7 @@ def verify_package(root: Path) -> None:
     archive = write_fixture_package(root / "package")
     package = read_package(archive)
     assert package.manifest.licence == LOCAL_ONLY
+    assert package.manifest.kn_ontology_version == ontology_info().version
     assert package.package_sha256 in command("validate-package", archive)
     roles = {member.role for member in package.manifest.members}
     assert {"document", "ontology", "skos", "mappings", "graph", "review-summary"} <= roles
@@ -208,6 +215,7 @@ def verify_pdf_forms(root: Path) -> None:
 def main() -> None:
     assert find_spec("llb") is None
     assert files("book_ocr").joinpath("py.typed").is_file()
+    assert files("kn_ontology").joinpath("py.typed").is_file()
     for asset in ("worksheet.html", "worksheet.css", "worksheet.js", "flow.js"):
         assert files("book_ocr.recovery.evaluation.pilot.worksheet").joinpath(asset).is_file()
     os.environ.pop("DATA_DIR", None)

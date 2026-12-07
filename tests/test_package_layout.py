@@ -1,4 +1,8 @@
-"""The package layout's dependency rules: shared layers stay below the two domains."""
+"""The package layout's dependency rules: shared layers stay below the two domains.
+
+The source-agnostic core lives in kn-ontology. Recovery reaches the book-specific knowledge
+adapters only through the domain's public entry points.
+"""
 
 import ast
 from collections.abc import Iterator
@@ -9,8 +13,7 @@ from tests.paths import PROJECT_ROOT
 PACKAGE_ROOT = PROJECT_ROOT / "src" / "book_ocr"
 ENTRY_MODULES = {"__init__.py", "__main__.py"}
 
-# Where the knowledge domain still reads recovery internals. Extracting the knowledge builder as
-# its own package narrows this set toward the projection contracts; it must not grow.
+# Where the knowledge domain's book adapters read recovery internals.
 KNOWLEDGE_READS_RECOVERY = {
     "book_ocr.recovery.document",
     "book_ocr.recovery.evaluation",
@@ -25,6 +28,11 @@ def _module(path: Path) -> str:
     return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
 
 
+KNOWLEDGE = "book_ocr.knowledge"
+ONTOLOGY_CONTRACTS = "kn_ontology.contracts"
+SHARED_ROOTS = ("book_ocr", "kn_ontology")
+
+
 def _imports(path: Path) -> Iterator[str]:
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.ImportFrom) and node.module and not node.level:
@@ -34,12 +42,12 @@ def _imports(path: Path) -> Iterator[str]:
 
 
 def _edges(package: str) -> set[tuple[str, str]]:
-    """Every (module, imported book_ocr module) pair for the modules under `package`."""
+    """Every (module, imported project module) pair for modules under `package`."""
     found: set[tuple[str, str]] = set()
     for path in sorted((PACKAGE_ROOT.parent / package.replace(".", "/")).rglob("*.py")):
         module = _module(path)
         for target in _imports(path):
-            if target == "book_ocr" or target.startswith("book_ocr."):
+            if any(target == root or target.startswith(f"{root}.") for root in SHARED_ROOTS):
                 found.add((module, target))
     return found
 
@@ -61,9 +69,9 @@ def test_support_imports_no_other_layer() -> None:
     assert _outside(_edges("book_ocr.support"), "book_ocr.support") == []
 
 
-def test_contracts_import_only_support() -> None:
+def test_contracts_import_only_support_and_shared_ontology_contracts() -> None:
     edges = _edges("book_ocr.contracts")
-    assert _outside(edges, "book_ocr.contracts", "book_ocr.support") == []
+    assert _outside(edges, "book_ocr.contracts", "book_ocr.support", ONTOLOGY_CONTRACTS) == []
 
 
 def test_no_product_module_imports_the_repository_tools() -> None:
@@ -88,3 +96,27 @@ def test_knowledge_reads_recovery_only_through_the_known_seam() -> None:
         if target.startswith("book_ocr.recovery.")
     }
     assert reached <= KNOWLEDGE_READS_RECOVERY, sorted(reached - KNOWLEDGE_READS_RECOVERY)
+
+
+def test_the_knowledge_core_lives_in_the_installed_library() -> None:
+    knowledge = PACKAGE_ROOT / "knowledge"
+    assert not (knowledge / "core").exists()
+    assert not (knowledge / "core.py").exists()
+
+
+def test_recovery_reads_knowledge_only_through_its_public_entry_points() -> None:
+    reached = sorted(
+        f"{module} -> {target}"
+        for module, target in _edges("book_ocr.recovery")
+        if target.startswith(f"{KNOWLEDGE}.")
+    )
+    assert reached == []
+    lazy = sorted(
+        f"{path.relative_to(PACKAGE_ROOT)}: {node.value}"
+        for path in (PACKAGE_ROOT / "recovery").rglob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and node.value.startswith(f"{KNOWLEDGE}.")
+    )
+    assert lazy == []

@@ -4,6 +4,9 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 
+from kn_ontology.contracts.term_candidates import BookTermCandidates
+from kn_ontology.layout import CANDIDATES_RELATIVE
+
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.projection import (
     CITATION_SUFFIX,
@@ -12,8 +15,6 @@ from book_ocr.contracts.projection import (
     PdfCitations,
 )
 from book_ocr.contracts.references import BookReferences, PrintedCitation
-from book_ocr.contracts.term_candidates import BookTermCandidates
-from book_ocr.knowledge.candidates.build import CANDIDATES_RELATIVE
 from book_ocr.recovery.document.structure.build import build_structure
 from book_ocr.recovery.document.structure.io import read_structure, structure_path
 from book_ocr.recovery.pipeline.runner import resume_run

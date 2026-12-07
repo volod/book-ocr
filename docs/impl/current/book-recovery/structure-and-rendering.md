@@ -61,14 +61,16 @@ A running header is the other short line in the top band, kept when the same tex
 section number there that disagrees with a numbered heading covering the page is a
 `header-mismatch`. It does not become a section of its own.
 
-A front-matter name (Preface, Index, References, a term-list title) is a heading, never
-running-header text, and the same typographic heading repeated with no heading between is that
-section's page top: an index that prints `Index` atop each page is one section.
+A standalone section title, such as Preface, Index, References, or a term-list title, opens a
+section when it appears near the top of a page. A repeated typographic heading with no heading
+between occurrences is the same section's page top. Errata, Erratum, Errata Addendum,
+Corrigenda, and Corrigendum follow this rule. Their passages keep their own page citations,
+and links to the amended pages use the same printed-page resolution as other references.
 
 Contents pages are the page that says so and a following page that is still mostly contents lines.
 An entry is evidence. It is never a node by itself. A heading is a numbered line that is words
-rather than a table cell, a bare chapter number opening a page, or a front-matter name (preface,
-index, and the same short list). A title may hold a comma or a parenthesis -- `Mission Objectives
+rather than a table cell, a bare chapter number opening a page, or a standalone section title.
+A title may hold a comma or a parenthesis -- `Mission Objectives
 and Constraints (Step 1)`, `Budgeting, Allocation, and Flow-Down` -- when it opens with a capital
 and keeps at least two words of three letters outside the parenthesis; `(kg)`, `2.1, 3.4`, and `kg,
 the dry mass` stay cells and values. A parenthetical's words do not count toward the eight words a

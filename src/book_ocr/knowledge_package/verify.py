@@ -12,13 +12,20 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from rdflib import DCTERMS, RDF, SKOS, Graph, Literal
+from rdflib.exceptions import ParserError
+
 from book_ocr.contracts.catalog import ContractError, read_current
 from book_ocr.contracts.package import MANIFEST_NAME, KnowledgePackageManifest, PackageMember
 from book_ocr.contracts.scan_condition import ScanCondition
 from book_ocr.knowledge_package.archive import read_files
-from book_ocr.knowledge_package.members import member_set_problems, scan_condition_member
+from book_ocr.knowledge_package.members import (
+    contract_digests,
+    member_role,
+    member_set_problems,
+    scan_condition_member,
+)
 
-_ACCESS_RIGHTS = "dcterms:accessRights"
 _LICENCE_FIELD = "licence"
 
 
@@ -69,6 +76,10 @@ def _problems(manifest: KnowledgePackageManifest, files: dict[str, bytes]) -> li
     listed = {member.path: member for member in manifest.members}
     unlisted = sorted(set(files) - set(listed) - {MANIFEST_NAME})
     problems = [f"unlisted file {name}" for name in unlisted]
+    if sorted(manifest.contracts, key=lambda row: row.schema_id) != contract_digests():
+        problems.append(
+            "manifest contract identities, versions, or digests differ from the catalog"
+        )
     problems.extend(member_set_problems(manifest.members))
     for member in manifest.members:
         data = files.get(member.path)
@@ -109,13 +120,20 @@ def _condition_problems(manifest: KnowledgePackageManifest, files: dict[str, byt
 
 
 def _content_problems(member: PackageMember, data: bytes, licence: str) -> list[str]:
+    try:
+        role, schema_id = member_role(member.path)
+    except ValueError as exc:
+        return [str(exc)]
+    if (member.role, member.schema_id) != (role, schema_id):
+        return [f"{member.path} has the wrong manifest role or contract"]
     if member.role == "skos":
-        expected = f'{_ACCESS_RIGHTS} "{licence}"'
-        return [] if expected in data.decode("utf-8") else [f"{member.path} lacks {expected}"]
+        return _skos_problems(member.path, data, licence)
     if member.schema_id is None and member.role != "metadata":
         return []
     try:
         payload = json.loads(data)
+        if not isinstance(payload, dict):
+            return [f"{member.path}: expected a JSON object"]
         if member.schema_id is not None:
             record = read_current(payload, source=member.path)
             if record.model_dump().get("schema_id") != member.schema_id:
@@ -124,5 +142,21 @@ def _content_problems(member: PackageMember, data: bytes, licence: str) -> list[
         return [f"{member.path}: {exc}"]
     if member.role in ("citations", "references"):
         return []
-    found = payload.get(_LICENCE_FIELD) if isinstance(payload, dict) else None
+    found = payload.get(_LICENCE_FIELD)
     return [] if found == licence else [f"{member.path} records class {found!r}, not {licence!r}"]
+
+
+def _skos_problems(path: str, data: bytes, licence: str) -> list[str]:
+    try:
+        graph = Graph().parse(
+            data=data, format="turtle", publicID="https://book-ocr.invalid/package/"
+        )
+    except (ParserError, SyntaxError, UnicodeError):
+        return [f"{path}: invalid SKOS Turtle"]
+    schemes = set(graph.subjects(RDF.type, SKOS.ConceptScheme))
+    if len(schemes) != 1:
+        return [f"{path}: expected one SKOS concept scheme"]
+    (scheme,) = schemes
+    if set(graph.objects(scheme, DCTERMS.accessRights)) != {Literal(licence)}:
+        return [f"{path}: concept scheme must declare access rights {licence!r}"]
+    return []

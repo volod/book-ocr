@@ -195,3 +195,59 @@ def test_the_commands_package_and_validate(planted: Path, tmp_path: Path) -> Non
     out.write_bytes(b"not a zip")
     refused = _RUNNER.invoke(book_app, ["validate-package", str(out)])
     assert refused.exit_code == 1 and "neither a package directory nor a ZIP" in refused.output
+
+
+def test_validate_package_refuses_an_ontology_member_with_no_record_object(
+    planted: Path, tmp_path: Path
+) -> None:
+    package = _write(planted, tmp_path / "book").path
+    member = "ontology/ontology.json"
+    _replace_member(package, member, b"[]")
+
+    result = _RUNNER.invoke(book_app, ["validate-package", str(package)])
+    assert result.exit_code == 1, result.exception
+    assert f"{member}: expected a JSON object" in result.output
+
+
+def test_validate_package_checks_the_skos_schemes_actual_rights(
+    planted: Path, tmp_path: Path
+) -> None:
+    package = _write(planted, tmp_path / "book").path
+    member = "ontology/book.ttl"
+    turtle = (package / member).read_bytes()
+    expected = b'dcterms:accessRights "local-only"'
+    wrong_class = turtle.replace(expected, b'dcterms:accessRights "redistributable"')
+    _replace_member(package, member, wrong_class + b"\n# " + expected + b"\n")
+
+    result = _RUNNER.invoke(book_app, ["validate-package", str(package)])
+    assert result.exit_code == 1, result.output
+    assert f"{member}: concept scheme must declare access rights 'local-only'" in result.output
+
+
+@pytest.mark.parametrize(
+    ("data", "message"),
+    [
+        (b"invalid Turtle .", "invalid SKOS Turtle"),
+        (b"\xff", "invalid SKOS Turtle"),
+        (b"<urn:subject> <urn:predicate> <urn:object> .", "expected one SKOS concept scheme"),
+    ],
+)
+def test_validate_package_reports_an_invalid_skos_member(
+    planted: Path, tmp_path: Path, data: bytes, message: str
+) -> None:
+    package = _write(planted, tmp_path / "book").path
+    member = "ontology/book.ttl"
+    _replace_member(package, member, data)
+
+    result = _RUNNER.invoke(book_app, ["validate-package", str(package)])
+    assert result.exit_code == 1, result.exception
+    assert f"{member}: {message}" in result.output
+
+
+def _replace_member(package: Path, path: str, data: bytes) -> None:
+    manifest_path = package / "manifest.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    member = next(row for row in manifest["members"] if row["path"] == path)
+    (package / path).write_bytes(data)
+    member.update(sha256=hashlib.sha256(data).hexdigest(), size_bytes=len(data))
+    manifest_path.write_text(json.dumps(manifest), encoding="ascii")

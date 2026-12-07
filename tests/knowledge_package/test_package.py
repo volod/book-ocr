@@ -4,36 +4,39 @@ The planted ontology book is recovered, structured, aligned to the planted refer
 and queued once; each test packages it again, which never changes the run.
 """
 
+import hashlib
 import json
 from collections import Counter
 from collections.abc import Iterator
+from importlib.metadata import version
 from pathlib import Path
 from typing import get_args
 
 import pytest
 from jsonschema.validators import validator_for
+from kn_ontology.contracts.evidence import EvidenceSpan
+from kn_ontology.contracts.graph import BookKnowledgeGraph
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings
+from kn_ontology.layout import MAPPINGS_RELATIVE
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, RDF, SKOS
 
-from book_ocr.contracts.catalog import schema_digest, schema_exports
-from book_ocr.contracts.graph import BookKnowledgeGraph
+from book_ocr.contracts.catalog import read_current
 from book_ocr.contracts.markers import MARKER
-from book_ocr.contracts.ontology import BookOntology, EvidenceSpan
 from book_ocr.contracts.package import (
     MANIFEST_NAME,
     BookReviewSummary,
     KnowledgePackageManifest,
     MemberRole,
 )
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge import build_knowledge_graph, build_ontology
-from book_ocr.knowledge.taxonomy.build import MAPPINGS_RELATIVE
-from book_ocr.knowledge_package import KnowledgePackage, read_package, write_package
-from book_ocr.knowledge_package.members import PACKAGE_CONTRACTS
+from book_ocr.knowledge_package import KnowledgePackage, PackageError, read_package, write_package
 from book_ocr.recovery.pipeline.config import read_config
 from book_ocr.recovery.review.io import queue_path, read_queue
 from book_ocr.support.metadata import project_info
 from book_ocr.testing.knowledge_package import planted_package_run
+from tests.paths import PROJECT_ROOT
 
 _CLASS = "local-only"
 
@@ -61,6 +64,13 @@ def test_the_manifest_names_the_run_the_contracts_and_every_member(
     manifest = package.manifest
     config = read_config(planted)
     assert manifest.book_ocr_version == project_info().version
+    assert manifest.schema_version == "2.0.0"
+    assert manifest.kn_ontology_version == version("kn-ontology")
+    assert {c.schema_id for c in manifest.contracts if c.schema_id.startswith("kn-ontology.")} == {
+        "kn-ontology.knowledge-graph",
+        "kn-ontology.ontology",
+        "kn-ontology.taxonomy-mappings",
+    }
     assert (manifest.source.sha256, manifest.source.page_count) == (
         config.source.sha256,
         config.source.page_count,
@@ -72,17 +82,20 @@ def test_the_manifest_names_the_run_the_contracts_and_every_member(
         "en",
         "planted",
     )
-    assert {item.schema_id: item.sha256 for item in manifest.contracts} == {
-        schema_id: schema_digest(schema_id) for schema_id in PACKAGE_CONTRACTS
-    }
     assert {member.role for member in manifest.members} == set(get_args(MemberRole))
     # Every JSON member, and the manifest, validates against the committed schema it names.
-    versions = {item.schema_id: item.schema_version for item in manifest.contracts}
     checked = [(MANIFEST_NAME, manifest.schema_id)]
     checked += [(m.path, m.schema_id) for m in manifest.members if m.schema_id is not None]
-    schemas = schema_exports()
+    contracts = {item.schema_id: item for item in manifest.contracts}
+    assert set(contracts) == {schema_id for _, schema_id in checked}
     for path, schema_id in checked:
-        schema = json.loads(schemas[f"{schema_id}/{versions[schema_id]}.schema.json"])
+        contract = contracts[schema_id]
+        schema_path = (
+            PROJECT_ROOT / "schemas" / schema_id / f"{contract.schema_version}.schema.json"
+        )
+        schema_bytes = schema_path.read_bytes()
+        assert contract.sha256 == hashlib.sha256(schema_bytes).hexdigest()
+        schema = json.loads(schema_bytes)
         validator_for(schema)(schema).validate(json.loads(package.files[path]))
 
 
@@ -223,3 +236,54 @@ def test_the_summary_refuses_counts_that_do_not_add_up(
     payload[field] = [*pages, *pages] if value == "reversed" else value
     with pytest.raises(ValueError, match=message):
         BookReviewSummary.model_validate(payload)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ("old schema", "invalid manifest"),
+        ("wrong digest", "manifest contract identities, versions, or digests"),
+        ("missing contract", "a member names a contract the manifest does not list"),
+        ("missing member contract", "wrong manifest role or contract"),
+    ],
+)
+def test_reader_checks_current_contract_identity(
+    package: KnowledgePackage, tmp_path: Path, change: str, message: str
+) -> None:
+    files = package.files.copy()
+    manifest = json.loads(files[MANIFEST_NAME])
+    if change == "old schema":
+        manifest["schema_version"] = "1.1.0"
+        del manifest["kn_ontology_version"]
+    elif change == "wrong digest":
+        row = next(
+            row for row in manifest["contracts"] if row["schema_id"] == "kn-ontology.ontology"
+        )
+        row["sha256"] = "0" * 64
+    elif change == "missing contract":
+        manifest["contracts"] = [
+            row for row in manifest["contracts"] if row["schema_id"] != "kn-ontology.ontology"
+        ]
+    else:
+        row = next(row for row in manifest["members"] if row["role"] == "ontology")
+        row["schema_id"] = None
+    files[MANIFEST_NAME] = json.dumps(manifest).encode("ascii")
+    for name, data in files.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    with pytest.raises(PackageError, match=message):
+        read_package(tmp_path)
+
+
+def test_catalog_dispatches_packaged_ontology_records_to_library_models(
+    package: KnowledgePackage,
+) -> None:
+    models = {
+        "ontology": BookOntology,
+        "mappings": BookTaxonomyMappings,
+        "graph": BookKnowledgeGraph,
+    }
+    for member in package.manifest.members:
+        if member.role in models:
+            assert type(read_current(_json(package, member.path))) is models[member.role]

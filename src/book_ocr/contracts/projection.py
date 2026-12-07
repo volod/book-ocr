@@ -15,6 +15,18 @@ Unresolved text is a `contracts.markers` token, never prose.
 
 from typing import Final, Literal
 
+from kn_ontology.contracts.vocabulary import (
+    LOCAL_ONLY as LOCAL_ONLY,
+)
+from kn_ontology.contracts.vocabulary import (
+    REDISTRIBUTABLE as REDISTRIBUTABLE,
+)
+from kn_ontology.contracts.vocabulary import (
+    REDISTRIBUTION_CLASSES as REDISTRIBUTION_CLASSES,
+)
+from kn_ontology.contracts.vocabulary import (
+    RedistributionClass as RedistributionClass,
+)
 from pydantic import Field
 
 from book_ocr.contracts.base import ArtifactContract, JsonObject, StrictRow
@@ -25,13 +37,6 @@ REFERENCE_SIDECAR_SUFFIX = ".references.json"
 SOURCE_METADATA_SUFFIX = ".metadata.json"
 CITATIONS_SCHEMA_ID: Final = "llb.pdf-citations"
 CITATIONS_SCHEMA_VERSION: Final = "1.0.0"
-
-# The redistribution classes an operator declares at projection. Only the first lets material
-# leave the host; a consumer's egress gate enforces it.
-REDISTRIBUTABLE = "redistributable"
-LOCAL_ONLY = "local-only"
-REDISTRIBUTION_CLASSES = (REDISTRIBUTABLE, LOCAL_ONLY)
-RedistributionClass = Literal["redistributable", "local-only"]
 
 
 class PdfPageCitationRecord(StrictRow):

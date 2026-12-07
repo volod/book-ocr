@@ -12,35 +12,44 @@ book-ocr and KN Event Horizon is the
 
 | Path | Role | Contract | Holds |
 | --- | --- | --- | --- |
-| `manifest.json` | the manifest | `book-ocr.knowledge-package` | Package schema and version, book-ocr version, the published schema digest of every member contract, the source SHA-256, its page count and the pages the run read, the declared class, language, run id, capture time, the projection options (section cap, slug, and the digests of a reference grammar or term configuration), and each member's path, role, contract, SHA-256, and size |
+| `manifest.json` | the manifest | `book-ocr.knowledge-package` | Package schema and version, book-ocr and kn-ontology versions, the published schema digest of every member contract, the source SHA-256, its page count and the pages the run read, the declared class, language, run id, capture time, the projection options (section cap, slug, and the digests of a reference grammar or term configuration), and each member's path, role, contract, SHA-256, and size |
 | `corpus/<doc>.md` | `document` | none | A projected document; an unresolved span stays a `{{book-ocr-marker:...}}` token |
 | `corpus/<stem>.citations.json` | `citations` | `llb.pdf-citations` | The PDF page and character span of every character |
 | `corpus/<doc>.md.references.json` | `references` | `book-ocr.references` | Printed citations, index lines, hierarchy place |
 | `corpus/<doc>.md.metadata.json` | `metadata` | none | The governance sidecar, with the class as `licence` |
 | `corpus/scan-condition-<source-sha256>.json` | `scan-condition` | `book-ocr.scan-condition` | Each page the scan repeats with its first copy, each run of printed pages it lacks with the contents chapters inside, and the other [scan and book defects](scan-defects.md) ([fields](corpus-projection.md#scan-condition)); its rows are empty, never absent, for a clean scan |
-| `ontology/ontology.json` | `ontology` | `book-ocr.ontology` | Accepted concepts, aliases, relationships, and open proposals |
+| `ontology/ontology.json` | `ontology` | `kn-ontology.ontology` | Accepted concepts, aliases, relationships, and open proposals |
 | `ontology/book.ttl` | `skos` | none | The SKOS scheme, with the class as `dcterms:accessRights` |
-| `ontology/mappings.json` | `mappings` | `book-ocr.taxonomy-mappings` | Reference-scheme mappings with their review state; empty when no scheme is aligned |
-| `ontology/graph.json` | `graph` | `book-ocr.knowledge-graph` | Nodes and evidenced edges |
+| `ontology/mappings.json` | `mappings` | `kn-ontology.taxonomy-mappings` | Reference-scheme mappings with their review state; empty when no scheme is aligned |
+| `ontology/graph.json` | `graph` | `kn-ontology.knowledge-graph` | Nodes and evidenced edges |
 | `review/summary.json` | `review-summary` | `book-ocr.review-summary` | Queue entries, open entries, and open markers by reason per page, open mappings and flags |
 
 The member set is fixed, so a consumer's package profile can list it: five fixed paths, the
 scan condition named by the source digest the manifest carries, and the corpus documents with
 their sidecars. The ontology, mapping,
 and graph records carry an optional `licence` field that a run leaves absent and the package
-sets; a run's own `ontology/` exports keep their bytes.
+sets. Packaging leaves the run's own `ontology/` files untouched.
+
+The manifest is `book-ocr.knowledge-package` schema `2.0.0`. Its `kn_ontology_version` field
+records the installed Python distribution version. It also records the identities, versions,
+and digests of the ontology, taxonomy mappings, and knowledge graph under `kn-ontology.*`.
+The reader checks the declared schemas against its catalog and
+each member's role and contract against its path. Republish pre-2.0.0 packages from their
+runs to use this reader. The term-candidate and corpus-graph contracts are standalone exports.
+[Contract migration](../../../releases/unreleased.md#ontology-record-contracts-and-knowledge-package-200)
 
 ## Guarantees
 
 - **One projection.** The corpus, its scan condition, the ontology, the mappings, and the graph
   come from one projection of the run with one set of options
-  (`ontology.graph.knowledge_records`), so every evidence span names a document in the package
-  and offsets inside it. The run's published
+  (`book_ocr.knowledge.graph.build.knowledge_records`), so every evidence span names a package
+  document and offsets inside it. The run's published
   `taxonomy-mappings.json` is always built with the default cap and slug; the package rebuilds
   the mappings with the package's options instead.
 - **The class on every member.** The manifest, every document's metadata, the five records, and
-  the SKOS scheme carry the declared class. `validate-package` refuses a member that records
-  another class.
+  the SKOS scheme carry the declared class. `validate-package` parses the Turtle and checks
+  `dcterms:accessRights` on its sole concept scheme. It refuses unreadable Turtle or a class
+  that differs from the manifest's.
 - **Deterministic bytes.** Canonical JSON, members in path order, and a ZIP stored uncompressed
   with fixed timestamps and modes (deflate output varies across zlib builds). The package
   SHA-256 is the manifest's SHA-256; it is the same for the directory and the ZIP form.
@@ -51,7 +60,9 @@ sets; a run's own `ontology/` exports keep their bytes.
   replaced.
 - **What a consumer's unpacker refuses, the reader refuses.** `read_package` rejects a missing,
   changed, or unlisted member, an absolute or parent path, a link, a directory entry, and a
-  duplicate name, and validates every member that has a contract.
+  duplicate name, and validates every member that has a contract. JSON members must contain
+  objects. The manifest lists its own schema and every supported member schema, with each
+  version and the SHA-256 of its canonical schema export.
 - **The member set is fixed.** A manifest that agrees with its files is not enough: the reader
   requires the five fixed members, exactly one scan-condition record named for the manifest's
   source, the citations, references, and metadata sidecars of every

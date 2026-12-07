@@ -28,13 +28,15 @@ make book-ocr-ontology BOOK_RUN=<run-dir>
 
 | Module | Role |
 | --- | --- |
-| `src/book_ocr/contracts/ontology.py` | The `book-ocr.ontology` 1.1.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
-| `src/book_ocr/knowledge/ontology/source.py` | The projected documents of a run, the role each one plays (glossary, index, body), and the taint of each span |
-| `src/book_ocr/knowledge/apparatus/glossary.py`, `index.py`, `index_case.py`, `index_wraps.py`, `statements.py` | The readers: glossary entries, index lines (their levels by case and order, and entries printed over several lines), and plain statements in running text |
-| `src/book_ocr/knowledge/ontology/assemble.py`, `aliases.py`, `relations.py`, `book.py` | What the evidence supports, and the proposals for the rest |
-| `src/book_ocr/knowledge/ontology/terms.py` | Concept keys, label checks, and the stable ids |
-| `src/book_ocr/contracts/term_candidates.py`, `src/book_ocr/knowledge/candidates/patterns.py` | The typed candidate record and the printed-term rules |
-| `src/book_ocr/knowledge/vault/notes.py` | The concepts hub, concept notes, and review notes |
+| `kn_ontology.contracts.ontology` | The `kn-ontology.ontology` 1.0.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
+| `src/book_ocr/knowledge/ontology/source.py` | The book's evidence source: the projected documents of a run, the role each one plays (glossary, index, body), the taint of each span, and the printed-page map |
+| `kn_ontology.ontology.documents` | A document and its blocks as the core reads them, and how a span of one becomes evidence |
+| `src/book_ocr/knowledge/apparatus/glossary.py`, `index.py`, `index_case.py`, `index_wraps.py` | The readers of the printed apparatus: glossary entries, and index lines (their levels by case and order, and entries printed over several lines) |
+| `kn_ontology.ontology.statements` | Plain relationship and alias statements in running text |
+| `kn_ontology.ontology` (`assemble`, `aliases`, `relations`, `book`) | What the evidence supports, and the proposals for the rest |
+| `kn_ontology.ontology.terms` | Concept keys, label checks, and the stable ids |
+| `kn_ontology.contracts.term_candidates`, `kn_ontology.candidates.patterns` | The typed candidate record and the printed-term rules |
+| `kn_ontology.vault.notes` | The concepts hub, concept notes, and review notes |
 | `src/book_ocr/knowledge/ontology/build.py`, `src/book_ocr/cli/knowledge/ontology.py` | `build_ontology`, `write_ontology`, and `book-ocr ontology` |
 | `src/book_ocr/testing/ontology_pages.py` | The planted book and its gold |
 
@@ -42,6 +44,42 @@ Tests: `tests/knowledge/ontology/test_source.py` runs the planted book through `
 `structure`, the ontology, `render`, `validate`, `project`, a reviewer decision, and `resume`.
 `tests/knowledge/ontology/test_readers.py` pins each reader rule on planted text. No page of a real
 book enters git.
+
+### The ontology core and its port
+
+Book-ocr uses the source-agnostic builders and contracts from `kn_ontology`, pinned to the
+published Git tag `v1.0.0`. The library owns claim acceptance, term-candidate extraction,
+scheme loading and matching, the term graph and SKOS, cross-source grouping, the ontology
+notes and metadata profiles, and the lexicon cross-check. Recovery calls book-specific
+knowledge behavior through `book_ocr.knowledge` and uses shared types from
+`kn_ontology.contracts`. `tests/test_package_layout.py` guards this boundary.
+[Standalone library interface](https://github.com/volod/kn-ontology/blob/v1.0.0/docs/impl/current/product-core.md)
+
+The core reads producer-specific evidence through protocols in `kn_ontology.port`.
+Book-ocr supplies the following implementations.
+
+| Port | What it supplies | book-ocr's implementation |
+| --- | --- | --- |
+| Evidence source | The documents with their blocks and unresolved-reading spans, and their language | `BookSource` in `knowledge/ontology/source.py`, over the corpus projection |
+| Page links | A cited page's printed label, and where an index locator's printed page opens | `BookPageLinks` in `knowledge/vault/conventions.py` |
+| Vault conventions | The slug function, the home note, and how an unresolved token reads on a note | `BOOK_VAULT` in `knowledge/vault/conventions.py` |
+| Review store | Mapping verdicts by record name, and the lock that serializes them | `RunReviewStore` in `knowledge/taxonomy/decisions.py`, the run's `review/` directory |
+| Confusion class | The OCR confusion class of a one-character substitution | `knowledge/recognition/check.py`, over the recovery scorer's classes |
+
+The printed-apparatus readers, the publication of each record over a run, the graph's structure
+and printed cross-reference edges, the nested corpus vault, and the bridge into the review queue
+stay book adapters. The lexicon check reports its own flag type, and the adapter turns each flag
+into the `book-ocr.recognition-review` row the queue holds. The candidate configuration that
+`book_ocr.knowledge.CandidateConfig` names is the core's, refusing also a gazetteer label that
+holds a marker token. The adoption reproduces the post-migration vaults, records, Turtle,
+corpus, and package of both planted books byte for byte.
+[Adoption record](../../records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
+
+The Stage 4 audit checks that whole-block uncertainty reaches `SourceDoc`, the taxonomy
+review store shares the worksheet lock, packaged records dispatch to the standalone models,
+and the runtime Git requirement resolves to the locked release. The replay includes both
+planted books and all four vault profiles.
+[Stage 4 audit and property map](../../records/0073-kn-ontology-extraction-stage-4-implementation-audit.md)
 
 ## Evidence
 
@@ -51,13 +89,27 @@ slug, and grammar. A document whose structure-node title is `glossary`, `glossar
 index. A term-list title such as `List of Acronyms`, `Symbols and Units`, or `Nomenclature`
 identifies the section's list role. Other documents are read as running text.
 
-An evidence span names its role (`term`, `definition`, `alias`, `statement`, `cross-reference`,
-or `index-entry`), the reader's method, the corpus `doc_id` and character offsets, the PDF page
-and ledger block that span cites, and the vault note and block anchor that open it. A span that
-crosses blocks is one row per block. The vault anchor is the one the projection's citation
-sidecar names for that block: the page anchor (`^p0002`) of the note that holds the block, or a
-numbered anchor. A reader lands at the start of that page in the note; the record keeps the exact
-span.
+An evidence span requires `doc_id`, the half-open character range `[char_start, char_end)`,
+the reader's `method`, and its `role` (`term`, `definition`, `alias`, `statement`,
+`cross-reference`, or `index-entry`). A producer can omit `locators`. book-ocr supplies both
+supported kinds, each at most once:
+
+| `kind` | Fields | Meaning |
+| --- | --- | --- |
+| `page` | `page`, `block_id` | The one-based PDF page and its ledger block |
+| `note` | `file`, `anchor` | The relative vault file and the block anchor named by the citation sidecar |
+
+A span that crosses blocks is one row per block. A page anchor such as `p0002` opens the start
+of the page in the vault. The character range still cites the exact span. A concept's
+`sources` lists objects identified by `kind`. The `index` source owns its `locators`, including
+each printed page, its PDF page when known, and whether that page's folio was fitted.
+
+The five record families use `kn-ontology.*` at schema `1.0.0`. The book catalog's
+`read_current` dispatches them through the core catalog. Regenerate older ontology-family
+exports and re-render older vaults before feeding them to a current record reader. The
+migration test compares the complete normalized records from both planted books, including
+the records embedded in the profile and corpus vaults.
+[Record 0069](../../records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md)
 
 A span is tainted when an unresolved token lies inside it, or when its block carries a block
 marker (low confidence, an orphaned edit, an empty or failed block). A tainted span supports
@@ -363,7 +415,8 @@ verification: unverified
   optional field empty. A broader ID must refer to a different row in the same CSV. For example,
   `sensor,Sensor,Detector,` and `sun,Sun sensor,Solar aspect sensor,sensor`.
 - `verification` is optional and defaults to `unverified`. A KN Turtle export carries its own
-  `kn:verificationState`. The reader preserves that state and refuses conflicting manifest
+  `kn:verificationState` at the exact IRI exported by the core as
+  `SKOS_VERIFICATION_PREDICATE`. The reader preserves that state and refuses conflicting manifest
   metadata. Scheme verification and a reviewer's verdict on a mapping are independent.
 
 Matching uses NFC, case folding, collapsed spaces, normalized punctuation, and a conservative
@@ -411,10 +464,10 @@ Use the vault's `--section-cap`, `--slug`, `--reference-grammar`, and `--candida
 overrides any of them. `--language` sets the language tag for labels and definitions.
 By default the projection's script detector supplies it. The command reports node and edge
 counts. In Python, import `build_knowledge_graph` and `write_knowledge_graph` from
-`book_ocr.knowledge`. To read the JSON, use `BookKnowledgeGraph` in `book_ocr.contracts.graph`
+`book_ocr.knowledge`. To read the JSON, use `BookKnowledgeGraph` in `kn_ontology.contracts.graph`
 or the [contract catalog](library-interface.md#record-contracts).
 
-The `book-ocr.knowledge-graph` 1.1.0 record contains concepts, evidenced typed entities,
+The `kn-ontology.knowledge-graph` 1.0.0 record contains concepts, evidenced typed entities,
 structure nodes, and pages. Entity nodes come from acronym and nomenclature entries or
 parenthetical acronyms with resolved expansions. Their identity includes the printed
 definition, so two uses of the same symbol can differ. Repeated structure IDs have distinct
@@ -476,7 +529,7 @@ personal notes in a separate review copy. Rebuilding with the same inputs at the
 produces identical generated bytes and keeps unchanged hub files and their modification times.
 
 `corpus-graph.json` is the
-[`book-ocr.corpus-graph` 1.0.0 contract](../../../../schemas/book-ocr.corpus-graph/1.0.0.schema.json).
+[`kn-ontology.corpus-graph` 1.0.0 contract](../../../../schemas/kn-ontology.corpus-graph/1.0.0.schema.json).
 A reference hub requires accepted mappings from at least two source PDFs to the same reference
 ID under the same scheme ID, publisher, edition, and file checksum. It carries each original
 concept ID, mapping ID, directional SKOS relation, and evidence span. For broader, narrower,

@@ -16,11 +16,11 @@ printed page a contents chapter names. A `missing-chapter` row shares its gap's 
 
 from typing import Final, Literal, Self, get_args
 
+from kn_ontology.contracts.taxonomy import SHA256_PATTERN
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
 from book_ocr.contracts.projection import RedistributionClass
-from book_ocr.contracts.taxonomy import SHA256_PATTERN
 
 SCAN_CONDITION_SCHEMA_ID: Final = "book-ocr.scan-condition"
 SCAN_CONDITION_SCHEMA_VERSION: Final = "1.0.0"

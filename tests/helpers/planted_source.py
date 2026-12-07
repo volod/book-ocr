@@ -2,9 +2,13 @@
 
 import re
 
-from book_ocr.contracts.ontology import BookOntology
-from book_ocr.knowledge.ontology.assemble import assemble_ontology
-from book_ocr.knowledge.ontology.source import BookSource, DocRole, Fragment, PageMap, SourceDoc
+from kn_ontology.contracts.evidence import NoteLocator, PageLocator
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.ontology.assemble import assemble_ontology
+from kn_ontology.ontology.documents import DocRole, Fragment, SourceDoc
+
+from book_ocr.knowledge.apparatus.read import apparatus_claims
+from book_ocr.knowledge.ontology.source import BookSource, PageMap
 from book_ocr.recovery.publication.projection.locations import PageTarget
 
 SHA = "a" * 64
@@ -14,7 +18,11 @@ def planted_doc(text: str, role: DocRole, doc_id: str = "book-1.md") -> SourceDo
     """One fragment per line, each its own block on PDF page 1."""
     fragments = [
         Fragment(
-            f"p0001-b{index:04d}", 1, match.start(), match.end(), "content/x.md", "p0001", False
+            match.start(),
+            match.end(),
+            False,
+            page=PageLocator(kind="page", page=1, block_id=f"p0001-b{index:04d}"),
+            note=NoteLocator(kind="note", file="content/x.md", anchor="p0001"),
         )
         for index, match in enumerate(re.finditer(r"[^\n]+", text))
     ]
@@ -28,4 +36,5 @@ def planted_ontology(*docs: SourceDoc, pages: dict[str, int] | None = None) -> B
         label: PageTarget(pdf, "content/x.md", f"p{pdf:04d}")
         for label, pdf in (pages or {}).items()
     }
-    return assemble_ontology(BookSource(SHA, docs, PageMap(printed)))
+    source = BookSource(SHA, docs, PageMap(printed))
+    return assemble_ontology(source, apparatus_claims(source))

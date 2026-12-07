@@ -25,7 +25,19 @@ before it.
 import re
 from dataclasses import dataclass, field
 
-from book_ocr.knowledge.apparatus.glossary import list_items
+from kn_ontology.ontology.claims import (
+    AliasClaim,
+    Claims,
+    Locator,
+    RelationClaim,
+    Span,
+    TermClaim,
+    list_items,
+    trimmed,
+)
+from kn_ontology.ontology.documents import SourceDoc
+from kn_ontology.ontology.terms import concept_key, is_label
+
 from book_ocr.knowledge.apparatus.index_case import (
     by_case,
     case_headings,
@@ -33,18 +45,7 @@ from book_ocr.knowledge.apparatus.index_case import (
     letter_headings,
 )
 from book_ocr.knowledge.apparatus.index_wraps import Cut, joined, spliced
-from book_ocr.knowledge.ontology.claims import (
-    AliasClaim,
-    Claims,
-    Locator,
-    RelationClaim,
-    Span,
-    TermClaim,
-    trimmed,
-    unmarked,
-)
-from book_ocr.knowledge.ontology.source import SourceDoc
-from book_ocr.knowledge.ontology.terms import concept_key, is_label
+from book_ocr.knowledge.apparatus.text import unmarked
 from book_ocr.recovery.publication.citations.index_segments import index_segments
 from book_ocr.recovery.publication.citations.index_terms import IndexLine, index_lines
 from book_ocr.recovery.publication.projection.locations import PageTarget

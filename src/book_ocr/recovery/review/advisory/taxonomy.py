@@ -4,13 +4,10 @@ from collections import defaultdict
 from collections.abc import Iterator
 from pathlib import Path
 
-from book_ocr.contracts.review import ReviewQueue, TaxonomyReviewEntry
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings, MappingDecision
-from book_ocr.knowledge.taxonomy.build import (
-    registered_inputs,
-    taxonomy_inputs_path,
-)
-from book_ocr.knowledge.taxonomy.decisions import save_mapping_decision
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings, MappingDecision
+
+from book_ocr.contracts.review import ReviewQueue, TaxonomyMapping, TaxonomyReviewEntry
+from book_ocr.knowledge import registered_inputs, save_mapping_decision, taxonomy_inputs_path
 from book_ocr.recovery.document.structure.io import structure_path
 from book_ocr.recovery.review.io import queue_path, write_queue
 
@@ -32,10 +29,11 @@ def taxonomy_rows(
     schemes = {item.scheme_id: item for item in record.schemes}
     rows: dict[int, list[TaxonomyReviewEntry]] = defaultdict(list)
     for item in record.mappings:
-        page = item.evidence[0].pdf_page
+        mapping = TaxonomyMapping.from_located(item)
+        page = mapping.evidence[0].pdf_page
         rows[page].append(
             TaxonomyReviewEntry(
-                mapping=item,
+                mapping=mapping,
                 scheme=schemes[item.scheme_id],
                 pdf_link=f"{pdf_link}#page={page}",
             )

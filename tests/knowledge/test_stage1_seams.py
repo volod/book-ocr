@@ -7,8 +7,9 @@ not a new claim. Planted book only.
 
 from pathlib import Path
 
-from book_ocr.contracts.graph import BookKnowledgeGraph
-from book_ocr.contracts.ontology import BookOntology
+from kn_ontology.contracts.graph import BookKnowledgeGraph
+from kn_ontology.contracts.ontology import BookOntology
+
 from book_ocr.knowledge.graph.build import build_knowledge_graph
 from book_ocr.knowledge.ontology.build import build_ontology
 from book_ocr.recovery.publication.vault.constants import SECTION_CAP_FLOOR

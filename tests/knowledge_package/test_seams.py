@@ -11,15 +11,19 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from kn_ontology.contracts.evidence import EvidenceSpan
+from kn_ontology.contracts.graph import BookKnowledgeGraph, ConceptNode, EntityNode
+from kn_ontology.contracts.ontology import (
+    BookOntology,
+    Concept,
+)
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings
+from kn_ontology.layout import MAPPINGS_RELATIVE
 
-from book_ocr.contracts.graph import BookKnowledgeGraph, ConceptNode, EntityNode
 from book_ocr.contracts.markers import MARKER
-from book_ocr.contracts.ontology import BookOntology, Concept, EvidenceSpan
 from book_ocr.contracts.package import MANIFEST_NAME
 from book_ocr.contracts.projection import LOCAL_ONLY
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge.ontology.build import build_ontology, write_ontology
-from book_ocr.knowledge.taxonomy.build import MAPPINGS_RELATIVE
 from book_ocr.knowledge_package import KnowledgePackage, PackageError, read_package, write_package
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
@@ -79,7 +83,7 @@ def test_every_package_anchor_opens_in_the_release_vault(planted: Path, tmp_path
             for page in json.loads(package.member(member.path))["pages"]:
                 anchors |= {(b["vault_file"], b["vault_anchor"]) for b in page["blocks"]}
     spans = list(_evidence(package))
-    anchors |= {(span.vault_file, span.vault_anchor) for span in spans}
+    anchors |= {(span.note.file, span.note.anchor) for span in spans}
     assert spans and anchors
     for vault_file, anchor in sorted(anchors):
         note = vault / vault_file

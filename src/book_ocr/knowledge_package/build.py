@@ -15,6 +15,10 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from kn_ontology import project_info as ontology_info
+from kn_ontology.contracts.taxonomy import BookTaxonomyMappings
+from kn_ontology.graph.skos import skos_turtle
+
 from book_ocr.contracts.package import (
     MANIFEST_NAME,
     KnowledgePackageManifest,
@@ -22,9 +26,7 @@ from book_ocr.contracts.package import (
     PackageSource,
 )
 from book_ocr.contracts.projection import SOURCE_METADATA_SUFFIX, RedistributionClass
-from book_ocr.contracts.taxonomy import BookTaxonomyMappings
 from book_ocr.knowledge.graph.build import graph_json, knowledge_records
-from book_ocr.knowledge.graph.skos import skos_turtle
 from book_ocr.knowledge.ontology.build import ontology_json
 from book_ocr.knowledge.taxonomy.build import taxonomy_json
 from book_ocr.knowledge_package.constants import (
@@ -160,6 +162,7 @@ def _manifest(
     stored = stored_source_path(run_dir, config.source)
     return KnowledgePackageManifest(
         book_ocr_version=project_info().version,
+        kn_ontology_version=ontology_info().version,
         contracts=contract_digests(),
         source=PackageSource(
             sha256=config.source.sha256,

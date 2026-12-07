@@ -1,12 +1,13 @@
 """The glossary, index, and statement readers on planted text, and the record's own refusals."""
 
 import pytest
+from kn_ontology.contracts.evidence import NoteLocator, PageLocator
+from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.ontology.documents import Fragment, SourceDoc
+from kn_ontology.ontology.terms import concept_id, concept_key, singular_key
 from pydantic import ValidationError
 
 from book_ocr.contracts.markers import marker_token
-from book_ocr.contracts.ontology import BookOntology
-from book_ocr.knowledge.ontology.source import Fragment, SourceDoc
-from book_ocr.knowledge.ontology.terms import concept_id, concept_key, singular_key
 from tests.helpers.planted_source import SHA, planted_doc, planted_ontology
 
 
@@ -98,7 +99,7 @@ def test_index_see_lines_sub_entries_and_locators() -> None:
     concepts = {concept.key: concept for concept in record.concepts}
     assert set(concepts) == {"booster", "solid booster"}
     booster = concepts["booster"]
-    assert [(row.printed, row.pdf_page, row.subentry) for row in booster.locators] == [
+    assert [(row.printed, row.pdf_page, row.subentry) for row in booster.index_locators] == [
         ("4", 14, ""),
         ("7", 17, ""),
         ("8", 18, ""),
@@ -136,7 +137,13 @@ def test_a_marker_on_a_block_taints_the_whole_entry() -> None:
     """A low-confidence block is tainted as a whole, not only where its token sits."""
     lead = marker_token("low-confidence", "p0001-b0000", 0, 0)
     text = f"{lead} Apsis: Either extreme point of an orbit."
-    fragment = Fragment("p0001-b0000", 1, 0, len(text), "content/x.md", "p0001", True)
+    fragment = Fragment(
+        0,
+        len(text),
+        True,
+        page=PageLocator(kind="page", page=1, block_id="p0001-b0000"),
+        note=NoteLocator(kind="note", file="content/x.md", anchor="p0001"),
+    )
     record = planted_ontology(SourceDoc("book-1.md", "node", "glossary", text, (fragment,), ()))
     assert record.concepts == []
     assert [(row.kind, row.reason) for row in record.proposals] == [("concept", "unresolved-text")]
@@ -192,7 +199,7 @@ def test_an_index_without_indent_reads_its_levels_from_case_and_order() -> None:
     # Capitalized sub-entries out of alphabetical order stay under their heading.
     assert set(concepts) == {"Earth coverage", "Earth observations", "Earth sensors", "Eclipse"}
     coverage = concepts["Earth coverage"]
-    assert [(row.printed, row.subentry) for row in coverage.locators] == [
+    assert [(row.printed, row.subentry) for row in coverage.index_locators] == [
         ("237", ""),
         ("238", ""),
         ("240", ""),
@@ -200,8 +207,8 @@ def test_an_index_without_indent_reads_its_levels_from_case_and_order() -> None:
         ("247", "Figures of Merit for"),
         ("248", "Geosynchronous orbits"),
     ]
-    assert concepts["Eclipse"].locators[0].printed == "154"
-    assert [row.subentry for row in concepts["Earth observations"].locators] == [
+    assert concepts["Eclipse"].index_locators[0].printed == "154"
+    assert [row.subentry for row in concepts["Earth observations"].index_locators] == [
         "typical times for"
     ]
     # ``Eclipse`` relates to Earth coverage; ``Orbits, frozen`` is one target the book never heads.
@@ -209,7 +216,7 @@ def test_an_index_without_indent_reads_its_levels_from_case_and_order() -> None:
     assert _relations(record) == {("related", pair[0], pair[1])}
     # A heading a layout engine glued to its first sub-entry names no term, and keeps its own.
     assert not any(label.startswith("Moment") for label in concepts)
-    assert "586" not in [row.printed for row in concepts["Eclipse"].locators]
+    assert "586" not in [row.printed for row in concepts["Eclipse"].index_locators]
     labels = {(row.reason, row.object_label) for row in record.proposals}
     assert ("ungrounded-endpoint", "Orbits, frozen") in labels
     assert ("ungrounded-endpoint", "Angular radius, of the Earth") in labels

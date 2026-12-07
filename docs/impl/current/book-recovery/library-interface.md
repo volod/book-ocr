@@ -17,10 +17,23 @@ consumers verify against; it carries no reviewer verdict. What it holds, the con
 consumer pins, and the changes from the pre-release `main` are in its
 [release notes](../../../releases/1.0.0rc1.md).
 
+The current build installs kn-ontology transitively using the Git tag `v1.0.0`. Consumers
+that import `kn_ontology` directly can use the following PEP 508 dependency.
+
+```text
+kn-ontology @ git+https://github.com/volod/kn-ontology@v1.0.0
+```
+
+uv rejects a conflicting Git reference. The tag's Python distribution reports `0.1.0`,
+which is the value recorded in the knowledge package manifest. The release tag and the
+Python version are separate identifiers.
+[kn-ontology release](https://github.com/volod/kn-ontology/releases/tag/v1.0.0)
+[Import migration](../../../releases/unreleased.md#ontology-library-imports)
+
 | Requirement | What it is |
 | --- | --- |
 | Python | 3.12 or newer |
-| Runtime dependencies | `httpx`, `numpy`, `opencv-python-headless==5.1.0.95`, `pydantic`, `pymupdf<2`, `pyyaml`, `typer` |
+| Runtime dependencies | `httpx`, `kn-ontology`, `numpy`, `opencv-python-headless==5.1.0.95`, `pydantic`, `pymupdf<2`, `pyyaml`, `typer` |
 | `book-ocr[docling]` | Docling in-process, for the baseline PDF lane; without it the lane runs in the isolated `book-docling` environment |
 | `book-ocr[telemetry]` | `nvidia-ml-py` and `psutil`: peak RAM and VRAM readings for the survey and the engine lease |
 
@@ -123,22 +136,15 @@ record, page manifest, page signals, variant manifest, page classes, pilot selec
 ledger, correction overlay, resolved page, model corrections, reviewer decisions, review queue,
 quality manifest, document structure, the four pilot-review records (review manifest, page
 revision, agent check, and acceptance), the projected references, the book ontology,
-`BookTermCandidates`, `BookTaxonomyMappings`, `BookKnowledgeGraph`
-(`book-ocr.knowledge-graph`), `CorpusKnowledgeGraph` (`book-ocr.corpus-graph`), the knowledge
-package's `KnowledgePackageManifest` (`book-ocr.knowledge-package`) and `BookReviewSummary`
-(`book-ocr.review-summary`), the projection's `ScanCondition` (`book-ocr.scan-condition`), and
-the shared page-citation record `PdfCitations`. All 29 families are at `1.0.0` except the pilot
-acceptance at `1.1.0`, which binds the agent check each page carried when it was accepted, and
-the knowledge package at `1.1.0`, which added the scan-condition member
-([record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)),
-and the references, ontology, and knowledge graph at `1.1.0`, whose index pages and locators
-carry `fitted`
-([record 0066](../../records/0066-pdf-source-ontology-book-concept-locator-navigation.md)).
-28 use IDs of the form `book-ocr.<family>` and schema URNs of the form
-`urn:book-ocr:artifact-contract:<schema_id>:<version>`; the citation record keeps
-its shared ID `llb.pdf-citations` and the URN namespace of that ID,
-`urn:llb:artifact-contract:llb.pdf-citations:1.0.0`, so a package manifest can name the digest
-of its published schema. The ontology, mapping, and graph records carry an optional `licence`
+term candidates, reference taxonomy mappings, the book and corpus graphs, the knowledge
+package and its review summary, the scan condition, and the shared page-citation record.
+Five of the 29 families come from `kn_ontology.contracts.catalog` and use
+`kn-ontology.<family>` at schema `1.0.0`. The package manifest is at `2.0.0`. The pilot
+acceptance and projected references are at `1.1.0`. All other families are at `1.0.0`.
+
+Each schema URN is `urn:<namespace>:artifact-contract:<schema_id>:<version>`. The namespace
+is the first segment of the schema ID: `book-ocr`, `kn-ontology`, or `llb` for
+`llb.pdf-citations`. The ontology, mapping, and graph records carry an optional `licence`
 that a run leaves absent and the knowledge package sets.
 `make check-contracts` (inside `make ci`) compares generated schemas byte for byte with
 `schemas/<schema_id>/<version>.schema.json`. `make generate-contracts` rewrites them after a
@@ -173,7 +179,7 @@ These installed fixtures generate synthetic data on the CPU.
 | --- | --- |
 | `src/book_ocr/cli/` | `book_app`, one module per command grouped by domain, and the console-script runtime |
 | `src/book_ocr/recovery/` | The recovery domain: `pipeline` (the runner), `stages`, `preprocess`, `recognition`, `ledger`, `correct`, `resolve`, `document`, `review`, `evaluation`, and `publication` (vault, validation, projection) |
-| `src/book_ocr/knowledge/` | The knowledge domain: ontology, apparatus readers, term candidates, taxonomy alignment, graphs, the cross-book corpus, and their vault views |
+| `src/book_ocr/knowledge/` | The knowledge domain: ontology, apparatus readers, term candidates, taxonomy alignment, graphs, the cross-book corpus, and their vault views. Its source-agnostic `core` reads the book through a [port](source-ontology.md#the-ontology-core-and-its-port) |
 | `src/book_ocr/contracts/` | Record families, export contracts, and `catalog.py` |
 | `src/book_ocr/knowledge_package/` | The knowledge package writer and its verifying reader |
 | `src/book_ocr/support/` | `paths`, `fsutil`, `pdf` diagnostics, `hardware`, `telemetry`, `vram`, `ollama`, `metadata`, `markdown` anchors, `project_root` |
@@ -227,15 +233,13 @@ evidence store, and checks its exports, as its own later work. A package schema 
 reopens this check on both sides.
 [Consumer record](../../records/0056-kn-event-horizon-integration-book-kn-consumer-acceptance.md)
 
-That check is reopened. After the candidate, the package schema moved to `1.1.0`: one
-`corpus/scan-condition-<source-sha256>.json` member (`book-ocr.scan-condition`) per package joined
-the manifest's contract list, and the manifest's own schema digest changed. KN's reader at `1ab0e55`
-pins package version `1.0.0` and every contract digest, so it refuses a `1.1.0` package until its
-plan task
-[`book-package-scan-condition`](https://github.com/volod/kn-event-horizon/blob/main/docs/impl/plan.md#book-package-scan-condition)
-reads the record and re-pins the final release. Its fixture is
+That check is open for the final release. Package schema `2.0.0` includes the scan-condition
+member and the `kn-ontology.*` members. KN's reader at `1ab0e55` pins schema `1.0.0` and
+the candidate's digests. The final release task coordinates the consumer update and
+re-runs both staged imports. The scan-condition fixture is
 `book_ocr.testing.scan_condition_pages`.
 [Record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)
+[Record 0069](../../records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md)
 
 The Stage 3 audit maps every clause of the evaluation to a book-ocr or KN test and pins the
 package against the vault, a review decision, and the run's own exports. It found that the
@@ -250,10 +254,10 @@ Run `make ci` for schema drift and integration coverage, and `make quality` for 
 gate and distribution build. Install the wheel in a fresh environment and run
 `python -I /path/to/checkout/tests/wheel_smoke.py` from an empty working directory to exercise the
 installed API and CLI: recovery with an interruption and resume, review, the vault and its
-validation, projection, the planted ontology and graph through the API and the `ontology` and
-`knowledge-graph` commands, and the native, raster, and mixed controls through the hybrid route
-(which needs Tesseract with English data on the host). On 2026-12-01 it passed in 12.8 s with a
-289 MB peak in a fresh Python 3.12 venv outside the checkout.
+validation, projection, the planted ontology and graph through the API and CLI, all four
+ontology vault profiles, knowledge package validation, and the native, raster, and mixed controls
+through the hybrid route, which needs Tesseract with English data on the host.
+[Adoption verification](../../records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
 
 The `project`, `render`, and `ontology` packages export their entry points lazily: importing any
 of their modules loads only what it needs. With eager exports, importing

@@ -5,14 +5,19 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from kn_ontology.contracts.graph import (
+    BookKnowledgeGraph,
+    ConceptNode,
+    EntityNode,
+    ReferenceConcept,
+)
+from kn_ontology.contracts.ontology import Concept
 from pydantic import ValidationError
 from rdflib import RDF, SKOS, Graph, Literal, URIRef
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
 from book_ocr.contracts.catalog import read_current
-from book_ocr.contracts.graph import BookKnowledgeGraph, ConceptNode, EntityNode, ReferenceConcept
-from book_ocr.contracts.ontology import Concept
 from book_ocr.knowledge import (
     align_taxonomy,
     build_knowledge_graph,
@@ -98,7 +103,7 @@ def _check_navigation(record: BookKnowledgeGraph, concepts: dict[str, Concept]) 
     assert parent_edges and all(edge.object.startswith("structure:") for edge in parent_edges)
     cites = [edge for edge in record.edges if edge.relation == "cross-reference"]
     assert len(cites) == 1 and cites[0].object == "page:3"
-    assert cites[0].evidence[0].pdf_page == 1
+    assert cites[0].evidence[0].page_number == 1
     locators = {
         (concepts[edge.subject].key, edge.object)
         for edge in record.edges
@@ -166,15 +171,15 @@ def _check_evidence(record: BookKnowledgeGraph, corpus: Path, vault: Path) -> No
             (block,) = [
                 block
                 for page in citations["pages"]
-                if page["page"] == evidence.pdf_page
+                if page["page"] == evidence.page_number
                 for block in page["blocks"]
-                if block["block_id"] == evidence.block_id
+                if block["block_id"] == evidence.page.block_id
             ]
             assert block["char_start"] <= evidence.char_start < evidence.char_end
             assert evidence.char_end <= block["char_end"]
-            assert block["vault_anchor"] == evidence.vault_anchor
-            assert block["vault_file"] == evidence.vault_file
-            assert f"^{evidence.vault_anchor}" in (vault / evidence.vault_file).read_text()
+            assert block["vault_anchor"] == evidence.note.anchor
+            assert block["vault_file"] == evidence.note.file
+            assert f"^{evidence.note.anchor}" in (vault / evidence.note.file).read_text()
             text = (corpus / evidence.doc_id).read_text()
             assert text[evidence.char_start : evidence.char_end].strip()
             assert "{{book-ocr-marker:" not in text[evidence.char_start : evidence.char_end]

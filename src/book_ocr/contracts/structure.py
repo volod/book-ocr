@@ -7,6 +7,7 @@ printed page, a part, or a figure number. A node exists only where a page suppli
 
 from typing import Final, Literal
 
+from kn_ontology.contracts.structure import NodeLevel as NodeLevel
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
@@ -15,7 +16,6 @@ PageStatus = Literal["observed", "gap", "unnumbered", "front-matter"]
 PAGE_STATUSES: tuple[PageStatus, ...] = ("observed", "gap", "unnumbered", "front-matter")
 NumberScheme = Literal["arabic", "roman", "none"]
 NUMBER_SCHEMES: tuple[NumberScheme, ...] = ("arabic", "roman", "none")
-NodeLevel = Literal["book", "part", "chapter", "section", "subsection", "page-range"]
 NODE_LEVELS: tuple[NodeLevel, ...] = (
     "book",
     "part",

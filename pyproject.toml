@@ -24,6 +24,7 @@ classifiers = [
 # here downloads model weights at install time.
 dependencies = [
   "httpx>=0.27",
+  "kn-ontology @ git+https://github.com/volod/kn-ontology@v1.0.0",
   "numpy>=2.0",
   # Page signals, deskew, illumination, and the stroke guard run in CI on synthetic pages. The
   # headless build is the survey's `light` environment pin, so a CI measurement and a survey

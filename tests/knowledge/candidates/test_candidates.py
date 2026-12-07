@@ -4,24 +4,25 @@ import json
 from pathlib import Path
 
 import pytest
+from kn_ontology.candidates.extract import collect_candidates
+from kn_ontology.contracts.evidence import EvidenceSpan
+from kn_ontology.contracts.term_candidates import BookTermCandidates, TermType
+from kn_ontology.layout import CANDIDATES_RELATIVE
+from kn_ontology.ontology.terms import concept_key
+from kn_ontology.vault.notes import CANDIDATES_NOTE, CONCEPTS_HUB
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
 from book_ocr.contracts.catalog import read_current
 from book_ocr.contracts.markers import MARKER
-from book_ocr.contracts.ontology import EvidenceSpan
-from book_ocr.contracts.term_candidates import BookTermCandidates, TermType
 from book_ocr.knowledge import (
     CandidateConfig,
     build_ontology,
     build_term_candidates,
     term_candidates_json,
 )
-from book_ocr.knowledge.candidates.build import CANDIDATES_RELATIVE
-from book_ocr.knowledge.candidates.extract import collect_candidates
+from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.ontology.build import load_source
-from book_ocr.knowledge.ontology.terms import concept_key
-from book_ocr.knowledge.vault.notes import CANDIDATES_NOTE, CONCEPTS_HUB
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.projection.build import project_corpus
 from book_ocr.recovery.publication.validate import validate_book
@@ -145,9 +146,9 @@ def _validate_span(text: str, pages: list, span: EvidenceSpan) -> None:
     (block,) = (
         block
         for page in pages
-        if page["page"] == span.pdf_page
+        if page["page"] == span.page_number
         for block in page["blocks"]
-        if block["block_id"] == span.block_id and not block["generated"]
+        if block["block_id"] == span.page.block_id and not block["generated"]
     )
     assert block["char_start"] <= span.char_start < span.char_end <= block["char_end"]
     assert all(
@@ -155,7 +156,7 @@ def _validate_span(text: str, pages: list, span: EvidenceSpan) -> None:
         for marker in block["markers"]
     )
     assert MARKER.search(text[span.char_start : span.char_end]) is None
-    assert (block["vault_file"], block["vault_anchor"]) == (span.vault_file, span.vault_anchor)
+    assert (block["vault_file"], block["vault_anchor"]) == (span.note.file, span.note.anchor)
 
 
 def test_cli_vault_and_api_repeat_after_resume(planted_run: Path, tmp_path: Path) -> None:
@@ -212,8 +213,8 @@ def _fake_proposer(text: str) -> list[tuple[int, int]]:
 
 def test_optional_proposer_adds_no_planted_recall(planted_run: Path) -> None:
     source = load_source(planted_run, SECTION_CHAR_CAP, None, None)
-    baseline = collect_candidates(source, _CONFIG)
-    trial = collect_candidates(source, _CONFIG, proposer=_fake_proposer)
+    baseline = collect_candidates(source, _CONFIG, apparatus_claims(source))
+    trial = collect_candidates(source, _CONFIG, apparatus_claims(source), proposer=_fake_proposer)
     assert len(trial.candidates) - len(baseline.candidates) == 4
     for kind in _GOLD:
         assert _labels(baseline, kind) == _labels(trial, kind) == _GOLD[kind]

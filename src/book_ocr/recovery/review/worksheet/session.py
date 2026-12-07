@@ -11,7 +11,7 @@ from pydantic import Field
 from book_ocr.contracts.base import StrictRow
 from book_ocr.contracts.recognition_review import RecognitionReviewEntry
 from book_ocr.contracts.review import ReviewItem, TaxonomyReviewEntry
-from book_ocr.knowledge.taxonomy.decisions import mapping_decisions_path
+from book_ocr.knowledge import mapping_decisions_path
 from book_ocr.recovery.pipeline.config import read_config
 from book_ocr.recovery.pipeline.report import refresh_review_report
 from book_ocr.recovery.pipeline.source import stored_source_path, verify_source
