@@ -7,6 +7,12 @@ the recognition stages, and resolution ship on that seam, plus two deterministic
 resume, reuse, and failure isolation run over a real book. Operator usage:
 [book-ocr guide](../../../guide/usage.md).
 
+`make quick-start /path/to/book.pdf` runs the CUDA MinerU workflow from engine setup through
+vault validation and local-only export. It pauses for the review worksheet when stdin is a
+terminal and the review queue has entries. Each invocation logs to its own work directory,
+writes the knowledge package beside the run there, and prints the paths to the generated
+artifacts. See the [quick start](../../../../README.md#quick-start-recover-a-technical-scan).
+
 ## Where it lives
 
 | Module | Owns |

@@ -1,11 +1,24 @@
 ## Scanned-book recovery: the resumable per-page, per-stage `book-ocr` run.
 
-.PHONY: book-ocr book-ocr-status book-ocr-engines book-ocr-score book-ocr-compare \
+.PHONY: quick-start book-ocr book-ocr-status book-ocr-engines book-ocr-score book-ocr-compare \
 	book-ocr-pilot-select book-ocr-pilot-run \
 	book-ocr-review-queue book-ocr-review-queue-open book-ocr-structure book-ocr-render \
 	book-ocr-ontology book-ocr-knowledge-graph book-ocr-term-candidates book-ocr-align-taxonomy book-ocr-project book-ocr-validate \
 	book-ocr-corpus-graph book-ocr-validate-corpus book-ocr-package book-ocr-validate-package \
 	book-survey-list book-survey-install book-survey-smoke book-survey-rescore book-pdf-evaluate
+
+# GNU Make treats a positional PDF as a second goal. Only consume PDF goals for quick-start.
+ifneq ($(filter quick-start,$(MAKECMDGOALS)),)
+quick_start_pdf := $(filter %.pdf %.PDF,$(MAKECMDGOALS))
+ifneq ($(quick_start_pdf),)
+.PHONY: $(quick_start_pdf)
+$(quick_start_pdf): quick-start
+	@:
+endif
+endif
+
+quick-start: ## Recover, review, and publish a PDF (make quick-start /path/to/book.pdf)
+	@bash "$(PROJECT_ROOT)/scripts/quick-start/qs.sh" $(foreach pdf,$(quick_start_pdf),'$(subst ','"'"',$(pdf))')
 
 book-ocr: ## Run (or BOOK_DRY_RUN=1 validate) a scanned-book recovery over BOOK_PDF (BOOK_PAGES=1-, BOOK_BATCH_PAGES=25, BOOK_STAGES=render, BOOK_CONFIG=yaml, BOOK_SOURCE_POLICY=symlink|copy|reference, BOOK_REUSE_FROM=run, BOOK_OUT_DIR=); BOOK_RESUME=<run-dir> continues a run
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
