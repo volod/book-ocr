@@ -56,7 +56,9 @@ make approve-scan MERGED_RESULT       # checks, page sample, optional agent chec
 See [several scans of one book](docs/guide/usage.md#several-scans-of-one-book).
 `book-ocr identify RESULT` prints the citation of the book a result holds, and
 `book-ocr identify-match RESULT_A RESULT_B` says whether two results hold the same edition, the
-same text, or a part of it. See [identify a book](docs/guide/usage.md#identify-a-book).
+same text, or a part of it. When the scan's text cannot settle a field, `make identify-scan
+RESULT` walks you through every field and can hand the page images to Claude Code first. See
+[identify a book](docs/guide/usage.md#identify-a-book).
 
 ### 1. Select the source and prepare the engine
 

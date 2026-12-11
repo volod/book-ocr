@@ -43,22 +43,26 @@ class FieldPage:
         )
 
 
-def field_pages(loaded: BookLoad) -> list[FieldPage]:
-    """The front-matter, contents, and back-cover pages, in PDF order, with readable text."""
+def candidate_pages(loaded: BookLoad) -> tuple[set[int], set[int]]:
+    """The PDF pages fields are read from, whatever text they hold: front matter and back."""
     pages = loaded.structure.pages
-    front: list[int] = []
+    front: set[int] = set()
     for page in pages[:FRONT_LIMIT]:
         if page.scheme == "arabic" and page.status in ("observed", "gap"):
             break
-        front.append(page.pdf_page)
-    chosen = set(front)
-    back = {page.pdf_page for page in pages[-BACK_PAGES:]}
+        front.add(page.pdf_page)
+    return front, {page.pdf_page for page in pages[-BACK_PAGES:]}
+
+
+def field_pages(loaded: BookLoad) -> list[FieldPage]:
+    """The front-matter, contents, and back-cover pages, in PDF order, with readable text."""
+    front, back = candidate_pages(loaded)
     by_page: dict[int, list[RenderBlock]] = {}
     for block in loaded.blocks:
-        if block.pdf_page in chosen | back and _readable(block):
+        if block.pdf_page in front | back and _readable(block):
             by_page.setdefault(block.pdf_page, []).append(block)
     return [
-        FieldPage(page, tuple(blocks), page in chosen) for page, blocks in sorted(by_page.items())
+        FieldPage(page, tuple(blocks), page in front) for page, blocks in sorted(by_page.items())
     ]
 
 

@@ -8,6 +8,9 @@ the [specification](../../../design/spec.md#document-citation). Operator steps a
 | Command | Writes |
 | --- | --- |
 | `book-ocr identify RESULT [--language TAG] [--model NAME] [--adopt OTHER]` | `<run>/metadata/document_identity.json`, `<run>/metadata/content_anchors.json`; with `--model`, `<run>/metadata/identity/model-<key>.json`; with `--adopt`, `<run>/identity/declared.json` |
+| `book-ocr identify RESULT --assist` | also `<run>/identity/prompt.md` and `<run>/identity/pages/` |
+| `book-ocr identify RESULT --proposal FILE` | `<run>/identity/agent-proposal.json`; `<run>/identity/declared.json` when a value enters |
+| `make identify-scan RESULT` (`book-ocr scan-identify`) | `<run>/identity/prompt.md`, `<run>/identity/pages/`, `<run>/identity/declared.json` |
 | `book-ocr identify-match RESULT RESULT...` | nothing; prints one relation per pair |
 
 A RESULT is a run directory, a quick-start work directory holding one run, or a merge output
@@ -16,10 +19,10 @@ directory, as for the multi-scan commands. Identification needs the structure, w
 recovered text. A rerun over unchanged inputs leaves both records byte for byte as they were.
 
 Shipped: the identity record, the text key, the local rules for every bibliographic field, the
-optional local model, adoption, and the relations. Not shipped yet: the assisted method
-(`--assist`, `--proposal`, `make identify-scan`), the citation in published artifacts (corpus
-front matter, vault folder and properties, package manifest), and the multi-scan integration.
-Those are the open `document-citation` tasks in the [plan](../../plan.md).
+optional local model, adoption, the relations, and the assisted method (`--assist`,
+`--proposal`, `make identify-scan`). Not shipped yet: the citation in published artifacts
+(corpus front matter, vault folder and properties, package manifest) and the multi-scan
+integration. Those are the open `document-citation` tasks in the [plan](../../plan.md).
 
 ## Identity record
 
@@ -74,9 +77,12 @@ never read. `fields/rules.py` combines:
   smallest.
 - **Year and edition** (`dates.py`): the latest copyright year on a page with a rights
   statement, and edition statements in English, Ukrainian, Russian, German, French, Spanish,
-  Italian, Portuguese, and Polish.
+  Italian, Portuguese, and Polish. A statement stands on a line of at most 16 words, so a
+  preface sentence that mentions an earlier edition is not read as one.
 - **Structured record** (`isbd.py`): a catalog title area with ` / ` and an ISBD-style
-  description with a heading, edition area, and publication area.
+  description with a heading, edition area, and publication area. A block without areas whose
+  title part holds a sentence break is prose with a slash, such as a contributor's biography,
+  and is not read as a record.
 - **Title page** (`titlepage.py`): the tallest heading of a sparse front page, the next heading
   as subtitle, name lines, an editors label, and a publisher line. Its title is kept only when
   another page, a running header, or the record confirms it; otherwise it is rejected.
@@ -88,7 +94,43 @@ text, caches the answer, and keeps a value only when its cited page holds it; th
 recorded as rejected. A model value fills only a field the rules left empty.
 `fields/ollama.py` is the Ollama client (temperature 0, fixed seed, JSON output).
 `fields/declared.py` applies `identity/declared.json` last, so a declared or adopted value
-survives recomputation.
+survives recomputation. Adoption replaces only earlier adopted values: a value the operator
+declared or accepted, and a field the operator cleared, stay as they are.
+
+## Assisted method
+
+`src/book_ocr/recovery/identity/assist/` asks an agent and the operator when the scan's text
+cannot settle a field. Nothing is sent anywhere by the product.
+
+- **Candidate pages** (`candidates.py`): the pages the local method reads, the front matter
+  and the last four PDF pages, including a page whose text was not recovered at all. Their
+  digest covers the source digest and each page's number, rendered image, and recovered text,
+  so a review decision that rewrites a candidate page makes an earlier proposal stale.
+  `--assist` copies each image and text into `identity/pages/`, a folder that can be handed
+  over whole.
+- **Prompt** (`prompt.py`): `identity/prompt.md` lists the candidate pages, the values found
+  so far with their source, and the exact `identity/agent-proposal.json` to write, with the
+  digest. The agent copies each value as printed with its PDF page and the quoted line.
+- **Checks** (`judge.py`): a proposal whose digest differs is refused whole. A value citing a
+  page outside the set, an ISBN whose checksum fails, or a year that is no year is refused. A
+  value the cited page's recovered text holds is `agent`; an ISBN counts as held when the page
+  prints the same ISBN in any form. Any other value was read from the image alone and is
+  `agent-image`. The creators are judged as one list.
+- **Fold-in** (`fold.py`): `--proposal FILE` keeps a copy as `identity/agent-proposal.json` and
+  declares each `agent` value for a field that holds nothing and that the operator has not
+  decided. An `agent-image` value never enters here.
+- **Record** (`report.py`): while the stored proposal is current, every proposed value the
+  citation does not carry is listed among the rejected candidates, with its reason (refused,
+  read from the image and waiting, not yet folded in, or differing from the field's value),
+  and the proposal's digest enters the record's inputs.
+- **Session** (`session.py`): `make identify-scan RESULT` runs `book-ocr scan-identify`, which
+  rewrites the prompt and pages, offers a second opinion when no current proposal exists, and
+  shows each field with its evidence, the agent's reading, and the rejected values. The
+  operator keeps, accepts the agent's value, corrects, or clears each field. A correction is
+  asked again until an ISBN checksum or a year holds, and its page is optional, for a value
+  looked up elsewhere. The decisions are written to `identity/declared.json` with `agent`,
+  `agent-image`, or `operator` provenance and a note naming the operator, and the identity
+  is recomputed. The session answers through the approval session's `Ask` protocol.
 
 ## Citation and folder
 
@@ -99,6 +141,36 @@ family name, and the year, as far as they are known. A result without any field 
 stem and the first eight hex digits of the source SHA-256 digest. Transliteration uses
 `anyascii`, pinned exactly so a folder name does not move with a release; each Han or Kana
 character becomes its own syllable.
+
+## Measured on a development scan
+
+Run on 2026-12-11 on the development host's NVIDIA RTX PRO 3000 Blackwell Laptop GPU (12 GB).
+The shipped MinerU standard CUDA profile (`samples/aerospace-engineering/mineru-standard-cuda.yaml`)
+recovered PDF pages 1-24 of the 1067-page development scan of the target handbook. Its layout
+stage used the GPU through MinerU's vLLM server; render, signals, classes, blocks, and resolve
+ran on the CPU. All 144 page stages ran in about four minutes. Identification used the rules
+alone, with no local model. Claude Opus 5.5 then followed `identity/prompt.md` as the agent and
+read the page images, and the operator decided in `make identify-scan`.
+
+| Step | Citation |
+| --- | --- |
+| Rules before the two fixes | `(JHU/APL), A. P. L., et al. (2011). Space Mission Engineering: The New SMAD (1st ed.). Microcosm Press. ISBN 9781881883159.` |
+| Rules after the fixes | `Wertz, J. R., et al. (2011). Space Mission Engineering: The New SMAD. Microcosm Press. ISBN 9781881883159.` |
+| After the agent's proposal and the operator's acceptance | `Wertz, J. R., et al. (Eds.). (2011). Space Mission Engineering: The New SMAD. Microcosm Press. ISBN 9781881883159.` |
+
+The first row shows two rule defects that the bibliographic tests had not covered. A
+contributor biography on the authors page held ` / ` and was read as a catalog record. A
+preface sentence about an earlier edition gave `1st ed.` although the copyright page prints only
+a later printing. After the fixes, the title-page rule still took two affiliation lines as names
+and missed the editors label. The agent's three editors were confirmed by the title page's
+recovered text, so they could not enter on their own while the field held the rules' names; the
+fold-in listed them as differing, and the operator accepted them. Its title, subtitle, year,
+publisher, and ISBN agreed with the rules. Recomputation then repeated the record byte for
+byte. The prompt named 21 candidate pages (PDF 1-17, the front matter, and the run's last
+four). The 24 recovered pages gave 11,928 words of reliable text and 75 anchors; the text key
+was not compared with another scan here. This is one scan's front matter: other books' title pages
+could defeat the name rule in other ways, and the full target-scan run under
+`multi-scan-target-run` measures both development scans.
 
 ## Relations
 
@@ -122,6 +194,16 @@ matter and misreading 5% of words, repeating pages, extended, a chapter fragment
 misread ISBN, a second edition with a fifth of its text changed, and unrelated. Every scan gets
 its planted citation and relation to the complete scan. `tests/cli/test_identify.py` covers the
 commands.
+
+`tests/recovery/identity/assist/` runs the assisted method on a planted edition whose recovered
+title page lacks its names and subtitle, and whose copyright page names the authors in a line
+the rules do not read. A proposal for another candidate set is refused. The authors, which the
+copyright text holds, enter as `agent`; the subtitle, read from the image alone, waits; a
+misread ISBN and a value citing a body page are refused and recorded. In scripted sessions the
+subtitle enters as `agent-image` only when the operator accepts it, a correction is asked again
+until its ISBN checksum holds, and an operator's publisher survives a reviewer edit of the title
+page that makes the old proposal stale. `tests/cli/test_scan_identify.py` covers `--assist`,
+`--proposal`, and `scan-identify`.
 
 Two structure fixes came with this work. A running header in Cyrillic or Han script used to
 reduce to an empty key and be dropped (`structure/text.py`). The language guess now takes the

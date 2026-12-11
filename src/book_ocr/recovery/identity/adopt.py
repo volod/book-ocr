@@ -2,7 +2,12 @@
 
 from pathlib import Path
 
-from book_ocr.recovery.identity.fields.declared import adoption, write_declarations
+from book_ocr.recovery.identity.fields.declared import (
+    adoption,
+    read_declarations,
+    with_adoption,
+    write_declarations,
+)
 from book_ocr.recovery.identity.match import load_identity
 from book_ocr.recovery.identity.relation import relate
 
@@ -20,5 +25,5 @@ def adopt_fields(run_dir: Path, other: Path) -> str:
         )
     if theirs.record.level in ("content", "scan"):
         raise ValueError("refusing to adopt: the other result has no bibliographic fields")
-    write_declarations(run_dir, adoption(theirs.record))
+    write_declarations(run_dir, with_adoption(read_declarations(run_dir), adoption(theirs.record)))
     return relation.kind

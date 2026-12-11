@@ -101,5 +101,6 @@ that repository that stayed there point at its `main` branch.
 | 0077 | `multi-scan-approval` | [0077-multi-scan-recovery-multi-scan-approval](0077-multi-scan-recovery-multi-scan-approval.md) |
 | 0078 | `document-citation-content` | [0078-document-citation-document-citation-content](0078-document-citation-document-citation-content.md) |
 | 0079 | `document-citation-bibliographic` | [0079-document-citation-document-citation-bibliographic](0079-document-citation-document-citation-bibliographic.md) |
+| 0080 | `document-citation-assisted` | [0080-document-citation-document-citation-assisted](0080-document-citation-document-citation-assisted.md) |
 
-Next unused sequence is `0080`.
+Next unused sequence is `0081`.

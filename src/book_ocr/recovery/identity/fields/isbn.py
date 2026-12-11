@@ -72,6 +72,11 @@ def to_isbn13(raw: str) -> str | None:
     return None
 
 
+def isbns_in(text: str) -> set[str]:
+    """The 13-digit form of every checksum-valid ISBN the text prints."""
+    return {isbn for raw in _candidates(text) if (isbn := to_isbn13(raw)) is not None}
+
+
 def _candidates(text: str) -> list[str]:
     seen: list[str] = []
     labeled = [_take(text, match.end()) for match in _LABEL.finditer(text)]

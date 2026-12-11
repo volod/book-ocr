@@ -1,12 +1,11 @@
 """`book-ocr scan-approve`: an assisted, recorded approval of one recovered result."""
 
-import getpass
-from collections.abc import Sequence
 from pathlib import Path
 
 import typer
 
 from book_ocr.cli import book_app
+from book_ocr.cli.recovery.asking import current_user, terminal_ask
 
 _EXIT_NOT_APPROVED = 1
 _EXIT_REFUSED = 2
@@ -45,12 +44,12 @@ def scan_approve_cmd(
                 raise typer.Exit(code=_EXIT_NOT_APPROVED)
             return
         options = SessionOptions(
-            reviewer=reviewer or _user(),
+            reviewer=reviewer or current_user(),
             sample_size=sample_size,
             seed=seed,
             agent_verdicts=agent_verdicts,
         )
-        approval = run_session(run_dir, _ask, typer.echo, options)
+        approval = run_session(run_dir, terminal_ask, typer.echo, options)
     except (OSError, ValueError) as exc:
         typer.echo(f"[error] {exc}", err=True)
         raise typer.Exit(code=_EXIT_REFUSED) from exc
@@ -59,20 +58,3 @@ def scan_approve_cmd(
         raise typer.Exit(code=_EXIT_NOT_APPROVED)
     if approval.verdict != "approved":
         raise typer.Exit(code=_EXIT_NOT_APPROVED)
-
-
-def _ask(question: str, choices: Sequence[str] = (), default: str = "") -> str:
-    """Prompt until the answer is one of `choices` (any answer when there are none)."""
-    shown = f"{question} [{'/'.join(choices)}]" if choices else question
-    while True:
-        answer = str(typer.prompt(shown, default=default, show_default=bool(default))).strip()
-        if not choices or answer in choices:
-            return answer
-        typer.echo(f"Answer one of: {', '.join(choices)}")
-
-
-def _user() -> str:
-    try:
-        return getpass.getuser()
-    except (KeyError, OSError):
-        return "operator"

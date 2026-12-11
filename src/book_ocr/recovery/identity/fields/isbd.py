@@ -4,7 +4,8 @@ Both write the title area as `Title : other title / statement of responsibility`
 ISBD description continues with areas separated by `. -- ` (a period, a dash, a space):
 edition, then `Place : Publisher, Year`. The separators are the same in every language, so
 the record is parsed by punctuation alone. A Ukrainian or Russian description may open with
-its main heading, `Family I. I.`, before the title.
+its main heading, `Family I. I.`, before the title. A block without areas whose title part
+holds a sentence break is prose that happens to hold a slash, not a record.
 """
 
 import re
@@ -17,6 +18,8 @@ from book_ocr.recovery.publication.vault.types import RenderBlock
 _AREA = re.compile(r"\.\s+[-\u2013\u2014]{1,2}\s+")
 _HEADING = re.compile(r"^([^\W\d_][\w'-]+)\s+((?:\w{1,2}\.\s?){1,3})\s*(?=\S)")
 _PUBLICATION = re.compile(r":\s*([^,:;]+?)\s*,\s*(?:[^\d]{0,12})?((?:1[4-9]|20)\d\d)\b")
+# A sentence break before the slash: a CIP title area has none, a biography line does.
+_SENTENCE = re.compile(r"\.\s")
 MAX_TITLE_CHARS = 300
 
 
@@ -59,6 +62,8 @@ def parse_record(page: FieldPage, block: RenderBlock) -> StructuredRecord | None
     if match is not None and len(areas) > 1:
         heading = f"{match.group(1)} {match.group(2).strip()}"
         title_area = title_area[match.end() :]
+    if len(areas) == 1 and _SENTENCE.search(title_area):
+        return None  # prose with a slash, such as a contributor's biography
     title, _, subtitle = (part.strip(" .") for part in title_area.partition(" : "))
     if not title or len(title) > MAX_TITLE_CHARS:
         return None

@@ -80,7 +80,7 @@ def _scalar(found: ModelFields, name: str, item: object, pages: dict[int, FieldP
     if not value:
         return
     holder = pages.get(page) if page is not None else None
-    normalized = _normalized(name, value)
+    normalized = normalized_value(name, value)
     if holder is None or normalized is None or not holds(holder, value):
         found.rejected.append(
             RejectedCandidate(
@@ -135,7 +135,8 @@ def holds(page: FieldPage, value: str) -> bool:
     return bool(wanted) and wanted in " ".join(words(page.text))
 
 
-def _normalized(name: str, value: str) -> str | None:
+def normalized_value(name: str, value: str) -> str | None:
+    """The comparable form of one scalar field's value, or None when it is not one."""
     if name == "isbn":
         return to_isbn13(value)
     if name == "year":

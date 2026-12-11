@@ -9,6 +9,10 @@ from typing import Final
 IDENTITY_FILENAME: Final = "document_identity.json"
 ANCHORS_FILENAME: Final = "content_anchors.json"
 IDENTITY_DIRNAME: Final = "identity"
+# The assisted method's files under `<run>/identity/`.
+PROMPT_FILENAME: Final = "prompt.md"
+PAGES_DIRNAME: Final = "pages"
+PROPOSAL_FILENAME: Final = "agent-proposal.json"
 
 # A shingle is this many consecutive words.
 SHINGLE_WORDS: Final = 5

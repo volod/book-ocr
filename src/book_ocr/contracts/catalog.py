@@ -39,6 +39,7 @@ from book_ocr.contracts.identity import (
     DocumentIdentity,
     IdentityDeclarations,
 )
+from book_ocr.contracts.identity_proposal import PROPOSAL_SCHEMA_ID, IdentityProposal
 from book_ocr.contracts.multiscan import (
     AGENT_VERDICTS_SCHEMA_ID,
     APPROVAL_SCHEMA_ID,
@@ -230,6 +231,11 @@ FAMILIES: tuple[ContractFamily, ...] = (
         DECLARATIONS_SCHEMA_ID,
         "Bibliographic values a person declared or adopted for one result, and cleared fields.",
         IdentityDeclarations,
+    ),
+    ContractFamily(
+        PROPOSAL_SCHEMA_ID,
+        "An agent's reading of the bibliographic fields from the candidate pages of one result.",
+        IdentityProposal,
     ),
     ContractFamily(
         COMPARISON_SCHEMA_ID,

@@ -778,9 +778,13 @@ recovered text of each candidate page, lists the values found so far, and gives 
 cites a PDF page among the candidates and quotes it as printed, and the file carries a digest
 of the candidate set. The operator hands the prompt to Claude Code or to another model that
 reads page images. A later `book-ocr identify RESULT --proposal FILE` folds the file in. A
-proposal for another candidate set is refused, and so is an ISBN whose checksum fails. A value
-the recovered text confirms becomes `agent` evidence. A value that only the image shows is
-marked as read from the image, and enters the citation only when the operator accepts it.
+proposal for another candidate set is refused, and so is an ISBN whose checksum fails. The
+candidate pages are those the local method reads, including a page whose text was not
+recovered, and the digest covers each page's image and recovered text. A value the recovered
+text confirms becomes `agent` evidence and fills a field that holds nothing. One that differs
+from a field's value is listed among the rejected values for the operator to choose. A value
+that only the image shows is marked as read from the image, and enters the citation only when
+the operator accepts it.
 
 `make identify-scan RESULT` runs an interactive session. It shows each field with its
 evidence, and the operator accepts, corrects, or clears it. It offers the second opinion, and
@@ -821,7 +825,8 @@ containment, and prints one relation per pair:
 
 A result that matches by content can **adopt** the other result's bibliographic fields with
 `book-ocr identify RESULT --adopt OTHER`. The adopted fields keep `adopted` provenance and name
-the citation they came from, and the two results then share one citation. The thresholds are
+the citation they came from, and the two results then share one citation. Adoption does not
+replace a value the operator declared or accepted, or a field the operator cleared. The thresholds are
 initial values that the evaluation fixes.
 
 #### Where the citation appears

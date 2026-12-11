@@ -2,7 +2,8 @@
 
 `identify_run` reads the run's resolved blocks and structure, writes the identity and anchors
 records, and returns them. A second call on an unchanged run writes the same bytes. A record
-whose inputs changed is recomputed, and its earlier citation stays as an alias.
+whose inputs changed is recomputed, and its earlier citation stays as an alias. The values of a
+current agent proposal that the citation does not carry are listed among the rejected.
 """
 
 import hashlib
@@ -16,6 +17,7 @@ from book_ocr.contracts.identity import (
     identity_level,
 )
 from book_ocr.recovery.document.structure.io import structure_path
+from book_ocr.recovery.identity.assist.report import proposal_findings
 from book_ocr.recovery.identity.cite import citation, folder_name, scan_checksum
 from book_ocr.recovery.identity.fields.read import FieldOptions, read_fields
 from book_ocr.recovery.identity.pages import (
@@ -61,6 +63,7 @@ def identify_run(run_dir: Path, options: IdentifyOptions | None = None) -> Ident
     key = text_key(found, printed)
     language = opts.language or detect_language(" ".join(w for p in pages for w in p.words))
     read = read_fields(run_dir, loaded, language, opts.fields)
+    proposed, proposal_input = proposal_findings(run_dir, loaded, read.bibliographic)
     source = loaded.config.source.sha256
     checksum = scan_checksum(source)
     heading = first_heading(loaded.blocks, loaded.structure.contents_pages)
@@ -74,11 +77,11 @@ def identify_run(run_dir: Path, options: IdentifyOptions | None = None) -> Ident
         folder_name=folder_name(read.bibliographic, loaded.pdf.name, checksum),
         first_heading=heading,
         bibliographic=read.bibliographic,
-        rejected=read.rejected,
+        rejected=[*read.rejected, *proposed],
         text_key=key,
         scan=_scan(loaded, checksum, len(repeats)),
         aliases=_aliases(previous, cited),
-        inputs=input_digests(run_dir, loaded) | read.inputs,
+        inputs=input_digests(run_dir, loaded) | read.inputs | proposal_input,
     )
     anchors = ContentAnchors(
         source_sha256=source,

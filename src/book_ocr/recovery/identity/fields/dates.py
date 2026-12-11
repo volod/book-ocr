@@ -4,7 +4,7 @@ The copyright page is a candidate page with a copyright sign, `(c)`, the word `c
 rights statement in one of the covered languages, or an ISBN. The year is the latest year a
 copyright mark introduces there. The edition number comes from an edition statement matched by
 a small per-language table: English, Ukrainian, Russian, German, French, Spanish, Italian,
-Polish, and Portuguese.
+Polish, and Portuguese, on a line of at most MAX_STATEMENT_WORDS words.
 """
 
 import re
@@ -15,6 +15,8 @@ from book_ocr.contracts.identity import FieldValue
 from book_ocr.recovery.identity.fields.pages import FieldPage
 
 EARLIEST_YEAR = 1450
+# An edition statement is a line of its own: a longer line is prose that mentions an edition.
+MAX_STATEMENT_WORDS = 16
 _RIGHTS = re.compile(
     r"(\u00a9|\(c\)|copyright|all rights reserved|\u0443\u0441\u0456 \u043f\u0440\u0430\u0432\u0430 \u0437\u0430\u0445\u0438\u0449\u0435\u043d\u0456|\u0432\u0441\u0456 \u043f\u0440\u0430\u0432\u0430 \u0437\u0430\u0445\u0438\u0449\u0435\u043d\u0456|"
     r"\u0432\u0441\u0435 \u043f\u0440\u0430\u0432\u0430 \u0437\u0430\u0449\u0438\u0449\u0435\u043d\u044b|alle rechte vorbehalten|tous droits r\u00e9serv\u00e9s|"
@@ -156,7 +158,7 @@ def _edition(pages: list[FieldPage]) -> FieldValue | None:
         for block in page.blocks:
             for pattern in _EDITION_PATTERNS:
                 match = pattern.search(block.text)
-                if match is None:
+                if match is None or not _statement(block.text, match.start()):
                     continue
                 number = edition_number(match.group(0))
                 if number is None:
@@ -168,3 +170,12 @@ def _edition(pages: list[FieldPage]) -> FieldValue | None:
                     evidence=[page.evidence(match.group(0), block)],
                 )
     return None
+
+
+def _statement(text: str, at: int) -> bool:
+    """Whether the match stands on a short line of its own, as an edition statement does, and
+    not inside running prose such as a preface that mentions an earlier edition."""
+    start = text.rfind("\n", 0, at) + 1
+    end = text.find("\n", at)
+    line = text[start : end if end >= 0 else len(text)]
+    return len(line.split()) <= MAX_STATEMENT_WORDS

@@ -18,31 +18,6 @@ external and manual dependencies before starting.
 
 ### Document citation -- `document-citation`
 
-#### document-citation-assisted
-
-When a scan's text cannot settle a field, the operator has no recorded way to ask an agent or
-to declare the value.
-
-- Serves: `document-citation` -- [Document citation](../design/spec.md#document-citation)
-- Agent status: CLEAR
-- Dependencies: The identity record and the local fields are
-  [document citation](current/book-recovery/citation.md).
-- User-visible outcome: `book-ocr identify --assist` writes a prompt for Claude Code or another
-  model that reads images. `--proposal FILE` folds its answer in. `make identify-scan RESULT`
-  walks the operator through every field and records the decisions.
-- Scope boundary: The `book-ocr.identity-proposal` contract, the candidate-page set and its
-  digest, the prompt, proposal checks, the interactive session, `identity/declared.json`, and
-  the Make target. Nothing is sent by the product.
-- Data and artifact paths: `<run>/identity/prompt.md`, `<run>/identity/pages/`,
-  `<run>/identity/agent-proposal.json`, `<run>/identity/declared.json`.
-- Execution path: `src/book_ocr/recovery/identity/assist/`, reusing the approval session's
-  asker protocol, `make/multiscan.mk`, and tests with scripted answers.
-- Acceptance gates: A proposal for another candidate set, a bad checksum, or a page outside the
-  set is refused. A value confirmed by recovered text enters as `agent`. A value read only from
-  the image enters only after the operator accepts it. An operator declaration survives
-  recomputation after a review decision changes the title page.
-- Documentation target: [Scanned book recovery](current/book-recovery.md).
-
 #### document-citation-artifacts
 
 Published artifacts name a book by its PDF file name, so a vault, corpus, or package cannot be
@@ -106,7 +81,7 @@ or approved.
 
 - Serves: `multi-scan-recovery` -- [Multi-scan recovery](../design/spec.md#multi-scan-recovery)
 - Agent status: RUN NEEDED
-- Requires: `document-citation-multiscan`, `document-citation-assisted`
+- Requires: `document-citation-multiscan`
 - Dependencies: Two full quick-start runs on the GPU host, one per development scan, under
   `$DATA_DIR/book-ocr/`; the commands are
   [multi-scan recovery](current/book-recovery/multi-scan.md).

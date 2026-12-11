@@ -1,10 +1,11 @@
-## Multi-scan recovery: compare recovered scans of one edition, merge their best pages, approve.
+## Multi-scan recovery: compare recovered scans of one edition, merge their best pages, approve,
+## and decide a result's bibliographic fields with the operator.
 
-.PHONY: compare-scan merge-scan approve-scan
+.PHONY: compare-scan merge-scan approve-scan identify-scan
 
 # GNU Make treats positional result directories as more goals. When one of these targets is
 # asked for, every other goal is its argument and does nothing on its own.
-multiscan_goal := $(firstword $(filter compare-scan merge-scan approve-scan,$(MAKECMDGOALS)))
+multiscan_goal := $(firstword $(filter compare-scan merge-scan approve-scan identify-scan,$(MAKECMDGOALS)))
 ifneq ($(multiscan_goal),)
 multiscan_args := $(filter-out $(multiscan_goal),$(MAKECMDGOALS))
 ifneq ($(multiscan_args),)
@@ -33,3 +34,10 @@ approve-scan: ## Assisted approval of one result (make approve-scan RESULT; SCAN
 	if [ -n "$(SCAN_REVIEWER)" ]; then args+=(--reviewer "$(SCAN_REVIEWER)"); fi; \
 	if [ -n "$(SCAN_STATUS)" ]; then args+=(--status); fi; \
 	$(BOOK_OCR) scan-approve "$${args[@]}"
+
+identify-scan: ## Decide a result's bibliographic fields (make identify-scan RESULT; SCAN_REVIEWER=, SCAN_PROPOSAL=)
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }
+	@args=($(multiscan_quoted)); \
+	if [ -n "$(SCAN_REVIEWER)" ]; then args+=(--reviewer "$(SCAN_REVIEWER)"); fi; \
+	if [ -n "$(SCAN_PROPOSAL)" ]; then args+=(--proposal "$(SCAN_PROPOSAL)"); fi; \
+	$(BOOK_OCR) scan-identify "$${args[@]}"

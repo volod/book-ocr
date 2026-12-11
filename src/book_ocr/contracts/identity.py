@@ -4,7 +4,7 @@
 citation, with every bibliographic value tied to the page that shows it or the person who
 declared it. `metadata/content_anchors.json` lists the anchor hashes the text key comes from,
 so two results can be compared in full. An agent's answer to the assisted identification
-prompt is an `IdentityProposal`.
+prompt is an `IdentityProposal` (`identity_proposal.py`).
 """
 
 import re

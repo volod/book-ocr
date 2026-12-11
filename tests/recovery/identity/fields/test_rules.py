@@ -103,6 +103,34 @@ def test_a_cip_title_area_gives_title_subtitle_and_editors() -> None:
     assert split_names(record.responsibility) == ["Ada Example", "Ben Sample"]
 
 
+def test_a_contributor_biography_with_a_slash_is_no_record() -> None:
+    bio = page(
+        10,
+        (
+            "body",
+            "Ada Example. Senior Engineer, Orbit Works / Relay Laboratory (ORL), Lunar City. "
+            "MS (Physics), Example University. Chapter 3.2 -- Power.",
+            20,
+        ),
+    )
+
+    assert parse_record(bio, bio.blocks[0]) is None
+
+
+def test_an_edition_named_in_running_prose_is_no_edition_statement() -> None:
+    preface = (
+        "This handbook keeps the definition of relay design that was introduced in the first "
+        "edition of an earlier handbook, to set it apart from station operations and planning."
+    )
+    pages = [page(15, ("body", preface, 20)), page(3, ("body", "Second edition", 20))]
+
+    dates = read_dates(pages)
+
+    assert dates.edition is not None and dates.edition.normalized == "2"
+    assert dates.edition.evidence[0].pdf_page == 3
+    assert read_dates(pages[:1]).edition is None
+
+
 def test_a_ukrainian_description_gives_heading_edition_publisher_and_year() -> None:
     text = (
         "\u0406\u0432\u0430\u043d\u0435\u043d\u043a\u043e \u041f. \u0406. \u041e\u0441\u043d\u043e\u0432\u0438 \u043a\u043e\u0441\u043c\u0456\u0447\u043d\u043e\u0457 \u0442\u0435\u0445\u043d\u0456\u043a\u0438 : \u043d\u0430\u0432\u0447. \u043f\u043e\u0441\u0456\u0431. / \u041f. \u0406. \u0406\u0432\u0430\u043d\u0435\u043d\u043a\u043e, "

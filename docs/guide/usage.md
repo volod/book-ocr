@@ -593,6 +593,42 @@ output directory.
 | `--language` | The book's language tag, used in an unidentified citation | detected from the script |
 | `--model` | A local Ollama model; its answer is cached per model digest and page text | none |
 | `--adopt` | Another result whose bibliographic fields this one takes, with `adopted` provenance | none |
+| `--assist` | Also write `identity/prompt.md` and `identity/pages/` for an agent that reads page images | off |
+| `--proposal` | An agent's `agent-proposal.json` to check and fold in | none |
+
+When the scan's text cannot settle a field, ask an agent and decide each field yourself:
+
+```sh
+book-ocr identify <result> --assist                # writes <run>/identity/prompt.md
+# In Claude Code: "Follow the instructions in <run>/identity/prompt.md"
+book-ocr identify <result> --proposal <run>/identity/agent-proposal.json
+make identify-scan <result>                        # keep, accept, correct, or clear each field
+```
+
+The prompt lists the candidate pages (the front matter and the last four PDF pages), their
+images and recovered text under `identity/pages/`, and the values found so far. You can also
+give the prompt and that folder to another model that reads images. The agent writes
+`identity/agent-proposal.json`. `--proposal` refuses a proposal written for another candidate
+set, for example after a review decision changed a candidate page; run `--assist` again then.
+It also refuses a value on a page outside the set and an ISBN whose checksum fails. A value the
+recovered text confirms enters the citation as `agent` evidence when its field is empty. A value
+only the image shows waits for you.
+
+`make identify-scan` shows each field with its source, page, and quoted line, the agent's
+reading, and the rejected values. Answer `keep`, `accept` (the agent's value), `correct`, or
+`clear`. A corrected value may name the PDF page that prints it, or no page when you looked it
+up elsewhere. Your decisions go to `identity/declared.json` and survive every recomputation,
+and a later `--adopt` does not replace them. book-ocr never sends a page anywhere and never
+queries a catalogue.
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `SCAN_REVIEWER` | Your name for the record | your login name |
+| `SCAN_PROPOSAL` | An agent proposal elsewhere than `identity/agent-proposal.json` | none |
+
+Exit code `0` means the decisions were recorded or nothing changed. Exit code `1` means
+nothing was recorded, for example while you wait for the second opinion. Exit code `2` means
+the result cannot be read.
 
 ## Several scans of one book
 

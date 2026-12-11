@@ -2,23 +2,29 @@
 
 The declarations override what the rules and the local model read, so they survive every
 recomputation of the identity. Adopting another result's fields writes them here with
-`adopted` provenance and a note naming the citation they came from.
+`adopted` provenance and a note naming the citation they came from; a value the operator
+declared or accepted, and a field the operator cleared, stay as they are.
 """
 
 import hashlib
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 from book_ocr.contracts.identity import (
+    FIELD_NAMES,
     Bibliographic,
     Creator,
     DocumentIdentity,
+    FieldName,
     FieldValue,
     IdentityDeclarations,
 )
 from book_ocr.recovery.identity.constants import IDENTITY_DIRNAME
 
 DECLARED_FILENAME = "declared.json"
+# Provenances of a value someone decided; an adoption does not replace them.
+_DECIDED = frozenset({"operator", "agent", "agent-image"})
 
 
 def declared_path(run_dir: Path) -> Path:
@@ -40,6 +46,39 @@ def write_declarations(run_dir: Path, declarations: IdentityDeclarations) -> Pat
         json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n", "utf-8"
     )
     return path
+
+
+def no_declarations() -> IdentityDeclarations:
+    return IdentityDeclarations()
+
+
+def declares(declared: IdentityDeclarations, name: FieldName) -> bool:
+    """Whether a person already decided the field: declared a value or cleared it."""
+    return name in declared.cleared or getattr(declared, name) is not None
+
+
+def declare(
+    declared: IdentityDeclarations,
+    name: FieldName,
+    value: FieldValue | None = None,
+    creators: Sequence[Creator] = (),
+) -> IdentityDeclarations:
+    """The declarations with one field set: a value, or for `creators` the list."""
+    payload = declared.model_dump()
+    if name == "creators":
+        payload[name] = [creator.model_dump() for creator in creators]
+    else:
+        payload[name] = value.model_dump() if value is not None else None
+    payload["cleared"] = [field for field in declared.cleared if field != name]
+    return IdentityDeclarations.model_validate(payload)
+
+
+def clear(declared: IdentityDeclarations, name: FieldName) -> IdentityDeclarations:
+    """The declarations with one field cleared, so no source fills it again."""
+    payload = declared.model_dump()
+    payload[name] = None
+    payload["cleared"] = [f for f in FIELD_NAMES if f in {*declared.cleared, name}]
+    return IdentityDeclarations.model_validate(payload)
 
 
 def declarations_digest(run_dir: Path) -> str | None:
@@ -73,6 +112,27 @@ def adoption(other: DocumentIdentity) -> IdentityDeclarations:
         publisher=adopt(bib.publisher),
         isbn=adopt(primary),
     )
+
+
+def with_adoption(
+    existing: IdentityDeclarations | None, adopted: IdentityDeclarations
+) -> IdentityDeclarations:
+    """The adopted fields, except where a person or an agent already decided a field: a later
+    adoption replaces an earlier one, never a declaration or a cleared field."""
+    if existing is None:
+        return adopted
+    merged = adopted
+    for name in FIELD_NAMES:
+        if name in existing.cleared:
+            merged = clear(merged, name)
+        elif name == "creators":
+            if existing.creators and existing.creators[0].provenance in _DECIDED:
+                merged = declare(merged, name, creators=existing.creators)
+        else:
+            value: FieldValue | None = getattr(existing, name)
+            if value is not None and value.provenance in _DECIDED:
+                merged = declare(merged, name, value)
+    return merged
 
 
 def apply_declarations(bib: Bibliographic, declared: IdentityDeclarations | None) -> Bibliographic:
