@@ -61,7 +61,21 @@ test, with ingestion covered by the consumer.
 
 One content file of the vault becomes one corpus document. Furniture stays in the ledger and
 out of the text: running headers, page numbers, ornaments, and neighbour-page bleed. The
-generated contents, the previous and next links, and the YAML front matter are not written.
+generated contents, the previous and next links, and the vault's note properties are not
+written. A document opens with one front-matter property, its extended name:
+
+```text
+---
+title: "<heading>. In: <citation> Pages <printed> (PDF <pdf>)."
+---
+
+```
+
+The metadata sidecar's `diagnostics.text_start` is the offset where the recovered text begins,
+and the [citation page](citation.md#published-citation) has the full form. Every offset in the
+citation, reference, and marker records counts from the start of the file, so the projection
+without the front matter is the text after `text_start`. A page's `n_chars` counts recovered
+text only; the first page span starts at offset 0 and its `text_start` is the document's.
 A formula is the same LaTeX the vault emits, including the equation-number `\tag`, and it
 does not embed a page crop. A table is Markdown or HTML when the grid is faithful. An
 unfaithful table contributes its caption only, because the corpus has no page assets. The
@@ -89,7 +103,8 @@ anchor cites the page anchor. The offsets are indexes into the document text.
 The metadata sidecar is `<document>.md.metadata.json`. `source_system` is `book-ocr`, so the
 document takes the acquired lane. `payload_digest` is the source PDF checksum. `language` is
 the operator's value or the detected language. `licence` is the class the operator declared.
-`book_logical_key` is the part's identity and is ignored by ingest.
+`book_logical_key` is the part's identity and is ignored by ingest. `document_citation`,
+`extended_name`, `identity_level`, and `text_key` carry the run's identity record.
 
 ## Printed references
 
@@ -164,6 +179,7 @@ an ingestion that discovers documents by suffix skips it.
 | --- | --- |
 | `source_sha256`, `page_count` | The source PDF and its page count; no row names a page past it |
 | `licence` | The declared class, as on every document's metadata |
+| `document_citation` | The run's citation, as in every metadata sidecar (from schema 1.1.0; a 1.0.0 record has none) |
 | `counts` | Rows per kind |
 | `defects` | One row per defect, by PDF page and then in the order a reader meets the kinds |
 
@@ -215,7 +231,8 @@ can run past it by the heading and the trailing newline; one file does, by 20 ch
 The hierarchy on this slice is 2 chapters, 6 sections, and 20 subsections. Every citation
 span partitioned its document. 5,177 blocks were cited, each with a vault file and an anchor.
 The structure marks 42 blocks as page numbers and 63 as running headers; none of those 105
-block ids appeared. No document opened with YAML front matter, and none contained a contents,
+block ids appeared. No document opened with YAML front matter (this run predates the
+extended-name title), and none contained a contents,
 previous, or next link, or an Obsidian callout. Every ledger block on this slice has kind
 `body`, so the slice did not exercise formula or table rendering. 232 markers were written,
 all `low-confidence`. The detected language was `en`. `source_system` was `book-ocr`, and

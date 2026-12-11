@@ -2,7 +2,7 @@
 
 .PHONY: quick-start book-ocr book-ocr-status book-ocr-engines book-ocr-score book-ocr-compare \
 	book-ocr-pilot-select book-ocr-pilot-run \
-	book-ocr-review-queue book-ocr-review-queue-open book-ocr-structure book-ocr-render \
+	book-ocr-review-queue book-ocr-review-queue-open book-ocr-structure book-ocr-identify book-ocr-render \
 	book-ocr-ontology book-ocr-knowledge-graph book-ocr-term-candidates book-ocr-align-taxonomy book-ocr-project book-ocr-validate \
 	book-ocr-corpus-graph book-ocr-validate-corpus book-ocr-package book-ocr-validate-package \
 	book-survey-list book-survey-install book-survey-smoke book-survey-rescore book-pdf-evaluate
@@ -103,6 +103,13 @@ book-ocr-structure: ## Infer printed pages, hierarchy, and numbering inventory f
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
 	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
 	@$(BOOK_OCR) structure "$(BOOK_RUN)"
+
+book-ocr-identify: ## Identify BOOK_RUN and print its citation (BOOK_LANGUAGE=)
+	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }
+	@test -n "$(BOOK_RUN)" || { echo "ERROR: set BOOK_RUN=<run-dir>"; exit 2; }
+	@args=("$(BOOK_RUN)"); \
+	if [ -n "$(BOOK_LANGUAGE)" ]; then args+=(--language "$(BOOK_LANGUAGE)"); fi; \
+	$(BOOK_OCR) identify "$${args[@]}"
 
 book-ocr-render: ## Render BOOK_RUN as an Obsidian vault (BOOK_OUTPUT=, BOOK_SOURCE_POLICY=symlink|copy|reference, BOOK_PAGE_FALLBACK=1, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=, BOOK_CANDIDATE_CONFIG=, BOOK_ONTOLOGY_PROFILE=)
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: .venv missing -- run 'make bootstrap' first"; exit 1; }

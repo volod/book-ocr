@@ -27,10 +27,10 @@ from book_ocr.knowledge_package.members import scan_condition_member
 from book_ocr.recovery.pipeline.config import read_config
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.projection.build import project_corpus
+from book_ocr.recovery.publication.published import published_book
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
 from book_ocr.recovery.publication.vault.defects.scan_defects import scan_condition
 from book_ocr.recovery.publication.vault.defects.types import defect
-from book_ocr.recovery.publication.vault.load import load_book
 from book_ocr.recovery.publication.vault.notes.page_index import PAGE_INDEX_FILENAME
 from book_ocr.testing.project_sample import sample_run
 from book_ocr.testing.scan_condition_pages import (
@@ -98,8 +98,9 @@ def test_the_package_names_each_copy_with_its_first_copy_and_the_gap_with_its_ch
 def test_the_record_is_what_the_vault_tells_its_reader(
     run: Path, package: KnowledgePackage, tmp_path: Path
 ) -> None:
-    own = scan_condition(load_book(run))
+    own = scan_condition(published_book(run))
     assert own.defects == _record(package).defects and own.licence is None
+    assert own.document_citation == _record(package).document_citation is not None
     vault = build_vault(run, RenderOptions(output=tmp_path / "vault"))
     notes = "\n".join(path.read_text("utf-8") for path in sorted(vault.rglob("*.md")))
     # The copies are unnumbered (see the fixture); each note's callout names its own run.
@@ -194,6 +195,7 @@ def _condition(*rows: ScanDefect, counts: dict[str, int] | None = None) -> ScanC
     return ScanCondition(
         source_sha256="a" * 64,
         page_count=20,
+        document_citation="Untitled book. [scan aaaaaaaa].",
         counts=found if counts is None else counts,
         defects=list(rows),
     )

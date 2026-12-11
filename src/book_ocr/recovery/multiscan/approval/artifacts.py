@@ -9,6 +9,7 @@ from typing import Final
 
 from book_ocr.contracts.multiscan import ApprovalVerdicts, ScanApproval
 from book_ocr.recovery.document.structure.io import structure_path
+from book_ocr.recovery.identity.record import read_identity
 from book_ocr.recovery.multiscan.constants import MERGE_PLAN_JSON
 from book_ocr.recovery.multiscan.results import package_of
 from book_ocr.recovery.pipeline.constants import CONFIG_FILENAME, METADATA_DIRNAME
@@ -31,7 +32,18 @@ def approval_dir(run_dir: Path) -> Path:
 
 
 def validation_path(run_dir: Path) -> Path:
-    return run_dir / VAULT_DIRNAME / METADATA_DIRNAME / VALIDATION_FILENAME
+    """The validation record of the run's vault, where it exists, else where it would be.
+
+    Render writes the vault to `vault/<citation folder>/` by default; an earlier quick-start
+    wrote it to `vault/` itself. Any other vault under `vault/` is found too.
+    """
+    root = run_dir / VAULT_DIRNAME
+    record = Path(METADATA_DIRNAME) / VALIDATION_FILENAME
+    identity = read_identity(run_dir)
+    candidates = [root / identity.folder_name / record] if identity is not None else []
+    candidates.append(root / record)
+    candidates.extend(sorted(root.glob(f"*/{record.as_posix()}")))
+    return next((path for path in candidates if path.is_file()), candidates[0])
 
 
 def merge_plan_of(run_dir: Path) -> Path | None:

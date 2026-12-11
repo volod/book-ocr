@@ -95,7 +95,10 @@ def test_merge_scan_plans_recovers_and_publishes_in_order(tmp_path: Path) -> Non
     positions = [output.index(step) for step in steps]
     assert positions == sorted(positions)
     assert f"BOOK_PACKAGE={out / 'knowledge.zip'}" in output
-    assert "[merge-scan] Finished. Local artifacts" in output
+    assert (
+        "[merge-scan] Finished. Citation: " in output and "[merge-scan] Local artifacts" in output
+    )
+    assert output.index("book-ocr-identify ") < output.index("book-ocr-render ")
     assert (out / "merge-scan.log").read_text(encoding="ascii") == output
 
     env["SCAN_OUT"] = str(out)

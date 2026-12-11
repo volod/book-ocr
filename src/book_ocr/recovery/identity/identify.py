@@ -52,10 +52,15 @@ class Identified:
     changed: bool
 
 
-def identify_run(run_dir: Path, options: IdentifyOptions | None = None) -> Identified:
-    """Compute and write the run's identity; ``changed`` is False when nothing moved."""
+def identify_run(
+    run_dir: Path, options: IdentifyOptions | None = None, loaded: BookLoad | None = None
+) -> Identified:
+    """Compute and write the run's identity; ``changed`` is False when nothing moved.
+
+    ``loaded`` is the run as `load_book` reads it, when the caller already holds it.
+    """
     opts = options or IdentifyOptions()
-    loaded = load_book(run_dir)
+    loaded = loaded or load_book(run_dir)
     repeats = repeated_pages(loaded)
     pages = reliable_pages(loaded, repeats)
     found = anchor_set(pages)

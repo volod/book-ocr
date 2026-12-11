@@ -12,6 +12,9 @@ Each row is met by a reader at `pdf_page`. `other_pdf_page` is the first copy of
 the page before a gap, skipped numbers, a chapter in a gap, a backward folio, or a repeated folio.
 `printed_first` and `printed_last` are the printed range a gap or skipped numbers cover, or the
 printed page a contents chapter names. A `missing-chapter` row shares its gap's PDF pages.
+
+Version 1.1.0 adds `document_citation`, the citation of the result the record describes. A 1.0.0
+record, which a 2.0.0 knowledge package holds, has none and still reads.
 """
 
 from typing import Final, Literal, Self, get_args
@@ -23,7 +26,9 @@ from book_ocr.contracts.base import ArtifactContract, StrictRow
 from book_ocr.contracts.projection import RedistributionClass
 
 SCAN_CONDITION_SCHEMA_ID: Final = "book-ocr.scan-condition"
-SCAN_CONDITION_SCHEMA_VERSION: Final = "1.0.0"
+SCAN_CONDITION_SCHEMA_VERSION: Final = "1.1.0"
+# The earlier version a current reader still accepts.
+SCAN_CONDITION_PREVIOUS_VERSION: Final = "1.0.0"
 # The record's file name in a projection directory: one per source PDF.
 SCAN_CONDITION_PREFIX: Final = "scan-condition-"
 SCAN_CONDITION_SUFFIX: Final = ".json"
@@ -134,9 +139,11 @@ class ScanCondition(ArtifactContract):
     """`scan-condition-<source-sha256>.json`: every scan and book defect of one run, in order."""
 
     schema_id: Literal["book-ocr.scan-condition"] = SCAN_CONDITION_SCHEMA_ID
-    schema_version: Literal["1.0.0"] = SCAN_CONDITION_SCHEMA_VERSION
+    schema_version: Literal["1.1.0", "1.0.0"] = SCAN_CONDITION_SCHEMA_VERSION
     kind: Literal["book-ocr-scan-condition"] = "book-ocr-scan-condition"
     source_sha256: str = Field(pattern=SHA256_PATTERN)
+    # The citation of the result (1.1.0); a 1.0.0 record has none.
+    document_citation: str | None = Field(default=None, min_length=1)
     # The source PDF's page count: no row may name a page past it.
     page_count: int = Field(ge=1)
     # Set by the projection; the vault's own copy has none.
@@ -146,7 +153,7 @@ class ScanCondition(ArtifactContract):
 
     @model_validator(mode="after")
     def _rows_agree(self) -> Self:
-        for check in (_listing_problem, _count_problem, _link_problem):
+        for check in (_citation_problem, _listing_problem, _count_problem, _link_problem):
             problem = check(self)
             if problem:
                 raise ValueError(problem)
@@ -161,6 +168,15 @@ def _inside(chapter: ScanDefect, gap: ScanDefect) -> bool:
     same = (chapter.pdf_page, chapter.other_pdf_page) == (gap.pdf_page, gap.other_pdf_page)
     first, last = gap.printed_first or 0, gap.printed_last or 0
     return same and first <= (chapter.printed_first or 0) <= last
+
+
+def _citation_problem(record: ScanCondition) -> str:
+    current = record.schema_version == SCAN_CONDITION_SCHEMA_VERSION
+    if current and record.document_citation is None:
+        return f"a {SCAN_CONDITION_SCHEMA_VERSION} record names the result's document_citation"
+    if not current and record.document_citation is not None:
+        return f"a {record.schema_version} record has no document_citation"
+    return ""
 
 
 def _listing_problem(record: ScanCondition) -> str:

@@ -32,6 +32,7 @@ from book_ocr.contracts.package import (
 )
 from book_ocr.knowledge import build_knowledge_graph, build_ontology
 from book_ocr.knowledge_package import KnowledgePackage, PackageError, read_package, write_package
+from book_ocr.recovery.identity.record import read_identity
 from book_ocr.recovery.pipeline.config import read_config
 from book_ocr.recovery.review.io import queue_path, read_queue
 from book_ocr.support.metadata import project_info
@@ -64,7 +65,11 @@ def test_the_manifest_names_the_run_the_contracts_and_every_member(
     manifest = package.manifest
     config = read_config(planted)
     assert manifest.book_ocr_version == project_info().version
-    assert manifest.schema_version == "2.0.0"
+    assert manifest.schema_version == "2.1.0"
+    identity = read_identity(planted)
+    assert identity is not None and manifest.identity is not None
+    assert manifest.identity.citation == identity.citation
+    assert manifest.identity.folder_name == identity.folder_name
     assert manifest.kn_ontology_version == version("kn-ontology")
     assert {c.schema_id for c in manifest.contracts if c.schema_id.startswith("kn-ontology.")} == {
         "kn-ontology.knowledge-graph",
@@ -80,7 +85,7 @@ def test_the_manifest_names_the_run_the_contracts_and_every_member(
     assert (manifest.licence, manifest.language, manifest.settings.slug) == (
         _CLASS,
         "en",
-        "planted",
+        identity.folder_name,
     )
     assert {member.role for member in manifest.members} == set(get_args(MemberRole))
     # Every JSON member, and the manifest, validates against the committed schema it names.

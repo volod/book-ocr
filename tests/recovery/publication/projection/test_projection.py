@@ -25,7 +25,11 @@ _METADATA_FIELDS = {
     "book_logical_key",
     "capture_id",
     "capture_time",
+    "document_citation",
+    "extended_name",
+    "identity_level",
     "language",
+    "text_key",
     "licence",
     "payload_digest",
     "source_system",
@@ -81,7 +85,8 @@ def test_projection_is_content_with_exact_page_spans(tmp_path: Path) -> None:
     source_sha256 = sha256_file(run / "source" / "book.pdf")
     for path in _docs(out):
         text = path.read_text(encoding="utf-8")
-        assert not text.startswith("---")
+        # The extended name is the only text before the recovered text (test_front_matter.py).
+        assert text.startswith("---\ntitle: ")
         _assert_sidecar(path, text, source_sha256)
         _assert_references(path, text)
         _assert_metadata(path, source_sha256)

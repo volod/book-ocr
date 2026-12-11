@@ -7,6 +7,7 @@ from pathlib import Path
 
 from book_ocr.contracts.base import JsonObject
 from book_ocr.contracts.blocks import UNCERTAINTY_CLASSES
+from book_ocr.contracts.identity import DocumentIdentity
 from book_ocr.contracts.review import MARKER_KINDS
 from book_ocr.contracts.run import BookStageSpec
 from book_ocr.recovery.ledger.manifest import REUSED
@@ -66,6 +67,7 @@ def render_markdown(
         f"{source.page_count} PDF pages)",
         f"- SHA-256: `{source.sha256}`",
         f"- Selected: `{ctx.config.pages_spec}` -> {len(ctx.config.pages)} page(s)",
+        *_citation_lines(ctx.identity),
         "",
         "## Result",
         "",
@@ -133,6 +135,7 @@ def render_json(
             {"check": item.check, "detail": item.detail, "file": item.file}
             for item in report.findings
         ],
+        "citation": _citation_json(report.context.identity),
         "confidence": _confidence_json(report.facts.scores),
         "engines": [
             {"model": spec.model, "params": spec.params, "stage": spec.name}
@@ -169,6 +172,18 @@ def render_json(
         "warnings": list(report.warnings),
     }
     return json.dumps(payload, ensure_ascii=True, indent=2, sort_keys=True) + "\n"
+
+
+def _citation_lines(identity: DocumentIdentity | None) -> list[str]:
+    if identity is None:
+        return ["- Citation: none; the run was not identified"]
+    return [f"- Citation: {identity.citation}", f"- Identification level: `{identity.level}`"]
+
+
+def _citation_json(identity: DocumentIdentity | None) -> dict[str, object] | None:
+    if identity is None:
+        return None
+    return {"citation": identity.citation, "level": identity.level}
 
 
 def _result(report: ValidationReport) -> str:

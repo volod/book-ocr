@@ -2,7 +2,9 @@
 
 A package is one directory or one ZIP holding `manifest.json`, the projected corpus under
 `corpus/` with its `scan-condition-<source-sha256>.json`, the ontology, SKOS, mapping, and graph records under
-`ontology/`, and `review/summary.json`. The manifest names every other member with its SHA-256 and size, so a
+`ontology/`, `review/summary.json`, and (since 2.1.0) the identity and anchors records under
+`identity/`. The 2.1.0 manifest names the book in its `identity` block; a 2.0.0 manifest has
+none and still reads. The manifest names every other member with its SHA-256 and size, so a
 reader verifies the package before it trusts a member. The same run and options give the same
 bytes, which keeps a consumer's snapshot identity stable across republication and resume.
 """
@@ -19,11 +21,14 @@ from book_ocr.contracts.base import (
     ArtifactContract,
     StrictRow,
 )
+from book_ocr.contracts.identity import IdentityLevel
 from book_ocr.contracts.markers import MARKER_REASONS
 from book_ocr.contracts.projection import RedistributionClass
 
 PACKAGE_SCHEMA_ID: Final = "book-ocr.knowledge-package"
-PACKAGE_SCHEMA_VERSION: Final = "2.0.0"
+PACKAGE_SCHEMA_VERSION: Final = "2.1.0"
+# The earlier version a current reader still verifies.
+PACKAGE_PREVIOUS_VERSION: Final = "2.0.0"
 SUMMARY_SCHEMA_ID: Final = "book-ocr.review-summary"
 SUMMARY_SCHEMA_VERSION: Final = "1.0.0"
 MANIFEST_NAME: Final = "manifest.json"
@@ -41,6 +46,8 @@ MemberRole = Literal[
     "graph",
     "review-summary",
     "scan-condition",
+    "identity",
+    "anchors",
 ]
 
 
@@ -75,6 +82,16 @@ class PackageSettings(StrictRow):
     candidate_config_sha256: str | None = Field(default=None, pattern=SHA256_PATTERN)
 
 
+class PackageIdentity(StrictRow):
+    """The book the package holds, as the run's identity record names it."""
+
+    citation: str = Field(min_length=1)
+    level: IdentityLevel
+    folder_name: str = Field(min_length=1)
+    primary_isbn: str | None = None
+    text_key: list[str] = Field(default_factory=list)
+
+
 class PackageMember(StrictRow):
     """One file of the package other than the manifest."""
 
@@ -89,7 +106,7 @@ class KnowledgePackageManifest(ArtifactContract):
     """`manifest.json`: the package's identity, provenance, rights, and member digests."""
 
     schema_id: Literal["book-ocr.knowledge-package"] = PACKAGE_SCHEMA_ID
-    schema_version: Literal["2.0.0"] = PACKAGE_SCHEMA_VERSION
+    schema_version: Literal["2.1.0", "2.0.0"] = PACKAGE_SCHEMA_VERSION
     kind: Literal["book-ocr-knowledge-package"] = "book-ocr-knowledge-package"
     book_ocr_version: str = Field(min_length=1)
     kn_ontology_version: str = Field(min_length=1)
@@ -100,7 +117,16 @@ class KnowledgePackageManifest(ArtifactContract):
     run_id: str = Field(min_length=1)
     captured_at: str = Field(min_length=1)
     settings: PackageSettings
+    # The book's citation and identification (2.1.0); a 2.0.0 manifest has none.
+    identity: PackageIdentity | None = None
     members: list[PackageMember] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _identity_fits_the_version(self) -> Self:
+        current = self.schema_version == PACKAGE_SCHEMA_VERSION
+        if current != (self.identity is not None):
+            raise ValueError(f"only a {PACKAGE_SCHEMA_VERSION} manifest has an identity block")
+        return self
 
     @model_validator(mode="after")
     def _members_are_listed_once(self) -> Self:

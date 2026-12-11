@@ -220,6 +220,7 @@ make book-ocr BOOK_PDF=<scan.pdf> BOOK_CONFIG=<provisional-profile.yaml>
 make book-ocr BOOK_RESUME=<run-dir>
 make book-ocr-structure BOOK_RUN=<run-dir>
 make book-ocr-review-queue BOOK_RUN=<run-dir>
+make book-ocr-identify BOOK_RUN=<run-dir>
 make book-ocr-render BOOK_RUN=<run-dir> BOOK_OUTPUT=<vault-dir> BOOK_PAGE_FALLBACK=1
 make book-ocr-validate BOOK_DIR=<vault-dir> BOOK_RUN=<run-dir>
 make book-ocr-project BOOK_RUN=<run-dir> BOOK_CORPUS=<corpus-dir> BOOK_LICENCE=local-only
@@ -352,11 +353,11 @@ make book-ocr-render BOOK_RUN=<run-dir>
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `BOOK_RUN` | A book-ocr run that already has a document structure | required |
-| `BOOK_OUTPUT` | Vault directory | `book/<slug>/` inside the run |
+| `BOOK_OUTPUT` | Vault directory | `vault/<slug>/` inside the run |
 | `BOOK_SOURCE_POLICY` | `copy`, `symlink`, or `reference` | `symlink` |
 | `BOOK_PAGE_FALLBACK` | Set to `1` to write a rendered image of each page | off |
 | `BOOK_SECTION_CAP` | Resolved characters in one note. The floor is 200 | `12000` |
-| `BOOK_SLUG` | Lowercase ASCII vault name | the PDF file name |
+| `BOOK_SLUG` | Lowercase ASCII vault name | the citation's folder name |
 | `BOOK_REFERENCE_GRAMMAR` | YAML grammar that replaces the handbook cues | the handbook grammar |
 | `BOOK_ONTOLOGY_PROFILE` | Obsidian metadata profile, also available as `--ontology-profile` | plain vault |
 
@@ -397,7 +398,7 @@ make book-ocr-ontology BOOK_RUN=<run-dir>
 | `BOOK_RUN` | A book-ocr run that already has a document structure | required |
 | `BOOK_ONTOLOGY` | Record file to write | `ontology/ontology.json` inside the run |
 | `BOOK_SECTION_CAP` | The section cap of the vault and corpus, so evidence offsets agree | `12000` |
-| `BOOK_SLUG` | Lowercase ASCII vault name | the PDF file name |
+| `BOOK_SLUG` | Lowercase ASCII vault name | the citation's folder name |
 | `BOOK_REFERENCE_GRAMMAR` | The grammar the vault and corpus use | the handbook grammar |
 
 ### Typed term review
@@ -507,7 +508,7 @@ make book-ocr-project BOOK_RUN=<run-dir> BOOK_CORPUS=<corpus-dir> BOOK_LICENCE=l
 | `BOOK_LICENCE` | `redistributable` or `local-only` | required |
 | `BOOK_LANGUAGE` | Language recorded on every document | detected from the text |
 | `BOOK_SECTION_CAP` | Packed source characters in one document. The floor is 200 | `12000` |
-| `BOOK_SLUG` | Lowercase ASCII book name used in vault file paths | the PDF file name |
+| `BOOK_SLUG` | Lowercase ASCII book name used in vault file paths | the citation's folder name |
 | `BOOK_REFERENCE_GRAMMAR` | YAML grammar that replaces the handbook cues | the handbook grammar |
 
 A missing structure, a missing licence, or an output that would replace the run is exit code 2.

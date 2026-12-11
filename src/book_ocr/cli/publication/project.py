@@ -27,7 +27,9 @@ def project_cmd(
         help="split a section past this many characters",
     ),
     slug: str | None = typer.Option(
-        None, "--slug", help="ASCII book name used in vault file paths; default is the PDF name"
+        None,
+        "--slug",
+        help="ASCII book name used in vault file paths; default is the citation's folder name",
     ),
     reference_grammar: Path | None = typer.Option(
         None,
@@ -55,3 +57,4 @@ def project_cmd(
         f"[book-ocr] project {len(result.documents)} document(s), "
         f"{result.revisions} revision(s) -> {result.out_dir}"
     )
+    typer.echo(f"[book-ocr] citation: {result.citation}")

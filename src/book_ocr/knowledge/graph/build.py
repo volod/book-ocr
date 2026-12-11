@@ -26,9 +26,10 @@ from book_ocr.knowledge.ontology.build import ontology_from_source
 from book_ocr.knowledge.ontology.source import source_projection
 from book_ocr.knowledge.taxonomy.build import alignment_for_vault
 from book_ocr.recovery.publication.citations.grammar import load_grammar
+from book_ocr.recovery.publication.published import published_book
 from book_ocr.recovery.publication.vault.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP
-from book_ocr.recovery.publication.vault.load import load_book
 from book_ocr.recovery.publication.vault.names import book_slug
+from book_ocr.recovery.publication.vault.notes.citation import default_slug
 from book_ocr.support.fsutil import write_record
 
 GRAPH_FILENAME = "graph.json"
@@ -84,9 +85,9 @@ def knowledge_records(
         raise ValueError("slug must be lowercase ASCII words and hyphens")
     native = NativeScheme(language=language) if language is not None else None
     settings = load_candidate_config(candidate_config)
-    loaded = load_book(run_dir)
+    loaded = published_book(run_dir)
     grammar = load_grammar(reference_grammar)
-    projection = source_projection(loaded, section_cap, slug or book_slug(loaded.pdf.name), grammar)
+    projection = source_projection(loaded, section_cap, slug or default_slug(loaded), grammar)
     source = projection.source
     sections = graph_sections(loaded.structure, projection)
     claims = apparatus_claims(source)

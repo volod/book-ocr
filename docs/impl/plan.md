@@ -18,34 +18,6 @@ external and manual dependencies before starting.
 
 ### Document citation -- `document-citation`
 
-#### document-citation-artifacts
-
-Published artifacts name a book by its PDF file name, so a vault, corpus, or package cannot be
-found by what the book is, and a corpus document does not say which book it belongs to.
-
-- Serves: `document-citation` -- [Document citation](../design/spec.md#document-citation)
-- Agent status: CLEAR
-- Dependencies: Consumers that read the package manifest or the metadata sidecar adopt the
-  additive fields at the next book-ocr minor release.
-- User-visible outcome: Every corpus document opens with its extended name. Every vault note,
-  report, corpus sidecar, scan-condition record, and package carries the result's citation, the
-  vault folder is named from it, and quick-start prints it.
-- Scope boundary: Corpus front matter and `diagnostics.text_start`, metadata sidecar fields,
-  scan-condition 1.1.0, vault properties, the contents note, processing report, validation
-  record and its consistency check, the vault folder name, package manifest 2.1.0 with the
-  identity members, identify-on-publish when no current identity exists, and the quick-start
-  step and summary. The `llb.pdf-citations` and `kn-ontology` contracts do not change.
-- Data and artifact paths: `<run>/vault/<citation folder name>/`, the corpus directory, the
-  package.
-- Execution path: `src/book_ocr/recovery/publication/`, `src/book_ocr/knowledge_package/`,
-  `scripts/quick-start/`, the contracts and regenerated schemas, and the publication tests.
-- Acceptance gates: The synthetic book's vault, corpus, and package carry one citation
-  throughout. Every corpus document opens with its extended name, and its text and offsets
-  after `text_start` equal the projection without front matter. The vault check refuses a note
-  whose citation differs. The vault re-renders byte for byte. The package verifies at 2.1.0,
-  and a 2.0.0 package still verifies.
-- Documentation target: [Scanned book recovery](current/book-recovery.md).
-
 #### document-citation-multiscan
 
 The multi-scan comparison guesses whether two scans are one edition from shared pages alone,
@@ -53,7 +25,6 @@ and a merged result does not say what it was made from.
 
 - Serves: `document-citation` -- [Document citation](../design/spec.md#document-citation)
 - Agent status: CLEAR
-- Requires: `document-citation-artifacts`
 - Dependencies: none.
 - User-visible outcome: `make compare-scan` prints each pair's relation and every scan's
   citation, and `make merge-scan` refuses a pair the identity records read as `other-edition`

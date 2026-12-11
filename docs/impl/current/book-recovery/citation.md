@@ -19,10 +19,10 @@ directory, as for the multi-scan commands. Identification needs the structure, w
 recovered text. A rerun over unchanged inputs leaves both records byte for byte as they were.
 
 Shipped: the identity record, the text key, the local rules for every bibliographic field, the
-optional local model, adoption, the relations, and the assisted method (`--assist`,
-`--proposal`, `make identify-scan`). Not shipped yet: the citation in published artifacts
-(corpus front matter, vault folder and properties, package manifest) and the multi-scan
-integration. Those are the open `document-citation` tasks in the [plan](../../plan.md).
+optional local model, adoption, the relations, the assisted method (`--assist`, `--proposal`,
+`make identify-scan`), and the citation in every published artifact (vault, corpus, scan
+condition, package). Not shipped yet: the multi-scan integration, the open `document-citation`
+task in the [plan](../../plan.md).
 
 ## Identity record
 
@@ -142,6 +142,43 @@ stem and the first eight hex digits of the source SHA-256 digest. Transliteratio
 `anyascii`, pinned exactly so a folder name does not move with a release; each Han or Kana
 character becomes its own syllable.
 
+## Published citation
+
+Every publication reads the run through `recovery/publication/published.py`, which attaches the
+identity from `recovery/identity/current.py`. The record is used when it describes this source,
+its anchors file exists, and its structure, resolved-text, and declaration digests equal the
+run's now; otherwise the run is identified again with the local rules, as `book-ocr identify`
+without a model, keeping the language the old record named. Render, project, the knowledge
+records, and the package therefore name one citation, and `render`, `project`, `package`, and
+`validate-package` print it. `make book-ocr-identify` runs the command, and the quick-start
+identifies the book before it renders and prints the citation in its summary.
+
+| Artifact | What carries the citation |
+| --- | --- |
+| Vault | Default folder `<run>/vault/<folder name>/` (`--out` still chooses another). The contents, content, list, and page-index notes carry `citation` and `extended_name` properties, and the contents note opens with the citation. The processing report and `metadata/validation.json` name it and its level. |
+| Corpus | Each document opens with front matter `title: "<extended name>"`; `diagnostics.text_start` is where its recovered text begins, and every offset counts from the start of the file. The metadata sidecar adds `document_citation`, `extended_name`, `identity_level`, and `text_key`. |
+| Scan condition | `book-ocr.scan-condition` 1.1.0 adds `document_citation`; 1.0.0 still reads. |
+| Package | `book-ocr.knowledge-package` 2.1.0 adds an `identity` block (citation, level, folder name, primary ISBN, text key) and the members `identity/document_identity.json` and `identity/content_anchors.json`; its default slug is the folder name. |
+
+An extended name is the note's or document's heading, `In:` the citation, its printed pages,
+and its PDF pages, with `(part N of M)` for a capped section split into parts
+(`vault/notes/citation.py`). The front matter shifts no recovered text: the projection without
+it is the text after `text_start`. Reference, index, language, and ontology scanners read the
+document with its front matter blanked (`ProjectedDocument.recovered`), so the citation is
+never itself scanned as a reference or a term. A page's `n_chars` counts recovered text only.
+
+The vault check (`validate/citation.py`) reports `citation-mismatch` when a content note or the
+contents note lacks the citation, when any note's citation differs from the identity record, or
+when an extended name does not hold it. Package verification (`knowledge_package/identity.py`)
+refuses a 2.1.0 package whose identity member differs from its manifest's block, a metadata
+sidecar or scan condition naming another citation, or a document not opening with its extended
+name. A 2.0.0 package still verifies: the contract catalog keeps the earlier package and
+scan-condition versions with pinned schema digests (`contracts/previous.py`), and a 2.0.0 manifest
+with an identity block or identity members is refused. The knowledge notes (concepts,
+taxonomy) keep exactly the properties their ontology profile defines and carry no citation; the
+`llb.pdf-citations` and `kn-ontology` contracts did not change. The multi-scan approval reads
+the vault validation from `vault/<folder name>/`, or from the earlier quick-start's `vault/`.
+
 ## Measured on a development scan
 
 Run on 2026-12-11 on the development host's NVIDIA RTX PRO 3000 Blackwell Laptop GPU (12 GB).
@@ -172,6 +209,19 @@ was not compared with another scan here. This is one scan's front matter: other 
 could defeat the name rule in other ways, and the full target-scan run under
 `multi-scan-target-run` measures both development scans.
 
+Publication of the same run was measured on 2026-12-11 on the same host. Render, project, and
+package ran on the CPU only; publication has no GPU stage, and each took about two seconds.
+The identity record was current, so publication left it byte for byte unchanged. The vault
+landed in `vault/space-mission-engineering-wertz-2011/`. Of its 20 Markdown notes, 17 carried
+the citation: the contents, the 12 content notes, the three lists, and the page index. The
+three without it were the concept hub, the ontology records note, and the term-candidates
+review note, all knowledge notes. Validation passed once the run's review queue was built: 0
+findings and 3 warnings, the same three without the citation. A second render matched the
+first byte for byte, apart from the processing report and the validation record. All 12 corpus
+documents opened with their extended name, and all 12 metadata sidecars named the citation.
+The 2.1.0 package held 56 members and verified. A content heading the citation rule cannot
+place inside a citation, or a reading note without a citation, would overturn this.
+
 ## Relations
 
 `relation.py` decides, in order: `same-scan`; a shared ISBN (`same-edition`, or `conflict`
@@ -194,6 +244,19 @@ matter and misreading 5% of words, repeating pages, extended, a chapter fragment
 misread ISBN, a second edition with a fifth of its text changed, and unrelated. Every scan gets
 its planted citation and relation to the complete scan. `tests/cli/test_identify.py` covers the
 commands.
+
+`tests/recovery/identity/test_publication.py` publishes the planted Latin edition without an
+identity record: the vault lands in its citation folder, every reading note and the report carry
+the citation, a re-render is byte for byte, and the corpus, scan condition, and package carry
+the same citation. `tests/recovery/publication/projection/test_front_matter.py` compares each
+document and both sidecars after `text_start` with a projection without front matter, at the
+default cap and at a cap that splits sections into parts. `test_check.py` refuses a changed and
+a missing citation; `tests/knowledge_package/test_identity.py` verifies a 2.0.0 package written
+by the previous code (`tests/fixtures/package/planted-2.0.0.zip.xz`) and refuses a tampered
+sidecar, a stripped front matter, an altered identity member, and a 2.0.0 manifest naming an
+identity. The kn-ontology migration snapshot was re-pinned: the old and new captures of every
+record differ only in document ids, offsets, the vault folder name, and the two lexical flag ids
+derived from evidence offsets.
 
 `tests/recovery/identity/assist/` runs the assisted method on a planted edition whose recovered
 title page lacks its names and subtitle, and whose copyright page names the authors in a line

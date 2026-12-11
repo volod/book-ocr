@@ -18,6 +18,7 @@ from book_ocr.cli import book_app
 from book_ocr.knowledge_package import PackageError, read_package, write_package
 from book_ocr.knowledge_package import build as package_build
 from book_ocr.knowledge_package.archive import read_files
+from book_ocr.knowledge_package.constants import IDENTITY_MEMBER
 from book_ocr.recovery.document.structure.build import build_structure
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.review.build import build_review_queue
@@ -26,6 +27,8 @@ from book_ocr.testing.knowledge_package import planted_package_run
 from book_ocr.testing.synthetic_book import begin, make_registry, write_scan
 
 _RUN_FIELDS = frozenset({"acquisition_run_id", "capture_time"})
+# Members that name the run they were written from.
+_RUN_ROLES = frozenset({"metadata", "identity"})
 _RUNNER = CliRunner()
 
 
@@ -95,9 +98,14 @@ def test_a_killed_and_resumed_run_packages_the_same_content(tmp_path: Path) -> N
         packages.append(read_package(_write(run, tmp_path / f"{run.parent.name}.zip").path))
     first, second = packages
     content = [
-        {m.path: m.sha256 for m in pkg.manifest.members if m.role != "metadata"} for pkg in packages
+        {m.path: m.sha256 for m in pkg.manifest.members if m.role not in _RUN_ROLES}
+        for pkg in packages
     ]
     assert content[0] == content[1]
+    # The identity record names its run, as the manifest does; nothing else in it differs.
+    identities = [json.loads(pkg.member(IDENTITY_MEMBER)) | {"run_id": ""} for pkg in packages]
+    assert identities[0] == identities[1]
+    assert first.manifest.identity == second.manifest.identity is not None
     summary = json.loads(first.member("review/summary.json"))
     assert {"unresolved", "page-failed"} <= set(summary["markers"])
     for member in first.manifest.members:

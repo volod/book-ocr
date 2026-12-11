@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from book_ocr.contracts.multiscan import AGENT_VERDICTS, ScanApproval
+from book_ocr.recovery.identity.identify import identify_run
 from book_ocr.recovery.multiscan.approval.artifacts import (
     AGENT_VERDICTS_JSON,
     approval_dir,
@@ -166,3 +167,22 @@ def test_an_approval_turns_stale_when_an_artifact_changes(run: Path) -> None:
 
 def test_the_prompt_scale_names_every_agent_verdict() -> None:
     assert tuple(name for name, _ in SCALE) == AGENT_VERDICTS
+
+
+def test_the_vault_check_reads_the_vault_named_by_the_citation(run: Path) -> None:
+    """Render's default vault is `vault/<citation folder>/`; an earlier quick-start's is `vault/`."""
+    legacy = validation_path(run)
+    assert legacy == run / "vault" / "metadata" / "validation.json"
+    identity = identify_run(run).identity
+    named = run / "vault" / identity.folder_name / "metadata" / "validation.json"
+    assert validation_path(run) == named
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text(json.dumps({"ok": False, "checks": [{"check": "link"}]}), encoding="utf-8")
+    assert validation_path(run) == legacy
+    named.parent.mkdir(parents=True)
+    named.write_text(json.dumps({"ok": True}), encoding="utf-8")
+    assert validation_path(run) == named
+    session = run_session(run, Script(APPROVE).ask, _quiet, OPTIONS)
+    assert session is not None
+    vault = next(check for check in session.checks if check.check_id == "vault")
+    assert vault.status == "pass"

@@ -1,11 +1,10 @@
 """Content notes, the table of contents, and the navigation that joins them.
 
 Every content note opens and closes with the same links: contents, the
-neighbouring notes, and the PDF page the note starts on. Front matter is only
-the fields a vault or a later retrieval pass reads.
+neighbouring notes, and the PDF page the note starts on. Its properties
+(`notes/properties.py`) carry the book's citation and the note's extended name.
 """
 
-import json
 from dataclasses import replace
 
 from book_ocr.contracts.structure import DocumentStructure, StructureNode
@@ -20,6 +19,7 @@ from book_ocr.recovery.publication.vault.constants import (
 )
 from book_ocr.recovery.publication.vault.defects.notes import note_callout
 from book_ocr.recovery.publication.vault.names import node_label
+from book_ocr.recovery.publication.vault.notes.citation import book_name, note_name, note_parts
 from book_ocr.recovery.publication.vault.notes.lists import render_lists
 from book_ocr.recovery.publication.vault.notes.page_index import (
     PAGE_INDEX_FILENAME,
@@ -29,6 +29,7 @@ from book_ocr.recovery.publication.vault.notes.page_index import (
     page_link,
     render_page_index,
 )
+from book_ocr.recovery.publication.vault.notes.properties import NoteProperties, front_matter
 from book_ocr.recovery.publication.vault.notes.references import ReferenceCounts, apply_references
 from book_ocr.recovery.publication.vault.notes.segment import Span, pack_flow
 from book_ocr.recovery.publication.vault.text.continuity import cut_links, note_cuts
@@ -107,33 +108,12 @@ def render_markdown(
     pages = [(page.pdf_page, page.page_id) for page in structure.pages]
     holders = page_holders(files)
     docs[PAGE_INDEX_FILENAME] = render_page_index(holders, ctx, pages)
+    parts = note_parts(files)
     for index, file in enumerate(files):
-        docs[f"{CONTENT_DIRNAME}/{file.stem}.md"] = _wrap(index, files, structure, ctx, holders)
+        docs[f"{CONTENT_DIRNAME}/{file.stem}.md"] = _wrap(
+            index, files, structure, ctx, (holders, parts[index])
+        )
     return docs, counts
-
-
-def front_matter(
-    book: str,
-    node_id: str,
-    pdf_start: int,
-    pdf_end: int,
-    printed_start: str | None,
-    printed_end: str | None,
-    review_count: int,
-) -> str:
-    """YAML. Printed pages stay strings so a roman numeral is not read as a number."""
-    rows = [
-        "---",
-        f"book: {json.dumps(book)}",
-        f"node_id: {json.dumps(node_id)}",
-        f"pdf_start: {pdf_start}",
-        f"pdf_end: {pdf_end}",
-        f"printed_start: {_yaml(printed_start)}",
-        f"printed_end: {_yaml(printed_end)}",
-        f"review_count: {review_count}",
-        "---",
-    ]
-    return "\n".join(rows)
 
 
 def _file(
@@ -170,18 +150,24 @@ def _wrap(
     files: list[VaultFile],
     structure: DocumentStructure,
     ctx: RenderContext,
-    holders: Holders,
+    held_part: tuple[Holders, tuple[int, int]],
 ) -> str:
     file = files[index]
+    holders, part = held_part
     printed_start, printed_end = _printed(structure, file.pdf_start, file.pdf_end)
+    named = note_name(file, structure, ctx.citation, part) if ctx.citation else ""
     matter = front_matter(
-        ctx.book,
-        file.node.node_id,
-        file.pdf_start,
-        file.pdf_end,
-        printed_start,
-        printed_end,
-        file.review_count,
+        NoteProperties(
+            ctx.book,
+            file.node.node_id,
+            file.pdf_start,
+            file.pdf_end,
+            printed_start,
+            printed_end,
+            file.review_count,
+            ctx.citation,
+            named,
+        )
     )
     nav = _nav(index, files, structure, ctx)
     held = {page for page, (holder, _anchor) in holders.items() if holder is file}
@@ -216,12 +202,19 @@ def _toc(
     start = structure.pages[0].pdf_page
     end = structure.pages[-1].pdf_page
     printed_start, printed_end = _printed(structure, start, end)
-    matter = front_matter(ctx.book, "book", start, end, printed_start, printed_end, 0)
+    named = book_name(structure, ctx.citation) if ctx.citation else ""
+    matter = front_matter(
+        NoteProperties(
+            ctx.book, "book", start, end, printed_start, printed_end, 0, ctx.citation, named
+        )
+    )
     nav = _toc_nav(files, ctx, start, end, structure)
     lines = _toc_lines(structure.hierarchy, _by_node(files), ctx.labels)
     hierarchy = "\n".join(lines) if lines else "No sections were rendered."
     links = [*_list_links(), *(f"- [{title}]({filename})" for title, filename in hubs)]
-    body = "# Contents\n\n" + "\n".join(links) + "\n\n" + hierarchy
+    # The contents note opens with the citation of the book it holds.
+    cited = f"{ctx.citation}\n\n" if ctx.citation else ""
+    body = "# Contents\n\n" + cited + "\n".join(links) + "\n\n" + hierarchy
     return f"{matter}\n\n{nav}\n\n{body}\n\n{nav}\n"
 
 
@@ -350,9 +343,3 @@ def _unique(stem: str, used: set[str]) -> str:
         suffix += 1
     used.add(name)
     return name
-
-
-def _yaml(value: str | None) -> str:
-    if value is None:
-        return "null"
-    return json.dumps(value)

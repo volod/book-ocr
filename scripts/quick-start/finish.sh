@@ -16,6 +16,18 @@ print(len(read_queue(queue_path(Path(sys.argv[1]))).work_items()))
 ' "$1"
 }
 
+# Print one field of a run's identity record.
+bocr_identity_field() {
+  "$PROJECT_ROOT/.venv/bin/python" -c '
+import json
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1]) / "metadata" / "document_identity.json"
+print(json.loads(path.read_text(encoding="utf-8")).get(sys.argv[2], "") if path.is_file() else "")
+' "$1" "$2"
+}
+
 # Steps 3-5 over `run_dir`, writing the package beside it in `work_dir`.
 bocr_finish_run() {
   local run_dir="$1" work_dir="$2"
@@ -49,10 +61,12 @@ bocr_finish_run() {
     printf '  make book-ocr-review-queue-open BOOK_RUN=%q\n' "$run_dir"
   fi
 
-  step="4/5 Publish and validate the Obsidian vault"
+  step="4/5 Identify the book, then publish and validate the Obsidian vault"
   printf '\n[%s] %s\n' "$flow" "$step"
-  vault="$run_dir/vault"
-  make book-ocr-render BOOK_RUN="$run_dir" BOOK_OUTPUT="$vault" BOOK_PAGE_FALLBACK=1
+  make book-ocr-identify BOOK_RUN="$run_dir" BOOK_LANGUAGE="$book_language"
+  # The vault folder is named from the citation: <run>/vault/<folder>/.
+  make book-ocr-render BOOK_RUN="$run_dir" BOOK_PAGE_FALLBACK=1
+  vault="$run_dir/vault/$(bocr_identity_field "$run_dir" folder_name)"
   make book-ocr-validate BOOK_RUN="$run_dir" BOOK_DIR="$vault"
 
   step="5/5 Export and verify the local-only corpus and knowledge package"
@@ -66,12 +80,14 @@ bocr_finish_run() {
     BOOK_LICENCE=local-only BOOK_LANGUAGE="$book_language"
   make book-ocr-validate-package BOOK_PACKAGE="$package"
 
-  printf '\n[%s] Finished. Local artifacts\n' "$flow"
+  printf '\n[%s] Finished. Citation: %s\n' "$flow" "$(bocr_identity_field "$run_dir" citation)"
+  printf '[%s] Local artifacts\n' "$flow"
   printf '  %-22s %s\n' \
     'Recovery run' "$run_dir" \
     'Page artifacts' "$run_dir/pages" \
     'Page manifest' "$run_dir/metadata/page_manifest.json" \
     'Document structure' "$run_dir/metadata/document_structure.json" \
+    'Document identity' "$run_dir/metadata/document_identity.json" \
     'Review queue' "$run_dir/review/queue.json" \
     'Quality manifest' "$run_dir/metadata/quality_manifest.json" \
     'Obsidian vault' "$vault" \

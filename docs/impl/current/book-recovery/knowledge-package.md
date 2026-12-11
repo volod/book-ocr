@@ -23,14 +23,21 @@ book-ocr and KN Event Horizon is the
 | `ontology/mappings.json` | `mappings` | `kn-ontology.taxonomy-mappings` | Reference-scheme mappings with their review state; empty when no scheme is aligned |
 | `ontology/graph.json` | `graph` | `kn-ontology.knowledge-graph` | Nodes and evidenced edges |
 | `review/summary.json` | `review-summary` | `book-ocr.review-summary` | Queue entries, open entries, and open markers by reason per page, open mappings and flags |
+| `identity/document_identity.json` | `identity` | `book-ocr.document-identity` | The run's identity record: citation, level, folder name, fields with evidence, text key |
+| `identity/content_anchors.json` | `anchors` | `book-ocr.content-anchors` | The anchors the text key was drawn from, so a consumer can relate two results |
 
-The member set is fixed, so a consumer's package profile can list it: five fixed paths, the
+The member set is fixed, so a consumer's package profile can list it: seven fixed paths, the
 scan condition named by the source digest the manifest carries, and the corpus documents with
 their sidecars. The ontology, mapping,
 and graph records carry an optional `licence` field that a run leaves absent and the package
 sets. Packaging leaves the run's own `ontology/` files untouched.
 
-The manifest is `book-ocr.knowledge-package` schema `2.0.0`. Its `kn_ontology_version` field
+The manifest is `book-ocr.knowledge-package` schema `2.1.0`. Its `identity` block holds the
+citation, level, folder name, primary ISBN, and text key, and the package's default slug is the
+folder name ([published citation](citation.md#published-citation)). A `2.0.0` package, five
+fixed members and no identity block, still verifies; the catalog keeps its schema digest, and
+the reader refuses a 2.0.0 manifest with an identity block or identity members. Its
+`kn_ontology_version` field
 records the installed Python distribution version. It also records the identities, versions,
 and digests of the ontology, taxonomy mappings, and knowledge graph under `kn-ontology.*`.
 The reader checks the declared schemas against its catalog and
@@ -64,7 +71,8 @@ runs to use this reader. The term-candidate and corpus-graph contracts are stand
   objects. The manifest lists its own schema and every supported member schema, with each
   version and the SHA-256 of its canonical schema export.
 - **The member set is fixed.** A manifest that agrees with its files is not enough: the reader
-  requires the five fixed members, exactly one scan-condition record named for the manifest's
+  requires the seven fixed members (five in a 2.0.0 package), exactly one scan-condition record
+  named for the manifest's
   source, the citations, references, and metadata sidecars of every
   document, and a document for every sidecar. The metadata sidecar is the only member that binds
   a document to the class, so a package without it is refused.
@@ -73,6 +81,9 @@ runs to use this reader. The term-candidate and corpus-graph contracts are stand
   count differs from the manifest's, or that names a page past that count. A page the scan
   repeats keeps its text in the corpus; the record names its first copy, so a consumer counts
   it once.
+- **One citation.** In a 2.1.0 package, the identity member equals the manifest's block, every
+  metadata sidecar and the scan condition name its citation, and every document opens with its
+  extended name; the reader refuses anything else (`knowledge_package/identity.py`).
 - **The package moves exactly when its content does.** It is rebuilt from its own projection, so
   rewriting the run's own ontology exports leaves it byte-identical. A review decision moves it
   twice: before the next `resolve` only `review/summary.json` changes (the entry is closed, the
@@ -97,6 +108,7 @@ changed.
 | --- | --- |
 | `src/book_ocr/knowledge_package/build.py` | Assembly, the manifest, and the class stamp |
 | `src/book_ocr/knowledge_package/members.py` | Member roles and the contract digests |
+| `src/book_ocr/knowledge_package/identity.py` | The identity block and the checks that every member names its citation |
 | `src/book_ocr/knowledge_package/summary.py` | The review summary |
 | `src/book_ocr/knowledge_package/archive.py`, `publish.py` | The deterministic ZIP, the safe reader, and atomic publication |
 | `src/book_ocr/knowledge_package/verify.py` | `read_package` and `verify_package` |

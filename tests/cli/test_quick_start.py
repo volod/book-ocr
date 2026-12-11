@@ -45,6 +45,12 @@ if [[ "$1" = book-ocr-review-queue ]]; then
   run_dir="${2#BOOK_RUN=}"
   mkdir -p "$run_dir/review"
   cp "$FIXTURE_QUEUE" "$run_dir/review/queue.json"
+fi
+if [[ "$1" = book-ocr-identify ]]; then
+  run_dir="${2#BOOK_RUN=}"
+  mkdir -p "$run_dir/metadata"
+  printf '{"citation": "Example, A. (2019). Planted.", "folder_name": "planted-example-2019"}' \
+    > "$run_dir/metadata/document_identity.json"
 fi"""
 
 
@@ -119,8 +125,14 @@ def _assert_finished(output: str, log: Path) -> None:
     assert output.index("book-ocr-validate ") < output.index("book-ocr-project ")
     assert output.index("book-ocr-package ") < output.index("book-ocr-validate-package ")
     assert "BOOK_LICENCE=local-only BOOK_LANGUAGE=fr" in output
-    summary = output.split("Finished. Local artifacts", 1)[1]
-    for path in (run_dir / "vault", run_dir / "corpus", log.parent / "knowledge.zip", log):
+    # The book is identified before the vault, which is named from its citation.
+    assert output.index("book-ocr-identify ") < output.index("book-ocr-render ")
+    assert "BOOK_OUTPUT=" not in output
+    vault = run_dir / "vault" / "planted-example-2019"
+    assert f"BOOK_DIR={vault}" in output
+    assert "Finished. Citation: Example, A. (2019). Planted.\n" in output
+    summary = output.split("Local artifacts", 1)[1]
+    for path in (vault, run_dir / "corpus", log.parent / "knowledge.zip", log):
         assert str(path) in summary
     # The packager refuses a target inside the run, so the package sits beside it.
     assert f"BOOK_PACKAGE={log.parent / 'knowledge.zip'}" in output
@@ -154,7 +166,7 @@ def test_quick_start_runs_in_order_and_preserves_the_log(
         assert result.returncode == 2
         assert "Failed during 4/5" in output
         assert "book-ocr-project " not in output
-        assert "Finished. Local artifacts" not in output
+        assert "Finished." not in output
     else:
         assert result.returncode == 0, result.stderr
         _assert_finished(output, log)

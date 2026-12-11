@@ -15,6 +15,7 @@ from book_ocr.recovery.document.flow.types import FlowRules
 from book_ocr.recovery.pipeline.source import refuse_source_overlap
 from book_ocr.recovery.publication.citations.catalog import build_catalog
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar, load_grammar
+from book_ocr.recovery.publication.projection.front import with_front_matter
 from book_ocr.recovery.publication.projection.identity import (
     document_id,
     load_priors,
@@ -29,20 +30,27 @@ from book_ocr.recovery.publication.projection.references import reference_sideca
 from book_ocr.recovery.publication.projection.technical import technical_identities
 from book_ocr.recovery.publication.projection.text import render_content
 from book_ocr.recovery.publication.projection.write import (
+    DocumentIdentityFields,
     ProjectedDocument,
     redeclare_licence,
     write_document,
     write_scan_condition,
 )
+from book_ocr.recovery.publication.published import published_book
 from book_ocr.recovery.publication.vault.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP
 from book_ocr.recovery.publication.vault.defects.scan_defects import scan_condition
 from book_ocr.recovery.publication.vault.file_names import vault_names
-from book_ocr.recovery.publication.vault.load import load_book
 from book_ocr.recovery.publication.vault.names import (
     anchor_map,
     book_slug,
     equation_numbers,
     heading_levels,
+)
+from book_ocr.recovery.publication.vault.notes.citation import (
+    default_slug,
+    loaded_citation,
+    note_name,
+    note_parts,
 )
 from book_ocr.recovery.publication.vault.notes.documents import layout_files
 from book_ocr.recovery.publication.vault.notes.segment import prepare, section_spans
@@ -64,6 +72,7 @@ class ProjectionResult:
     out_dir: Path
     documents: tuple[str, ...]
     revisions: int
+    citation: str = ""
 
 
 def project_corpus(
@@ -80,9 +89,9 @@ def project_corpus(
     chosen = require_licence(licence)
     if section_cap < SECTION_CAP_FLOOR:
         raise ValueError(f"section cap must be at least {SECTION_CAP_FLOOR}")
-    loaded = load_book(run_dir)
+    loaded = published_book(run_dir)
     _refuse(out_dir, run_dir, loaded.pdf)
-    name = _slug(slug, loaded.pdf.name)
+    name = _slug(slug, loaded)
     blocks = prepare(loaded.blocks, loaded.structure)
     grammar = load_grammar(reference_grammar)
     documents, files = project_documents(loaded, blocks, section_cap, name, grammar)
@@ -92,7 +101,7 @@ def project_corpus(
     prepared = identified(documents)
     technical = technical_identities(blocks, loaded.structure)
     sidecars = reference_sidecars(prepared, loaded.structure, catalog, grammar, technical)
-    spoken = _language(language, [item.text for item in documents])
+    spoken = _language(language, [item.recovered for item in documents])
     priors = load_priors(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     # Before the documents: a consumer that finds a document finds the scan's condition too.
@@ -102,6 +111,7 @@ def project_corpus(
     revisions = 0
     source = Path(loaded.config.source.original_path).name
     digest = loaded.config.source.sha256
+    identity = _identity_fields(loaded)
     for (item, doc_id), sidecar in zip(prepared, sidecars, strict=True):
         content_sha = text_sha256(item.text)
         link = revision_of(priors, item.key, content_sha)
@@ -119,6 +129,7 @@ def project_corpus(
             run_id=loaded.config.run_id,
             captured=loaded.config.created_at,
             references=sidecar,
+            identity=identity,
         )
         written.append(doc_id)
     earlier = [doc for doc in redeclared(priors, digest, chosen) if doc not in written]
@@ -132,7 +143,7 @@ def project_corpus(
         revisions,
         out_dir,
     )
-    return ProjectionResult(out_dir, tuple(written), revisions)
+    return ProjectionResult(out_dir, tuple(written), revisions, loaded_citation(loaded))
 
 
 def require_licence(licence: str | None) -> RedistributionClass:
@@ -163,16 +174,31 @@ def project_documents(
     files = layout_files(section_spans(blocks, loaded.structure), section_cap, slug, ctx)
     indexes = part_indexes([file.node.node_id for file in files])
     digest = loaded.config.source.sha256
+    citation = loaded_citation(loaded)
     projected: list[ProjectedDocument] = []
-    for file, part in zip(files, indexes, strict=True):
+    for file, part, named in zip(files, indexes, note_parts(files), strict=True):
         rendered = render_content(file, ctx)
         if rendered is None:
             continue
         key = logical_key(digest, file.node.node_id, part)
+        name, start = "", 0
+        if citation:
+            name = note_name(file, loaded.structure, citation, named)
+            rendered, start = with_front_matter(rendered, name)
         projected.append(
-            ProjectedDocument(key, rendered.text, rendered.pages, file.stem, file.node.node_id)
+            ProjectedDocument(
+                key, rendered.text, rendered.pages, file.stem, file.node.node_id, start, name
+            )
         )
     return projected, files
+
+
+def _identity_fields(loaded: BookLoad) -> DocumentIdentityFields | None:
+    identity = loaded.identity
+    if identity is None:
+        return None
+    tokens = tuple(token.token for token in identity.text_key.tokens)
+    return DocumentIdentityFields(identity.citation, identity.level, tokens)
 
 
 def _context(loaded: BookLoad, slug: str, grammar: ReferenceGrammar) -> RenderContext:
@@ -192,8 +218,8 @@ def _context(loaded: BookLoad, slug: str, grammar: ReferenceGrammar) -> RenderCo
     )
 
 
-def _slug(requested: str | None, pdf_name: str) -> str:
-    slug = requested or book_slug(pdf_name)
+def _slug(requested: str | None, loaded: BookLoad) -> str:
+    slug = requested or default_slug(loaded)
     if slug != book_slug(slug):
         raise ValueError("slug must be lowercase ASCII words and hyphens")
     return slug
