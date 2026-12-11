@@ -25,6 +25,7 @@ from book_ocr.recovery.pipeline.constants import (
 from book_ocr.recovery.pipeline.ranges import page_id
 from book_ocr.recovery.pipeline.source import refuse_source_overlap
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar, load_grammar
+from book_ocr.recovery.publication.published import published_book
 from book_ocr.recovery.publication.vault.constants import (
     FLOW_RECORD_FILENAME,
     OBSIDIAN_VERSION,
@@ -38,15 +39,19 @@ from book_ocr.recovery.publication.vault.constants import (
     SOURCE_PAGES_DIRNAME,
     VAULT_DIRNAME,
 )
-from book_ocr.recovery.publication.vault.defects.scan_defects import scan_condition
+from book_ocr.recovery.publication.vault.defects.scan_defects import scan_defects
 from book_ocr.recovery.publication.vault.file_names import vault_names
-from book_ocr.recovery.publication.vault.load import load_book
 from book_ocr.recovery.publication.vault.names import (
     anchor_map,
     book_slug,
     equation_numbers,
     heading_levels,
     source_filename,
+)
+from book_ocr.recovery.publication.vault.notes.citation import (
+    cite_notes,
+    default_slug,
+    loaded_citation,
 )
 from book_ocr.recovery.publication.vault.notes.documents import layout_files, render_markdown
 from book_ocr.recovery.publication.vault.notes.references import reference_json, reference_line
@@ -87,8 +92,8 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
     """Write the vault and return its directory. A second call writes the same bytes."""
     opts = options or RenderOptions()
     _check(opts)
-    loaded = load_book(run_dir)
-    slug = opts.slug or book_slug(loaded.pdf.name)
+    loaded = published_book(run_dir)
+    slug = opts.slug or default_slug(loaded)
     dest = opts.output if opts.output is not None else run_dir / VAULT_DIRNAME / slug
     _refuse(dest, run_dir, loaded.pdf)
     blocks = prepare(loaded.blocks, loaded.structure)
@@ -126,6 +131,8 @@ def build_vault(run_dir: Path, options: RenderOptions | None = None) -> Path:
     )
     hubs = (("Concepts", CONCEPTS_HUB),) if CONCEPTS_HUB in notes else ()
     docs, counts = render_markdown(files, loaded.structure, ctx, grammar, hubs)
+    # The reading notes name the book; the knowledge notes keep their profiles' properties.
+    docs = cite_notes(docs, loaded.structure, slug, ctx.citation)
     docs.update(notes)
     blobs: dict[str, Asset] = {rel: text.encode("utf-8") for rel, text in docs.items()}
     blobs.update(ontology)
@@ -204,7 +211,8 @@ def _context(
         flow_numbers=flow_numbers(loaded.structure),
         index_titles=grammar.index_titles,
         names=vault_names(loaded.structure),
-        defects=tuple(scan_condition(loaded).defects),
+        defects=tuple(scan_defects(loaded)),
+        citation=loaded_citation(loaded),
     )
 
 

@@ -18,9 +18,9 @@ from kn_ontology.ontology.claims import Claims
 from book_ocr.knowledge.apparatus.read import apparatus_claims
 from book_ocr.knowledge.ontology.source import BookSource, book_source
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar, load_grammar
+from book_ocr.recovery.publication.published import published_book
 from book_ocr.recovery.publication.vault.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP
-from book_ocr.recovery.publication.vault.load import load_book
-from book_ocr.recovery.publication.vault.names import book_slug
+from book_ocr.recovery.publication.vault.notes.citation import default_slug
 from book_ocr.recovery.publication.vault.types import BookLoad
 from book_ocr.support.fsutil import write_record
 
@@ -43,9 +43,9 @@ def load_source(
 ) -> BookSource:
     if section_cap < SECTION_CAP_FLOOR:
         raise ValueError(f"section cap must be at least {SECTION_CAP_FLOOR}")
-    loaded = load_book(run_dir)
+    loaded = published_book(run_dir)
     return book_source(
-        loaded, section_cap, slug or book_slug(loaded.pdf.name), load_grammar(reference_grammar)
+        loaded, section_cap, slug or default_slug(loaded), load_grammar(reference_grammar)
     )
 
 

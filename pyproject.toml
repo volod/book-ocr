@@ -23,6 +23,9 @@ classifiers = [
 # environment under DATA_DIR (`book-ocr survey install`) or from an optional extra, and nothing
 # here downloads model weights at install time.
 dependencies = [
+  # Transliterates titles and names into vault folder names. Pinned exactly: a new release can
+  # change a transliteration, and with it the folder name of an already published result.
+  "anyascii==0.3.3",
   "httpx>=0.27",
   "kn-ontology @ git+https://github.com/volod/kn-ontology@v1.0.0",
   "numpy>=2.0",

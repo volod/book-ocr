@@ -20,6 +20,7 @@ MISSING_ASSET: Final = "missing-asset"
 UNREFERENCED_ASSET: Final = "unreferenced-asset"
 BLOCK_WITHOUT_PAGE: Final = "block-without-page"
 MARKER_MISMATCH: Final = "marker-queue-mismatch"
+CITATION_MISMATCH: Final = "citation-mismatch"
 
 VALIDATION_FILENAME: Final = "validation.json"
 IMAGE_SUFFIXES: Final = frozenset({".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"})

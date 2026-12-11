@@ -16,7 +16,7 @@ def test_schema_export_check_and_regeneration(tmp_path: Path) -> None:
     root = tmp_path / "schemas"
     assert catalog.main(args) == 1
     assert catalog.main([*args, "--write"]) == 0
-    assert len(catalog.schema_exports()) == 29
+    assert len(catalog.schema_exports()) == 37
     shared = set()
     ontology_ids = set()
     for exported in root.glob("*/*.schema.json"):
@@ -68,3 +68,23 @@ def test_schema_export_check_and_regeneration(tmp_path: Path) -> None:
 def test_contract_reader_refuses_unknown_ids_and_versions(record, message) -> None:
     with pytest.raises(catalog.ContractError, match=message):
         catalog.read_current(record)
+
+
+def test_an_earlier_published_schema_may_stay_but_never_change(tmp_path: Path) -> None:
+    """A 2.0.0 package lists its member schemas' digests, so their files stay as published."""
+    committed = Path(__file__).resolve().parents[2] / "schemas"
+    root = tmp_path / "schemas"
+    catalog.write_exports(root)
+    earlier = [
+        Path(schema_id) / f"{version}.schema.json"
+        for schema_id, versions in catalog.PREVIOUS_VERSIONS.items()
+        for version in versions
+    ]
+    assert earlier
+    for relative in earlier:
+        (root / relative).write_bytes((committed / relative).read_bytes())
+    assert catalog.export_problems(root) == []
+    changed = root / earlier[0]
+    changed.write_bytes(changed.read_bytes() + b"\n")
+    (finding,) = catalog.export_problems(root)
+    assert "earlier version changed" in finding and str(changed) in finding

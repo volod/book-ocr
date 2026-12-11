@@ -1,4 +1,10 @@
-"""Compare every migrated record with the pre-move output on both planted books."""
+"""Compare every migrated record with the pre-move output on both planted books.
+
+The digests were captured before the move to kn-ontology and re-pinned once since, when corpus
+documents gained their citation front matter (document-citation-artifacts): the records then
+differed from the earlier capture only in document ids, character offsets, the vault folder
+name, and the flag ids that hash their evidence's document and offsets.
+"""
 
 import hashlib
 import json
@@ -60,8 +66,8 @@ def test_published_records_equal_the_normalized_pre_move_capture(tmp_path: Path)
             actual[path.relative_to(output).as_posix()] = record_digest(record)
     assert actual == expected
     flag_ids = {
-        "left": "lex-2a5a8021230b9b296aebfceadc0ce533d321be6a4234c807156f1774638c305f",
-        "right": "lex-4f80cab395050ce30d785422978d249a8d8791b82526acad9fa02528ff69a72c",
+        "left": "lex-821c0ce8cf98cbf6cae0b3c3720e43fcde7998f5b60ba74a6604bb583d871bf7",
+        "right": "lex-1ad6b44762054724575a8619abdc175c698220f15d924683028079c1ef9406cf",
     }
     for side, flag_id in flag_ids.items():
         queue = json.loads((output / "review" / side / "queue.json").read_bytes())

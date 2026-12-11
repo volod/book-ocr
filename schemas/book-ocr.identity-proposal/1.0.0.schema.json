@@ -1,0 +1,186 @@
+{
+  "$defs": {
+    "ProposedCreator": {
+      "additionalProperties": false,
+      "description": "One author, editor, or organization as the page prints the name.",
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "pdf_page": {
+          "minimum": 1,
+          "title": "Pdf Page",
+          "type": "integer"
+        },
+        "quote": {
+          "default": "",
+          "title": "Quote",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "author",
+            "editor",
+            "organization"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "role",
+        "pdf_page"
+      ],
+      "title": "ProposedCreator",
+      "type": "object"
+    },
+    "ProposedValue": {
+      "additionalProperties": false,
+      "description": "One value as the page prints it, the PDF page, and the line quoted from it.",
+      "properties": {
+        "pdf_page": {
+          "minimum": 1,
+          "title": "Pdf Page",
+          "type": "integer"
+        },
+        "quote": {
+          "default": "",
+          "title": "Quote",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "pdf_page"
+      ],
+      "title": "ProposedValue",
+      "type": "object"
+    }
+  },
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.identity-proposal:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The bibliographic fields an agent read from the candidate pages, each with its page.",
+  "properties": {
+    "candidate_digest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Candidate Digest",
+      "type": "string"
+    },
+    "creators": {
+      "items": {
+        "$ref": "#/$defs/ProposedCreator"
+      },
+      "title": "Creators",
+      "type": "array"
+    },
+    "edition": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProposedValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "isbn": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProposedValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "kind": {
+      "const": "book-ocr-identity-proposal",
+      "default": "book-ocr-identity-proposal",
+      "title": "Kind",
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    },
+    "publisher": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProposedValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "reviewer": {
+      "minLength": 1,
+      "title": "Reviewer",
+      "type": "string"
+    },
+    "schema_id": {
+      "const": "book-ocr.identity-proposal",
+      "default": "book-ocr.identity-proposal",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "subtitle": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProposedValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "title": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProposedValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "year": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProposedValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "reviewer",
+    "candidate_digest"
+  ],
+  "title": "IdentityProposal",
+  "type": "object"
+}

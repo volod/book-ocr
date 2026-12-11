@@ -76,8 +76,8 @@ def norm_space(text: str) -> str:
 
 
 def header_key(text: str) -> str:
-    """The identity of a running header: letters and digits, case-folded."""
-    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+    """The identity of a running header: letters and digits of any script, case-folded."""
+    return re.sub(r"[\W_]+", " ", text.casefold()).strip()
 
 
 def clean_title(text: str) -> str:

@@ -84,7 +84,7 @@ def render_report(
         f"{config.batch_pages}",
         f"- Stages: {stages}",
         f"- Attempts per stage: at most {config.max_attempts}",
-        f"- Reused from: {config.reuse_from or 'nothing'}",
+        f"- Reused from: {', '.join([config.reuse_from or 'nothing', *config.reuse_also])}",
         "",
         "## Stage status",
         "",

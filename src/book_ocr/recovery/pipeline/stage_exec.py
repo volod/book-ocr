@@ -135,11 +135,12 @@ def _record(
     )
 
 
-def _reuse(work: PageWork, stage: Stage, keyed: _Keyed, index: ReuseIndex) -> bool:
+def _reuse(work: PageWork, stage: Stage, keyed: _Keyed, index: ReuseIndex) -> Path | None:
+    """Copy a committed stage from an earlier run; return that run, or None on a miss."""
     hit = index.lookup(keyed.key)
     if hit is None:
-        return False
-    source_dir, earlier = hit
+        return None
+    source_dir, earlier, source_run = hit
     partial = partial_dir(work.run_dir, work.page_id, stage.name)
     if partial.exists():
         shutil.rmtree(partial)
@@ -148,11 +149,11 @@ def _reuse(work: PageWork, stage: Stage, keyed: _Keyed, index: ReuseIndex) -> bo
         update={
             "page_id": work.page_id,
             "pdf_page": work.pdf_page,
-            "reused_from": str(index.run_dir),
+            "reused_from": str(source_run),
         }
     )
     commit(partial, stage_dir(work.run_dir, work.page_id, stage.name), record)
-    return True
+    return source_run
 
 
 def run_stage(
@@ -184,8 +185,9 @@ def run_stage(
         log_event("stage_cached", cache_key=keyed.key, **fields)
         _publish(final)
         return OUTCOME_CACHED
-    if _reuse(work, stage, keyed, index):
-        log_event("stage_reused", cache_key=keyed.key, reused_from=str(index.run_dir), **fields)
+    reused_from = _reuse(work, stage, keyed, index)
+    if reused_from is not None:
+        log_event("stage_reused", cache_key=keyed.key, reused_from=str(reused_from), **fields)
         _publish(final)
         return OUTCOME_REUSED
     error = ""

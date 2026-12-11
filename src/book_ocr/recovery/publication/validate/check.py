@@ -6,6 +6,7 @@ from pathlib import Path
 from book_ocr.contracts.structure import FOLIO_BREAK
 from book_ocr.knowledge import ontology_findings
 from book_ocr.recovery.publication.validate.block_ids import block_id_findings
+from book_ocr.recovery.publication.validate.citation import citation_findings
 from book_ocr.recovery.publication.validate.links import (
     anchor_index,
     link_findings,
@@ -69,6 +70,7 @@ def _collect(context: BookContext, facts: RunFacts) -> tuple[list[PageRow], list
     findings.extend(link_findings(context, anchors))
     findings.extend(ontology_findings(context, anchors))
     findings.extend(nav_findings(context))
+    findings.extend(citation_findings(context))
     pages, page_problems = page_findings(context)
     findings.extend(page_problems)
     return pages, findings

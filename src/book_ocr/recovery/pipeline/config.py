@@ -57,6 +57,8 @@ class RunRequest:
     source_policy: str = DEFAULT_SOURCE_POLICY
     stages: tuple[BookStageSpec, ...] = tuple(BookStageSpec(name=n) for n in DEFAULT_STAGES)
     reuse_from: Path | None = None
+    # Further runs searched after `reuse_from`, in order: a merge reads every input run.
+    reuse_also: tuple[Path, ...] = ()
     recognition_cross_check: bool = False
 
 
@@ -192,11 +194,19 @@ def _option_errors(request: RunRequest) -> list[str]:
         errors.append(f"--batch-pages must be at least 1, got {request.batch_pages}")
     if request.max_attempts < 1:
         errors.append(f"--max-attempts must be at least 1, got {request.max_attempts}")
-    if request.reuse_from is not None and not (request.reuse_from / CONFIG_FILENAME).is_file():
-        errors.append(
-            f"--reuse-from {request.reuse_from} is not a book-ocr run (no {CONFIG_FILENAME})"
-        )
+    reused = [request.reuse_from] if request.reuse_from is not None else []
+    if request.reuse_also and request.reuse_from is None:
+        errors.append("reuse_also needs reuse_from: name the first run to reuse")
+    for run in [*reused, *request.reuse_also]:
+        if not (run / CONFIG_FILENAME).is_file():
+            errors.append(f"--reuse-from {run} is not a book-ocr run (no {CONFIG_FILENAME})")
     return errors
+
+
+def reuse_runs(config: BookOcrRunConfig) -> list[Path]:
+    """Every run a recovery reuses committed stages from, in search order."""
+    first = [Path(config.reuse_from)] if config.reuse_from else []
+    return [*first, *(Path(run) for run in config.reuse_also)]
 
 
 def preflight(
@@ -247,6 +257,7 @@ def build_config(
         max_attempts=request.max_attempts,
         stages=list(request.stages),
         reuse_from=str(request.reuse_from.resolve()) if request.reuse_from else None,
+        reuse_also=[str(run.resolve()) for run in request.reuse_also],
         recognition_cross_check=request.recognition_cross_check,
     )
 

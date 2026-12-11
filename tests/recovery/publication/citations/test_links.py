@@ -28,6 +28,7 @@ from book_ocr.recovery.publication.citations.catalog import (
 from book_ocr.recovery.publication.citations.grammar import load_grammar, parse_grammar
 from book_ocr.recovery.publication.projection.build import project_corpus
 from book_ocr.recovery.publication.validate import validate_book
+from book_ocr.recovery.publication.validate.text import split_front_matter
 from book_ocr.recovery.publication.vault.names import anchor_map
 from book_ocr.recovery.publication.vault.notes.link import link_text
 from book_ocr.recovery.publication.vault.types import VaultFile
@@ -92,8 +93,8 @@ def _assert_left_plain(body: str, index: str) -> None:
 
 def _assert_lists_and_report(vault: Path) -> None:
     for name in ("01_List_of_Figures.md", "02_List_of_Tables.md", "03_List_of_Equations.md"):
-        text = (vault / name).read_text(encoding="utf-8")
-        assert text.startswith("# ")
+        matter, text = split_front_matter((vault / name).read_text(encoding="utf-8"))
+        assert text.lstrip("\n").startswith("# ") and "citation" in matter
         assert "content/" in text
     report = validate_book(vault)
     assert report.ok

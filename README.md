@@ -34,13 +34,31 @@ bash scripts/quick-start/qs.sh "/path/to/my book.pdf"
 
 The command runs all five steps below using CUDA MinerU. When run in a terminal, it opens the
 review worksheet on a free local port and waits for Enter before applying saved decisions.
-It skips the worksheet when the review queue is empty. With non-interactive input, it builds the review queue, prints how to open it, and publishes
-the current readings. Set `BOOK_LANGUAGE` to override the default export language (`en`).
+It skips the worksheet when the review queue is empty. With non-interactive input, it builds the
+review queue, prints how to open it, and publishes the current readings. Set `BOOK_LANGUAGE`
+to override the default export language (`en`).
 
 Each invocation prints its work directory under `$DATA_DIR/book-ocr/` up front and writes
 `quick-start.log` there. The final summary lists the recovery run, review artifacts, Obsidian
 vault and validation report, corpus, package, and logs. If interrupted, find the run directory
 containing `config.json` inside that work directory and resume from step 2.
+
+With two or more scans of the same edition, run quick-start on each. Then compare the results.
+If no single scan is complete and best, merge their best pages into one result. Record whether
+the result is good enough to keep:
+
+```bash
+make compare-scan RESULT_A RESULT_B   # report and recommendation
+make merge-scan RESULT_A RESULT_B     # best page of each, reusing their readings
+make approve-scan MERGED_RESULT       # checks, page sample, optional agent check, verdict
+```
+
+See [several scans of one book](docs/guide/usage.md#several-scans-of-one-book).
+`book-ocr identify RESULT` prints the citation of the book a result holds, and
+`book-ocr identify-match RESULT_A RESULT_B` says whether two results hold the same edition, the
+same text, or a part of it. When the scan's text cannot settle a field, `make identify-scan
+RESULT` walks you through every field and can hand the page images to Claude Code first. See
+[identify a book](docs/guide/usage.md#identify-a-book).
 
 ### 1. Select the source and prepare the engine
 
@@ -115,11 +133,14 @@ make book-ocr-review-queue BOOK_RUN="$BOOK_RUN"
 ### 4. Publish and validate the Obsidian vault
 
 The vault includes navigable Markdown, recovered figures, tables and equations, source-page
-links, and fallback page images. Open `$BOOK_RUN/vault` as an Obsidian vault and inspect the
+links, and fallback page images. Identify the book first: every note, corpus document, and
+package carries its citation. Without `BOOK_OUTPUT` the vault is `vault/<citation folder>/` in
+the run. Open `$BOOK_RUN/vault` as an Obsidian vault and inspect the
 processing report for page coverage, structure conflicts, and unresolved references. Re-run
 this step after further review decisions.
 
 ```bash
+make book-ocr-identify BOOK_RUN="$BOOK_RUN"
 make book-ocr-render BOOK_RUN="$BOOK_RUN" BOOK_OUTPUT="$BOOK_RUN/vault" BOOK_PAGE_FALLBACK=1
 make book-ocr-validate BOOK_RUN="$BOOK_RUN" BOOK_DIR="$BOOK_RUN/vault"
 ```

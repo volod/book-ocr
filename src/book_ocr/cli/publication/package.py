@@ -57,6 +57,8 @@ def package_cmd(
     )
     if result.archive_sha256 is not None:
         typer.echo(f"[book-ocr] archive sha256 {result.archive_sha256}")
+    if result.manifest.identity is not None:
+        typer.echo(f"[book-ocr] citation: {result.manifest.identity.citation}")
 
 
 @book_app.command("validate-package")
@@ -81,3 +83,7 @@ def validate_package_cmd(
         f"({manifest.source.run_page_count} of {manifest.source.page_count} pages), "
         f"package sha256 {package.package_sha256}"
     )
+    if manifest.identity is not None:
+        typer.echo(f"[book-ocr] citation: {manifest.identity.citation}")
+    else:
+        typer.echo(f"[book-ocr] a {manifest.schema_version} package names no citation")

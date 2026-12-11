@@ -46,9 +46,16 @@ def scan_condition(loaded: BookLoad, licence: RedistributionClass | None = None)
         source_sha256=loaded.config.source.sha256,
         page_count=loaded.config.source.page_count,
         licence=licence,
+        document_citation=_citation(loaded),
         counts=counts,
         defects=found,
     )
+
+
+def _citation(loaded: BookLoad) -> str:
+    if loaded.identity is None:
+        raise ValueError("the scan condition names the result's citation; identify the run first")
+    return loaded.identity.citation
 
 
 def scan_defects(loaded: BookLoad) -> list[ScanDefect]:

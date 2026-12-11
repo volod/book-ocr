@@ -21,7 +21,9 @@ def ontology_cmd(
         help="the section cap the vault and corpus use, so the evidence anchors agree",
     ),
     slug: str | None = typer.Option(
-        None, "--slug", help="ASCII book name used in vault file paths; default is the PDF name"
+        None,
+        "--slug",
+        help="ASCII book name used in vault file paths; default is the citation's folder name",
     ),
     reference_grammar: Path | None = typer.Option(
         None, "--reference-grammar", help="YAML grammar the vault and corpus use"

@@ -1,0 +1,188 @@
+"""A scripted approval session: the record, refusals, the agent's verdicts, and staleness."""
+
+import json
+import re
+import shutil
+from collections.abc import Sequence
+from pathlib import Path
+
+import pytest
+
+from book_ocr.contracts.multiscan import AGENT_VERDICTS, ScanApproval
+from book_ocr.recovery.identity.identify import identify_run
+from book_ocr.recovery.multiscan.approval.artifacts import (
+    AGENT_VERDICTS_JSON,
+    approval_dir,
+    read_approval,
+    validation_path,
+)
+from book_ocr.recovery.multiscan.approval.prompt import SCALE
+from book_ocr.recovery.multiscan.approval.session import SessionOptions, run_session
+from book_ocr.recovery.multiscan.approval.summary import approval_status
+from book_ocr.recovery.review.io import manifest_path
+
+Answer = str | list[str]
+
+
+class Script:
+    """Answers questions by a phrase they contain; a list answers successive askings."""
+
+    def __init__(self, answers: dict[str, Answer]) -> None:
+        self.answers = {
+            key: list(value) if isinstance(value, list) else value for key, value in answers.items()
+        }
+        self.asked: list[str] = []
+        self.said: list[str] = []
+
+    def ask(self, question: str, choices: Sequence[str] = (), default: str = "") -> str:
+        self.asked.append(question)
+        for phrase, answer in self.answers.items():
+            if phrase in question:
+                chosen = answer.pop(0) if isinstance(answer, list) else answer
+                assert not choices or chosen in choices, (question, chosen)
+                return chosen
+        return default
+
+    def say(self, line: str) -> None:
+        self.said.append(line)
+
+
+def _quiet(line: str) -> None:
+    del line
+
+
+OPTIONS = SessionOptions(reviewer="tester", sample_size=6, seed=7)
+APPROVE = {"Accept this finding?": "y", "Does the text match": "match", "Verdict": "approved"}
+
+
+@pytest.fixture
+def run(worn_and_clean: tuple[Path, Path], tmp_path: Path) -> Path:
+    """A private copy of the worn run, so each test writes its own approval."""
+    copy = tmp_path / "runs" / worn_and_clean[0].name
+    shutil.copytree(worn_and_clean[0], copy, symlinks=True)
+    return copy
+
+
+def test_a_scripted_session_writes_a_record_bound_to_the_artifacts(run: Path) -> None:
+    script = Script(APPROVE)
+    approval = run_session(run, script.ask, script.say, OPTIONS)
+
+    assert approval is not None and approval == read_approval(run)
+    assert approval.verdict == "approved" and approval.reviewers == ["tester"]
+    assert {"config", "structure", "quality-manifest", "review-queue"} <= set(approval.artifacts)
+    status = {check.check_id: check.status for check in approval.checks}
+    assert status == {
+        "pages-recovered": "pass",
+        "review-queue": "warn",
+        "vault": "warn",
+        "scan-defects": "warn",
+        "printed-gaps": "pass",
+        "package": "warn",
+    }
+    # The two low-confidence pages are the worst; the rest are a seeded draw.
+    worst = [page.pdf_page for page in approval.sample if page.why == "worst"]
+    assert worst == [4, 11] and len(approval.sample) == 6
+    assert all(Path(page.text).is_file() and Path(page.image).is_file() for page in approval.sample)
+    assert (approval_dir(run) / "approval.md").read_text(encoding="utf-8").isascii()
+    assert approval_status(run)[0]
+
+
+def test_the_same_seed_draws_the_same_sample(run: Path) -> None:
+    first = run_session(run, Script(APPROVE).ask, _quiet, OPTIONS)
+    second = run_session(run, Script(APPROVE).ask, _quiet, OPTIONS)
+    assert first is not None and second is not None
+    assert first.sample == second.sample and first.sample_digest == second.sample_digest
+
+
+def test_a_failed_check_blocks_approval_until_accepted_with_a_reason(run: Path) -> None:
+    report = validation_path(run)
+    report.parent.mkdir(parents=True)
+    report.write_text(json.dumps({"ok": False, "checks": [{"check": "link"}]}), encoding="utf-8")
+
+    script = Script({**APPROVE, "Accept despite": "n", "Verdict": ["approved", "needs-work"]})
+    refused = run_session(run, script.ask, script.say, OPTIONS)
+    assert refused is not None and refused.verdict == "needs-work"
+    assert any("Approval needs these failed checks" in line for line in script.said)
+
+    script = Script({**APPROVE, "Accept despite": "y", "Why is it acceptable": "known link"})
+    approved = run_session(run, script.ask, script.say, OPTIONS)
+    assert approved is not None and approved.verdict == "approved"
+    vault = next(check for check in approved.checks if check.check_id == "vault")
+    assert (vault.status, vault.accepted, vault.override_reason) == ("fail", True, "known link")
+
+    with pytest.raises(ValueError, match="no stated override"):
+        ScanApproval.model_validate(
+            approved.model_dump()
+            | {"checks": [vault.model_dump() | {"accepted": False, "override_reason": ""}]}
+        )
+
+
+def test_an_agent_second_opinion_is_prompted_then_folded_in(run: Path) -> None:
+    script = Script({**APPROVE, "second opinion": "claude", "Record a verdict now": "n"})
+    assert run_session(run, script.ask, script.say, OPTIONS) is None
+    prompt = (approval_dir(run) / "prompt.md").read_text(encoding="utf-8")
+    assert prompt.isascii() and "Do not edit any other file." in prompt
+
+    skeleton = json.loads(re.search(r"```json\n(.*?)\n```", prompt, re.DOTALL).group(1))  # type: ignore[union-attr]
+    skeleton["reviewer"] = "second-opinion-model 1"
+    skeleton["pages"][0] |= {"verdict": "major-errors", "notes": "a digit differs"}
+    (approval_dir(run) / AGENT_VERDICTS_JSON).write_text(json.dumps(skeleton), encoding="utf-8")
+
+    script = Script({key: value for key, value in APPROVE.items() if key != "Verdict"})
+    approval = run_session(run, script.ask, script.say, OPTIONS)
+    assert approval is not None and approval.agent is not None
+    assert approval.reviewers == ["tester", "second-opinion-model 1"]
+    # A major error in the agent's verdicts makes needs-work the suggested verdict.
+    assert approval.verdict == "needs-work"
+    assert not any("second opinion" in question for question in script.asked)
+
+
+def test_an_agent_file_for_another_sample_is_ignored(run: Path) -> None:
+    run_session(run, Script(APPROVE).ask, _quiet, OPTIONS)
+    stale = {
+        "schema_id": "book-ocr.scan-approval-verdicts",
+        "schema_version": "1.0.0",
+        "kind": "book-ocr-scan-approval-verdicts",
+        "reviewer": "model",
+        "sample_digest": "0" * 64,
+        "pages": [{"pdf_page": 1, "verdict": "match", "notes": ""}],
+    }
+    (approval_dir(run) / AGENT_VERDICTS_JSON).write_text(json.dumps(stale), encoding="utf-8")
+
+    script = Script(APPROVE)
+    approval = run_session(run, script.ask, script.say, OPTIONS)
+    assert approval is not None and approval.agent is None
+    assert any(line.startswith("Ignoring") for line in script.said)
+
+
+def test_an_approval_turns_stale_when_an_artifact_changes(run: Path) -> None:
+    run_session(run, Script(APPROVE).ask, _quiet, OPTIONS)
+    assert approval_status(run) == (True, approval_status(run)[1])
+
+    manifest = manifest_path(run)
+    manifest.write_text(manifest.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    holds, sentence = approval_status(run)
+    assert not holds and sentence.endswith("stale: changed since then: quality-manifest")
+
+
+def test_the_prompt_scale_names_every_agent_verdict() -> None:
+    assert tuple(name for name, _ in SCALE) == AGENT_VERDICTS
+
+
+def test_the_vault_check_reads_the_vault_named_by_the_citation(run: Path) -> None:
+    """Render's default vault is `vault/<citation folder>/`; an earlier quick-start's is `vault/`."""
+    legacy = validation_path(run)
+    assert legacy == run / "vault" / "metadata" / "validation.json"
+    identity = identify_run(run).identity
+    named = run / "vault" / identity.folder_name / "metadata" / "validation.json"
+    assert validation_path(run) == named
+    legacy.parent.mkdir(parents=True)
+    legacy.write_text(json.dumps({"ok": False, "checks": [{"check": "link"}]}), encoding="utf-8")
+    assert validation_path(run) == legacy
+    named.parent.mkdir(parents=True)
+    named.write_text(json.dumps({"ok": True}), encoding="utf-8")
+    assert validation_path(run) == named
+    session = run_session(run, Script(APPROVE).ask, _quiet, OPTIONS)
+    assert session is not None
+    vault = next(check for check in session.checks if check.check_id == "vault")
+    assert vault.status == "pass"

@@ -119,8 +119,9 @@ def _doc(item: ProjectedDocument, doc_id: str, role: DocRole) -> SourceDoc:
             if fragment is not None:
                 fragments.append(fragment)
     fragments.sort(key=lambda row: (row.char_start, row.char_end))
-    markers = tuple((match.start(), match.end()) for match in MARKER.finditer(item.text))
-    return SourceDoc(doc_id, item.node_id, role, item.text, tuple(fragments), markers)
+    text = item.recovered
+    markers = tuple((match.start(), match.end()) for match in MARKER.finditer(text))
+    return SourceDoc(doc_id, item.node_id, role, text, tuple(fragments), markers)
 
 
 def _fragment(pdf_page: int, raw: object) -> Fragment | None:

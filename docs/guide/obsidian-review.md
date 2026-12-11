@@ -41,10 +41,11 @@ Render a vault whose PDF the app can always open, with a page image beside every
 
 ```sh
 make book-ocr-render BOOK_RUN=<run-dir> BOOK_SOURCE_POLICY=copy BOOK_PAGE_FALLBACK=1
-make book-ocr-validate BOOK_DIR=<run-dir>/book/<book-slug>
+make book-ocr-validate BOOK_DIR=<run-dir>/vault/<book-slug>
 ```
 
-The vault is `<run-dir>/book/<book-slug>/` unless you pass `BOOK_OUTPUT`. Validation must
+The vault is `<run-dir>/vault/<book-slug>/` unless you pass `BOOK_OUTPUT`; the slug is the
+folder name of the book's citation, which `render` prints. Validation must
 report zero findings before review.
 
 A re-render replaces every generated file. It keeps the top-level `.obsidian/` folder, which

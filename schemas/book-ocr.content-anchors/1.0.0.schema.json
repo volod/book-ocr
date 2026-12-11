@@ -1,0 +1,55 @@
+{
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.content-anchors:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`metadata/content_anchors.json`: every anchor hash of the result's reliable text.",
+  "properties": {
+    "anchors": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Anchors",
+      "type": "array"
+    },
+    "kind": {
+      "const": "book-ocr-content-anchors",
+      "default": "book-ocr-content-anchors",
+      "title": "Kind",
+      "type": "string"
+    },
+    "sample_rate": {
+      "minimum": 1,
+      "title": "Sample Rate",
+      "type": "integer"
+    },
+    "schema_id": {
+      "const": "book-ocr.content-anchors",
+      "default": "book-ocr.content-anchors",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "shingle_words": {
+      "minimum": 1,
+      "title": "Shingle Words",
+      "type": "integer"
+    },
+    "source_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source_sha256",
+    "shingle_words",
+    "sample_rate"
+  ],
+  "title": "ContentAnchors",
+  "type": "object"
+}

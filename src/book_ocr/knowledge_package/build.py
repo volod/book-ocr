@@ -19,6 +19,7 @@ from kn_ontology import project_info as ontology_info
 from kn_ontology.contracts.taxonomy import BookTaxonomyMappings
 from kn_ontology.graph.skos import skos_turtle
 
+from book_ocr.contracts.identity import DocumentIdentity
 from book_ocr.contracts.package import (
     MANIFEST_NAME,
     KnowledgePackageManifest,
@@ -30,8 +31,10 @@ from book_ocr.knowledge.graph.build import graph_json, knowledge_records
 from book_ocr.knowledge.ontology.build import ontology_json
 from book_ocr.knowledge.taxonomy.build import taxonomy_json
 from book_ocr.knowledge_package.constants import (
+    ANCHORS_MEMBER,
     CORPUS_DIR,
     GRAPH_MEMBER,
+    IDENTITY_MEMBER,
     MAPPINGS_MEMBER,
     ONTOLOGY_MEMBER,
     PARTIAL_SUFFIX,
@@ -41,14 +44,14 @@ from book_ocr.knowledge_package.constants import (
     SUMMARY_MEMBER,
     ZIP_SUFFIX,
 )
+from book_ocr.knowledge_package.identity import package_identity
 from book_ocr.knowledge_package.members import contract_digests, describe, staged_files
 from book_ocr.knowledge_package.publish import publish_directory, publish_zip, refuse_target
 from book_ocr.knowledge_package.summary import review_summary
+from book_ocr.recovery.identity.record import anchors_path, identity_path, read_identity
 from book_ocr.recovery.pipeline.config import read_config
-from book_ocr.recovery.pipeline.source import stored_source_path
 from book_ocr.recovery.publication.projection.build import project_corpus, require_licence
 from book_ocr.recovery.publication.vault.constants import SECTION_CHAR_CAP
-from book_ocr.recovery.publication.vault.names import book_slug
 from book_ocr.support.fsutil import sha256_file
 from book_ocr.support.metadata import project_info
 
@@ -115,9 +118,11 @@ def write_package(
     _write(staging, GRAPH_MEMBER, graph_json(graph))
     _write(staging, SKOS_MEMBER, skos_turtle(graph))
     _write(staging, SUMMARY_MEMBER, _json(summary.model_dump(mode="json")))
+    identity = _copy_identity(run_dir, staging)
     files = staged_files(staging)
     manifest = _manifest(
         run_dir,
+        identity,
         files,
         chosen,
         spoken,
@@ -147,8 +152,21 @@ def write_package(
     return PackageResult(out, manifest, package_sha, archive_sha, unchanged)
 
 
+def _copy_identity(run_dir: Path, staging: Path) -> DocumentIdentity:
+    """Copy the identity the projection published under; it is current after the projection."""
+    identity = read_identity(run_dir)
+    if identity is None:
+        raise ValueError(f"{run_dir} has no identity record after its projection")
+    for member, path in ((IDENTITY_MEMBER, identity_path), (ANCHORS_MEMBER, anchors_path)):
+        target = staging / member
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(path(run_dir).read_bytes())
+    return identity
+
+
 def _manifest(
     run_dir: Path,
+    identity: DocumentIdentity,
     files: dict[str, bytes],
     licence: RedistributionClass,
     language: str,
@@ -158,8 +176,6 @@ def _manifest(
     candidate_config: Path | None,
 ) -> KnowledgePackageManifest:
     config = read_config(run_dir)
-    # The projection's own default: the slug of the run's stored PDF name.
-    stored = stored_source_path(run_dir, config.source)
     return KnowledgePackageManifest(
         book_ocr_version=project_info().version,
         kn_ontology_version=ontology_info().version,
@@ -175,10 +191,12 @@ def _manifest(
         captured_at=config.created_at,
         settings=PackageSettings(
             section_cap=section_cap,
-            slug=slug or book_slug(stored.name),
+            # The projection's own default: the identity's folder name.
+            slug=slug or identity.folder_name,
             reference_grammar_sha256=_digest(reference_grammar),
             candidate_config_sha256=_digest(candidate_config),
         ),
+        identity=package_identity(identity),
         members=[describe(name, data) for name, data in sorted(files.items())],
     )
 

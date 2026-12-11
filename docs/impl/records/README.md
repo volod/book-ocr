@@ -96,5 +96,12 @@ that repository that stayed there point at its `main` branch.
 | 0072 | `book-ocr-kn-ontology-adoption` | [0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption](0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md) |
 | 0073 | `stage-4-implementation-audit` | [0073-kn-ontology-extraction-stage-4-implementation-audit](0073-kn-ontology-extraction-stage-4-implementation-audit.md) |
 | 0074 | `book-ocr-release-finalization` | [0074-kn-event-horizon-integration-book-ocr-release-finalization](0074-kn-event-horizon-integration-book-ocr-release-finalization.md) |
+| 0075 | `multi-scan-compare` | [0075-multi-scan-recovery-multi-scan-compare](0075-multi-scan-recovery-multi-scan-compare.md) |
+| 0076 | `multi-scan-merge` | [0076-multi-scan-recovery-multi-scan-merge](0076-multi-scan-recovery-multi-scan-merge.md) |
+| 0077 | `multi-scan-approval` | [0077-multi-scan-recovery-multi-scan-approval](0077-multi-scan-recovery-multi-scan-approval.md) |
+| 0078 | `document-citation-content` | [0078-document-citation-document-citation-content](0078-document-citation-document-citation-content.md) |
+| 0079 | `document-citation-bibliographic` | [0079-document-citation-document-citation-bibliographic](0079-document-citation-document-citation-bibliographic.md) |
+| 0080 | `document-citation-assisted` | [0080-document-citation-document-citation-assisted](0080-document-citation-document-citation-assisted.md) |
+| 0081 | `document-citation-artifacts` | [0081-document-citation-document-citation-artifacts](0081-document-citation-document-citation-artifacts.md) |
 
-Next unused sequence is `0075`.
+Next unused sequence is `0082`.

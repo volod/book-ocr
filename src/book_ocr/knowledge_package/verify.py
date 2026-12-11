@@ -3,8 +3,10 @@
 Verification is what a consumer's import relies on: each listed member exists with its recorded
 SHA-256 and size, nothing unlisted is present, the fixed members and every document's sidecars
 are listed, each member with a contract validates as it, the scan condition describes the
-package's source and names none of its pages past the page count, and the declared
-redistribution class is on the manifest and on every member that can carry it.
+package's source and names none of its pages past the page count, the declared
+redistribution class is on the manifest and on every member that can carry it, and (2.1.0) every
+member names the book the manifest's identity block names. A 2.0.0 package verifies against the
+contracts it was written with.
 """
 
 import hashlib
@@ -19,6 +21,7 @@ from book_ocr.contracts.catalog import ContractError, read_current
 from book_ocr.contracts.package import MANIFEST_NAME, KnowledgePackageManifest, PackageMember
 from book_ocr.contracts.scan_condition import ScanCondition
 from book_ocr.knowledge_package.archive import read_files
+from book_ocr.knowledge_package.identity import condition_citation_problems, identity_problems
 from book_ocr.knowledge_package.members import (
     contract_digests,
     member_role,
@@ -27,6 +30,8 @@ from book_ocr.knowledge_package.members import (
 )
 
 _LICENCE_FIELD = "licence"
+# Members whose contract has no place for the declared class.
+_UNCLASSED_ROLES = frozenset(("citations", "references", "identity", "anchors"))
 
 
 class PackageError(ValueError):
@@ -76,11 +81,12 @@ def _problems(manifest: KnowledgePackageManifest, files: dict[str, bytes]) -> li
     listed = {member.path: member for member in manifest.members}
     unlisted = sorted(set(files) - set(listed) - {MANIFEST_NAME})
     problems = [f"unlisted file {name}" for name in unlisted]
-    if sorted(manifest.contracts, key=lambda row: row.schema_id) != contract_digests():
+    expected = contract_digests(manifest.schema_version)
+    if sorted(manifest.contracts, key=lambda row: row.schema_id) != expected:
         problems.append(
             "manifest contract identities, versions, or digests differ from the catalog"
         )
-    problems.extend(member_set_problems(manifest.members))
+    problems.extend(member_set_problems(manifest.members, manifest.schema_version))
     for member in manifest.members:
         data = files.get(member.path)
         if data is None:
@@ -90,6 +96,7 @@ def _problems(manifest: KnowledgePackageManifest, files: dict[str, bytes]) -> li
         else:
             problems.extend(_content_problems(member, data, manifest.licence))
     problems.extend(_condition_problems(manifest, files))
+    problems.extend(identity_problems(manifest, files))
     return problems
 
 
@@ -116,6 +123,7 @@ def _condition_problems(manifest: KnowledgePackageManifest, files: dict[str, byt
             f"{expected} counts {record.page_count} pages, "
             f"not the source's {manifest.source.page_count}"
         )
+    problems.extend(condition_citation_problems(expected, record, manifest))
     return problems
 
 
@@ -140,7 +148,7 @@ def _content_problems(member: PackageMember, data: bytes, licence: str) -> list[
                 return [f"{member.path} is not a {member.schema_id} record"]
     except (ContractError, ValueError) as exc:
         return [f"{member.path}: {exc}"]
-    if member.role in ("citations", "references"):
+    if member.role in _UNCLASSED_ROLES:
         return []
     found = payload.get(_LICENCE_FIELD)
     return [] if found == licence else [f"{member.path} records class {found!r}, not {licence!r}"]

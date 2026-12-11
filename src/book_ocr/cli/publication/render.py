@@ -18,7 +18,9 @@ from book_ocr.recovery.publication.vault.constants import (
 def render_cmd(
     run_dir: Path = typer.Argument(..., help="a book-ocr run with a document structure"),
     output: Path | None = typer.Option(
-        None, "--output", help="vault directory; default book/<slug> inside the run"
+        None,
+        "--output",
+        help="vault directory; default vault/<slug> inside the run",
     ),
     source_policy: str = typer.Option(
         SOURCE_POLICY_SYMLINK, "--source-policy", help="copy, symlink, or reference"
@@ -30,7 +32,7 @@ def render_cmd(
         SECTION_CHAR_CAP, "--section-cap", min=200, help="split a section past this many characters"
     ),
     slug: str | None = typer.Option(
-        None, "--slug", help="ASCII vault name; default is the PDF name"
+        None, "--slug", help="ASCII vault name; default is the citation's folder name"
     ),
     reference_grammar: Path | None = typer.Option(
         None,
@@ -65,8 +67,16 @@ def render_cmd(
         typer.echo(f"[error] {exc}", err=True)
         raise typer.Exit(code=2) from exc
     typer.echo(f"[book-ocr] vault -> {dest}")
+    typer.echo(_citation_line(run_dir))
     typer.echo(_reference_line(dest))
     _validate(dest)
+
+
+def _citation_line(run_dir: Path) -> str:
+    from book_ocr.recovery.identity.record import read_identity
+
+    identity = read_identity(run_dir)
+    return f"[book-ocr] citation: {identity.citation if identity is not None else '(none)'}"
 
 
 def _reference_line(dest: Path) -> str:

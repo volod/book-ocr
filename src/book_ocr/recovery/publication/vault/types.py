@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from book_ocr.contracts.blocks import FormulaReading, Region, TableReading
+from book_ocr.contracts.identity import DocumentIdentity
 from book_ocr.contracts.resolve import ResolvedBlock
 from book_ocr.contracts.run import BookOcrRunConfig
 from book_ocr.contracts.scan_condition import ScanDefect
@@ -138,6 +139,8 @@ class RenderContext:
     names: VaultNames = field(default_factory=VaultNames)
     # The scan-condition rows: defects of the scan and the book, marked where a reader meets them.
     defects: tuple[ScanDefect, ...] = ()
+    # The result's citation, which every note's properties carry; empty when not identified.
+    citation: str = ""
 
     @property
     def labels(self) -> PageLabels:
@@ -158,3 +161,5 @@ class BookLoad:
     turned: frozenset[int] = frozenset()
     # Each rendered page's size and how much of it is dark, for the scan-defect marks.
     scans: dict[int, "PageScan"] = field(default_factory=dict)
+    # The result's identity record, when publication attached it (`identity.current`).
+    identity: DocumentIdentity | None = None

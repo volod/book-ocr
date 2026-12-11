@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from book_ocr.contracts.identity import DocumentIdentity
 from book_ocr.contracts.run import BookOcrRunConfig, BookPageManifest
 from book_ocr.contracts.structure import DocumentStructure
 
@@ -120,6 +121,8 @@ class BookContext:
     links: list[VaultLink]
     ontology_profile: object = None
     render_book: str = ""
+    # The run's identity record; the citation every note must carry.
+    identity: DocumentIdentity | None = None
 
 
 @dataclass

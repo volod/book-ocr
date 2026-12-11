@@ -69,7 +69,7 @@ def _record(
         grammar=grammar.name,
         hierarchy=places.get(item.node_id, []),
         citations=printed_citations(item, catalog, grammar, located, index),
-        index=_index(item.text, pages) if index else [],
+        index=_index(item.recovered, pages) if index else [],
         technical_blocks=_technical_blocks(item, doc_id, technical, located),
     )
 
@@ -81,7 +81,9 @@ def printed_citations(
     located: ProjectionLocations,
     index: bool,
 ) -> list[PrintedCitation]:
-    hits = citation_hits(item.text, here=item.stem, catalog=catalog, grammar=grammar, index=index)
+    hits = citation_hits(
+        item.recovered, here=item.stem, catalog=catalog, grammar=grammar, index=index
+    )
     generated = [
         (int(raw["char_start"]), int(raw["char_end"]))
         for page in item.pages
@@ -89,7 +91,7 @@ def printed_citations(
         if raw.get("generated")
     ]
     rows = [
-        _citation(hit, item.text, catalog, located)
+        _citation(hit, item.recovered, catalog, located)
         for hit in hits
         if not any(start < hit.end and hit.start < end for start, end in generated)
     ]

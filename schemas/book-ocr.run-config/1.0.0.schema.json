@@ -127,6 +127,13 @@
       "title": "Recognition Cross Check",
       "type": "boolean"
     },
+    "reuse_also": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Reuse Also",
+      "type": "array"
+    },
     "reuse_from": {
       "anyOf": [
         {

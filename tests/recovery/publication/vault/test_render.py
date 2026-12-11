@@ -34,6 +34,7 @@ from book_ocr.recovery.pipeline.constants import (
 )
 from book_ocr.recovery.pipeline.ranges import page_id
 from book_ocr.recovery.preprocess.images import read_pixels, write_png
+from book_ocr.recovery.publication.validate.text import split_front_matter
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
 from book_ocr.recovery.publication.vault.constants import OBSIDIAN_VERSION, PDF_PAGE_FRAGMENT
 from book_ocr.recovery.publication.vault.notes.segment import Span, pack_span
@@ -350,7 +351,10 @@ def _markdown(vault: Path) -> list[Path]:
 
 
 def _text(vault: Path) -> str:
-    return "\n".join(path.read_text(encoding="utf-8") for path in _markdown(vault))
+    """The notes as a reader reads them: properties, which repeat the citation, set aside."""
+    return "\n".join(
+        split_front_matter(path.read_text(encoding="utf-8"))[1] for path in _markdown(vault)
+    )
 
 
 def _front(path: Path) -> dict[str, object]:
@@ -461,6 +465,8 @@ def _assert_note(note: Path) -> None:
     matter = _front(note)
     assert set(matter) == {
         "book",
+        "citation",
+        "extended_name",
         "node_id",
         "pdf_start",
         "pdf_end",
@@ -469,6 +475,8 @@ def _assert_note(note: Path) -> None:
         "review_count",
     }
     assert isinstance(matter["review_count"], int)
+    # The note names its book by the result's citation, in YAML any reader parses.
+    assert f" In: {matter['citation']} " in str(matter["extended_name"])
 
 
 def _assert_manifest(vault: Path) -> None:

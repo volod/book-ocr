@@ -178,7 +178,9 @@ a missing structure, a source checksum that disagrees, or a page list that disag
 make book-ocr-render BOOK_RUN=<run-dir>
 ```
 
-The default vault is `book/<book-slug>/` inside the run. `--output` publishes elsewhere.
+The default vault is `vault/<book-slug>/` inside the run, where the slug is the folder name of
+the run's [citation](citation.md#published-citation); a run without a current identity record is
+identified first. `--output` publishes elsewhere.
 The renderer stages the complete tree beside the destination and swaps directories atomically
 where directory exchange is supported. On other filesystems, it keeps the previous vault as a
 rollback directory and restores it before a retry rebuilds the staging tree. A successful retry
@@ -389,11 +391,11 @@ notes link into the content notes and never change them.
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `BOOK_RUN` | A book-ocr run that already has a document structure | required |
-| `BOOK_OUTPUT` | Vault directory | `book/<slug>/` inside the run |
+| `BOOK_OUTPUT` | Vault directory | `vault/<slug>/` inside the run |
 | `BOOK_SOURCE_POLICY` | `copy`, `symlink`, or `reference` | `symlink` |
 | `BOOK_PAGE_FALLBACK` | Set to `1` to write a rendered image of each page | off |
 | `BOOK_SECTION_CAP` | Resolved characters in one note. The floor is 200 | `12000` |
-| `BOOK_SLUG` | Lowercase ASCII vault name | the PDF file name |
+| `BOOK_SLUG` | Lowercase ASCII vault name | the citation's folder name |
 | `BOOK_REFERENCE_GRAMMAR` | YAML grammar that replaces the handbook cues | the handbook grammar |
 
 Citations are [cross-references](#cross-references).
@@ -800,7 +802,8 @@ that is neither plain text nor a warning.
 
 `book-ocr validate` checks one rendered vault and writes the report into that vault.
 `render` runs the same check after it publishes. `run` and `resume` run it for each vault
-already under `book/` that has `metadata/render.json`. A run with no vault is unchanged, and a
+already under `vault/` that has `metadata/render.json` (a vault an earlier release wrote under
+`book/` is not checked; render it again). A run with no vault is unchanged, and a
 dry run does not check one. The check reads files. It uses no GPU.
 
 ```sh

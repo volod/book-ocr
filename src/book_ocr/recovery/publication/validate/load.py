@@ -5,6 +5,7 @@ from pathlib import Path
 
 from book_ocr.knowledge import local_wikis
 from book_ocr.recovery.document.structure.io import read_structure, structure_path
+from book_ocr.recovery.identity.record import read_identity
 from book_ocr.recovery.ledger.manifest import read_manifest
 from book_ocr.recovery.pipeline.config import read_config
 from book_ocr.recovery.publication.validate.text import (
@@ -45,6 +46,7 @@ def load_context(book_dir: Path, run_dir: Path | None = None) -> BookContext:
         links=[link for doc in noted for link in extract_links(doc, book)],
         ontology_profile=manifest.get("ontology_profile"),
         render_book=str(manifest.get("book", "")),
+        identity=read_identity(run),
     )
 
 

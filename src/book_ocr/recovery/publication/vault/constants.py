@@ -11,7 +11,7 @@ from typing import Final
 
 from book_ocr.recovery.document.flow.constants import FURNITURE_ROLES as FURNITURE_ROLES
 
-VAULT_DIRNAME: Final = "book"
+VAULT_DIRNAME: Final = "vault"
 TOC_FILENAME: Final = "00_Table_of_Contents.md"
 CONTENT_DIRNAME: Final = "content"
 ASSETS_DIRNAME: Final = "assets"

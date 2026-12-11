@@ -32,6 +32,7 @@ from book_ocr.recovery.publication.validate.constants import (
     BROKEN_EMBED,
     BROKEN_RELATIVE,
     BROKEN_WIKILINK,
+    CITATION_MISMATCH,
     MARKER_MISMATCH,
     MISSING_ASSET,
     PDF_FRAGMENT,
@@ -158,6 +159,8 @@ def test_page_fallback_and_an_oversized_split_validate(tmp_path: Path) -> None:
         (UNREFERENCED_ASSET, "assets/extra.png"),
         (BLOCK_WITHOUT_PAGE, "content/"),
         (MARKER_MISMATCH, "content/"),
+        (CITATION_MISMATCH, "content/"),
+        (CITATION_MISMATCH, "00_Table_of_Contents.md"),
     ],
 )
 def test_each_failure_class_names_the_offending_file(
@@ -303,6 +306,18 @@ def _rename_marker(vault: Path, first: Path, second: Path) -> None:
     holder.write_text(text, encoding="utf-8")
 
 
+def _change_citations(vault: Path, first: Path, second: Path) -> None:
+    """One note names another book; the contents note names none."""
+    del second
+    _rewrite(first, r'citation: "[^\n]*"', 'citation: "Other, A. (2001). Another Book."')
+    toc = vault / "00_Table_of_Contents.md"
+    kept = toc.read_text(encoding="utf-8").splitlines()
+    toc.write_text(
+        "\n".join(line for line in kept if not line.startswith("citation: ")) + "\n",
+        encoding="utf-8",
+    )
+
+
 _Mutation = Callable[[Path, Path, Path], None]
 _MUTATIONS: dict[str, _Mutation] = {
     UNACCOUNTED_PAGE: _drop_page_anchor,
@@ -318,6 +333,7 @@ _MUTATIONS: dict[str, _Mutation] = {
     UNREFERENCED_ASSET: _add_unused_asset,
     BLOCK_WITHOUT_PAGE: _drop_page_range,
     MARKER_MISMATCH: _rename_marker,
+    CITATION_MISMATCH: _change_citations,
 }
 
 

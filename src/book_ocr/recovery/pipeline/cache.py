@@ -15,7 +15,7 @@ stage: a kill leaves only a `.partial` directory, which nothing reads and a resu
 import hashlib
 import json
 import shutil
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -152,27 +152,31 @@ def discard_debris(run_dir: Path) -> int:
 
 
 class ReuseIndex:
-    """Completed stages of an earlier run, addressed by cache key."""
+    """Completed stages of earlier runs, addressed by cache key.
 
-    def __init__(self, run_dir: Path | None) -> None:
-        self.run_dir = run_dir
-        self._by_key: dict[str, Path] = {}
-        if run_dir is None:
-            return
-        for record_path in sorted((run_dir / PAGES_DIRNAME).glob(f"*/*/{STAGE_RECORD_FILENAME}")):
-            record = read_record(record_path.parent)
-            if record is not None and record.status == STATUS_DONE:
-                self._by_key.setdefault(record.cache_key, record_path.parent)
+    Runs are searched in the order given: the first run holding a key supplies it.
+    """
+
+    def __init__(self, run_dirs: Sequence[Path] = ()) -> None:
+        self.run_dirs = tuple(run_dirs)
+        self._by_key: dict[str, tuple[Path, Path]] = {}
+        for run_dir in self.run_dirs:
+            pattern = f"*/*/{STAGE_RECORD_FILENAME}"
+            for record_path in sorted((run_dir / PAGES_DIRNAME).glob(pattern)):
+                record = read_record(record_path.parent)
+                if record is not None and record.status == STATUS_DONE:
+                    self._by_key.setdefault(record.cache_key, (record_path.parent, run_dir))
 
     def __len__(self) -> int:
         return len(self._by_key)
 
-    def lookup(self, key: str) -> tuple[Path, BookStageRecord] | None:
-        """The earlier committed directory for `key`, when its outputs are still intact."""
-        directory = self._by_key.get(key)
-        if directory is None:
+    def lookup(self, key: str) -> tuple[Path, BookStageRecord, Path] | None:
+        """The earlier committed directory for `key` and its run, when its outputs are intact."""
+        found = self._by_key.get(key)
+        if found is None:
             return None
+        directory, run_dir = found
         record = read_record(directory)
         if record is None or record.cache_key != key or not outputs_intact(directory, record):
             return None
-        return directory, record
+        return directory, record, run_dir
