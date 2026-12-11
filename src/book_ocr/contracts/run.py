@@ -54,6 +54,8 @@ class BookOcrRunConfig(ArtifactContract):
     max_attempts: int = Field(ge=1)
     stages: list[BookStageSpec] = Field(min_length=1)
     reuse_from: str | None = None
+    # Further runs searched after `reuse_from`, in order; a multi-scan merge reuses every input.
+    reuse_also: list[str] = Field(default_factory=list)
     recognition_cross_check: bool = False
 
 

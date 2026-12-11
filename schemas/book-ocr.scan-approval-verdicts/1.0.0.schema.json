@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "PageVerdict": {
+      "additionalProperties": false,
+      "description": "An agent's verdict for one sampled page.",
+      "properties": {
+        "notes": {
+          "default": "",
+          "title": "Notes",
+          "type": "string"
+        },
+        "pdf_page": {
+          "minimum": 1,
+          "title": "Pdf Page",
+          "type": "integer"
+        },
+        "verdict": {
+          "enum": [
+            "match",
+            "minor-errors",
+            "major-errors",
+            "missing-content",
+            "wrong-page"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pdf_page",
+        "verdict"
+      ],
+      "title": "PageVerdict",
+      "type": "object"
+    }
+  },
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.scan-approval-verdicts:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`approval/agent-verdicts.json`: what an agent or second-opinion model found on the sample.",
+  "properties": {
+    "kind": {
+      "const": "book-ocr-scan-approval-verdicts",
+      "title": "Kind",
+      "type": "string"
+    },
+    "pages": {
+      "items": {
+        "$ref": "#/$defs/PageVerdict"
+      },
+      "minItems": 1,
+      "title": "Pages",
+      "type": "array"
+    },
+    "reviewer": {
+      "minLength": 1,
+      "title": "Reviewer",
+      "type": "string"
+    },
+    "sample_digest": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sample Digest",
+      "type": "string"
+    },
+    "schema_id": {
+      "const": "book-ocr.scan-approval-verdicts",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_id",
+    "schema_version",
+    "kind",
+    "reviewer",
+    "sample_digest",
+    "pages"
+  ],
+  "title": "ApprovalVerdicts",
+  "type": "object"
+}

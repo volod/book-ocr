@@ -75,6 +75,12 @@ candidate on the frozen pilot and the whole target scan, and records the fixes i
 nested index lines, folios on a scan whose text block drifts or whose pages repeat or go
 missing, upside-down pages read upright, the page image a PDF-reading engine receives, stable
 ontology proposal ids, the scorer's speed, and an import cycle the installed wheel hit.
+Two or more scans of one edition can be compared page by page, merged into one run from the best
+page of each, and approved with a recorded verdict
+([multi-scan recovery](book-recovery/multi-scan.md)).
+A recovered result is identified by a short citation of its book, built from the front matter
+it shows and a text key that two scans of one edition share
+([document citation](book-recovery/citation.md)).
 The [Stage 4 implementation audit](../records/0073-kn-ontology-extraction-stage-4-implementation-audit.md)
 maps the extraction to its tests, including the book adapters, contract identity, package
 verification, and installation through the published dependency.
@@ -96,3 +102,5 @@ verification, and installation through the published dependency.
 | [Knowledge package](book-recovery/knowledge-package.md) | The one directory or ZIP a knowledge base imports: corpus, ontology, SKOS, mappings, graph, and review summary from one projection, with a manifest of member digests, the declared class on every member, deterministic bytes, and a verifying reader |
 | [Corpus projection](book-recovery/corpus-projection.md) | The retrieval rendering of the same ledger: content only, page citations, the printed references, stable document ids, append-only revisions, and the operator-declared redistribution class |
 | [Full-run rehearsal](book-recovery/full-run-evidence.md) | The generated book that walks every stage from the PDF through a validated vault, a projected corpus, a killed resume, and one reviewer revision, plus the provisional full run on the target scan |
+| [Document citation](book-recovery/citation.md) | The citation of a recovered result: the identity record, the text key and how it was tuned, the local rules and optional local model for each bibliographic field, the vault folder name, and how two results relate |
+| [Multi-scan recovery](book-recovery/multi-scan.md) | Comparing recovered scans of one edition page by page with a recommendation, merging the best page of each into one run that reuses their recognition, and the assisted approval that records a verdict bound to the artifacts it judged |

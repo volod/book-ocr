@@ -51,7 +51,12 @@ fi"""
 def _workspace(tmp_path: Path, empty_queue: bool, fail_render: bool) -> dict[str, str]:
     """Copy the entry point into a fake project and return the environment that drives it."""
     repo = Path(__file__).resolve().parents[2]
-    for relative in ("scripts/quick-start/qs.sh", "scripts/shared/common.sh", "make/recovery.mk"):
+    for relative in (
+        "scripts/quick-start/qs.sh",
+        "scripts/quick-start/finish.sh",
+        "scripts/shared/common.sh",
+        "make/recovery.mk",
+    ):
         destination = tmp_path / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(repo / relative, destination)

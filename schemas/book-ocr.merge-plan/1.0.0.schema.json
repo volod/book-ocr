@@ -1,0 +1,179 @@
+{
+  "$defs": {
+    "MergeInput": {
+      "additionalProperties": false,
+      "description": "One input run of a merge.",
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "run_dir": {
+          "minLength": 1,
+          "title": "Run Dir",
+          "type": "string"
+        },
+        "scan": {
+          "minimum": 0,
+          "title": "Scan",
+          "type": "integer"
+        },
+        "source_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scan",
+        "label",
+        "run_dir",
+        "source_sha256"
+      ],
+      "title": "MergeInput",
+      "type": "object"
+    },
+    "MergedPage": {
+      "additionalProperties": false,
+      "description": "One page of the merged PDF and the page it was copied from.",
+      "properties": {
+        "merged_page": {
+          "minimum": 1,
+          "title": "Merged Page",
+          "type": "integer"
+        },
+        "pdf_page": {
+          "minimum": 1,
+          "title": "Pdf Page",
+          "type": "integer"
+        },
+        "printed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Printed"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "scan": {
+          "minimum": 0,
+          "title": "Scan",
+          "type": "integer"
+        },
+        "slot_id": {
+          "minLength": 1,
+          "title": "Slot Id",
+          "type": "string"
+        },
+        "source_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "merged_page",
+        "slot_id",
+        "scan",
+        "source_sha256",
+        "pdf_page",
+        "reason"
+      ],
+      "title": "MergedPage",
+      "type": "object"
+    }
+  },
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.merge-plan:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`merge-plan.json`: the provenance of every merged page, and the run that recovered them.",
+  "properties": {
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/MergeInput"
+      },
+      "minItems": 2,
+      "title": "Inputs",
+      "type": "array"
+    },
+    "kind": {
+      "const": "book-ocr-merge-plan",
+      "title": "Kind",
+      "type": "string"
+    },
+    "merged_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Merged Sha256",
+      "type": "string"
+    },
+    "missing_everywhere": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Everywhere",
+      "type": "array"
+    },
+    "pages": {
+      "items": {
+        "$ref": "#/$defs/MergedPage"
+      },
+      "minItems": 1,
+      "title": "Pages",
+      "type": "array"
+    },
+    "recomputed_stages": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Recomputed Stages",
+      "type": "integer"
+    },
+    "reused_stages": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Reused Stages",
+      "type": "integer"
+    },
+    "run_dir": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Dir"
+    },
+    "schema_id": {
+      "const": "book-ocr.merge-plan",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_id",
+    "schema_version",
+    "kind",
+    "inputs",
+    "pages",
+    "merged_sha256"
+  ],
+  "title": "MergePlan",
+  "type": "object"
+}

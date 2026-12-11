@@ -129,3 +129,4 @@ quality-report: ## Report Python/shell files over the 250-line soft limit
 
 include $(PROJECT_ROOT)/make/recovery.mk
 include $(PROJECT_ROOT)/make/obsidian-harness.mk
+include $(PROJECT_ROOT)/make/multiscan.mk

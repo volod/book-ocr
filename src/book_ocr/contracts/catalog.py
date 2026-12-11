@@ -31,6 +31,24 @@ from pydantic import BaseModel
 
 from book_ocr.contracts.blocks import PageBlockLedger
 from book_ocr.contracts.classes import PageClassRecord, PilotSelection
+from book_ocr.contracts.identity import (
+    ANCHORS_SCHEMA_ID,
+    DECLARATIONS_SCHEMA_ID,
+    IDENTITY_SCHEMA_ID,
+    ContentAnchors,
+    DocumentIdentity,
+    IdentityDeclarations,
+)
+from book_ocr.contracts.multiscan import (
+    AGENT_VERDICTS_SCHEMA_ID,
+    APPROVAL_SCHEMA_ID,
+    COMPARISON_SCHEMA_ID,
+    MERGE_PLAN_SCHEMA_ID,
+    ApprovalVerdicts,
+    MergePlan,
+    ScanApproval,
+    ScanComparison,
+)
 from book_ocr.contracts.package import (
     PACKAGE_SCHEMA_ID,
     PACKAGE_SCHEMA_VERSION,
@@ -197,6 +215,41 @@ FAMILIES: tuple[ContractFamily, ...] = (
         SCAN_CONDITION_SCHEMA_ID,
         "Pages a projected scan holds twice, lacks, or misorders, and pages in poor condition.",
         ScanCondition,
+    ),
+    ContractFamily(
+        IDENTITY_SCHEMA_ID,
+        "The citation of one recovered result and the evidence of every field behind it.",
+        DocumentIdentity,
+    ),
+    ContractFamily(
+        ANCHORS_SCHEMA_ID,
+        "Every content anchor of one recovered result, for comparing results by their text.",
+        ContentAnchors,
+    ),
+    ContractFamily(
+        DECLARATIONS_SCHEMA_ID,
+        "Bibliographic values a person declared or adopted for one result, and cleared fields.",
+        IdentityDeclarations,
+    ),
+    ContractFamily(
+        COMPARISON_SCHEMA_ID,
+        "Pages of two or more scans of one edition aligned into slots, ranked, with a choice.",
+        ScanComparison,
+    ),
+    ContractFamily(
+        MERGE_PLAN_SCHEMA_ID,
+        "The source page of every page of a merged scan, and the run that recovered it.",
+        MergePlan,
+    ),
+    ContractFamily(
+        APPROVAL_SCHEMA_ID,
+        "An operator's verdict on one recovered result, bound to the artifacts it judged.",
+        ScanApproval,
+    ),
+    ContractFamily(
+        AGENT_VERDICTS_SCHEMA_ID,
+        "An agent's or second-opinion model's verdicts on an approval's sampled pages.",
+        ApprovalVerdicts,
     ),
     ContractFamily(
         PACKAGE_SCHEMA_ID,

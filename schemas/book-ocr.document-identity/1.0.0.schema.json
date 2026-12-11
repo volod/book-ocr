@@ -1,0 +1,544 @@
+{
+  "$defs": {
+    "Bibliographic": {
+      "additionalProperties": false,
+      "description": "The fields a citation is written from. A field without evidence is absent.",
+      "properties": {
+        "creators": {
+          "items": {
+            "$ref": "#/$defs/Creator"
+          },
+          "title": "Creators",
+          "type": "array"
+        },
+        "edition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FieldValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "isbns": {
+          "items": {
+            "$ref": "#/$defs/FieldValue"
+          },
+          "title": "Isbns",
+          "type": "array"
+        },
+        "language": {
+          "minLength": 1,
+          "title": "Language",
+          "type": "string"
+        },
+        "primary_isbn": {
+          "anyOf": [
+            {
+              "pattern": "^97[89][0-9]{10}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Isbn"
+        },
+        "publisher": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FieldValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "subtitle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FieldValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FieldValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "year": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FieldValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "language"
+      ],
+      "title": "Bibliographic",
+      "type": "object"
+    },
+    "Creator": {
+      "additionalProperties": false,
+      "description": "One author, editor, or organization, with the family name the citation uses.",
+      "properties": {
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "family": {
+          "minLength": 1,
+          "title": "Family",
+          "type": "string"
+        },
+        "given": {
+          "default": "",
+          "title": "Given",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "provenance": {
+          "enum": [
+            "rule",
+            "local-model",
+            "agent",
+            "agent-image",
+            "operator",
+            "adopted"
+          ],
+          "title": "Provenance",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "author",
+            "editor",
+            "organization"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "family",
+        "role",
+        "provenance"
+      ],
+      "title": "Creator",
+      "type": "object"
+    },
+    "DerivedFrom": {
+      "additionalProperties": false,
+      "description": "One input of a merged result.",
+      "properties": {
+        "citation": {
+          "minLength": 1,
+          "title": "Citation",
+          "type": "string"
+        },
+        "source_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "citation",
+        "source_sha256"
+      ],
+      "title": "DerivedFrom",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "description": "Where a value was read: a PDF page and block, and the text quoted from it.",
+      "properties": {
+        "block_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Block Id"
+        },
+        "pdf_page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pdf Page"
+        },
+        "quote": {
+          "default": "",
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "title": "Evidence",
+      "type": "object"
+    },
+    "FieldValue": {
+      "additionalProperties": false,
+      "description": "One bibliographic value as printed, normalized, and where it came from.",
+      "properties": {
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "normalized": {
+          "minLength": 1,
+          "title": "Normalized",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
+        "provenance": {
+          "enum": [
+            "rule",
+            "local-model",
+            "agent",
+            "agent-image",
+            "operator",
+            "adopted"
+          ],
+          "title": "Provenance",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "normalized",
+        "provenance"
+      ],
+      "title": "FieldValue",
+      "type": "object"
+    },
+    "IdentityScan": {
+      "additionalProperties": false,
+      "description": "The scan this result recovered, or the merged PDF it was built from.",
+      "properties": {
+        "checksum": {
+          "pattern": "^[0-9a-f]{8}$",
+          "title": "Checksum",
+          "type": "string"
+        },
+        "merged": {
+          "title": "Merged",
+          "type": "boolean"
+        },
+        "pdf_pages": {
+          "minimum": 1,
+          "title": "Pdf Pages",
+          "type": "integer"
+        },
+        "printed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Printed",
+          "type": "array"
+        },
+        "repeated_pages": {
+          "minimum": 0,
+          "title": "Repeated Pages",
+          "type": "integer"
+        },
+        "source_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_sha256",
+        "checksum",
+        "merged",
+        "pdf_pages",
+        "repeated_pages"
+      ],
+      "title": "IdentityScan",
+      "type": "object"
+    },
+    "KeyToken": {
+      "additionalProperties": false,
+      "description": "One text-key token, the normalized passage it hashes, and the page that holds it.",
+      "properties": {
+        "passage": {
+          "minLength": 1,
+          "title": "Passage",
+          "type": "string"
+        },
+        "pdf_page": {
+          "minimum": 1,
+          "title": "Pdf Page",
+          "type": "integer"
+        },
+        "printed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Printed"
+        },
+        "token": {
+          "pattern": "^[0-9a-f]{8}$",
+          "title": "Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "token",
+        "passage",
+        "pdf_page"
+      ],
+      "title": "KeyToken",
+      "type": "object"
+    },
+    "RejectedCandidate": {
+      "additionalProperties": false,
+      "description": "A value that was found and not used, and why.",
+      "properties": {
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "field": {
+          "enum": [
+            "title",
+            "subtitle",
+            "creators",
+            "edition",
+            "year",
+            "publisher",
+            "isbn"
+          ],
+          "title": "Field",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "value",
+        "reason"
+      ],
+      "title": "RejectedCandidate",
+      "type": "object"
+    },
+    "TextKey": {
+      "additionalProperties": false,
+      "description": "The text key and the measurements behind it; no tokens when the text is too short.",
+      "properties": {
+        "anchors": {
+          "minimum": 0,
+          "title": "Anchors",
+          "type": "integer"
+        },
+        "sample_rate": {
+          "minimum": 1,
+          "title": "Sample Rate",
+          "type": "integer"
+        },
+        "shingle_words": {
+          "minimum": 1,
+          "title": "Shingle Words",
+          "type": "integer"
+        },
+        "tokens": {
+          "items": {
+            "$ref": "#/$defs/KeyToken"
+          },
+          "title": "Tokens",
+          "type": "array"
+        },
+        "words": {
+          "minimum": 0,
+          "title": "Words",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "shingle_words",
+        "sample_rate",
+        "words",
+        "anchors"
+      ],
+      "title": "TextKey",
+      "type": "object"
+    }
+  },
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.document-identity:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`metadata/document_identity.json`: the citation of one result and its evidence.",
+  "properties": {
+    "aliases": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Aliases",
+      "type": "array"
+    },
+    "bibliographic": {
+      "$ref": "#/$defs/Bibliographic"
+    },
+    "citation": {
+      "minLength": 1,
+      "title": "Citation",
+      "type": "string"
+    },
+    "derived_from": {
+      "items": {
+        "$ref": "#/$defs/DerivedFrom"
+      },
+      "title": "Derived From",
+      "type": "array"
+    },
+    "first_heading": {
+      "default": "",
+      "title": "First Heading",
+      "type": "string"
+    },
+    "folder_name": {
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "title": "Folder Name",
+      "type": "string"
+    },
+    "inputs": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Inputs",
+      "type": "object"
+    },
+    "kind": {
+      "const": "book-ocr-document-identity",
+      "default": "book-ocr-document-identity",
+      "title": "Kind",
+      "type": "string"
+    },
+    "level": {
+      "enum": [
+        "isbn",
+        "title",
+        "content",
+        "scan"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "rejected": {
+      "items": {
+        "$ref": "#/$defs/RejectedCandidate"
+      },
+      "title": "Rejected",
+      "type": "array"
+    },
+    "run_id": {
+      "minLength": 1,
+      "title": "Run Id",
+      "type": "string"
+    },
+    "scan": {
+      "$ref": "#/$defs/IdentityScan"
+    },
+    "schema_id": {
+      "const": "book-ocr.document-identity",
+      "default": "book-ocr.document-identity",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    },
+    "text_key": {
+      "$ref": "#/$defs/TextKey"
+    }
+  },
+  "required": [
+    "run_id",
+    "source_sha256",
+    "citation",
+    "level",
+    "folder_name",
+    "bibliographic",
+    "text_key",
+    "scan"
+  ],
+  "title": "DocumentIdentity",
+  "type": "object"
+}

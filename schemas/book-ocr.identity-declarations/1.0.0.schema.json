@@ -1,0 +1,269 @@
+{
+  "$defs": {
+    "Creator": {
+      "additionalProperties": false,
+      "description": "One author, editor, or organization, with the family name the citation uses.",
+      "properties": {
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "family": {
+          "minLength": 1,
+          "title": "Family",
+          "type": "string"
+        },
+        "given": {
+          "default": "",
+          "title": "Given",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "provenance": {
+          "enum": [
+            "rule",
+            "local-model",
+            "agent",
+            "agent-image",
+            "operator",
+            "adopted"
+          ],
+          "title": "Provenance",
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "author",
+            "editor",
+            "organization"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "family",
+        "role",
+        "provenance"
+      ],
+      "title": "Creator",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "description": "Where a value was read: a PDF page and block, and the text quoted from it.",
+      "properties": {
+        "block_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Block Id"
+        },
+        "pdf_page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pdf Page"
+        },
+        "quote": {
+          "default": "",
+          "title": "Quote",
+          "type": "string"
+        }
+      },
+      "title": "Evidence",
+      "type": "object"
+    },
+    "FieldValue": {
+      "additionalProperties": false,
+      "description": "One bibliographic value as printed, normalized, and where it came from.",
+      "properties": {
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "normalized": {
+          "minLength": 1,
+          "title": "Normalized",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        },
+        "provenance": {
+          "enum": [
+            "rule",
+            "local-model",
+            "agent",
+            "agent-image",
+            "operator",
+            "adopted"
+          ],
+          "title": "Provenance",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "normalized",
+        "provenance"
+      ],
+      "title": "FieldValue",
+      "type": "object"
+    }
+  },
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.identity-declarations:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`identity/declared.json`: values a person declared, accepted, or adopted, and fields\nthey cleared. They override what the rules and the local model read, and survive every\nrecomputation of the identity.",
+  "properties": {
+    "cleared": {
+      "items": {
+        "enum": [
+          "title",
+          "subtitle",
+          "creators",
+          "edition",
+          "year",
+          "publisher",
+          "isbn"
+        ],
+        "type": "string"
+      },
+      "title": "Cleared",
+      "type": "array"
+    },
+    "creators": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/Creator"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Creators"
+    },
+    "edition": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FieldValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "isbn": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FieldValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "kind": {
+      "const": "book-ocr-identity-declarations",
+      "default": "book-ocr-identity-declarations",
+      "title": "Kind",
+      "type": "string"
+    },
+    "publisher": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FieldValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "schema_id": {
+      "const": "book-ocr.identity-declarations",
+      "default": "book-ocr.identity-declarations",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "subtitle": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FieldValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "title": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FieldValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "year": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FieldValue"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "title": "IdentityDeclarations",
+  "type": "object"
+}

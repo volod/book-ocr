@@ -1,0 +1,468 @@
+{
+  "$defs": {
+    "ComparisonSlot": {
+      "additionalProperties": false,
+      "description": "One page of the edition: its key, every scan's candidates, and the winner.",
+      "properties": {
+        "candidates": {
+          "items": {
+            "$ref": "#/$defs/SlotCandidate"
+          },
+          "minItems": 1,
+          "title": "Candidates",
+          "type": "array"
+        },
+        "decided": {
+          "title": "Decided",
+          "type": "boolean"
+        },
+        "position": {
+          "minimum": 0,
+          "title": "Position",
+          "type": "integer"
+        },
+        "printed": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Printed"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "scheme": {
+          "minLength": 1,
+          "title": "Scheme",
+          "type": "string"
+        },
+        "slot_id": {
+          "minLength": 1,
+          "title": "Slot Id",
+          "type": "string"
+        },
+        "winner": {
+          "minimum": 0,
+          "title": "Winner",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "slot_id",
+        "position",
+        "scheme",
+        "candidates",
+        "winner",
+        "decided",
+        "reason"
+      ],
+      "title": "ComparisonSlot",
+      "type": "object"
+    },
+    "Contribution": {
+      "additionalProperties": false,
+      "description": "What one scan supplies to a merge.",
+      "properties": {
+        "printed": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Printed",
+          "type": "array"
+        },
+        "scan": {
+          "minimum": 0,
+          "title": "Scan",
+          "type": "integer"
+        },
+        "slots": {
+          "minimum": 0,
+          "title": "Slots",
+          "type": "integer"
+        },
+        "unnumbered": {
+          "minimum": 0,
+          "title": "Unnumbered",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scan",
+        "slots",
+        "unnumbered"
+      ],
+      "title": "Contribution",
+      "type": "object"
+    },
+    "Recommendation": {
+      "additionalProperties": false,
+      "description": "Use one scan, or merge; with the statement a reader checks against the counts.",
+      "properties": {
+        "action": {
+          "enum": [
+            "use",
+            "merge"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "contributions": {
+          "items": {
+            "$ref": "#/$defs/Contribution"
+          },
+          "title": "Contributions",
+          "type": "array"
+        },
+        "scan": {
+          "minimum": 0,
+          "title": "Scan",
+          "type": "integer"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "scan",
+        "summary"
+      ],
+      "title": "Recommendation",
+      "type": "object"
+    },
+    "ScanSummary": {
+      "additionalProperties": false,
+      "description": "One input scan, as the comparison read it.",
+      "properties": {
+        "blank_pages": {
+          "minimum": 0,
+          "title": "Blank Pages",
+          "type": "integer"
+        },
+        "content_words": {
+          "minimum": 0,
+          "title": "Content Words",
+          "type": "integer"
+        },
+        "dark_pages": {
+          "minimum": 0,
+          "title": "Dark Pages",
+          "type": "integer"
+        },
+        "duplicates": {
+          "minimum": 0,
+          "title": "Duplicates",
+          "type": "integer"
+        },
+        "failed_pages": {
+          "minimum": 0,
+          "title": "Failed Pages",
+          "type": "integer"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "lacks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Lacks",
+          "type": "array"
+        },
+        "lacks_unnumbered": {
+          "minimum": 0,
+          "title": "Lacks Unnumbered",
+          "type": "integer"
+        },
+        "open_review_items": {
+          "minimum": 0,
+          "title": "Open Review Items",
+          "type": "integer"
+        },
+        "partial_pages": {
+          "minimum": 0,
+          "title": "Partial Pages",
+          "type": "integer"
+        },
+        "pdf_pages": {
+          "minimum": 1,
+          "title": "Pdf Pages",
+          "type": "integer"
+        },
+        "run_dir": {
+          "minLength": 1,
+          "title": "Run Dir",
+          "type": "string"
+        },
+        "scan": {
+          "minimum": 0,
+          "title": "Scan",
+          "type": "integer"
+        },
+        "shared_slots": {
+          "minimum": 0,
+          "title": "Shared Slots",
+          "type": "integer"
+        },
+        "slots_held": {
+          "minimum": 0,
+          "title": "Slots Held",
+          "type": "integer"
+        },
+        "source_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Sha256",
+          "type": "string"
+        },
+        "ties": {
+          "minimum": 0,
+          "title": "Ties",
+          "type": "integer"
+        },
+        "turned_pages": {
+          "minimum": 0,
+          "title": "Turned Pages",
+          "type": "integer"
+        },
+        "uncertain_per_1000_words": {
+          "minimum": 0,
+          "title": "Uncertain Per 1000 Words",
+          "type": "number"
+        },
+        "uncertain_spans": {
+          "minimum": 0,
+          "title": "Uncertain Spans",
+          "type": "integer"
+        },
+        "unique_content_slots": {
+          "minimum": 0,
+          "title": "Unique Content Slots",
+          "type": "integer"
+        },
+        "unique_slots": {
+          "minimum": 0,
+          "title": "Unique Slots",
+          "type": "integer"
+        },
+        "wins": {
+          "minimum": 0,
+          "title": "Wins",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scan",
+        "label",
+        "run_dir",
+        "source_sha256",
+        "pdf_pages",
+        "slots_held",
+        "shared_slots",
+        "duplicates",
+        "failed_pages",
+        "blank_pages",
+        "dark_pages",
+        "partial_pages",
+        "turned_pages",
+        "content_words",
+        "uncertain_spans",
+        "uncertain_per_1000_words",
+        "open_review_items",
+        "lacks_unnumbered",
+        "unique_slots",
+        "unique_content_slots",
+        "wins",
+        "ties"
+      ],
+      "title": "ScanSummary",
+      "type": "object"
+    },
+    "SlotCandidate": {
+      "additionalProperties": false,
+      "description": "One scan's page for one slot, with the readings it was ranked on.",
+      "properties": {
+        "copy_of": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Copy Of"
+        },
+        "coverage": {
+          "minLength": 1,
+          "title": "Coverage",
+          "type": "string"
+        },
+        "defects": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Defects",
+          "type": "array"
+        },
+        "failed": {
+          "title": "Failed",
+          "type": "boolean"
+        },
+        "pdf_page": {
+          "minimum": 1,
+          "title": "Pdf Page",
+          "type": "integer"
+        },
+        "scan": {
+          "minimum": 0,
+          "title": "Scan",
+          "type": "integer"
+        },
+        "uncertain": {
+          "minimum": 0,
+          "title": "Uncertain",
+          "type": "integer"
+        },
+        "words": {
+          "minimum": 0,
+          "title": "Words",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scan",
+        "pdf_page",
+        "failed",
+        "coverage",
+        "words",
+        "uncertain"
+      ],
+      "title": "SlotCandidate",
+      "type": "object"
+    },
+    "SlotConflict": {
+      "additionalProperties": false,
+      "description": "Two pages that share a printed number but not their text.",
+      "properties": {
+        "other_pdf_page": {
+          "minimum": 1,
+          "title": "Other Pdf Page",
+          "type": "integer"
+        },
+        "other_scan": {
+          "minimum": 0,
+          "title": "Other Scan",
+          "type": "integer"
+        },
+        "pdf_page": {
+          "minimum": 1,
+          "title": "Pdf Page",
+          "type": "integer"
+        },
+        "printed": {
+          "minLength": 1,
+          "title": "Printed",
+          "type": "string"
+        },
+        "scan": {
+          "minimum": 0,
+          "title": "Scan",
+          "type": "integer"
+        },
+        "similarity": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Similarity",
+          "type": "number"
+        }
+      },
+      "required": [
+        "printed",
+        "scan",
+        "pdf_page",
+        "other_scan",
+        "other_pdf_page",
+        "similarity"
+      ],
+      "title": "SlotConflict",
+      "type": "object"
+    }
+  },
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.scan-comparison:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`scan-comparison.json`: the aligned slots of two or more scans and the recommendation.",
+  "properties": {
+    "conflicts": {
+      "items": {
+        "$ref": "#/$defs/SlotConflict"
+      },
+      "title": "Conflicts",
+      "type": "array"
+    },
+    "kind": {
+      "const": "book-ocr-scan-comparison",
+      "title": "Kind",
+      "type": "string"
+    },
+    "missing_everywhere": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Missing Everywhere",
+      "type": "array"
+    },
+    "recommendation": {
+      "$ref": "#/$defs/Recommendation"
+    },
+    "scans": {
+      "items": {
+        "$ref": "#/$defs/ScanSummary"
+      },
+      "minItems": 2,
+      "title": "Scans",
+      "type": "array"
+    },
+    "schema_id": {
+      "const": "book-ocr.scan-comparison",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "slots": {
+      "items": {
+        "$ref": "#/$defs/ComparisonSlot"
+      },
+      "minItems": 1,
+      "title": "Slots",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_id",
+    "schema_version",
+    "kind",
+    "scans",
+    "slots",
+    "recommendation"
+  ],
+  "title": "ScanComparison",
+  "type": "object"
+}

@@ -1,0 +1,182 @@
+"""The interactive approval session: checks, sample pages, a second opinion, and a verdict.
+
+The session asks through an injected function, so a terminal, a script, or a test can answer.
+It writes the sample files and the agent prompt every time. It folds in an agent verdict file
+only when the file judged this exact sample. An approval is refused while a failed check has not
+been accepted with a stated reason.
+"""
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Protocol, cast
+
+from book_ocr.contracts.multiscan import (
+    APPROVAL_SCHEMA_ID,
+    APPROVAL_VERDICTS,
+    MULTISCAN_SCHEMA_VERSION,
+    ApprovalCheck,
+    ApprovalVerdict,
+    ApprovalVerdicts,
+    OperatorAnswer,
+    PageAnswer,
+    SamplePage,
+    ScanApproval,
+)
+from book_ocr.recovery.multiscan.approval.artifacts import (
+    AGENT_VERDICTS_JSON,
+    approval_dir,
+    artifact_digests,
+    read_agent_verdicts,
+    write_approval,
+)
+from book_ocr.recovery.multiscan.approval.checks import Check, compute_checks
+from book_ocr.recovery.multiscan.approval.prompt import write_prompt
+from book_ocr.recovery.multiscan.approval.sample import default_seed, draw_sample, sample_digest
+from book_ocr.recovery.multiscan.approval.summary import approval_status, render_markdown
+from book_ocr.recovery.multiscan.profile import profile_scan
+from book_ocr.recovery.pipeline.config import read_config
+
+_EXCERPT_CHARS = 300
+_SECOND_OPINIONS = ("none", "claude", "other")
+_PAGE_ANSWERS = ("match", "mismatch", "skip")
+_BAD_AGENT_VERDICTS = frozenset({"major-errors", "missing-content", "wrong-page"})
+
+
+class Ask(Protocol):
+    def __call__(self, question: str, choices: Sequence[str] = (), default: str = "") -> str: ...
+
+
+Say = Callable[[str], None]
+
+
+@dataclass(frozen=True, slots=True)
+class SessionOptions:
+    reviewer: str
+    sample_size: int
+    seed: int | None = None
+    agent_verdicts: Path | None = None
+
+
+def run_session(run_dir: Path, ask: Ask, say: Say, options: SessionOptions) -> ScanApproval | None:
+    """Walk the operator through one approval; None when the verdict waits for a second opinion."""
+    config = read_config(run_dir)
+    label = Path(config.source.original_path).stem
+    profile = profile_scan(run_dir, label)
+    seed = options.seed if options.seed is not None else default_seed(config.run_id)
+    sample = draw_sample(profile, options.sample_size, seed)
+    digest = sample_digest(sample)
+    prompt = write_prompt(run_dir, label, sample, digest)
+    say(f"Approval of {label} ({run_dir})")
+    say(f"Previous approval: {approval_status(run_dir)[1]}")
+    agent = _agent(run_dir, options.agent_verdicts, digest, say)
+    checks = _walk_checks(compute_checks(profile), ask, say)
+    answers = _walk_sample(sample, ask, say)
+    if agent is None and not _second_opinion(prompt, run_dir, ask, say):
+        return None
+    reviewer = ask("Your name for the record", default=options.reviewer).strip() or "operator"
+    verdict = _verdict(checks, answers, agent, ask, say)
+    approval = ScanApproval(
+        schema_id=APPROVAL_SCHEMA_ID,
+        schema_version=MULTISCAN_SCHEMA_VERSION,
+        kind="book-ocr-scan-approval",
+        run_id=config.run_id,
+        source_sha256=config.source.sha256,
+        artifacts=artifact_digests(run_dir),
+        checks=checks,
+        seed=seed,
+        sample_digest=digest,
+        sample=sample,
+        answers=answers,
+        agent=agent,
+        reviewers=[reviewer, *([agent.reviewer] if agent else [])],
+        verdict=verdict,
+        reason=ask("A reason or note for the record (optional)", default="").strip(),
+        decided_at=datetime.now(UTC).isoformat(timespec="seconds"),
+    )
+    path = write_approval(run_dir, approval, render_markdown(approval))
+    say(f"Recorded {verdict} -> {path}")
+    return approval
+
+
+def _agent(run_dir: Path, given: Path | None, digest: str, say: Say) -> ApprovalVerdicts | None:
+    path = given or approval_dir(run_dir) / AGENT_VERDICTS_JSON
+    if not path.is_file():
+        return None
+    verdicts = read_agent_verdicts(path)
+    if verdicts.sample_digest != digest:
+        say(f"Ignoring {path}: it judged a different sample or different text.")
+        return None
+    say(f"Second opinion from {verdicts.reviewer}:")
+    for page in verdicts.pages:
+        say(f"  PDF {page.pdf_page}: {page.verdict}{': ' + page.notes if page.notes else ''}")
+    return verdicts
+
+
+def _walk_checks(found: list[Check], ask: Ask, say: Say) -> list[ApprovalCheck]:
+    checks = []
+    for check_id, title, status, detail in found:
+        say(f"[{status}] {title}: {detail}")
+        accepted, reason = status == "pass", ""
+        if status == "warn":
+            accepted = ask("  Accept this finding?", ("y", "n"), "y") == "y"
+        elif status == "fail" and ask("  Accept despite the failure?", ("y", "n"), "n") == "y":
+            reason = ask("  Why is it acceptable?", default="").strip()
+            accepted = bool(reason)
+        checks.append(ApprovalCheck(
+            check_id=check_id, title=title, status=status, detail=detail,
+            accepted=accepted, override_reason=reason,
+        ))  # fmt: skip
+    return checks
+
+
+def _walk_sample(sample: list[SamplePage], ask: Ask, say: Say) -> list[PageAnswer]:
+    answers = []
+    for index, page in enumerate(sample, start=1):
+        text = Path(page.text).read_text(encoding="utf-8")
+        excerpt = " ".join(text.split())[:_EXCERPT_CHARS]
+        say(
+            f"Page {index}/{len(sample)}: PDF {page.pdf_page}, printed {page.printed or '-'}, {page.why}"
+        )
+        say(f"  image: {page.image}")
+        say(f"  text:  {page.text}")
+        say(f"  begins: {excerpt}")
+        answer = ask("  Does the text match the page image?", _PAGE_ANSWERS, "skip")
+        note = ask("  What is wrong?", default="").strip() if answer == "mismatch" else ""
+        chosen = cast(OperatorAnswer, "skipped" if answer == "skip" else answer)
+        answers.append(PageAnswer(pdf_page=page.pdf_page, answer=chosen, note=note))
+    return answers
+
+
+def _second_opinion(prompt: Path, run_dir: Path, ask: Ask, say: Say) -> bool:
+    """False when the operator wants to wait for an agent before deciding."""
+    choice = ask("Ask a second opinion before deciding?", _SECOND_OPINIONS, "none")
+    if choice == "none":
+        return True
+    verdicts = approval_dir(run_dir) / AGENT_VERDICTS_JSON
+    if choice == "claude":
+        say(f'Run Claude Code in this project and ask: "Follow the instructions in {prompt}".')
+    else:
+        say(f"Give {prompt} and the files it names to a model that reads images.")
+    say(f"It writes {verdicts}. Then run the approval again to fold its verdicts in.")
+    return ask("Record a verdict now anyway?", ("y", "n"), "n") == "y"
+
+
+def _verdict(
+    checks: list[ApprovalCheck],
+    answers: list[PageAnswer],
+    agent: ApprovalVerdicts | None,
+    ask: Ask,
+    say: Say,
+) -> ApprovalVerdict:
+    blocking = [check.title for check in checks if check.status == "fail" and not check.accepted]
+    doubtful = any(answer.answer == "mismatch" for answer in answers) or any(
+        page.verdict in _BAD_AGENT_VERDICTS for page in (agent.pages if agent else [])
+    )
+    suggested = "needs-work" if blocking or doubtful else "approved"
+    while True:
+        chosen = ask("Verdict", APPROVAL_VERDICTS, suggested)
+        if chosen != "approved" or not blocking:
+            return cast(ApprovalVerdict, chosen)
+        say(f"Approval needs these failed checks accepted with a reason: {', '.join(blocking)}")

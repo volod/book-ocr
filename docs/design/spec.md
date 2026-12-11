@@ -593,6 +593,397 @@ its public interface, the extraction stops. It also stops if byte identity canno
 either case the isolated core stays in book-ocr, and the question goes to the closed-research
 register.
 
+### Document citation
+
+A recovered book needs a name that says which book it is, not which file it came from. The file
+digest identifies only byte copies. Two scans of one edition, each holding a slightly different
+set of pages, share no digest. A bad scan often lacks the title or copyright page, so it may not
+show the authors, title, edition, year, or ISBN. A scanned fragment such as one chapter shows
+none of them. A summary or an embedding is not an identity either. It changes with the model,
+the prompt, and every added section. The PDF metadata of the development scans is empty: no
+title, author, outline, or text layer. Identity therefore comes from the recovered content.
+
+The capability gives every recovered result a **citation**: a short, unique citation of the
+book in a fixed author-date form, which a person reads as a source reference and a search
+engine matches as plain text. Each corpus document and vault note carries an **extended
+name**, which is its own name followed by that citation. Both are pure functions of evidence
+the run records. Recomputing them from the same run gives the same text, and nothing in them
+comes from a summary. Three kinds of evidence stand behind them, and each degrades on its own
+when a scan lacks it:
+
+- **Bibliographic fields** say which book: creators, year, title, edition, publisher, and
+  ISBN. Each value comes from a page of the scan, or from a person who declared it. A field
+  without evidence is left out, never guessed.
+- **The text key** says which text: six short hex tokens chosen by hash from the recovered
+  text. Two scans of one edition share most of them, whatever pages each scan lacks or repeats.
+- **The scan checksum** says which scan: the source digest, or the merged PDF's digest for a
+  merged result.
+
+#### Citation
+
+The citation names the edition. Two scans of one edition get the same citation, which is how a
+person sees that they hold the same book; the scan checksum in the record tells them apart.
+Its form, with every element that the evidence lacks left out:
+
+```text
+<creators> (<year>). <title>[: <subtitle>] (<edition> ed.). <publisher>. ISBN <isbn>.
+```
+
+For example, on one line:
+
+```text
+Example, A., & Sample, B. (Eds.). (2019). Lunar Relay Station Design: A Field Guide
+(2nd ed.). Orbit House. ISBN 9781234567897.
+```
+
+- **Creators** are written as family name and initials. One creator is written alone, two are
+  joined by `&`, and three or more become the first and `et al.`. Editors take `(Ed.)` or
+  `(Eds.)`, and an organization keeps its name. A name in a script without letter case, such as
+  Han, keeps its full printed form. With no creator, the title moves to the front.
+- **Year** is the edition's copyright year, else the publication year. Without either, the
+  citation shows `(n.d.)` when it has creators.
+- **Title** keeps the printed letters with whitespace normalized; nothing changes its case. A
+  citation without a title reads `Untitled book` in its place.
+- **Edition** is the English ordinal of the edition statement (`2nd ed.`). A statement without
+  a number is kept as printed, in parentheses. The first edition is written only when the book
+  prints it.
+- **ISBN** is the primary ISBN as 13 digits without hyphens, so one form matches every
+  printing's layout. It is the smallest checksum-valid ISBN-13 on the copyright page, else in
+  the front or back matter; an ISBN-10 is converted. The record keeps every other ISBN the scan
+  shows.
+- **Text key** `[text key 0a41f9e2 13b77d05 2c9e0a18 3f5d6b71 4b0c8e9a 5d17f2c4]` closes the
+  citation when it has neither an ISBN nor both a creator and a year, so a citation stays
+  unique when its bibliographic part is thin.
+- **Unidentified** text, with no bibliographic field at all, is cited by its language, its
+  first heading, and its text key, on one line:
+
+```text
+Unidentified English text, from "Orbit and Constellation Design"
+[text key 0a41f9e2 13b77d05 2c9e0a18 3f5d6b71 4b0c8e9a 5d17f2c4].
+```
+
+Names, titles, and the publisher stay in the book's own script. The connecting words (`et al.`,
+`Ed.`, `ed.`, `n.d.`, `In:`, `Pages`, `Untitled book`, `Unidentified ... text`) are always
+English, so the form does not depend on the language. A program does not parse the citation; it
+reads the identity record. From a citation alone, a program can still extract the ISBN and the
+text key by pattern.
+
+#### Extended name
+
+Every document that a result publishes carries an extended name: the document's own name, the
+citation, and the pages it covers, on one line:
+
+```text
+3.2 Orbit Design. In: Example, A., & Sample, B. (Eds.). (2019). Lunar Relay Station Design:
+A Field Guide (2nd ed.). Orbit House. ISBN 9781234567897. Pages 85-112 (PDF 101-128).
+```
+
+The document's name is its heading as the structure numbers and titles it. A node that the
+section cap splits into several documents adds `(part 2 of 3)`. The pages are printed pages
+when the structure maps them, followed by the PDF pages. Searching a corpus for the extended
+name finds that document; searching for the citation finds every document of the book.
+
+#### Identity record
+
+`book-ocr identify RESULT` writes `metadata/document_identity.json`
+(`book-ocr.document-identity`) after the structure is built. It holds:
+
+- the citation, the vault folder name, the first heading, and the identification level:
+  `isbn`, `title` (bibliographic fields without an ISBN), `content`, or `scan` (too little
+  text for a text key);
+- every bibliographic field (title, subtitle, creators with their roles and family names,
+  edition statement and number, year, publisher, ISBNs, language). Each field keeps its value
+  as printed, its normalized form, its provenance (`rule`, `local-model`, `agent`, `operator`,
+  or `adopted`), and its evidence: the PDF page, the block, and the quoted text;
+- the candidates that were rejected, and why: a failed ISBN checksum, two values that
+  disagree, or a value that the cited page does not show;
+- the text key: its parameters, the number of words and anchors, the six tokens, and for each
+  token the passage it hashes and the printed page and PDF page that hold it, so a person can
+  check a token and search for the passage in other copies;
+- the scan: source digest, PDF pages, printed coverage, and the pages it repeats;
+- `derived_from`, the citations and scan checksums of the inputs of a merged result;
+- `aliases`, the earlier citations of this result, so an old reference still finds it;
+- the digests of the structure and resolved text it was computed from.
+
+Beside it, `metadata/content_anchors.json` (`book-ocr.content-anchors`) lists every anchor
+hash, so programs can compare content fully. The record goes stale when its inputs change, for
+example after a review decision rewrites the title page. Publication then recomputes it, and
+values a person declared survive the recomputation. Identification never changes recovered
+text and never enters a stage key.
+
+#### Text key
+
+The text is the resolved text of body, heading, list, caption, and footnote blocks. It leaves
+out page furniture, formulas, tables, and every span a marker or a review entry covers. It is
+normalized with NFKC and case folding, and split into words of letters and digits in any
+script. A script written without spaces (Han, Kana, Thai, and similar) is split into
+characters. A **shingle** is five consecutive words. It is kept only when at least two of its
+words have four or more letters, and every word occurs at least twice in the text. Misreadings
+are mostly one-off non-words, so this drops most shingles that OCR noise invents. Each kept
+shingle is hashed with 64-bit BLAKE2b under a fixed personalization. An **anchor** is a
+shingle whose hash falls in the lowest 1/64 of the range. Every document uses the same rate, so
+anchors of any two documents compare directly. The six text-key tokens are the low 32 bits, in
+hex, of the six smallest anchor hashes. A text key needs at least 32 anchors, about two
+thousand words of reliable text; below that the record has none.
+
+Each anchor depends only on its own shingle and on the words of the text. More text never
+removes an anchor, because a word counted twice stays counted twice. A repeated page adds
+nothing new. A missing page or an extra section changes a token only when one of the six
+smallest anchors lies on those pages, so the chance a token changes is about the share of the
+text that changed. A fragment's anchors are a subset of its book's anchors. These are the
+techniques of MinHash bottom-k sketches and content-defined fingerprint sampling. The
+parameters are initial values that the evaluation fixes before release.
+
+#### Bibliographic fields: the local method
+
+The default runs inside the recovery with local tools only. It reads the front matter (the
+pages before the first arabic page, plus the contents pages), the last four PDF pages for a
+back cover, and the running headers.
+
+- **ISBN.** A 10- or 13-digit ISBN, with or without hyphens or spaces, labeled `ISBN` or
+  printed as a 978/979 barcode number, read on those pages only. The checksum must hold, so a
+  misread digit is caught and recorded as rejected. An ISBN in the bibliography of another
+  book is never read.
+- **Year and edition.** The latest copyright year on the copyright page (a page with `(c)`, a
+  copyright sign, or a rights statement), else the year of the publication statement. The
+  edition ordinal comes from an edition statement matched by a small per-language pattern
+  table. The table covers English, Ukrainian, Russian, German, French, Spanish, Italian,
+  Polish, and Portuguese.
+- **Structured records.** A cataloging-in-publication block, or an ISBD-style description such
+  as Ukrainian and Russian books print beside their classification codes, is parsed by its
+  separators: the slash before the statement of responsibility, the dash between areas, and
+  the colon before the publisher. They are the same in every language. It yields title,
+  responsibility, edition, publisher, and year at once.
+- **Title and creators.** On the title page: the front-matter page with the largest heading
+  block and the fewest words. The title is confirmed when the same words recur in a running
+  header, the contents, or a structured record. When no title page survives, the running
+  header that recurs most across chapters, and is not a chapter title, gives the title alone.
+- **Local model.** When the profile names one, a local model served on this host by Ollama,
+  at temperature zero with a fixed seed and a JSON schema, proposes the fields the rules left
+  empty from the text of the same pages. A proposed value is kept only when the cited page's
+  recovered text contains it after normalization. The response is cached in the run under a
+  key of the model digest, prompt version, and input digest, so a rerun repeats it. Without a
+  model, the rules alone decide.
+
+The rules and the evidence check do not depend on the language. Language-specific knowledge is
+the edition pattern table and the optional model. The language field is the operator's
+declaration, else the projection's detected language; only the unidentified citation names it.
+
+#### Bibliographic fields: the assisted method
+
+When the scan's text cannot settle a field, the operator can ask for help explicitly.
+`book-ocr identify RESULT --assist` writes `identity/prompt.md`. It names the image and the
+recovered text of each candidate page, lists the values found so far, and gives the exact
+`identity/agent-proposal.json` to write (`book-ocr.identity-proposal`). Each proposed value
+cites a PDF page among the candidates and quotes it as printed, and the file carries a digest
+of the candidate set. The operator hands the prompt to Claude Code or to another model that
+reads page images. A later `book-ocr identify RESULT --proposal FILE` folds the file in. A
+proposal for another candidate set is refused, and so is an ISBN whose checksum fails. A value
+the recovered text confirms becomes `agent` evidence. A value that only the image shows is
+marked as read from the image, and enters the citation only when the operator accepts it.
+
+`make identify-scan RESULT` runs an interactive session. It shows each field with its
+evidence, and the operator accepts, corrects, or clears it. It offers the second opinion, and
+records the operator's decisions in `identity/declared.json`. A value the operator declares
+without a page enters with `operator` provenance and the operator's note. That includes an ISBN
+looked up elsewhere. The product never queries a catalogue or a remote service. Handing the
+prompt to an agent is the operator's act, as for approval.
+
+#### Same book, other scan
+
+A person or a search engine compares the citations as text:
+
+| Two results share | Reading |
+| --- | --- |
+| the citation | the same edition |
+| the ISBN | the same edition |
+| two or more text-key tokens | the same text, whatever the bibliographic fields show |
+| one text-key token | possibly the same text; compare the records |
+| the scan checksum (in the record) | the same scan |
+
+`book-ocr identify-match RESULT RESULT...` compares the records. It measures anchor Jaccard and
+containment, and prints one relation per pair:
+
+1. `same-scan`: the source digests are equal.
+2. `same-edition`: an ISBN is shared and the content is not disjoint, or both results show
+   the title, first creator, and year, these agree, and so does the edition when either shows
+   one.
+3. `conflict`: an ISBN is shared but the content is disjoint.
+4. `part-of` or `contains`: at least half of one result's anchors lie in the other, and less
+   than half of the other's lie in it. A scanned chapter is part of its book this way.
+5. `other-edition`: the title and first creator agree, and the edition or year differ, however
+   much text the two share; or only the ISBN differs and the text does not overlap.
+6. `same-text`: the anchor Jaccard is at least 0.3. A scan that lacks its front matter matches
+   its edition this way, and two scans that show different ISBNs over the same text, such as
+   two bindings, are reported this way with the difference named.
+7. `unrelated`: no field or token is shared, and the anchor Jaccard is below 0.05.
+8. `uncertain`: none of the above; the numbers are printed for a person to judge.
+
+A result that matches by content can **adopt** the other result's bibliographic fields with
+`book-ocr identify RESULT --adopt OTHER`. The adopted fields keep `adopted` provenance and name
+the citation they came from, and the two results then share one citation. The thresholds are
+initial values that the evaluation fixes.
+
+#### Where the citation appears
+
+Identification runs after the structure and before publication. Every artifact derived after
+it carries the same citation. Publication identifies a result that has no current identity,
+with the local rules.
+
+- **Run:** the identity record and the anchors record. The CLI prints the citation after
+  `identify`, `render`, `project`, and `package`, and the quick-start summary prints it.
+- **Corpus:** every projected document opens with YAML front matter whose `title` is its
+  extended name. The front matter is the leading part of the first page span and carries no
+  block. The citation record's `diagnostics.text_start` gives the offset where recovered text
+  begins, so the shared `llb.pdf-citations` contract does not change and its spans still
+  partition the document. The metadata sidecar gains `document_citation`, `extended_name`,
+  `identity_level`, and `text_key`, and the scan-condition record gains `document_citation`
+  (1.1.0). The changed text is a revision under the existing `revision_of` rule.
+- **Vault:** the folder is named from the citation: the ASCII title words, then `ed<N>`, the
+  first creator's family name, and the year, as far as they are known
+  (`lunar-relay-station-design-a-field-guide-ed2-example-2019`). An unidentified result keeps
+  the PDF name followed by the first eight hex digits of the source checksum. Every note's
+  properties carry `citation` and `extended_name`. The contents note opens with the citation,
+  and `metadata/processing_report.md` and `metadata/validation.json` carry it. The vault check
+  refuses a note whose citation differs from the record.
+- **Knowledge package:** the manifest gains an `identity` block (2.1.0), and the identity and
+  anchors records become members.
+- **Multi-scan:** the comparison, the merge plan, and the approval carry each result's
+  citation, and the comparison prints each pair's relation.
+
+Folder names are transliterated to ASCII with a pinned table that covers every Unicode script,
+lowercased, with every run of other characters made one hyphen, and the title cut at a word
+boundary to at most 60 characters. The stage ledgers, structure, quality manifest, and review
+queue are inputs of identification, so they do not carry the citation; the run's identity
+record names them. The `kn-ontology` records keep their contracts, and their package carries
+the citation instead.
+
+Boundary. The capability identifies; it does not deduplicate, merge, or delete anything. It
+reads the scan and the people who answer for it. It never queries an ISBN catalogue, a library
+service, or a search engine, and it sends no page anywhere. It does not tell apart printings
+the copyright page does not name, and it does not certify that a scan holds the whole book; the
+record states what the scan holds. Text keys identify text, not authorship: two books that
+reprint the same long passage can show `part-of`. A citation changes when its evidence changes.
+The record keeps the earlier citation as an alias, and nothing renames a published artifact
+retroactively. The citation form is fixed; it does not follow a named style guide's case or
+punctuation rules, and it is not localized.
+
+Evaluation. Synthetic editions with known ground truth are generated in three scripts: Latin
+with diacritics, Cyrillic, and Han. Each has a planted title page, a copyright page with an
+ISBN, a structured record, an edition statement, and running headers. Scans are generated from
+them: complete, without the title and copyright pages, repeating pages, with an extra section,
+as a one-chapter fragment, and with planted misreadings of up to 5% of words, plus one with an
+ISBN digit misread. A second edition of one book, with a new ISBN, a new year, and a fifth of
+its text changed, and an unrelated book complete the set. The evaluation must show:
+
+- every scan that holds the title and copyright pages gets its planted citation; the misread
+  ISBN is rejected, with its candidate recorded;
+- every pair gets its planted relation, and no unrelated pair or second edition reads
+  `same-edition` or `same-text`;
+- in at least 95% of seeded trials, two scans of one edition share at least two text-key
+  tokens, and so do a scan and the same scan with an extra section; unrelated pairs never
+  share two;
+- the identity record repeats byte for byte on a rerun;
+- a local-model value that its cited page does not contain is refused, and a cached answer is
+  reused;
+- an agent proposal for another candidate set or with a bad checksum is refused, and a value
+  read only from the image needs the operator's acceptance;
+- every corpus document opens with its extended name, and its recovered text and offsets after
+  `text_start` equal those of the projection without front matter;
+- every vault note, corpus sidecar, scan-condition record, package manifest, comparison,
+  merge plan, and approval of a result carries its record's citation; the vault folder has its
+  planted name; the vault re-renders byte for byte, and the package verifies at 2.1.0;
+- merging the worn scan, which holds the title page, with the clean scan, which does not,
+  gives a merged result with the worn scan's citation and both inputs in `derived_from`.
+
+Negative result. If text keys cannot meet the 95% bar under planted noise, citations never
+carry one. Unidentified results are then cited by language, first heading, and scan checksum,
+content matching uses only the full anchor records, and the question of short text keys goes to
+the closed-research register. Bibliographic citations ship either way.
+
+### Multi-scan recovery
+
+An operator often holds more than one scan of the same edition, and none of them is clean. One
+scan keeps the cover but repeats a run of pages and smears others; another is sharper but starts
+after the cover or lacks a signature. Each scan recovers into its own run. The operator then
+needs to know which result to use. When no single scan is complete, the operator needs one
+result built from the best page each scan offers, and a recorded decision that the final result
+is good enough to use.
+
+The capability reads two or more finished recovery results of one edition. A result is a
+quick-start work directory or a run with its structure and review queue built. It has three parts.
+
+- **Compare.** It aligns the scans page by page. A page's key is its printed page number when
+  the structure read or fitted one. Otherwise the key comes from text: a page whose words match
+  another scan's page shares that page's slot. A page the scan holds twice is a second copy for
+  its first copy's slot, not a new slot. Two pages that share a printed number but not their text
+  stay apart, and the comparison records the conflict. Each slot gets a candidate from every
+  scan that holds it. Each candidate has a quality reading: whether its recovery failed, its
+  coverage, its content words, its uncertain spans, and the scan defects on it. The defects are
+  blank, dark, partial, turned, and duplicate. The comparison writes a JSON record and a short
+  Markdown report. For each scan, the report shows pages, slots held, printed pages it lacks,
+  duplicates, defects, uncertain spans per thousand words, slots it alone holds, and slots it wins.
+  For the union, it shows printed pages no scan holds. It ends with one recommendation: **use** a
+  named scan when that scan wins or ties almost every slot it holds and no other scan alone holds
+  a slot with content, or **merge** otherwise. It names what each scan would contribute. The
+  ranking is a fixed order of the quality readings, so a reader can check it. It never
+  averages away a failed or blank page.
+- **Merge.** The merge composes a new source PDF. Each slot contributes its winning page, copied
+  byte for byte from that scan's source and placed in printed-page order. An unnumbered page keeps
+  its place beside its numbered neighbours. The merge plan records every merged page's source
+  digest and PDF page, the candidates it beat, and the reason. The merged PDF then runs through
+  the ordinary recovery under the first input's stage profile. Recognition is keyed on the page
+  image, so it is reused from the input runs and only CPU stages repeat. A page whose reading
+  cannot be reused is read again under the same GPU rules as any run. The structure and review
+  queue are then rebuilt. The merged run is an ordinary run: vault, corpus, package, review, and
+  resume work on it unchanged. A printed page that no scan holds stays a gap, never filled. A
+  dry run writes the plan and the merged PDF without recognizing anything.
+- **Approve.** An assisted approval reads one result. It computes a checklist from that result:
+  failed pages, open review entries, the vault check, scan defects, and printed-page gaps. It
+  then draws a seeded sample of pages to verify. The sample covers the worst pages by uncertain
+  spans, the slots where scans disagreed, and random control pages. An interactive session walks
+  the operator through each check and sample page and records each answer. It writes a prompt
+  file that lets Claude Code or a second-opinion model the operator names check the same sample
+  against the page images and record verdicts in a stated file. A later session folds those
+  verdicts in. The approval record binds the verdict (`approved`, `needs-work`, or `rejected`),
+  every answer, the reviewer identities, and the sample to the digests of the run configuration,
+  the structure, the quality manifest, and the knowledge package when present. A changed artifact
+  leaves the approval stale.
+
+Boundary. The capability adds no recognition engine and does not correct text across scans.
+It chooses whole pages; joining half a page from one scan to half from another is not in scope. It
+assumes the inputs are scans of one edition. It does not refuse a scan that shares little text
+with the others, because a supplement scan of missing pages shares none. Instead, the
+recommendation flags any scan that shares less than half its pages with the others. With
+[document citations](#document-citation), the comparison also prints each pair's relation.
+The merge refuses a pair the identity records read as `other-edition` or `conflict`, unless
+the operator overrides it explicitly. The merged result's identity is computed from its own
+pages and names its inputs' citations. Reviewer decisions of an input run do not carry into the
+merged run. No command sends a page or
+recovered text anywhere. The approval prompt is a local file. The operator
+decides whether to hand it to an agent, and that hand-off is the operator's act, not a stage of
+the product. The approval records a judgment; it does not certify the transcription.
+
+Evaluation. A synthetic edition is recovered from two generated scans with known ground truth.
+The worn scan keeps the cover, repeats two pages, and reads one page at low confidence. The
+clean scan lacks the cover and one printed page. The comparison must:
+
+- key every page to its planted slot;
+- count each repeat once;
+- report the planted gap of each scan;
+- recommend a merge that names the cover and the missing page as the worn scan's contribution.
+
+With only the clean scan's pages complete, it must recommend that scan. The merged run must hold
+every planted slot once, in printed order, with each page from its planted winner. It must reuse
+every recognition stage from the inputs and recover the planted text of every page. An interactive
+approval session driven by scripted answers must write a valid record, refuse an approval while a
+check fails unless the operator overrides it with a stated reason, fold in an agent verdict file,
+and turn stale when an approved artifact changes.
+
+Negative result. If whole-page selection cannot beat the better single scan on the synthetic
+edition, the capability ships only the comparison. The merge question then goes to the
+closed-research register.
+
 ### Boundary
 
 This capability does not acquire, purchase, or redistribute books, and it makes no licence
@@ -671,6 +1062,8 @@ upstream before downstream.
 | 6 | `kn-ontology-extraction` | shipped | The source-agnostic ontology core imports nothing from book-ocr and moves to kn-ontology, which passes its own tests against an in-memory evidence source; the synthetic book's vaults stay byte-identical, its records differ only in contract identity and locators, and the knowledge package verifies at `2.0.0`; a consumer that depends only on book-ocr resolves kn-ontology transitively, and a conflicting kn-ontology pin fails resolution | [Source ontology](../impl/current/book-recovery/source-ontology.md#the-ontology-core-and-its-port) |
 | 7 | `kn-event-horizon-integration` | shipped | The knowledge package validates against its schema, verifies its manifest hashes, and repeats byte for byte after resume, and its scan-condition record names each repeated page with its first copy and each folio gap with its printed range and contents chapters; at a pinned release a committed KN revision's staged import gives every document page-and-span evidence, classifies every proposed concept and mapping, binds a `local-only` package to no export audience, and reports an unchanged re-import as `not_modified` | [Consumer verification](../impl/current/book-recovery/library-interface.md#consumer-verification) |
 | 8 | `documentation-integrity` | shipped | Link, registry-plan, task-lane, metadata, ordering, prerequisites, forward-language, and closed-research register checks pass over fixtures and the repository tree | [Documentation checks](../guide/development.md#documentation-checks) |
+| 9 | `document-citation` | planned | On synthetic editions in Latin, Cyrillic, and Han script with planted title, copyright, and structured bibliographic pages, every scan that holds them gets its planted citation and a misread ISBN is rejected; every pair among complete, front-matter-less, repeating, extended, fragment, misread, second-edition, and unrelated scans gets its planted relation, with no second edition or unrelated pair read as the same edition or text; two scans of one edition share at least two text-key tokens in at least 95% of seeded trials and unrelated pairs never do; the identity record repeats byte for byte; unverified local-model values, stale or bad-checksum agent proposals, and image-only values without operator acceptance are refused; every corpus document opens with its extended name with its recovered text and offsets unchanged after it; every vault note, corpus sidecar, scan-condition record, package manifest, and multi-scan record carries the result's citation, the vault folder has its planted name, the vault re-renders byte for byte, and the package verifies at 2.1.0 | [Document citation](#document-citation) |
+| 10 | `multi-scan-recovery` | shipped | On a synthetic edition recovered from two generated scans with known ground truth, the comparison keys every page to its planted slot, counts a repeated page once, reports each scan's planted gaps, and recommends the planted choice (merge when each scan alone holds content, the complete scan otherwise); the merged run holds every planted slot once in printed order from its planted winner, reuses every recognition stage from the inputs, and recovers the planted text; a scripted approval session writes a valid record bound to the artifact digests, refuses approval over a failing check without a stated override, folds in an agent verdict file, and turns stale when the artifact changes | [Multi-scan recovery](../impl/current/book-recovery/multi-scan.md) |
 
 ## Extending This Specification
 

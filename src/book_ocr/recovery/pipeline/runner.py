@@ -31,6 +31,7 @@ from book_ocr.recovery.pipeline.config import (
     build_config,
     preflight,
     read_config,
+    reuse_runs,
     stage_errors,
     write_config,
 )
@@ -137,7 +138,7 @@ def execute(run_dir: Path, config: BookOcrRunConfig, registry: StageRegistry) ->
     outcomes: Counter[str] = Counter()
     with run_log(run_dir):
         removed = discard_debris(run_dir)
-        index = ReuseIndex(Path(config.reuse_from) if config.reuse_from else None)
+        index = ReuseIndex(reuse_runs(config))
         log_event(
             "run_start",
             logging.INFO,
