@@ -11,8 +11,10 @@ import pymupdf
 
 from book_ocr.contracts.run import BookStageSpec
 from book_ocr.recovery.ledger.io import ledger_path, read_ledger
-from book_ocr.recovery.pipeline.config import RunRequest
-from book_ocr.recovery.pipeline.runner import start_run
+from book_ocr.recovery.pipeline.cache import read_record
+from book_ocr.recovery.pipeline.config import RunRequest, read_config
+from book_ocr.recovery.pipeline.runner import resume_run, start_run
+from book_ocr.recovery.pipeline.source import stored_source_path
 from book_ocr.recovery.recognition.engines.fake import FakeEngine
 from book_ocr.recovery.recognition.engines.protocol import EngineRead, EngineRequest, Proposed
 from book_ocr.recovery.recognition.engines.registry import AdapterRegistry
@@ -98,3 +100,42 @@ def test_without_upright_a_turned_page_is_read_as_scanned(tmp_path: Path) -> Non
     height, width = clean_page().shape
     assert reader.seen == [("original", (width - _MARK[0], height - _MARK[1], width, height))]
     assert _region(run_dir) == _corner()
+
+
+def test_a_moved_page_reuses_its_upright_reading_with_its_new_signal_digest(tmp_path: Path) -> None:
+    original, reader = _run(tmp_path, {"engine": "fake", "upright": True}, variants=False)
+    config = read_config(original)
+    moved = tmp_path / "library" / "moved.pdf"
+    with pymupdf.open(stored_source_path(original, config.source)) as source, pymupdf.open() as pdf:
+        pdf.new_page()
+        pdf.insert_pdf(source)
+        pdf.save(moved)
+    registry = StageRegistry(
+        (RenderStage(), SignalsStage(), *recognition_stages(AdapterRegistry((reader,))))
+    )
+    reader.seen.clear()
+
+    request = RunRequest(source=moved, pages="2", stages=tuple(config.stages), reuse_from=original)
+    result = start_run(request, tmp_path / "runs", registry)
+
+    assert not reader.seen
+    first = read_record(original / "pages/p0001/ocr")
+    reused = read_record(result.run_dir / "pages/p0002/ocr")
+    assert first is not None and reused is not None
+    assert reused.reused_from == str(original)
+    assert reused.input_digests["render"] == first.input_digests["render"]
+    assert reused.input_digests["signals"] != first.input_digests["signals"]
+    assert reused.cache_key != first.cache_key
+    assert resume_run(result.run_dir, registry=registry).outcomes == {"cached": len(config.stages)}
+
+    as_scanned = tuple(
+        spec.model_copy(update={"params": {"engine": "fake"}}) if spec.name == "ocr" else spec
+        for spec in config.stages
+    )
+    result = start_run(
+        RunRequest(source=moved, pages="2", stages=as_scanned, reuse_from=original),
+        tmp_path / "runs",
+        registry,
+    )
+    assert result.manifest.summary["ocr"]["reused"] == 0
+    assert len(reader.seen) == 1

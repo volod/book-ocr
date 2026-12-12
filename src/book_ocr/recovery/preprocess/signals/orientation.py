@@ -15,6 +15,8 @@ from book_ocr.recovery.preprocess.constants import (
     BASELINE_FLIP,
     BASELINE_LINE_GLYPHS,
     BASELINE_MIN_LINES,
+    BASELINE_SPARSE_MIN_LINES,
+    BASELINE_SPARSE_UPRIGHT,
     LINE_CENTER_GAP,
     PAPER_LIFT,
     PAPER_PAD,
@@ -39,8 +41,9 @@ def orientation_deg(grey: np.ndarray, *, placed_sideways: bool = False) -> int:
 
     `placed_sideways` is the PDF image placement, not a guess at the content. When the page has
     enough letter lines, a negative baseline vote turns it over only if the scan was placed on its
-    side: on a portrait page that vote also fires for an upright table. A page without those lines
-    falls back to band polarity, which is what the synthetic fixtures are built to trip.
+    side: on a portrait page that vote also fires for an upright table. Sparse pages preserve
+    the current orientation if the available baselines strongly support it. Otherwise, band
+    polarity can decide, as it does on the synthetic line fixtures.
     """
     turned, _ = rotate_upright(grey, 90)
     if _sideways(grey, turned):
@@ -61,6 +64,8 @@ def _facing(levelled: np.ndarray, upright: int, flipped_angle: int, *, allow_bas
         # Real text. Band polarity is fooled by a figure or a ruled table, so it does not vote.
         if allow_baseline and vote < BASELINE_FLIP:
             return flipped_angle
+        return upright
+    if lines >= BASELINE_SPARSE_MIN_LINES and vote >= BASELINE_SPARSE_UPRIGHT:
         return upright
     flipped, _ = rotate_upright(levelled, 180)
     if _polarity(flipped) > _polarity(levelled) + POLARITY_MARGIN:

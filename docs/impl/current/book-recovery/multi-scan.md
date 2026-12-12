@@ -28,22 +28,28 @@ directory `quick-start.<pdf-stem>.<random>`, so the two results of two scans are
 profile holds the page's printed number, whether the folio was read on the page or fitted by
 the structure, its content words, failure, coverage, uncertain spans from the quality manifest,
 and the vault detectors' scan defects on it, including the first copy of a duplicate.
+For HTML tables, matching and word counts use the visible text nodes. The stored reading stays
+available for review with its table markup and embedded images.
 
 `groups.py` groups the pages that show one page of the edition. Text decides identity, because
 the folio is the reading most often wrong on a damaged scan:
 
 1. a duplicate joins its first copy;
-2. pages of different scans join when their word-bigram Jaccard similarity reaches `0.5`,
-   shortlisted through an index that skips bigrams on more than 64 pages;
+2. `text_match.py` joins pages of different scans when their word-bigram Jaccard similarity
+   reaches `0.5`. The strongest pairs join first, shortlisted through an index that skips
+   bigrams on more than 64 pages. From each match it follows consecutive pages in both scans
+   when they share at least 64 bigrams, score at least `0.30`, and have no disagreeing read
+   folios. A gap, a repeat, or insufficient overlap stops that walk;
 3. groups whose printed numbers agree join unless both have at least 12 content words and
    their similarity is below `0.2`; such a pair is a recorded `SlotConflict` and both pages stay;
 4. a page with too little text and no number joins another scan's page at the same place: the
    same numbered page before it and the same count of pages after it.
 
 A group takes the printed number its pages vote for. A folio read on the page counts twice, and
-one the structure fitted counts once. `align.py` sorts the groups into slots by that number; an
-unnumbered slot sorts after the numbered page before its first page, and front pages sort
-before roman and arabic numbers.
+one the structure fitted counts once. `align.py` sorts the groups into slots by that number.
+An unnumbered slot follows its nearest numbered predecessor across the scans that hold it.
+The predecessor's slot can supply a folio another scan missed. Front pages sort before Roman
+and Arabic numbers.
 
 `rank.py` ranks each slot's candidates by a fixed order of readings: recovered, not dark or
 partial, has content words, no unread region, fewer uncertain spans, more content words.
@@ -89,14 +95,18 @@ merged run's own pages.
 profile. The run reuses committed stages from every input run. The run configuration's
 `reuse_from` names the first input and the additive `reuse_also` field lists the rest; the
 `ReuseIndex` in `pipeline/cache.py` searches them in order, and each reused stage record names
-the run that supplied it. Recognition is keyed on the page image, so a copied page renders to
-the same image and takes its reading from the input that read it; `render`, `signals`, and the
-ledger stages repeat because they read the source. A profile that names a GPU engine still
+the run that supplied it. Image-based recognition is keyed on the page image, so a copied page
+can take the reading from the input that read it. Source-dependent stages, including hybrid
+recognition with its native PDF reading, run again. A profile that names a GPU engine still
 checks the GPU before it starts, even when every reading will be reused. The plan records the
 run directory before recognition starts, so rerunning with the same `--out` resumes the merge.
 A rerun with other inputs, or after the merged PDF changed, is refused. The merge builds the
 structure and review queue and records how many recognition stages were reused and recomputed.
 Reviewer decisions of an input run do not carry into the merged run.
+
+An engine reading also carries the resolved upright turn in its effective parameters. Reuse
+can match that turn and the page image across PDF page numbers even when the signal files carry
+different page IDs. The merged stage record binds the new page's full inputs.
 
 `make merge-scan` runs `scripts/multi-scan/merge.sh`. It does a dry run that writes the
 comparison and plan, then the merge itself, then the quick-start review, publication, and export
@@ -171,5 +181,16 @@ prompt to an agent is the operator's act.
 - A `resolve` stage can be reused from an input that read a different scan when the merged page
   has the same page id and the same blocks. That is the content-addressed cache working: the
   key covers every input, so the output is the same.
-- The real-scan comparison and merge of the two development scans is the open
-  `multi-scan-target-run` task in the [plan](../../plan.md).
+- The front-matter diagnostic paired the shorter scan's title leaf with the wrong cover
+  because the weaker match came first. The strongest pair now aligns the two title leaves.
+  Numbering also stopped a stray Arabic locator from moving Roman page vii out of the contents.
+  The corrected 28-page diagnostic preserved every selected raster.
+  [Diagnostic evidence](../../records/0084-multi-scan-recovery-multi-scan-target-run.md#front-matter-diagnostic)
+- A body window around the missing chapter recovered six additional shared pages using
+  adjacent text matches. The shorter scan supplied all 38 pages of the chapter in that window.
+  [Body-window evidence](../../records/0084-multi-scan-recovery-multi-scan-target-run.md#body-window-diagnostic)
+- On 2026-12-12, CUDA recovery of both development scans gave a `same-text` relation with
+  five shared tokens and anchor Jaccard 0.9100. The 1,050-page merge reused every layout
+  reading and its validated local-only package identified the book at level `isbn`. The
+  eight-page audit recorded `needs-work` after finding four mismatches, including facing-page
+  bleed and table footnote errors. [Full-book evidence](../../records/0084-multi-scan-recovery-multi-scan-target-run.md#full-book-merge-and-review)

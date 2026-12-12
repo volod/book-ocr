@@ -62,7 +62,7 @@ def parse_record(page: FieldPage, block: RenderBlock) -> StructuredRecord | None
     if match is not None and len(areas) > 1:
         heading = f"{match.group(1)} {match.group(2).strip()}"
         title_area = title_area[match.end() :]
-    if len(areas) == 1 and _SENTENCE.search(title_area):
+    if len(areas) == 1 and (_SENTENCE.search(title_area) or responsibility.endswith("/")):
         return None  # prose with a slash, such as a contributor's biography
     title, _, subtitle = (part.strip(" .") for part in title_area.partition(" : "))
     if not title or len(title) > MAX_TITLE_CHARS:

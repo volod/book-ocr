@@ -16,7 +16,11 @@ from book_ocr.recovery.evaluation.survey.envs import tool_environment
 from book_ocr.recovery.evaluation.survey.servers.ollama import read_page
 from book_ocr.recovery.evaluation.survey.servers.vllm import ServerError, chat_content
 from book_ocr.recovery.evaluation.survey.smoke.run import _availability
-from book_ocr.recovery.recognition.engines.protocol import EngineRejected, EngineUnavailable
+from book_ocr.recovery.recognition.engines.protocol import (
+    EngineRejected,
+    EngineTimeout,
+    EngineUnavailable,
+)
 from book_ocr.recovery.recognition.engines.runners import RUNNERS_DIR
 from book_ocr.support.gpu import GpuRequirementError, GpuUseWatch
 
@@ -75,7 +79,7 @@ def run_command(
                     check=False,
                 )
             except subprocess.TimeoutExpired:
-                raise EngineRejected(engine, f"timed out after {timeout_s:.0f}s") from None
+                raise EngineTimeout(engine, f"timed out after {timeout_s:.0f}s") from None
             returncode, used = completed.returncode, None
     _refuse_fallback(engine, log_path, fail_on)
     return CommandOutcome(returncode, used)
@@ -96,7 +100,7 @@ def _run_watched(
             try:
                 returncode = process.wait(timeout=timeout_s)
             except subprocess.TimeoutExpired:
-                raise EngineRejected(engine, f"timed out after {timeout_s:.0f}s") from None
+                raise EngineTimeout(engine, f"timed out after {timeout_s:.0f}s") from None
     finally:
         if process.poll() is None:
             process.kill()

@@ -246,6 +246,12 @@ export CUDA_HOME=/usr/local/cuda   # a toolkit of CUDA 12.9 or newer
 make book-ocr BOOK_PDF=<scan.pdf> BOOK_CONFIG=samples/aerospace-engineering/mineru-standard-cuda.yaml
 ```
 
+If the vLLM log shows a missing `nvcc` or a FlashInfer sampler compilation error, set
+`VLLM_USE_FLASHINFER_SAMPLER=0` before starting quick-start or resuming the same run. This selects
+vLLM's native CUDA sampler and keeps the model on the GPU. Use the same setting for subsequent
+resumes. The [development scan run](../impl/records/0084-multi-scan-recovery-multi-scan-target-run.md#cuda-quick-start)
+records the compiler mismatch and the recovery probe.
+
 [MinerU on a CUDA host](../impl/current/book-recovery/tool-selection.md#mineru-standard-on-a-cuda-host)
 records how its readings compare with the selected profile's.
 

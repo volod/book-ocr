@@ -6,6 +6,7 @@ real -- process group, health polling, shutdown -- without a model or a GPU.
 
 import json
 import os
+import subprocess
 import sys
 import time
 from contextlib import contextmanager
@@ -29,7 +30,7 @@ from book_ocr.recovery.evaluation.survey.servers.vllm import ServerError
 from book_ocr.recovery.evaluation.survey.smoke import run as smoke
 from book_ocr.recovery.recognition.engines import candidate, launch
 from book_ocr.recovery.recognition.engines.candidate import AdapterSpec, CandidateAdapter
-from book_ocr.recovery.recognition.engines.protocol import EngineRequest
+from book_ocr.recovery.recognition.engines.protocol import EngineRejected, EngineRequest
 from book_ocr.recovery.recognition.engines.shortlist import shortlist_adapters
 
 _ENGINE = "mineru-standard-cuda"
@@ -151,23 +152,31 @@ def test_the_cuda_mineru_engine_reads_through_one_local_vllm_server(monkeypatch)
     assert smoke._smoke_problem(declared, declared.smoke) is None
 
 
-def test_every_page_of_a_batch_reaches_the_one_server(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize("stall", [False, True])
+def test_a_batch_shares_its_server_until_a_page_times_out(tmp_path, monkeypatch, stall) -> None:
     monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
     adapter = CandidateAdapter(AdapterSpec(_ENGINE, "raw-json", ("{bin}/mineru-kit", "{out}")))
     monkeypatch.setattr(candidate, "require_available", lambda *_: {"bin": "/env/bin"})
     monkeypatch.setattr(launch, "require_available", lambda *_: {"bin": "/env/bin"})
     opened = []
+    closed = []
 
     @contextmanager
     def one_server(server, label, data_dir, log_path, values):
         assert isinstance(server, LocalServer) and values["bin"] == "/env/bin"
-        opened.append(label)
-        yield "http://127.0.0.1:4321"
+        address = f"http://127.0.0.1:{4321 + len(opened)}"
+        opened.append(address)
+        try:
+            yield address
+        finally:
+            closed.append(address)
 
     seen = []
 
     def run(argv, **kwargs):
         seen.append(kwargs["env"]["MINERU_MODEL_VLM_SERVER_URL"])
+        if stall and len(seen) == 2:
+            raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
         row = {"x0": 1, "y0": 2, "x1": 90, "y1": 50, "text": "Read", "confidence": None}
         (Path(kwargs["cwd"]) / "raw_blocks.json").write_text(json.dumps({"blocks": [row]}))
         return SimpleNamespace(returncode=0)
@@ -180,6 +189,12 @@ def test_every_page_of_a_batch_reaches_the_one_server(tmp_path, monkeypatch) -> 
         work = tmp_path / f"p{index}"
         work.mkdir()
         page = EngineRequest(work / "a.png", work / "a.pdf", work, "original", None, 100, 200)
+        if stall and index == 1:
+            with pytest.raises(EngineRejected, match="timed out"):
+                adapter.read(page, "layout")
+            assert closed == opened
         assert adapter.read(page, "layout").blocks[0].text == "Read"
     adapter.close()
-    assert len(opened) == 1 and seen == ["http://127.0.0.1:4321"] * 3
+    assert closed == opened
+    assert len(opened) == (2 if stall else 1)
+    assert seen == ([opened[0]] * 2 + [opened[1]] * 2 if stall else opened * 3)

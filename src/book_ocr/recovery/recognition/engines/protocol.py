@@ -36,6 +36,10 @@ class EngineRejected(Exception):
         super().__init__(f"engine {engine} rejected: {reason}")
 
 
+class EngineTimeout(EngineRejected):
+    """A page reader outlasted its deadline and may have left a request on its server."""
+
+
 @dataclass(frozen=True)
 class EngineRequest:
     """One page, one image variant, for one engine call."""

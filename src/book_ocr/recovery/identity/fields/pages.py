@@ -46,12 +46,20 @@ class FieldPage:
 def candidate_pages(loaded: BookLoad) -> tuple[set[int], set[int]]:
     """The PDF pages fields are read from, whatever text they hold: front matter and back."""
     pages = loaded.structure.pages
+    contents_end = max(loaded.structure.contents_pages, default=0)
     front: set[int] = set()
-    for page in pages[:FRONT_LIMIT]:
-        if page.scheme == "arabic" and page.status in ("observed", "gap"):
+    for page in pages:
+        if page.pdf_page > FRONT_LIMIT:
+            break
+        if (
+            page.pdf_page > contents_end
+            and page.scheme == "arabic"
+            and page.status in ("observed", "gap")
+        ):
             break
         front.add(page.pdf_page)
-    return front, {page.pdf_page for page in pages[-BACK_PAGES:]}
+    back_start = loaded.config.source.page_count - BACK_PAGES + 1
+    return front, {page.pdf_page for page in pages if page.pdf_page >= back_start}
 
 
 def field_pages(loaded: BookLoad) -> list[FieldPage]:

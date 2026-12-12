@@ -69,9 +69,9 @@ numbers, and the target-scan run records the first real measurement.
 
 ## Bibliographic fields
 
-`fields/pages.py` reads the front matter (every page before the first observed arabic page, at
-most 40) and the last four PDF pages, so an ISBN that a bibliography cites inside the book is
-never read. `fields/rules.py` combines:
+`fields/pages.py` reads the front matter (within PDF pages 1-40 and before the first body
+folio) and the last four pages of the source PDF. A selected interior range contributes no
+front-matter or back-cover evidence. `fields/rules.py` combines:
 
 - **ISBN** (`isbn.py`): labeled, barcode, and side-by-side forms, ISBN-10 converted, a failed
   checksum recorded as rejected; the primary is the first on the copyright page, else the
@@ -79,14 +79,18 @@ never read. `fields/rules.py` combines:
 - **Year and edition** (`dates.py`): the latest copyright year on a page with a rights
   statement, and edition statements in English, Ukrainian, Russian, German, French, Spanish,
   Italian, Portuguese, and Polish. A statement stands on a line of at most 16 words, so a
-  preface sentence that mentions an earlier edition is not read as one.
+  wrapped preface reference of the form `first edition of ...` does not become a statement.
 - **Structured record** (`isbd.py`): a catalog title area with ` / ` and an ISBD-style
   description with a heading, edition area, and publication area. A block without areas whose
   title part holds a sentence break is prose with a slash, such as a contributor's biography,
-  and is not read as a record.
-- **Title page** (`titlepage.py`): the tallest heading of a sparse front page, the next heading
-  as subtitle, name lines, an editors label, and a publisher line. Its title is kept only when
-  another page, a running header, or the record confirms it; otherwise it is rejected.
+  and is not read as a record. An unfinished responsibility line ending in a slash is also
+  excluded.
+- **Title page** (`titlepage.py`): the tallest heading of a sparse front page and its subtitle.
+  A matching leaf with a publisher can supply the fields when the cover lacks the imprint.
+  A standalone editor credit applies to the following name blocks, and affiliation and series
+  lines are skipped. When OCR supplies untyped lines, larger type directly above an editor
+  credit on a leaf with an imprint can provide the title. Another page, a running header, or the
+  record must confirm it. An Arabic locator inside the contents cannot end the search early.
 - **Running header** (`headers.py`): header text spanning two or more chapters that is not a
   section title, used when no title page survives.
 
@@ -212,9 +216,9 @@ fold-in listed them as differing, and the operator accepted them. Its title, sub
 publisher, and ISBN agreed with the rules. Recomputation then repeated the record byte for
 byte. The prompt named 21 candidate pages (PDF 1-17, the front matter, and the run's last
 four). The 24 recovered pages gave 11,928 words of reliable text and 75 anchors; the text key
-was not compared with another scan here. This is one scan's front matter: other books' title pages
-could defeat the name rule in other ways, and the full target-scan run under
-`multi-scan-target-run` measures both development scans.
+was not compared with another scan here. The full development run later identified the two
+scans at `isbn` and `title` and measured their anchor overlap.
+[Full-book comparison](../../records/0084-multi-scan-recovery-multi-scan-target-run.md#full-book-comparison)
 
 Publication of the same run was measured on 2026-12-11 on the same host. Render, project, and
 package ran on the CPU only; publication has no GPU stage, and each took about two seconds.

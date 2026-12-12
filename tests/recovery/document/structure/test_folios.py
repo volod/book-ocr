@@ -139,6 +139,25 @@ def _contents_column(book: _Pages, pdf: int, rows: list[str]) -> None:
     )
 
 
+def test_a_contents_locator_between_roman_folios_stays_out_of_the_arabic_series():
+    book = _Pages()
+    book.add(1, "Contents", 80, 100, w=300)
+    for pdf, folio in ((1, "iv"), (2, "19"), (3, "vi"), (4, "21"), (5, "22")):
+        _page(book, pdf, folio)
+    _contents_column(book, 2, ["1. Astronomy .... 12", "2. Rockets .... 19", "3. Orbits .... 21"])
+
+    structure = book.infer()
+
+    assert structure.contents_pages == [1, 2]
+    assert _mapping(structure) == [
+        (1, "iv", "observed"),
+        (2, "v", "gap"),
+        (3, "vi", "observed"),
+        (4, "21", "observed"),
+        (5, "22", "observed"),
+    ]
+
+
 def test_a_contents_column_read_as_one_block_lists_every_printed_line():
     book = _Pages()
     book.add(1, "Table of Contents", 80, 100, w=300)

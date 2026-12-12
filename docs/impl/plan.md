@@ -18,32 +18,6 @@ external and manual dependencies before starting.
 
 ### Multi-scan recovery -- `multi-scan-recovery`
 
-#### multi-scan-target-run
-
-The two development scans of the target handbook have not been identified, compared, merged,
-or approved.
-
-- Serves: `multi-scan-recovery` -- [Multi-scan recovery](../design/spec.md#multi-scan-recovery)
-- Agent status: RUN NEEDED
-- Dependencies: Two full quick-start runs on the GPU host, one per development scan, under
-  `$DATA_DIR/book-ocr/`; the commands are
-  [multi-scan recovery](current/book-recovery/multi-scan.md). Use the published
-  [citation views](current/book-recovery/citation.md#published-citation).
-- User-visible outcome: A recorded comparison of the two scans, a merged result, and an approval
-  record for the result the operator keeps.
-- Scope boundary: Running the shipped commands on the two development scans and recording the
-  evidence. No change to selection rules unless the evidence shows a wrong choice.
-- Data and artifact paths: `$DATA_DIR/book-ocr/quick-start-*/` and the merge output directory.
-- Execution path: `make quick-start` per scan, `make compare-scan`, `make merge-scan`,
-  `make identify-scan` on the merged result when a field stays open, `make approve-scan`.
-- Acceptance gates: The record names the GPU, the stages that used it, and the local model used
-  for identification. It gives each scan's citation with its identification level, and the
-  pair's relation with the shared tokens and anchor Jaccard. It also gives the reuse count of
-  the merge, the recommendation with its statistics, the merged result's full citation, and the
-  approval verdict with its reviewers. A wrong relation or a missing field that a page of either
-  scan shows is a finding to fix before acceptance.
-- Documentation target: [Scanned book recovery](current/book-recovery.md).
-
 #### stage-5-implementation-audit (optional)
 
 Document citation and multi-scan recovery were accepted task by task. No review has checked
@@ -52,7 +26,6 @@ records.
 
 - Serves: `multi-scan-recovery` -- [Multi-scan recovery](../design/spec.md#multi-scan-recovery)
 - Agent status: CLEAR
-- Requires: `multi-scan-target-run`
 - Dependencies: none.
 - User-visible outcome: A property-to-test map of the document-citation and multi-scan
   specification sections and registry rows, with every seam pinned by an integration test or
@@ -81,7 +54,6 @@ both consumers read. The Obsidian acceptance of 1.0.0 covers notes that have cha
 
 - Serves: `document-citation` -- [Document citation](../design/spec.md#document-citation)
 - Agent status: HUMAN-GATED
-- Requires: `multi-scan-target-run`
 - Dependencies: The owner's release tag. An agent changes loc-lm-bench or KN Event Horizon only
   when the owner asks; it prepares the build evidence, the harness run, and the migration notes.
 - User-visible outcome: The `v2.0.0` tag identifies a wheel, contracts, and package digests that

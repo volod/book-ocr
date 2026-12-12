@@ -10,9 +10,15 @@ from book_ocr.recovery.identity.record import read_identity
 from book_ocr.recovery.multiscan.approval.checks import identity_check
 from book_ocr.recovery.multiscan.compose import merged_pdf_path
 from book_ocr.recovery.multiscan.constants import MERGED_RUNS_DIRNAME
-from book_ocr.recovery.multiscan.merge import MergeOutcome, MergeRefusedError, merge_results
+from book_ocr.recovery.multiscan.merge import (
+    MergeOutcome,
+    MergeRefusedError,
+    merge_results,
+    reuse_counts,
+)
 from book_ocr.recovery.multiscan.plan import plan_path
 from book_ocr.recovery.multiscan.profile import profile_scan
+from book_ocr.recovery.pipeline.cache import read_record
 from book_ocr.recovery.pipeline.constants import PAGES_DIRNAME
 from book_ocr.recovery.preprocess.images import read_grey
 from book_ocr.recovery.stages.render import PAGE_IMAGE_FILENAME, RENDER_STAGE
@@ -56,6 +62,21 @@ def test_recognition_is_reused_from_the_input_that_read_each_page(
     for number, page in enumerate(EDITION, start=1):
         record = outcome.run_dir / PAGES_DIRNAME / f"p{number:04d}" / "layout" / "stage.json"
         assert json.loads(record.read_text())["reused_from"] == inputs[PLANTED_SOURCE[page]]
+
+
+def test_source_reading_hybrid_recognition_counts_as_recomputed(
+    merged: tuple[MergeOutcome, Path], tmp_path: Path
+) -> None:
+    outcome, _ = merged
+    assert outcome.run_dir is not None
+    record = read_record(outcome.run_dir / PAGES_DIRNAME / "p0001/layout")
+    assert record is not None
+    hybrid = record.model_copy(update={"stage": "hybrid", "reused_from": None})
+    stage = tmp_path / PAGES_DIRNAME / "p0001/hybrid"
+    stage.mkdir(parents=True)
+    (stage / "stage.json").write_text(hybrid.model_dump_json(), encoding="ascii")
+
+    assert reuse_counts(tmp_path) == (0, 1)
 
 
 def test_the_merged_run_recovers_the_planted_text_and_printed_pages(

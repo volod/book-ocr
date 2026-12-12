@@ -30,6 +30,7 @@ _COPYRIGHT_YEAR = re.compile(
     re.IGNORECASE,
 )
 _YEAR = re.compile(r"(?:1[4-9]|20)\d\d")
+_EDITION_REFERENCE = re.compile(r"\s+of\b", re.IGNORECASE)
 _WORD_NUMBERS = {
     "first": 1,
     "second": 2,
@@ -158,7 +159,7 @@ def _edition(pages: list[FieldPage]) -> FieldValue | None:
         for block in page.blocks:
             for pattern in _EDITION_PATTERNS:
                 match = pattern.search(block.text)
-                if match is None or not _statement(block.text, match.start()):
+                if match is None or not _statement(block.text, match):
                     continue
                 number = edition_number(match.group(0))
                 if number is None:
@@ -172,10 +173,13 @@ def _edition(pages: list[FieldPage]) -> FieldValue | None:
     return None
 
 
-def _statement(text: str, at: int) -> bool:
+def _statement(text: str, match: re.Match[str]) -> bool:
     """Whether the match stands on a short line of its own, as an edition statement does, and
     not inside running prose such as a preface that mentions an earlier edition."""
-    start = text.rfind("\n", 0, at) + 1
-    end = text.find("\n", at)
-    line = text[start : end if end >= 0 else len(text)]
-    return len(line.split()) <= MAX_STATEMENT_WORDS
+    start = text.rfind("\n", 0, match.start()) + 1
+    end = text.find("\n", match.end())
+    end = len(text) if end < 0 else end
+    return (
+        len(text[start:end].split()) <= MAX_STATEMENT_WORDS
+        and _EDITION_REFERENCE.match(text, match.end(), end) is None
+    )

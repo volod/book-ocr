@@ -39,17 +39,18 @@ def infer_structure(
 ) -> DocumentStructure:
     """The structure of these pages. `lines` may be empty; every page is still mapped."""
     grouped = _grouped(lines, pages)
+    toc = contents_pages(grouped)
+    contents = set(toc)
     hits = page_hits(lines)
-    numbering = page_numbering(pages, hits, page_count)
+    numbering = page_numbering(pages, hits, page_count, contents)
     mapping = numbering.pages
     printed_of = {page.pdf_page: page.printed for page in mapping}
     number_ids = furniture_numbers(hits, numbering.accepted)
     headers = header_spans(lines, number_ids, pages)
     header_ids = {block_id for span in headers for block_id in span.block_ids}
-    toc = contents_pages(grouped)
-    entries = contents_entries(grouped, set(toc))
+    entries = contents_entries(grouped, contents)
     furniture = number_ids | header_ids
-    headings = headings_of(grouped, set(toc), furniture)
+    headings = headings_of(grouped, contents, furniture)
     # Chapters first, so their opening outlines can be told apart; then the sections an outline
     # line stood in for.
     headings = anchor_headings(grouped, headings, entries, printed_of, furniture)

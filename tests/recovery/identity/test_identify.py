@@ -1,5 +1,6 @@
 """Identifying recovered results end to end: synthetic scans with planted front matter."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -8,9 +9,11 @@ from book_ocr.recovery.document.structure.io import read_structure, structure_pa
 from book_ocr.recovery.identity.adopt import adopt_fields
 from book_ocr.recovery.identity.cite import extended_name
 from book_ocr.recovery.identity.constants import KEY_TOKENS
+from book_ocr.recovery.identity.fields.pages import candidate_pages
 from book_ocr.recovery.identity.identify import identify_run
 from book_ocr.recovery.identity.match import load_identity, match_results
 from book_ocr.recovery.identity.record import anchors_path, identity_path, read_identity
+from book_ocr.recovery.publication.vault.load import load_book
 from book_ocr.testing.identity_book import (
     chapter_pages,
     cyrillic_book,
@@ -78,6 +81,35 @@ def test_a_complete_scan_is_cited_by_its_front_matter_with_evidence(runs: dict[s
     assert anchors_path(runs["full"]).is_file()
     assert found.changed and not identify_run(runs["full"]).changed
     assert identity_path(runs["full"]).read_bytes() == written
+
+
+def test_a_false_arabic_folio_in_the_contents_preserves_the_rest_of_the_front_matter(
+    runs: dict[str, Path],
+) -> None:
+    loaded = load_book(runs["full"])
+    pages = list(loaded.structure.pages)
+    pages[1] = pages[1].model_copy(
+        update={"printed": "19", "scheme": "arabic", "status": "observed"}
+    )
+    structure = loaded.structure.model_copy(update={"pages": pages, "contents_pages": [2]})
+
+    front, _ = candidate_pages(replace(loaded, structure=structure))
+
+    assert front == {1, 2, 3}
+
+
+def test_an_interior_pdf_selection_is_neither_front_matter_nor_back_cover(
+    runs: dict[str, Path],
+) -> None:
+    loaded = load_book(runs["full"])
+    pages = [
+        page.model_copy(update={"pdf_page": page.pdf_page + 50}) for page in loaded.structure.pages
+    ]
+    structure = loaded.structure.model_copy(update={"pages": pages})
+    source = loaded.config.source.model_copy(update={"page_count": 200})
+    config = loaded.config.model_copy(update={"source": source})
+
+    assert candidate_pages(replace(loaded, config=config, structure=structure)) == (set(), set())
 
 
 def test_a_chapter_extended_name_joins_its_heading_the_citation_and_its_pages(

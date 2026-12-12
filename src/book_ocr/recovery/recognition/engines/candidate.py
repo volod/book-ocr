@@ -36,6 +36,7 @@ from book_ocr.recovery.recognition.engines.protocol import (
     EngineRead,
     EngineRejected,
     EngineRequest,
+    EngineTimeout,
     EngineUnavailable,
     Proposed,
 )
@@ -84,12 +85,17 @@ class CandidateAdapter:
         self.shares_reading = True
         self._stack: ExitStack | None = None
         self._base: str | None = None
+        self._batch = False
 
     def available(self) -> None:
         require_available(self._candidate, resolve_data_dir())
 
     def open(self) -> None:
-        """Start the server this engine needs, if it needs one and none is running."""
+        """Keep the engine's server across pages of the current batch."""
+        self._open_server()
+        self._batch = True
+
+    def _open_server(self) -> None:
         if not self._needs_server() or self._base is not None:
             return
         values = require_available(self._candidate, resolve_data_dir())
@@ -113,6 +119,10 @@ class CandidateAdapter:
         self._stack = stack
 
     def close(self) -> None:
+        self._batch = False
+        self._close_server()
+
+    def _close_server(self) -> None:
         if self._stack is not None:
             self._stack.close()
         self._stack = None
@@ -120,14 +130,16 @@ class CandidateAdapter:
 
     def read(self, request: EngineRequest, stage: str) -> EngineRead:
         self.available()
-        own_server = self._needs_server() and self._base is None
-        if own_server:
-            self.open()
+        self._open_server()
         try:
             proposals = self._proposals(request)
+        except EngineTimeout:
+            if self._batch:
+                self._close_server()
+            raise
         finally:
-            if own_server:
-                self.close()
+            if not self._batch:
+                self._close_server()
         return EngineRead(
             self.engine_id, self._model(request.model), request.variant, stage, tuple(proposals)
         )

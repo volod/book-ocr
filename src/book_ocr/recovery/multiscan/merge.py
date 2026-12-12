@@ -26,6 +26,7 @@ from book_ocr.recovery.pipeline.cache import read_record
 from book_ocr.recovery.pipeline.config import RunRequest, read_config
 from book_ocr.recovery.pipeline.constants import CONFIG_FILENAME, PAGES_DIRNAME
 from book_ocr.recovery.pipeline.runner import new_run_dir, resume_run, start_run
+from book_ocr.recovery.recognition.hybrid import HYBRID_STAGE
 from book_ocr.recovery.review.build import build_review_queue
 from book_ocr.recovery.stages import StageRegistry
 from book_ocr.recovery.stages.recognize import RECOGNITION_STAGES
@@ -113,7 +114,7 @@ def _recover(plan: MergePlan, path: Path, out_dir: Path, registry: StageRegistry
 def reuse_counts(run_dir: Path) -> tuple[int, int]:
     """Recognition stages copied from an input run, and those that ran again."""
     reused = recomputed = 0
-    for stage in RECOGNITION_STAGES:
+    for stage in (*RECOGNITION_STAGES, HYBRID_STAGE):
         for record_dir in sorted((run_dir / PAGES_DIRNAME).glob(f"*/{stage}")):
             record = read_record(record_dir)
             if record is None:

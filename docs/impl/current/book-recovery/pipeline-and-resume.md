@@ -43,6 +43,8 @@ one page with embedded text -- so no page of a real book enters git.
 **Walk order.** Pages go in chapter-sized batches (`--batch-pages`, default 25). Inside a batch each
 stage runs over every page before the next stage starts, so a model-backed stage will load its model
 once per batch rather than once per page. Concurrent GPU stages are out of scope.
+A subprocess page timeout closes the recognition server before the stage retries. The retry
+starts a fresh server, which the batch can reuse for subsequent pages.
 
 **The stage seam.** A stage declares its `name`, `version`, the upstream stages it reads
 (`inputs`), whether it reads the source PDF, whether it needs a model, its `tool_identity`, how it
@@ -69,7 +71,9 @@ each neighbour page, so an interior change there does not re-run this page
 1. An upstream stage not `done` on this page -> `blocked` (nothing runs; nothing is written).
 2. A committed record under the same key whose outputs still hash to what it recorded -> skipped.
 3. A record under the same key in the `--reuse-from` run -> its directory is copied in and committed
-   with `reused_from` set.
+   with `reused_from` set. Engine recognition can also reuse a reading when the image and
+   effective parameters, including its upright turn, match. It uses the new page's signal
+   digest for the committed key, so a later resume checks the new page's full inputs.
 4. Otherwise the stage runs in `pages/<pNNNN>/.<stage>.partial/`. On success the record is written
    into that directory last and the directory is renamed to `pages/<pNNNN>/<stage>/`, so a reader
    sees a whole stage or none. An `Exception` is retried up to `--max-attempts` and then committed as

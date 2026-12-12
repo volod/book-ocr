@@ -17,7 +17,7 @@ import json
 import shutil
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import ValidationError
 
@@ -31,6 +31,9 @@ from book_ocr.recovery.pipeline.constants import (
     TRASH_SUFFIX,
 )
 from book_ocr.support.fsutil import atomic_write_text
+
+if TYPE_CHECKING:
+    from book_ocr.recovery.stages import StageRegistry
 
 
 def digest_json(value: Any) -> str:
@@ -152,31 +155,56 @@ def discard_debris(run_dir: Path) -> int:
 
 
 class ReuseIndex:
-    """Completed stages of earlier runs, addressed by cache key.
+    """Completed stages of earlier runs, addressed by the inputs that affect their outputs.
 
     Runs are searched in the order given: the first run holding a key supplies it.
     """
 
-    def __init__(self, run_dirs: Sequence[Path] = ()) -> None:
+    def __init__(self, run_dirs: Sequence[Path], registry: "StageRegistry") -> None:
         self.run_dirs = tuple(run_dirs)
         self._by_key: dict[str, tuple[Path, Path]] = {}
+        self._param_inputs: dict[tuple[str, str, str], tuple[str, ...]] = {}
+        for name in registry.names():
+            stage = registry.get(name)
+            inputs = getattr(stage, "reuse_parameter_inputs", ())
+            if inputs:
+                self._param_inputs[(name, stage.tool_identity(), stage.version)] = inputs
         for run_dir in self.run_dirs:
             pattern = f"*/*/{STAGE_RECORD_FILENAME}"
             for record_path in sorted((run_dir / PAGES_DIRNAME).glob(pattern)):
                 record = read_record(record_path.parent)
                 if record is not None and record.status == STATUS_DONE:
-                    self._by_key.setdefault(record.cache_key, (record_path.parent, run_dir))
+                    self._by_key.setdefault(self._reuse_key(record), (record_path.parent, run_dir))
 
     def __len__(self) -> int:
         return len(self._by_key)
 
-    def lookup(self, key: str) -> tuple[Path, BookStageRecord, Path] | None:
-        """The earlier committed directory for `key` and its run, when its outputs are intact."""
+    def lookup(self, target: BookStageRecord) -> tuple[Path, BookStageRecord, Path] | None:
+        """The earlier equivalent stage and its run, when its outputs are intact."""
+        key = self._reuse_key(target)
         found = self._by_key.get(key)
         if found is None:
             return None
         directory, run_dir = found
         record = read_record(directory)
-        if record is None or record.cache_key != key or not outputs_intact(directory, record):
+        if (
+            record is None
+            or record.status != STATUS_DONE
+            or self._reuse_key(record) != key
+            or not outputs_intact(directory, record)
+        ):
             return None
         return directory, record, run_dir
+
+    def _reuse_key(self, record: BookStageRecord) -> str:
+        ignored = self._param_inputs.get((record.stage, record.tool, record.stage_version), ())
+        if not ignored or not any(name in record.input_digests for name in ignored):
+            return record.cache_key
+        return stage_key(
+            stage=record.stage,
+            stage_version=record.stage_version,
+            tool=record.tool,
+            model=record.model,
+            params_digest=record.params_digest,
+            input_digests={k: v for k, v in record.input_digests.items() if k not in ignored},
+        )
