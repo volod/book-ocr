@@ -61,7 +61,7 @@ src/book_ocr/testing/            synthetic scans and runs for tests and consumer
 src/book_ocr/devtools/           documentation and plan checks
 schemas/                         committed JSON Schemas of every record family
 samples/                         page lists and run profiles of a target book (no page content)
-make/                            operator targets
+make/                            make targets by section, included by the root Makefile
 tests/                           tests mirroring src/book_ocr/, plus governance tests
 ```
 
@@ -71,7 +71,12 @@ and committed fixtures in `tests/fixtures/`. `tests/test_package_layout.py` keep
 `support` below both domains, keeps `devtools` out of the product, and bounds where the knowledge
 domain still reads recovery internals.
 
-Run `make help` for every workflow target.
+Run `make help` for every workflow target. The root `Makefile` is only the entry point: it
+includes `make/*.mk`, and each file opens a `##@` section that `make/help.awk` prints as one
+group. `config.mk` holds the shared variables and the recipe guards (`REQUIRE_BOOK_OCR`,
+`require_var`). Gates, environment, code checks, documentation, and contracts come first, then
+the operator sections in the order of the `cli/` domains: recovery, multi-scan recovery,
+publication, knowledge, evaluation and survey, and the Obsidian harness.
 
 ## Direct uv commands
 

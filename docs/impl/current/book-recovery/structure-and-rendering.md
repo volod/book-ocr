@@ -198,7 +198,7 @@ when a check fails.
 | --- | --- |
 | `src/book_ocr/recovery/publication/vault/` | Names, line joining, section files, Markdown, cross-reference links, and publish |
 | `src/book_ocr/cli/publication/render.py` | `book-ocr render` |
-| `make/recovery.mk` | `make book-ocr-render` |
+| `make/publication.mk` | `make book-ocr-render` |
 
 Tests: `tests/recovery/publication/vault/test_render.py`, over synthetic ledgers. No page of a real book
 enters git.
@@ -865,7 +865,7 @@ When a page opens more than one inferred chapter, the later heading receives the
 | --- | --- |
 | `src/book_ocr/recovery/publication/validate/` | The checks and the vault report |
 | `src/book_ocr/cli/publication/validate.py` | `book-ocr validate` |
-| `make/recovery.mk` | `make book-ocr-validate` |
+| `make/publication.mk` | `make book-ocr-validate` |
 
 Tests: `tests/recovery/publication/validate/test_check.py`. The clean fixture passes. Each failure
 class is a broken copy of that fixture, and the finding names the file.

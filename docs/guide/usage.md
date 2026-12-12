@@ -35,7 +35,7 @@ book-ocr --help
 Installing downloads no model. Recognition engines live in isolated environments under
 `$DATA_DIR/venvs/` ([recovery-tool survey](#recovery-tool-survey)); `DATA_DIR` defaults to `.data`
 under the working directory. Without `make`, every target is the same `book-ocr <command>` with
-the arguments its recipe in `make/recovery.mk` shows.
+the arguments its recipe under `make/` shows (`make help` names each section).
 
 ## Check before running
 

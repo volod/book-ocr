@@ -6,29 +6,29 @@ scans and projected documents.
 
 ## Install
 
-Install the published `v1.0.0` tag:
+Install the published `v2.0.0` tag:
 
 ```sh
-uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v1.0.0"
+uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v2.0.0"
 ```
 
 A consumer that locks its dependencies pins the tag as a uv git source:
-`book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v1.0.0" }` under
-`[tool.uv.sources]`. Check that `book-ocr info` reports `1.0.0` before switching a consumer.
-The [release notes](../../../releases/1.0.0.md) give the contract digests and import and command
-migration from the release candidate.
+`book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v2.0.0" }` under
+`[tool.uv.sources]`. Check that `book-ocr info` reports `2.0.0` before switching a consumer.
+The [release notes](../../../releases/2.0.0.md) give the contract digests and the changes a
+consumer adopts from `1.0.0`.
 
-The current build installs kn-ontology transitively using the Git tag `v1.0.0`. Consumers
+The current build installs kn-ontology transitively using the Git tag `v2.0.0`. Consumers
 that import `kn_ontology` directly can use the following PEP 508 dependency.
 
 ```text
-kn-ontology @ git+https://github.com/volod/kn-ontology@v1.0.0
+kn-ontology @ git+https://github.com/volod/kn-ontology@v2.0.0
 ```
 
-uv rejects a conflicting Git reference. The tag's Python distribution reports `0.1.0`,
-which is the value recorded in the knowledge package manifest. The release tag and the
-Python version are separate identifiers.
-[kn-ontology release](https://github.com/volod/kn-ontology/releases/tag/v1.0.0)
+uv rejects a conflicting Git reference. The tag's Python distribution reports `2.0.0`,
+which is the value recorded in the knowledge package manifest. The `v1.0.0` tag reported
+`0.1.0`, so read the version from the distribution, not from the tag.
+[kn-ontology release](https://github.com/volod/kn-ontology/releases/tag/v2.0.0)
 [Import migration](../../../releases/1.0.0.md#ontology-library-imports)
 
 | Requirement | What it is |
@@ -138,10 +138,14 @@ ledger, correction overlay, resolved page, model corrections, reviewer decisions
 quality manifest, document structure, the four pilot-review records (review manifest, page
 revision, agent check, and acceptance), the projected references, the book ontology,
 term candidates, reference taxonomy mappings, the book and corpus graphs, the knowledge
-package and its review summary, the scan condition, and the shared page-citation record.
-Five of the 29 families come from `kn_ontology.contracts.catalog` and use
-`kn-ontology.<family>` at schema `1.0.0`. The package manifest is at `2.0.0`. The pilot
-acceptance and projected references are at `1.1.0`. All other families are at `1.0.0`.
+package and its review summary, the scan condition, the shared page-citation record, the
+scan comparison, merge plan, scan approval and its agent verdicts, and the document identity,
+content anchors, identity declarations, and identity proposal.
+Five of the 37 families come from `kn_ontology.contracts.catalog` and use
+`kn-ontology.<family>` at schema `1.0.0`. The package manifest is at `2.1.0`. The pilot
+acceptance, projected references, and scan condition are at `1.1.0`. All other families are
+at `1.0.0`. The catalog still reads package `2.0.0` and scan condition `1.0.0` against their
+pinned schema digests.
 
 Each schema URN is `urn:<namespace>:artifact-contract:<schema_id>:<version>`. The namespace
 is the first segment of the schema ID: `book-ocr`, `kn-ontology`, or `llb` for
@@ -187,7 +191,7 @@ These installed fixtures generate synthetic data on the CPU.
 | `src/book_ocr/testing/` | The consumer fixtures above |
 | `src/book_ocr/recovery/evaluation/compare/baseline/docling.py` | The in-process baseline PDF lane |
 | `schemas/` | Committed JSON Schemas |
-| `make/recovery.mk` | The operator targets |
+| `make/recovery.mk`, `multiscan.mk`, `publication.mk`, `knowledge.mk`, `evaluation.mk` | The operator targets, one file per section of `make help` |
 
 Tests: `tests/cli/test_cli.py`, the export-contract step of
 `tests/recovery/test_synthetic_book.py`, and the schema checks in

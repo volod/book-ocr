@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "book-ocr"
-version = "1.0.0"
+version = "2.0.0"
 description = "Recover a scanned PDF book into a reviewable Obsidian vault and a page-cited retrieval corpus"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -27,7 +27,7 @@ dependencies = [
   # change a transliteration, and with it the folder name of an already published result.
   "anyascii==0.3.3",
   "httpx>=0.27",
-  "kn-ontology @ git+https://github.com/volod/kn-ontology@v1.0.0",
+  "kn-ontology @ git+https://github.com/volod/kn-ontology@v2.0.0",
   "numpy>=2.0",
   # Page signals, deskew, illumination, and the stroke guard run in CI on synthetic pages. The
   # headless build is the survey's `light` environment pin, so a CI measurement and a survey

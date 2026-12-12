@@ -48,7 +48,7 @@ source PDF. A second projection of an unchanged ledger writes the same bytes.
 | `src/book_ocr/contracts/markers.py` | The marker token and its reasons |
 | `src/book_ocr/contracts/scan_condition.py` | The `book-ocr.scan-condition` contract |
 | `src/book_ocr/cli/publication/project.py` | `book-ocr project` |
-| `make/recovery.mk` | `make book-ocr-project` |
+| `make/publication.mk` | `make book-ocr-project` |
 
 Tests: `tests/recovery/publication/projection/test_projection.py`, `tests/recovery/publication/citations/test_links.py`,
 and `tests/recovery/publication/citations/test_index_terms.py`, on synthetic books. No page of a

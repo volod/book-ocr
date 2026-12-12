@@ -29,7 +29,7 @@ frozen handbook pilot.
 | `src/book_ocr/recovery/evaluation/survey/servers/vllm.py`, `served.py` | A model served from the pinned vLLM image for one smoke: the Docker preflight (`nvidia` runtime, room for the image), the container started as the invoking user and always stopped, its log kept, the page read through the OpenAI-compatible API |
 | `src/book_ocr/recovery/evaluation/survey/smoke/run.py`, `smoke/score.py`, `survey/results.py`, `survey/report.py` | One candidate on one page (status, measurements, reading), the survey walk and its `survey.json` / `survey.md`, the smoke reading against the transcription, and the rescore from saved readings |
 | `src/book_ocr/recovery/evaluation/survey/runners/` | Scripts that run INSIDE a candidate environment (OpenCV preprocessing, RapidOCR, PaddleOCR), standard library plus the tool only |
-| `src/book_ocr/cli/evaluation/survey.py`, `make/recovery.mk` | `book-ocr survey list / install / smoke / rescore`; `make book-survey-list`, `book-survey-install`, `book-survey-smoke`, `book-survey-rescore` |
+| `src/book_ocr/cli/evaluation/survey.py`, `make/evaluation.mk` | `book-ocr survey list / install / smoke / rescore`; `make book-survey-list`, `book-survey-install`, `book-survey-smoke`, `book-survey-rescore` |
 
 Tests: `tests/recovery/evaluation/survey/test_fixture_score.py` (the page is byte-identical on rerun,
 image-only, and degraded; the scorer's classes) and

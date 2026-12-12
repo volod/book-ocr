@@ -1,4 +1,5 @@
-## Obsidian app harness: both Obsidian checklists checked through a pinned app, network off.
+# Obsidian app harness: both Obsidian checklists checked through a pinned app, network off.
+##@ Obsidian Harness
 
 .PHONY: book-obsidian-harness-install book-obsidian-harness
 

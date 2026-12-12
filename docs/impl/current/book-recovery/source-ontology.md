@@ -48,12 +48,12 @@ book enters git.
 ### The ontology core and its port
 
 Book-ocr uses the source-agnostic builders and contracts from `kn_ontology`, pinned to the
-published Git tag `v1.0.0`. The library owns claim acceptance, term-candidate extraction,
+published Git tag `v2.0.0`. The library owns claim acceptance, term-candidate extraction,
 scheme loading and matching, the term graph and SKOS, cross-source grouping, the ontology
 notes and metadata profiles, and the lexicon cross-check. Recovery calls book-specific
 knowledge behavior through `book_ocr.knowledge` and uses shared types from
 `kn_ontology.contracts`. `tests/test_package_layout.py` guards this boundary.
-[Standalone library interface](https://github.com/volod/kn-ontology/blob/v1.0.0/docs/impl/current/product-core.md)
+[Standalone library interface](https://github.com/volod/kn-ontology/blob/v2.0.0/docs/impl/current/product-core.md)
 
 The core reads producer-specific evidence through protocols in `kn_ontology.port`.
 Book-ocr supplies the following implementations.
