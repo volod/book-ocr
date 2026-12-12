@@ -11,10 +11,11 @@ import shutil
 from pathlib import Path
 
 import pytest
+from rdflib import DCTERMS, RDF, SKOS, Graph, Literal, URIRef
 
 from book_ocr.contracts.package import MANIFEST_NAME
 from book_ocr.knowledge_package import PackageError, read_package, write_package
-from book_ocr.knowledge_package.constants import ANCHORS_MEMBER, IDENTITY_MEMBER
+from book_ocr.knowledge_package.constants import ANCHORS_MEMBER, IDENTITY_MEMBER, SKOS_MEMBER
 from book_ocr.recovery.identity.record import read_identity
 from book_ocr.recovery.publication.projection.front import front_matter
 from book_ocr.testing.knowledge_package import planted_package_run
@@ -67,6 +68,9 @@ def test_every_member_names_the_manifests_book(planted: Path, folder: Path) -> N
     identity = read_identity(planted)
     assert identity is not None and package.manifest.identity is not None
     assert package.manifest.identity.citation == identity.citation
+    rdf = Graph().parse(data=package.member(SKOS_MEMBER), format="turtle")
+    (scheme,) = rdf.subjects(RDF.type, SKOS.ConceptScheme)
+    assert set(rdf.objects(scheme, DCTERMS.bibliographicCitation)) == {Literal(identity.citation)}
     assert (
         package.member(IDENTITY_MEMBER)
         == (planted / "metadata/document_identity.json").read_bytes()
@@ -79,6 +83,26 @@ def test_every_member_names_the_manifests_book(planted: Path, folder: Path) -> N
         meta = json.loads(package.member(path + ".metadata.json"))
         assert meta["document_citation"] == identity.citation
         assert package.member(path).decode("utf-8").startswith(front_matter(meta["extended_name"]))
+
+
+@pytest.mark.parametrize("defect", ["changed", "missing", "extra", "wrong-subject"])
+def test_a_skos_scheme_without_exactly_its_manifests_citation_is_refused(
+    folder: Path, tmp_path: Path, defect: str
+) -> None:
+    copy = _copy(folder, tmp_path)
+    rdf = Graph().parse(copy / SKOS_MEMBER, format="turtle")
+    (scheme,) = rdf.subjects(RDF.type, SKOS.ConceptScheme)
+    predicate = DCTERMS.bibliographicCitation
+    (citation,) = rdf.objects(scheme, predicate)
+    if defect != "extra":
+        rdf.remove((scheme, predicate, citation))
+    if defect in {"changed", "extra"}:
+        rdf.add((scheme, predicate, Literal("Another book.")))
+    if defect == "wrong-subject":
+        rdf.add((URIRef("urn:another:book"), predicate, citation))
+    _resign(copy, SKOS_MEMBER, rdf.serialize(format="turtle", encoding="utf-8"))
+    with pytest.raises(PackageError, match="concept scheme citation differs from the manifest"):
+        read_package(copy)
 
 
 def test_a_member_naming_another_book_is_refused(folder: Path, tmp_path: Path) -> None:

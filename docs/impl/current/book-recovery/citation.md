@@ -18,14 +18,10 @@ directory, as for the multi-scan commands. Identification needs the structure, w
 `book-ocr structure` writes. It is not a stage: it never enters a stage key and never changes
 recovered text. A rerun over unchanged inputs leaves both records byte for byte as they were.
 
-Shipped: the identity record, the text key, the local rules for every bibliographic field, the
-optional local model, adoption, the relations, the assisted method (`--assist`, `--proposal`,
-`make identify-scan`), the citation in every published artifact (vault, corpus, scan
-condition, package), and the multi-scan integration (each scan's citation and every pair's
-relation in the comparison, the merge refusal of another edition, `derived_from` on a merged
-result, and the approval's identity check; [multi-scan recovery](multi-scan.md)). Not shipped
-yet: the citation in the knowledge notes and the SKOS scheme, the open `document-citation`
-task in the [plan](../../plan.md).
+The citation follows the result into the reading vault, its ontology profiles, the native SKOS
+scheme, the corpus, the scan condition, and the knowledge package. Multi-scan comparison names
+every input and reports each pair's relation. Merged results record `derived_from`, and approval
+checks the merged identity. [Multi-scan recovery](multi-scan.md)
 
 ## Identity record
 
@@ -152,8 +148,8 @@ character becomes its own syllable.
 
 ## Published citation
 
-Every publication reads the run through `recovery/publication/published.py`, which attaches the
-identity from `recovery/identity/current.py`. The record is used when it describes this source,
+Publication from a recovery run uses `recovery/publication/published.py` to attach the identity
+from `recovery/identity/current.py`. The record is used when it describes this source,
 its anchors file exists, and its structure, resolved-text, and declaration digests equal the
 run's now; otherwise the run is identified again with the local rules, as `book-ocr identify`
 without a model, keeping the language the old record named. Render, project, the knowledge
@@ -163,29 +159,32 @@ identifies the book before it renders and prints the citation in its summary.
 
 | Artifact | What carries the citation |
 | --- | --- |
-| Vault | Default folder `<run>/vault/<folder name>/` (`--out` still chooses another). The contents, content, list, and page-index notes carry `citation` and `extended_name` properties, and the contents note opens with the citation. The processing report and `metadata/validation.json` name it and its level. |
+| Vault | Default folder `<run>/vault/<folder name>/` (`--out` still chooses another). The contents, content, list, and page-index notes carry `citation` and `extended_name` properties, as does each knowledge note with properties in an ontology profile. The contents note opens with the citation. The processing report and `metadata/validation.json` name it and its level. |
+| Native SKOS | The Open Ontologies vault and `knowledge-graph` export write `ontology/book.ttl` with `dcterms:bibliographicCitation` on the native concept scheme. The package includes the same property on its SKOS scheme. |
+| Cross-book vault | Each shared-concept hub under `hubs/` has a `citations` property drawn from the member books' rendered contents notes. Each source appears once per hub, so two sources with the same citation contribute two entries. Accepted mappings and explicit reviewer decisions still determine group membership. |
 | Corpus | Each document opens with front matter `title: "<extended name>"`; `diagnostics.text_start` is where its recovered text begins, and every offset counts from the start of the file. The metadata sidecar adds `document_citation`, `extended_name`, `identity_level`, and `text_key`. |
 | Scan condition | `book-ocr.scan-condition` 1.1.0 adds `document_citation`; 1.0.0 still reads. |
 | Package | `book-ocr.knowledge-package` 2.1.0 adds an `identity` block (citation, level, folder name, primary ISBN, text key) and the members `identity/document_identity.json` and `identity/content_anchors.json`; its default slug is the folder name. |
 
-An extended name is the note's or document's heading, `In:` the citation, its printed pages,
-and its PDF pages, with `(part N of M)` for a capped section split into parts
-(`vault/notes/citation.py`). The front matter shifts no recovered text: the projection without
-it is the text after `text_start`. Reference, index, language, and ontology scanners read the
+Reading notes and corpus documents name their heading, the citation, and their printed and PDF
+page ranges. Sections split by the cap include `(part N of M)`. Profile knowledge notes use
+`<heading>. In: <citation>`. The concepts hub keeps its plain Markdown heading.
+The projected text after `text_start` equals the projection with the front matter removed.
+Reference, index, language, and ontology scanners read the
 document with its front matter blanked (`ProjectedDocument.recovered`), so the citation is
 never itself scanned as a reference or a term. A page's `n_chars` counts recovered text only.
 
-The vault check (`validate/citation.py`) reports `citation-mismatch` when a content note or the
-contents note lacks the citation, when any note's citation differs from the identity record, or
-when an extended name does not hold it. Package verification (`knowledge_package/identity.py`)
-refuses a 2.1.0 package whose identity member differs from its manifest's block, a metadata
-sidecar or scan condition naming another citation, or a document not opening with its extended
-name. A 2.0.0 package still verifies: the contract catalog keeps the earlier package and
-scan-condition versions with pinned schema digests (`contracts/previous.py`), and a 2.0.0 manifest
-with an identity block or identity members is refused. The knowledge notes (concepts,
-taxonomy) keep exactly the properties their ontology profile defines and carry no citation; the
-`llb.pdf-citations` and `kn-ontology` contracts did not change. The multi-scan approval reads
-the vault validation from `vault/<folder name>/`, or from the earlier quick-start's `vault/`.
+`book-ocr validate` checks reading notes under `citation-mismatch` and knowledge notes and
+Turtle under `ontology-profile`. `book-ocr validate-corpus` reconstructs hub notes from the
+nested books. `book-ocr validate-package` requires the sole 2.1.0 SKOS scheme to carry exactly the
+manifest's citation and checks that the identity member, the scan condition, and the documents and
+their sidecars agree with the manifest. A 2.0.0 package still verifies against its pinned
+contract digests. Re-render ontology-profile vaults and rebuild any corpus vaults and preview
+2.1.0 packages written before knowledge-view citations were added.
+[Knowledge-view acceptance](../../records/0083-document-citation-document-citation-knowledge-views.md)
+
+The multi-scan approval reads validation from `vault/<folder name>/` or from the earlier
+quick-start's `vault/`.
 
 ## Measured on a development scan
 
@@ -219,7 +218,8 @@ could defeat the name rule in other ways, and the full target-scan run under
 
 Publication of the same run was measured on 2026-12-11 on the same host. Render, project, and
 package ran on the CPU only; publication has no GPU stage, and each took about two seconds.
-The identity record was current, so publication left it byte for byte unchanged. The vault
+This run predates citation support in the knowledge views. The identity record was current,
+so publication left it byte for byte unchanged. The vault
 landed in `vault/space-mission-engineering-wertz-2011/`. Of its 20 Markdown notes, 17 carried
 the citation: the contents, the 12 content notes, the three lists, and the page index. The
 three without it were the concept hub, the ontology records note, and the term-candidates

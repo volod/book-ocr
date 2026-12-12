@@ -64,16 +64,19 @@ def vault_ontology(
         assets[MAPPINGS_RELATIVE] = taxonomy_json(alignment).encode("ascii")
         add_mapping_notes(notes, record.concepts, alignment, MAPPINGS_RELATIVE, links, BOOK_VAULT)
     if profile is not None:
+        citation = ctx.citation or None
         entities: list[EntityNode] = []
         if profile == OntologyProfile.OPEN_ONTOLOGIES:
             graph = term_graph(source, record, candidates, alignment)
-            assets[TURTLE_PATH] = skos_turtle(graph).encode("ascii")
+            assets[TURTLE_PATH] = skos_turtle(graph, citation=citation).encode("ascii")
             entities = [node for node in graph.nodes if isinstance(node, EntityNode)]
         elif profile == OntologyProfile.ONTOMARK:
             entities = list(entity_nodes(source, candidates))
         paths = concept_paths(record.concepts, BOOK_VAULT)
         taxonomy = VaultTaxonomy(alignment, paths, BOOK_VAULT)
-        assets.update(apply_profile(profile, notes, record, taxonomy, ctx.book, entities))
+        assets.update(
+            apply_profile(profile, notes, record, taxonomy, ctx.book, entities, citation=citation)
+        )
     if notes:
         notes[RECORDS_NOTE] = _records_note(record, candidates, sorted(assets), set(notes))
     return assets, notes

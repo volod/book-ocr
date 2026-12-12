@@ -116,9 +116,9 @@ def write_package(
     _write(staging, ONTOLOGY_MEMBER, ontology_json(records.ontology.model_copy(update=stamp)))
     _write(staging, MAPPINGS_MEMBER, taxonomy_json(alignment.model_copy(update=stamp)))
     _write(staging, GRAPH_MEMBER, graph_json(graph))
-    _write(staging, SKOS_MEMBER, skos_turtle(graph))
-    _write(staging, SUMMARY_MEMBER, _json(summary.model_dump(mode="json")))
     identity = _copy_identity(run_dir, staging)
+    _write(staging, SKOS_MEMBER, skos_turtle(graph, citation=identity.citation))
+    _write(staging, SUMMARY_MEMBER, _json(summary.model_dump(mode="json")))
     files = staged_files(staging)
     manifest = _manifest(
         run_dir,

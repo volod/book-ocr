@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pymupdf
 import pytest
+import yaml
 from kn_ontology.contracts.corpus_graph import (
     CORPUS_GRAPH_SCHEMA_ID,
     CorpusKnowledgeGraph,
@@ -16,18 +17,24 @@ from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
 from book_ocr.contracts.catalog import read_current
+from book_ocr.contracts.identity import FieldValue, IdentityDeclarations
 from book_ocr.knowledge.corpus.build import build_corpus
 from book_ocr.knowledge.corpus.publication import read_book_publication
 from book_ocr.knowledge.corpus.validate import validate_corpus
 from book_ocr.knowledge.taxonomy.build import align_taxonomy
 from book_ocr.knowledge.taxonomy.decisions import save_mapping_decision
 from book_ocr.recovery.document.structure.build import build_structure
+from book_ocr.recovery.identity.fields.declared import write_declarations
+from book_ocr.recovery.identity.record import read_identity
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
 from book_ocr.recovery.review.build import build_review_queue
 from book_ocr.recovery.review.lock import review_lock
 from book_ocr.testing import ontology_pages as planted
 from book_ocr.testing.taxonomy_scheme import ROOT, TABLE, manifest, planted_schemes
 from tests.helpers.synthetic_publish import _snapshot
+
+_TITLE = "Orbital Design: An Engineer's \u00c9dition"
+_ISBN = "9780306406157"
 
 
 def _second_run(tmp_path: Path) -> Path:
@@ -78,6 +85,13 @@ def corpus_inputs(
     right = _second_run(root)
     schemes = planted_schemes(root)
     for run in (planted_run, right):
+        write_declarations(
+            run,
+            IdentityDeclarations(
+                title=FieldValue(value=_TITLE, normalized=_TITLE, provenance="operator"),
+                isbn=FieldValue(value=_ISBN, normalized=_ISBN, provenance="operator"),
+            ),
+        )
         align_taxonomy(run, schemes)
         for target in (ROOT + "geo", "direct"):
             _verdict(run, target, "accepted")
@@ -92,7 +106,7 @@ def corpus_inputs(
 def test_cli_groups_only_accepted_reference_memberships(
     corpus_inputs: tuple[Path, Path, Path], tmp_path: Path
 ) -> None:
-    left, right, _ = corpus_inputs
+    left, right, run = corpus_inputs
     output = tmp_path / "corpus"
     runner = CliRunner()
     command = ["corpus-graph", str(right), str(left), "--out", str(output)]
@@ -105,6 +119,17 @@ def test_cli_groups_only_accepted_reference_memberships(
     graph = read_current(data)
     assert isinstance(graph, CorpusKnowledgeGraph)
     assert [book.slug for book in graph.books] == ["left", "right"]
+    identity = read_identity(run)
+    assert identity is not None and _TITLE in identity.citation
+    assert len(graph.hubs) == 2
+    for hub in graph.hubs:
+        assert {row.source_sha256 for row in hub.members} == {
+            book.source_sha256 for book in graph.books
+        }
+        text = (output / f"hubs/{hub.hub_id}.md").read_text(encoding="ascii")
+        assert text.startswith("---\n")
+        props = yaml.safe_load(text[4:].split("\n---\n", 1)[0])
+        assert props["citations"] == [identity.citation, identity.citation]
     _check_reference_members(graph, left, right)
     _check_homonym(graph, left, right)
     nested = output / "books/left/concepts/geostationary-orbit.md"
@@ -223,9 +248,15 @@ def test_review_membership_and_failed_publication(
     assert _snapshot(output) == snapshot
 
     hub = output / "hubs/review-same-orbit.md"
-    hub.write_bytes(hub.read_bytes().replace(b"#^", b"#^missing-", 1))
-    with pytest.raises(ValueError, match="artifact differs"):
-        validate_corpus(output)
+    original = hub.read_bytes()
+    assert original.startswith(b"---\ncitations:")
+    for changed in (
+        original.split(b"\n---\n", 1)[1],
+        original.replace(b"#^", b"#^missing-", 1),
+    ):
+        hub.write_bytes(changed)
+        with pytest.raises(ValueError, match="artifact differs"):
+            validate_corpus(output)
 
 
 def test_duplicate_inputs_and_unmanaged_destination_are_refused(

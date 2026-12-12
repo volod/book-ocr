@@ -517,10 +517,15 @@ Edges that would introduce a broader cycle appear with evidence under `review/on
 Ontomark's `subclass-of` uses source-asserted broader relations. Index sub-entries, part-whole
 relations, and accepted mappings appear as annotations.
 
+Every profile note with properties carries `citation` and `extended_name`. Open Ontologies
+also puts `dcterms:bibliographicCitation` on the native scheme in `ontology/book.ttl`.
+[Published citation](citation.md#published-citation)
+
 The vault check reads the profile from `metadata/render.json`. It checks flat YAML, ontology
 properties and inline relations, quoted links and evidence anchors, the tag dictionary's
-references and broader hierarchy, and the Open Ontologies Turtle labels. The planted fixture
-checks accepted, rejected and proposed mappings, metadata failure cases, and byte stability
+references and broader hierarchy, the source citation and extended names, and the Open Ontologies
+Turtle labels and scheme citation. The planted fixture checks accepted, rejected and proposed
+mappings, metadata failure cases, and byte stability
 across a ledger resume and re-render. See the
 [task record](../../records/0047-pdf-source-ontology-book-ontology-obsidian-profiles.md)
 for the full-scan check and the [review guide](../../../guide/obsidian-review.md#7-choose-a-metadata-profile)
