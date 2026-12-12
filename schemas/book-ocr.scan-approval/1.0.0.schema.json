@@ -251,6 +251,11 @@
       "title": "Checks",
       "type": "array"
     },
+    "citation": {
+      "minLength": 1,
+      "title": "Citation",
+      "type": "string"
+    },
     "decided_at": {
       "minLength": 1,
       "title": "Decided At",
@@ -326,6 +331,7 @@
     "kind",
     "run_id",
     "source_sha256",
+    "citation",
     "artifacts",
     "checks",
     "seed",

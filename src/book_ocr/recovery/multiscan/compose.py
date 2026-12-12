@@ -24,8 +24,11 @@ def merged_pdf_path(out_dir: Path) -> Path:
     return out_dir / MERGED_SOURCE_DIRNAME / MERGED_PDF
 
 
-def compose_merge(compared: Compared, out_dir: Path) -> MergePlan:
-    """Write the merged PDF under `out_dir` and return its plan (no run yet)."""
+def compose_merge(compared: Compared, out_dir: Path, override_reason: str = "") -> MergePlan:
+    """Write the merged PDF under `out_dir` and return its plan (no run yet).
+
+    ``override_reason`` is why inputs that are not one edition are merged anyway.
+    """
     import pymupdf
 
     profiles = compared.profiles
@@ -65,10 +68,13 @@ def compose_merge(compared: Compared, out_dir: Path) -> MergePlan:
                 label=profile.label,
                 run_dir=str(profile.run_dir.resolve()),
                 source_sha256=profile.config.source.sha256,
+                citation=compared.record.scans[index].citation,
             )
             for index, profile in enumerate(profiles)
         ],
         pages=pages,
         merged_sha256=sha256_file(target),
         missing_everywhere=list(compared.record.missing_everywhere),
+        relations=list(compared.record.relations),
+        override_reason=override_reason,
     )

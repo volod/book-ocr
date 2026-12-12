@@ -647,13 +647,18 @@ make merge-scan .data/book-ocr/quick-start.scan-a.<id> .data/book-ocr/quick-star
 make approve-scan .data/book-ocr/merge-scan.<id>
 ```
 
-`compare-scan` prints one line per scan and the recommendation. It writes
+`compare-scan` prints each scan's citation, how each pair of scans relates (the relation
+`identify-match` prints), one line per scan, and the recommendation. It writes
 `scan-comparison.md` and `scan-comparison.json` under `$DATA_DIR/book-ocr/scan-compare-<time>/`,
 or under `SCAN_OUT`. The report shows each scan's pages, pages held twice, failed, blank, dark,
 partial, and turned pages, uncertain spans per thousand words, and the printed pages it lacks. It
 also counts the pages only that scan holds and the pages it reads best, and lists the pages
-decided by quality. A result is a quick-start work directory, a merge output, or a run
-directory. Pass any number of results.
+decided by quality. A scan whose identity record is missing or stale is identified first with
+the local rules, as publication does. The recommendation names any pair that is not one
+edition (`other-edition` or `conflict`), and any pair the records leave `uncertain` or
+`unrelated`, for you to check. A supplement scan of missing pages shares no text and reads
+`unrelated`. A result is a quick-start work directory, a merge output, or a run directory.
+Pass any number of results.
 
 `merge-scan` copies the best page of each printed page into `merge-scan.<id>/source/merged.pdf`
 and records where each page came from in `merge-plan.json`. It then recovers the merged PDF
@@ -661,9 +666,16 @@ under the first result's profile, reusing the readings of every input, and runs 
 quick-start review, vault, corpus, and package steps on it. Put the scan you trust most first.
 If it stops, run it again with `SCAN_OUT=<the printed directory>` to resume. The same command
 without Make is `book-ocr scan-merge --in A --in B --out DIR`, with `--dry-run` to write only
-the comparison, plan, and merged PDF.
+the comparison, plan, and merged PDF. The merge refuses inputs that are not one edition: it
+writes the comparison and exits `2`. If you merge them anyway, state why with
+`SCAN_OVERRIDE_EDITION=<reason>` (`--override-edition <reason>`); the plan records the reason.
+The merged result is identified from its own pages, and its identity record names each input's
+citation in `derived_from`.
 
-`approve-scan` lists the computed checks, asks you to accept each warning, and shows a sample
+`approve-scan` first shows the result's citation and asks whether it names the book you hold.
+Answering no fails the identity check, so the result cannot be approved until you correct the
+fields with `make identify-scan`. It then lists the computed checks, asks you to accept each
+warning, and shows a sample
 of pages, each with the paths of its page image and recovered text, and asks whether each
 matches. It then offers a second opinion and records your verdict in `<run>/approval/`. For a
 second opinion it writes `approval/prompt.md`. Ask Claude Code in this project to follow that
@@ -674,6 +686,7 @@ refused while a failed check is not accepted with a reason.
 | Variable | Meaning | Default |
 | --- | --- | --- |
 | `SCAN_OUT` | Output directory of `compare-scan` or `merge-scan`; a merge resumes in it | a new directory under `$DATA_DIR/book-ocr/` |
+| `SCAN_OVERRIDE_EDITION` | Why `merge-scan` merges inputs that are not one edition | unset: such a merge is refused |
 | `SCAN_SAMPLE` | Pages `approve-scan` asks about | `8` |
 | `SCAN_SEED` | Sample seed | derived from the run id |
 | `SCAN_REVIEWER` | Your name in the approval record | your login name |
@@ -681,8 +694,8 @@ refused while a failed check is not accepted with a reason.
 
 `approve-scan` exits `0` for a recorded approval, `1` for another verdict, a deferred one, or
 (with `SCAN_STATUS=1`) an approval that is missing or stale, and `2` when the result cannot be
-read. An approval goes stale when its configuration, structure, quality manifest, review queue,
-decisions, vault check, package, or merge plan changes.
+read. An approval goes stale when its configuration, identity record, structure, quality
+manifest, review queue, decisions, vault check, package, or merge plan changes.
 
 ## Pilot selection
 

@@ -24,8 +24,9 @@ compare-scan: ## Compare recovered scans of one edition (make compare-scan RESUL
 	if [ -n "$(SCAN_OUT)" ]; then args+=(--out "$(SCAN_OUT)"); fi; \
 	$(BOOK_OCR) scan-compare "$${args[@]}"
 
-merge-scan: ## Merge the best pages of recovered scans and publish them (make merge-scan RESULT RESULT...; SCAN_OUT= resumes)
-	@SCAN_OUT="$(SCAN_OUT)" bash "$(PROJECT_ROOT)/scripts/multi-scan/merge.sh" $(multiscan_quoted)
+merge-scan: ## Merge the best pages of recovered scans and publish them (make merge-scan RESULT RESULT...; SCAN_OUT= resumes; SCAN_OVERRIDE_EDITION=<reason> merges another edition)
+	@SCAN_OUT="$(SCAN_OUT)" SCAN_OVERRIDE_EDITION="$(SCAN_OVERRIDE_EDITION)" \
+		bash "$(PROJECT_ROOT)/scripts/multi-scan/merge.sh" $(multiscan_quoted)
 
 approve-scan: ## Assisted approval of one result (make approve-scan RESULT; SCAN_SAMPLE=8, SCAN_SEED=, SCAN_REVIEWER=, SCAN_STATUS=1)
 	@$(REQUIRE_BOOK_OCR)

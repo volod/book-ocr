@@ -139,6 +139,77 @@
       "title": "Recommendation",
       "type": "object"
     },
+    "ScanRelation": {
+      "additionalProperties": false,
+      "description": "How two input scans relate by their identity records, and the numbers behind it.",
+      "properties": {
+        "jaccard": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Jaccard"
+        },
+        "other_scan": {
+          "minimum": 0,
+          "title": "Other Scan",
+          "type": "integer"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "same-scan",
+            "same-edition",
+            "conflict",
+            "same-text",
+            "part-of",
+            "contains",
+            "other-edition",
+            "unrelated",
+            "uncertain"
+          ],
+          "title": "Relation",
+          "type": "string"
+        },
+        "scan": {
+          "minimum": 0,
+          "title": "Scan",
+          "type": "integer"
+        },
+        "shared_isbns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Shared Isbns",
+          "type": "array"
+        },
+        "shared_tokens": {
+          "minimum": 0,
+          "title": "Shared Tokens",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scan",
+        "other_scan",
+        "relation",
+        "reason",
+        "shared_tokens"
+      ],
+      "title": "ScanRelation",
+      "type": "object"
+    },
     "ScanSummary": {
       "additionalProperties": false,
       "description": "One input scan, as the comparison read it.",
@@ -147,6 +218,11 @@
           "minimum": 0,
           "title": "Blank Pages",
           "type": "integer"
+        },
+        "citation": {
+          "minLength": 1,
+          "title": "Citation",
+          "type": "string"
         },
         "content_words": {
           "minimum": 0,
@@ -167,6 +243,16 @@
           "minimum": 0,
           "title": "Failed Pages",
           "type": "integer"
+        },
+        "identity_level": {
+          "enum": [
+            "isbn",
+            "title",
+            "content",
+            "scan"
+          ],
+          "title": "Identity Level",
+          "type": "string"
         },
         "label": {
           "minLength": 1,
@@ -266,6 +352,8 @@
         "label",
         "run_dir",
         "source_sha256",
+        "citation",
+        "identity_level",
         "pdf_pages",
         "slots_held",
         "shared_slots",
@@ -428,6 +516,14 @@
     "recommendation": {
       "$ref": "#/$defs/Recommendation"
     },
+    "relations": {
+      "items": {
+        "$ref": "#/$defs/ScanRelation"
+      },
+      "minItems": 1,
+      "title": "Relations",
+      "type": "array"
+    },
     "scans": {
       "items": {
         "$ref": "#/$defs/ScanSummary"
@@ -461,6 +557,7 @@
     "kind",
     "scans",
     "slots",
+    "relations",
     "recommendation"
   ],
   "title": "ScanComparison",

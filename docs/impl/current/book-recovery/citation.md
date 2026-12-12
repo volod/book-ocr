@@ -20,8 +20,11 @@ recovered text. A rerun over unchanged inputs leaves both records byte for byte 
 
 Shipped: the identity record, the text key, the local rules for every bibliographic field, the
 optional local model, adoption, the relations, the assisted method (`--assist`, `--proposal`,
-`make identify-scan`), and the citation in every published artifact (vault, corpus, scan
-condition, package). Not shipped yet: the multi-scan integration, the open `document-citation`
+`make identify-scan`), the citation in every published artifact (vault, corpus, scan
+condition, package), and the multi-scan integration (each scan's citation and every pair's
+relation in the comparison, the merge refusal of another edition, `derived_from` on a merged
+result, and the approval's identity check; [multi-scan recovery](multi-scan.md)). Not shipped
+yet: the citation in the knowledge notes and the SKOS scheme, the open `document-citation`
 task in the [plan](../../plan.md).
 
 ## Identity record
@@ -33,8 +36,10 @@ folder name, the first heading outside the contents pages, the level (`isbn`, `t
 `content`, or `scan`), every bibliographic field with its provenance and page evidence, the
 rejected candidates, the text key, the scan (digest, PDF pages, printed coverage, repeated
 pages), earlier citations as `aliases`, and the digests of the structure, resolved text, model
-answer, and declarations it was computed from. The contract refuses a level that its evidence
-does not support.
+answer, and declarations it was computed from. For a merged run, `scan.merged` is true and
+`derived_from` lists each input's citation and source digest from the merge plan whose merged
+digest is the run's source digest (`multiscan/plan.py`); the citation itself is read from the
+merged run's own pages. The contract refuses a level that its evidence does not support.
 
 ## Text key
 
@@ -135,7 +140,10 @@ cannot settle a field. Nothing is sent anywhere by the product.
 ## Citation and folder
 
 `cite.py` builds the citation form of the specification, with the text key when the citation
-has neither an ISBN nor both a creator and a year, and the unidentified form otherwise. The
+has neither an ISBN nor both a creator and a year, and the unidentified form otherwise. Without
+a title, `Untitled book` stands in the title's place and keeps the edition, so a scan that lacks
+its title page but prints a colophon reads `Untitled book (2nd ed.). (2019). <publisher>. ISBN
+<isbn>.`. The
 vault folder name is the ASCII title words cut at 60 characters, `ed<N>`, the first creator's
 family name, and the year, as far as they are known. A result without any field gets the PDF
 stem and the first eight hex digits of the source SHA-256 digest. Transliteration uses
@@ -230,7 +238,11 @@ the other and less than half of the other's lie in it; `other-edition` when the 
 first creator agree and the year or edition differ; `same-text` at anchor Jaccard 0.3 or more,
 naming any field that differs; `same-edition` when the title, first creator, and year agree on
 both; `same-text` on two shared tokens; `unrelated` below Jaccard 0.05 with no shared work; and
-`uncertain`. `adopt.py` copies the other result's fields, with `adopted` provenance, only for
+`uncertain`. The multi-scan comparison relates every pair of its inputs this way, and the merge
+refuses a pair that reads `other-edition` or `conflict` unless the operator states a reason
+([multi-scan recovery](multi-scan.md#merge)). `identify-match` and the comparison identify a
+result again with the local rules when its record is missing or stale, as publication does.
+`adopt.py` copies the other result's fields, with `adopted` provenance, only for
 `same-edition`, `same-text`, `part-of`, and `same-scan`, and only from a result that has
 bibliographic fields.
 
@@ -243,7 +255,8 @@ with title, copyright, contents, and body pages. Their scans are complete, witho
 matter and misreading 5% of words, repeating pages, extended, a chapter fragment, with a
 misread ISBN, a second edition with a fifth of its text changed, and unrelated. Every scan gets
 its planted citation and relation to the complete scan. `tests/cli/test_identify.py` covers the
-commands.
+commands. `test_cite.py` pins `Untitled book` in the title's place with the edition kept, with
+and without creators.
 
 `tests/recovery/identity/test_publication.py` publishes the planted Latin edition without an
 identity record: the vault lands in its citation folder, every reading note and the report carry

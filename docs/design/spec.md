@@ -989,7 +989,12 @@ every planted slot once, in printed order, with each page from its planted winne
 every recognition stage from the inputs and recover the planted text of every page. An interactive
 approval session driven by scripted answers must write a valid record, refuse an approval while a
 check fails unless the operator overrides it with a stated reason, fold in an agent verdict file,
-and turn stale when an approved artifact changes.
+and turn stale when an approved artifact changes. With document citations, the worn scan's cover
+is the title page, and the edition's last page prints a colophon with its year, edition, and
+ISBN. The two scans must read `same-edition`. A scan of the next edition, the same text under
+another year, edition, and ISBN, must read `other-edition`, and the merge must refuse it until
+the operator states why. The approval of the merged result must show its citation and its
+inputs as a check.
 
 Negative result. If whole-page selection cannot beat the better single scan on the synthetic
 edition, the capability ships only the comparison. The merge question then goes to the

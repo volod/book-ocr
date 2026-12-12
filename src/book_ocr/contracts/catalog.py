@@ -42,13 +42,9 @@ from book_ocr.contracts.identity import (
 )
 from book_ocr.contracts.identity_proposal import PROPOSAL_SCHEMA_ID, IdentityProposal
 from book_ocr.contracts.multiscan import (
-    AGENT_VERDICTS_SCHEMA_ID,
-    APPROVAL_SCHEMA_ID,
     COMPARISON_SCHEMA_ID,
     MERGE_PLAN_SCHEMA_ID,
-    ApprovalVerdicts,
     MergePlan,
-    ScanApproval,
     ScanComparison,
 )
 from book_ocr.contracts.package import (
@@ -91,6 +87,12 @@ from book_ocr.contracts.review import (
     ReviewQueue,
 )
 from book_ocr.contracts.run import BookOcrRunConfig, BookPageManifest, BookStageRecord
+from book_ocr.contracts.scan_approval import (
+    AGENT_VERDICTS_SCHEMA_ID,
+    APPROVAL_SCHEMA_ID,
+    ApprovalVerdicts,
+    ScanApproval,
+)
 from book_ocr.contracts.scan_condition import (
     SCAN_CONDITION_SCHEMA_ID,
     SCAN_CONDITION_SCHEMA_VERSION,
@@ -246,12 +248,12 @@ FAMILIES: tuple[ContractFamily, ...] = (
     ),
     ContractFamily(
         COMPARISON_SCHEMA_ID,
-        "Pages of two or more scans of one edition aligned into slots, ranked, with a choice.",
+        "Pages of two or more scans of one edition aligned, ranked, and related, with a choice.",
         ScanComparison,
     ),
     ContractFamily(
         MERGE_PLAN_SCHEMA_ID,
-        "The source page of every page of a merged scan, and the run that recovered it.",
+        "The source page of every page of a merged scan, its inputs' citations, and its run.",
         MergePlan,
     ),
     ContractFamily(

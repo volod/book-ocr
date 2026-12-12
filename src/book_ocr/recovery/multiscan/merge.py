@@ -1,6 +1,8 @@
 """Merge two or more recovered scans: compare, compose the merged PDF, and recover it.
 
-The merged PDF runs under the first input's stage profile with every input run offered for
+The merge refuses inputs whose identity records say they are not one edition (`other-edition`
+or `conflict`) unless the operator states why they are merged anyway; the comparison is written
+first, so the report shows why. The merged PDF runs under the first input's stage profile with every input run offered for
 reuse, so a page whose image is unchanged takes its committed readings and only the stages that
 read the source repeat. The run directory is recorded in the plan before recognition starts, so
 a stopped merge resumes from the same output directory. The finished run gets its structure and
@@ -11,11 +13,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from book_ocr.contracts.multiscan import MergePlan
+from book_ocr.contracts.multiscan import MergePlan, ScanComparison, ScanRelation
 from book_ocr.recovery.document.structure.build import build_structure
 from book_ocr.recovery.multiscan.compare import compare_results
 from book_ocr.recovery.multiscan.compose import compose_merge, merged_pdf_path
-from book_ocr.recovery.multiscan.constants import MERGE_PLAN_JSON, MERGED_RUNS_DIRNAME
+from book_ocr.recovery.multiscan.constants import MERGED_RUNS_DIRNAME
+from book_ocr.recovery.multiscan.plan import plan_path, read_plan, write_plan
+from book_ocr.recovery.multiscan.relations import refused
 from book_ocr.recovery.multiscan.report import write_comparison
 from book_ocr.recovery.multiscan.results import resolve_run
 from book_ocr.recovery.pipeline.cache import read_record
@@ -25,7 +29,11 @@ from book_ocr.recovery.pipeline.runner import new_run_dir, resume_run, start_run
 from book_ocr.recovery.review.build import build_review_queue
 from book_ocr.recovery.stages import StageRegistry
 from book_ocr.recovery.stages.recognize import RECOGNITION_STAGES
-from book_ocr.support.fsutil import atomic_write_text, sha256_file
+from book_ocr.support.fsutil import sha256_file
+
+
+class MergeRefusedError(ValueError):
+    """The inputs are not one edition and no reason to merge them anyway was given."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,18 +43,6 @@ class MergeOutcome:
     run_dir: Path | None
 
 
-def plan_path(out_dir: Path) -> Path:
-    return out_dir / MERGE_PLAN_JSON
-
-
-def read_plan(path: Path) -> MergePlan:
-    return MergePlan.model_validate_json(path.read_text(encoding="utf-8"))
-
-
-def write_plan(path: Path, plan: MergePlan) -> None:
-    atomic_write_text(path, plan.model_dump_json(indent=2) + "\n")
-
-
 def merge_results(
     results: Sequence[Path],
     out_dir: Path,
@@ -54,8 +50,12 @@ def merge_results(
     labels: Sequence[str] = (),
     dry_run: bool = False,
     registry: StageRegistry | None = None,
+    override_reason: str = "",
 ) -> MergeOutcome:
-    """Plan the merge (or reuse the plan already in `out_dir`), then recover the merged PDF."""
+    """Plan the merge (or reuse the plan already in `out_dir`), then recover the merged PDF.
+
+    ``override_reason`` lets inputs that are not one edition be merged, and is recorded.
+    """
     path = plan_path(out_dir)
     if path.is_file():
         plan = read_plan(path)
@@ -64,7 +64,10 @@ def merge_results(
     else:
         compared = compare_results(results, labels)
         write_comparison(compared.record, out_dir)
-        plan = compose_merge(compared, out_dir)
+        blocked = refused(compared.record.relations)
+        if blocked and not override_reason.strip():
+            raise MergeRefusedError(_refusal(compared.record, blocked))
+        plan = compose_merge(compared, out_dir, override_reason.strip() if blocked else "")
         write_plan(path, plan)
     if dry_run:
         return MergeOutcome(plan, path, None)
@@ -120,6 +123,18 @@ def reuse_counts(run_dir: Path) -> tuple[int, int]:
             else:
                 recomputed += 1
     return reused, recomputed
+
+
+def _refusal(record: ScanComparison, blocked: list[ScanRelation]) -> str:
+    pairs = "; ".join(
+        f"{record.scans[row.scan].label} and {record.scans[row.other_scan].label}: "
+        f"{row.relation} ({row.reason})"
+        for row in blocked
+    )
+    return (
+        f"the inputs are not one edition ({pairs}); merge them only with a stated reason "
+        "(book-ocr scan-merge --override-edition REASON, make merge-scan SCAN_OVERRIDE_EDITION=)"
+    )
 
 
 def _same_inputs(plan: MergePlan, results: Sequence[Path]) -> None:

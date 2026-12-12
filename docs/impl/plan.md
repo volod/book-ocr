@@ -18,31 +18,6 @@ external and manual dependencies before starting.
 
 ### Document citation -- `document-citation`
 
-#### document-citation-multiscan
-
-The multi-scan comparison guesses whether two scans are one edition from shared pages alone,
-and a merged result does not say what it was made from.
-
-- Serves: `document-citation` -- [Document citation](../design/spec.md#document-citation)
-- Agent status: CLEAR
-- Dependencies: none.
-- User-visible outcome: `make compare-scan` prints each pair's relation and every scan's
-  citation, and `make merge-scan` refuses a pair the identity records read as `other-edition`
-  or `conflict` unless overridden. The merged result names its inputs' citations, and approval
-  shows the identity as a check.
-- Scope boundary: The comparison, merge plan, and approval records and their reports; the merge
-  refusal and its override; `derived_from`; the approval identity check and its question. The
-  page ranking and slot alignment do not change.
-- Data and artifact paths: the comparison, merge, and approval outputs named in
-  [multi-scan recovery](current/book-recovery/multi-scan.md).
-- Execution path: `src/book_ocr/recovery/multiscan/`, the multi-scan contracts, and their tests
-  on the worn and clean synthetic scans, with a title page planted on the worn scan.
-- Acceptance gates: The worn and clean synthetic scans read `same-edition`. A planted second
-  edition is refused by the merge without the override. The merged result carries the worn
-  scan's citation and both inputs in `derived_from`. An approval of the merged result
-  lists the identity check.
-- Documentation target: [Multi-scan recovery](current/book-recovery/multi-scan.md).
-
 #### document-citation-knowledge-views
 
 The knowledge notes, the SKOS scheme, and the cross-source hub notes do not name the book they
@@ -86,7 +61,7 @@ or approved.
 
 - Serves: `multi-scan-recovery` -- [Multi-scan recovery](../design/spec.md#multi-scan-recovery)
 - Agent status: RUN NEEDED
-- Requires: `document-citation-multiscan`, `document-citation-knowledge-views`
+- Requires: `document-citation-knowledge-views`
 - Dependencies: Two full quick-start runs on the GPU host, one per development scan, under
   `$DATA_DIR/book-ocr/`; the commands are
   [multi-scan recovery](current/book-recovery/multi-scan.md).

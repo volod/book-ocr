@@ -1,12 +1,14 @@
 """The one-line choice a comparison ends with, and what each scan contributes to a merge."""
 
 from collections import Counter
+from collections.abc import Sequence
 
-from book_ocr.contracts.multiscan import Contribution, Recommendation, ScanSummary
+from book_ocr.contracts.multiscan import Contribution, Recommendation, ScanRelation, ScanSummary
 from book_ocr.recovery.multiscan.align import Alignment, Slot
 from book_ocr.recovery.multiscan.constants import SHARED_SHARE
 from book_ocr.recovery.multiscan.ranges import printed_ranges
 from book_ocr.recovery.multiscan.rank import Ranked
+from book_ocr.recovery.multiscan.relations import identity_text
 
 
 def recommend(
@@ -14,8 +16,13 @@ def recommend(
     alignment: Alignment,
     ranked: tuple[Ranked, ...],
     use_share: float,
+    relations: Sequence[ScanRelation] = (),
 ) -> Recommendation:
-    """Use the best complete scan when one leads almost every slot it holds; else merge."""
+    """Use the best complete scan when one leads almost every slot it holds; else merge.
+
+    The summary ends with a caution for each scan that may be another edition, by its shared
+    pages and by its identity record's relation to the others.
+    """
     pairs = list(zip(alignment.slots, ranked, strict=True))
     eligible: list[tuple[float, float, int]] = []
     for summary in summaries:
@@ -33,16 +40,21 @@ def recommend(
         return Recommendation(
             action="use",
             scan=chosen.scan,
-            summary=_use_text(chosen, summaries, pairs) + _edition_text(summaries),
+            summary=_use_text(chosen, summaries, pairs) + _cautions(summaries, relations),
             contributions=contributions,
         )
     base = max(contributions, key=lambda item: (item.slots, -item.scan))
     return Recommendation(
         action="merge",
         scan=base.scan,
-        summary=_merge_text(base, summaries, contributions, len(pairs)) + _edition_text(summaries),
+        summary=_merge_text(base, summaries, contributions, len(pairs))
+        + _cautions(summaries, relations),
         contributions=contributions,
     )
+
+
+def _cautions(summaries: list[ScanSummary], relations: Sequence[ScanRelation]) -> str:
+    return _edition_text(summaries) + identity_text(summaries, relations)
 
 
 def _edition_text(summaries: list[ScanSummary]) -> str:

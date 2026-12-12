@@ -1,10 +1,11 @@
-"""Records of a multi-scan recovery: the comparison, the merge plan, and the approval.
+"""Records of a multi-scan recovery: the comparison and the merge plan.
 
 Two or more scans of one edition recover into separate runs. The comparison aligns their pages
-into slots -- one printed page, or one unnumbered page matched by its text -- and ranks the
-candidates of each slot. The merge plan names the page each merged PDF page was copied from. The
-approval binds an operator's verdict, and any agent's page verdicts, to the digests of the
-artifact it judged. Paths in these records are host-local: the records stay beside the runs.
+into slots -- one printed page, or one unnumbered page matched by its text -- ranks the
+candidates of each slot, and relates every pair of scans by their identity records. The merge
+plan names the page each merged PDF page was copied from and the citations of its inputs. The
+approval of a result is `scan_approval.py`. Paths in these records are host-local: the records
+stay beside the runs.
 """
 
 from typing import Final, Literal, Self
@@ -12,28 +13,16 @@ from typing import Final, Literal, Self
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
+from book_ocr.contracts.identity import IdentityLevel, RelationKind
 
 COMPARISON_SCHEMA_ID: Final = "book-ocr.scan-comparison"
 MERGE_PLAN_SCHEMA_ID: Final = "book-ocr.merge-plan"
-APPROVAL_SCHEMA_ID: Final = "book-ocr.scan-approval"
-AGENT_VERDICTS_SCHEMA_ID: Final = "book-ocr.scan-approval-verdicts"
 MULTISCAN_SCHEMA_VERSION: Final = "1.0.0"
+# Relations under which two inputs are not one edition: a merge refuses them without an override.
+REFUSED_RELATIONS: Final[frozenset[str]] = frozenset({"other-edition", "conflict"})
 _SHA = r"^[0-9a-f]{64}$"
 
 Action = Literal["use", "merge"]
-CheckStatus = Literal["pass", "warn", "fail"]
-SampleReason = Literal["worst", "disagreed", "random"]
-OperatorAnswer = Literal["match", "mismatch", "skipped"]
-AgentVerdict = Literal["match", "minor-errors", "major-errors", "missing-content", "wrong-page"]
-AGENT_VERDICTS: tuple[AgentVerdict, ...] = (
-    "match",
-    "minor-errors",
-    "major-errors",
-    "missing-content",
-    "wrong-page",
-)
-ApprovalVerdict = Literal["approved", "needs-work", "rejected"]
-APPROVAL_VERDICTS: tuple[ApprovalVerdict, ...] = ("approved", "needs-work", "rejected")
 
 
 class ScanSummary(StrictRow):
@@ -43,6 +32,8 @@ class ScanSummary(StrictRow):
     label: str = Field(min_length=1)
     run_dir: str = Field(min_length=1)
     source_sha256: str = Field(pattern=_SHA)
+    citation: str = Field(min_length=1)
+    identity_level: IdentityLevel
     pdf_pages: int = Field(ge=1)
     slots_held: int = Field(ge=0)
     # Slots this scan holds that another scan holds too; few means another edition or a supplement.
@@ -110,6 +101,24 @@ class SlotConflict(StrictRow):
     similarity: float = Field(ge=0, le=1)
 
 
+class ScanRelation(StrictRow):
+    """How two input scans relate by their identity records, and the numbers behind it."""
+
+    scan: int = Field(ge=0)
+    other_scan: int = Field(ge=0)
+    relation: RelationKind
+    reason: str = Field(min_length=1)
+    shared_tokens: int = Field(ge=0)
+    # Anchor Jaccard; None when either result has too few anchors to measure.
+    jaccard: float | None = Field(default=None, ge=0, le=1)
+    shared_isbns: list[str] = Field(default_factory=list)
+
+    @property
+    def refused(self) -> bool:
+        """True when the two scans are not one edition, so a merge needs an override."""
+        return self.relation in REFUSED_RELATIONS
+
+
 class Contribution(StrictRow):
     """What one scan supplies to a merge."""
 
@@ -138,6 +147,7 @@ class ScanComparison(ArtifactContract):
     slots: list[ComparisonSlot] = Field(min_length=1)
     conflicts: list[SlotConflict] = Field(default_factory=list)
     missing_everywhere: list[str] = Field(default_factory=list)
+    relations: list[ScanRelation] = Field(min_length=1)
     recommendation: Recommendation
 
 
@@ -148,6 +158,7 @@ class MergeInput(StrictRow):
     label: str = Field(min_length=1)
     run_dir: str = Field(min_length=1)
     source_sha256: str = Field(pattern=_SHA)
+    citation: str = Field(min_length=1)
 
 
 class MergedPage(StrictRow):
@@ -172,6 +183,9 @@ class MergePlan(ArtifactContract):
     pages: list[MergedPage] = Field(min_length=1)
     merged_sha256: str = Field(pattern=_SHA)
     missing_everywhere: list[str] = Field(default_factory=list)
+    relations: list[ScanRelation] = Field(min_length=1)
+    # Why the operator merged inputs that are not one edition; empty when none were refused.
+    override_reason: str = ""
     run_dir: str | None = None
     # Recognition stages copied from an input run, and those that ran again.
     reused_stages: int = Field(default=0, ge=0)
@@ -181,82 +195,6 @@ class MergePlan(ArtifactContract):
     def _pages_in_order(self) -> Self:
         if [page.merged_page for page in self.pages] != list(range(1, len(self.pages) + 1)):
             raise ValueError("merged pages must be numbered 1..n in order")
-        return self
-
-
-class ApprovalCheck(StrictRow):
-    """One computed check and how the operator took it."""
-
-    check_id: str = Field(min_length=1)
-    title: str = Field(min_length=1)
-    status: CheckStatus
-    detail: str = Field(min_length=1)
-    accepted: bool
-    override_reason: str = ""
-
-
-class SamplePage(StrictRow):
-    """One page drawn for verification, with the files a reviewer compares."""
-
-    pdf_page: int = Field(ge=1)
-    printed: str | None = None
-    why: SampleReason
-    image: str = Field(min_length=1)
-    text: str = Field(min_length=1)
-
-
-class PageAnswer(StrictRow):
-    """The operator's answer for one sampled page."""
-
-    pdf_page: int = Field(ge=1)
-    answer: OperatorAnswer
-    note: str = ""
-
-
-class PageVerdict(StrictRow):
-    """An agent's verdict for one sampled page."""
-
-    pdf_page: int = Field(ge=1)
-    verdict: AgentVerdict
-    notes: str = ""
-
-
-class ApprovalVerdicts(ArtifactContract):
-    """`approval/agent-verdicts.json`: what an agent or second-opinion model found on the sample."""
-
-    schema_id: Literal["book-ocr.scan-approval-verdicts"]
-    schema_version: Literal["1.0.0"]
-    kind: Literal["book-ocr-scan-approval-verdicts"]
-    reviewer: str = Field(min_length=1)
-    sample_digest: str = Field(pattern=_SHA)
-    pages: list[PageVerdict] = Field(min_length=1)
-
-
-class ScanApproval(ArtifactContract):
-    """`approval/approval.json`: a verdict on one result, bound to the artifacts it judged."""
-
-    schema_id: Literal["book-ocr.scan-approval"]
-    schema_version: Literal["1.0.0"]
-    kind: Literal["book-ocr-scan-approval"]
-    run_id: str = Field(min_length=1)
-    source_sha256: str = Field(pattern=_SHA)
-    artifacts: dict[str, str] = Field(min_length=1)
-    checks: list[ApprovalCheck] = Field(min_length=1)
-    seed: int
-    sample_digest: str = Field(pattern=_SHA)
-    sample: list[SamplePage] = Field(default_factory=list)
-    answers: list[PageAnswer] = Field(default_factory=list)
-    agent: ApprovalVerdicts | None = None
-    reviewers: list[str] = Field(min_length=1)
-    verdict: ApprovalVerdict
-    reason: str = ""
-    decided_at: str = Field(min_length=1)
-
-    @model_validator(mode="after")
-    def _approval_needs_accepted_checks(self) -> Self:
-        if self.verdict != "approved":
-            return self
-        for check in self.checks:
-            if check.status == "fail" and not (check.accepted and check.override_reason.strip()):
-                raise ValueError(f"check {check.check_id} failed and has no stated override")
+        if any(row.refused for row in self.relations) and not self.override_reason.strip():
+            raise ValueError("inputs that are not one edition are merged only with a stated reason")
         return self

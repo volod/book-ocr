@@ -103,5 +103,6 @@ that repository that stayed there point at its `main` branch.
 | 0079 | `document-citation-bibliographic` | [0079-document-citation-document-citation-bibliographic](0079-document-citation-document-citation-bibliographic.md) |
 | 0080 | `document-citation-assisted` | [0080-document-citation-document-citation-assisted](0080-document-citation-document-citation-assisted.md) |
 | 0081 | `document-citation-artifacts` | [0081-document-citation-document-citation-artifacts](0081-document-citation-document-citation-artifacts.md) |
+| 0082 | `document-citation-multiscan` | [0082-document-citation-document-citation-multiscan](0082-document-citation-document-citation-multiscan.md) |
 
-Next unused sequence is `0082`.
+Next unused sequence is `0083`.

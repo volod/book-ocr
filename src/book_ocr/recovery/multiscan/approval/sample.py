@@ -9,12 +9,9 @@ import hashlib
 import random
 from pathlib import Path
 
-from book_ocr.contracts.multiscan import SamplePage, SampleReason
-from book_ocr.recovery.multiscan.approval.artifacts import (
-    SAMPLE_DIRNAME,
-    approval_dir,
-    merge_plan_of,
-)
+from book_ocr.contracts.scan_approval import SamplePage, SampleReason
+from book_ocr.recovery.multiscan.approval.artifacts import SAMPLE_DIRNAME, approval_dir
+from book_ocr.recovery.multiscan.plan import merge_plan_of, read_plan
 from book_ocr.recovery.multiscan.profile import PageProfile, ScanProfile
 from book_ocr.recovery.pipeline.cache import digest_json, page_dir
 from book_ocr.recovery.pipeline.ranges import page_id
@@ -56,8 +53,6 @@ def sample_digest(sample: list[SamplePage]) -> str:
 
 
 def _decided_pages(run_dir: Path) -> list[int]:
-    from book_ocr.recovery.multiscan.merge import read_plan
-
     path = merge_plan_of(run_dir)
     if path is None:
         return []
