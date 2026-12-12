@@ -30,7 +30,8 @@ artifacts. See the [quick start](../../../../README.md#quick-start-recover-a-tec
 | `src/book_ocr/recovery/stages/` | The `Stage` protocol and registry, `render`, `signals`, `variants`, `classes`, `fake-preprocess`, `fake-ocr`, `hybrid`, the configured recognition stages, `correct`, and `resolve` |
 | `src/book_ocr/cli/` | The `book-ocr` Typer app: `run`, `status`, `score`, `pilot-select`, `engines`, `review-queue`, `structure`, `render`, `validate`, and the rest ([library interface](library-interface.md#commands)) |
 | `src/book_ocr/contracts/` (`run.py`, `blocks.py`, `preprocess.py`, `classes.py`, `resolve.py`, `review.py`, `structure.py`, `catalog.py`) | The registered families and their schema exports |
-| `make/recovery.mk` | `make book-ocr`, `make book-ocr-status`, `make book-ocr-score`, `make book-ocr-pilot-select`, `make book-ocr-engines`, `make book-ocr-review-queue`, `make book-ocr-structure`, `make book-ocr-render`, `make book-ocr-validate` |
+| `make/recovery.mk` | `make quick-start`, `make book-ocr`, `make book-ocr-status`, `make book-ocr-engines`, `make book-ocr-review-queue`, `make book-ocr-structure` |
+| `make/publication.mk`, `make/evaluation.mk` | `make book-ocr-render` and `make book-ocr-validate`; `make book-ocr-score` and `make book-ocr-pilot-select` |
 
 Tests: `tests/recovery/` (ranges, run, resume) and `tests/cli/test_cli.py`, over a
 synthetic six-page scan built by `src/book_ocr/testing/scan.py` -- grey line patterns at

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from book_ocr.contracts.multiscan import ScanComparison, ScanSummary
+from book_ocr.contracts.multiscan import ScanComparison, ScanRelation, ScanSummary
 from book_ocr.recovery.multiscan.constants import COMPARISON_JSON, COMPARISON_MARKDOWN
 from book_ocr.support.fsutil import atomic_write_text
 
@@ -45,6 +45,11 @@ def render_markdown(record: ScanComparison) -> str:
     lines = ["# Scan comparison", "", f"**Recommendation:** {record.recommendation.summary}", ""]
     lines += ["## Scans", ""]
     lines += [f"- `{scan.label}`: {scan.run_dir}" for scan in scans]
+    lines += ["", "## Identity", ""]
+    lines += [f"- `{scan.label}`: {scan.citation} (level {scan.identity_level})" for scan in scans]
+    lines += ["", "| Scans | Relation | Why | Shared text-key tokens | Anchor Jaccard |"]
+    lines.append("| --- | --- | --- | --- | --- |")
+    lines += [_relation_row(record, row) for row in record.relations]
     lines += ["", "| Reading | " + " | ".join(f"`{scan.label}`" for scan in scans) + " |"]
     lines.append("| --- |" + " --- |" * len(scans))
     for title, name in _ROWS:
@@ -66,6 +71,12 @@ def render_markdown(record: ScanComparison) -> str:
     lines += _decisions(record)
     lines += ["", _ranking_note(), ""]
     return "\n".join(lines)
+
+
+def _relation_row(record: ScanComparison, row: ScanRelation) -> str:
+    pair = f"`{record.scans[row.scan].label}` / `{record.scans[row.other_scan].label}`"
+    jaccard = "-" if row.jaccard is None else f"{row.jaccard:.2f}"
+    return f"| {pair} | {row.relation} | {row.reason} | {row.shared_tokens} | {jaccard} |"
 
 
 def _lacks(scan: ScanSummary) -> str:

@@ -847,10 +847,13 @@ with the local rules.
 - **Vault:** the folder is named from the citation: the ASCII title words, then `ed<N>`, the
   first creator's family name, and the year, as far as they are known
   (`lunar-relay-station-design-a-field-guide-ed2-example-2019`). An unidentified result keeps
-  the PDF name followed by the first eight hex digits of the source checksum. Every reading
-  note's properties (the contents, content, list, and page-index notes) carry `citation` and
-  `extended_name`; the knowledge notes keep exactly the properties their ontology profile
-  defines. The contents note opens with the citation,
+  the PDF name followed by the first eight hex digits of the source checksum. Every note that
+  has properties carries `citation` and `extended_name`: the reading notes (the contents,
+  content, list, and page-index notes) through the vault renderer, and the knowledge notes
+  through the ontology profiles' source citation of kn-ontology 2.0.0, whose extended name has
+  no page range. The native SKOS scheme names the citation as `dcterms:bibliographicCitation`,
+  and a cross-source hub note lists its member books' citations. The concepts hub has no
+  properties and gets none. The contents note opens with the citation,
   and `metadata/processing_report.md` and `metadata/validation.json` carry it. The vault check
   refuses a note whose citation differs from the record.
 - **Knowledge package:** the manifest gains an `identity` block (2.1.0), and the identity and
@@ -897,8 +900,8 @@ its text changed, and an unrelated book complete the set. The evaluation must sh
   read only from the image needs the operator's acceptance;
 - every corpus document opens with its extended name, and its recovered text and offsets after
   `text_start` equal those of the projection without front matter;
-- every reading note of the vault, corpus sidecar, scan-condition record, package manifest,
-  comparison,
+- every note of the vault that has properties, the SKOS scheme, corpus sidecar, scan-condition
+  record, package manifest, comparison,
   merge plan, and approval of a result carries its record's citation; the vault folder has its
   planted name; the vault re-renders byte for byte, and the package verifies at 2.1.0;
 - merging the worn scan, which holds the title page, with the clean scan, which does not,
@@ -986,7 +989,12 @@ every planted slot once, in printed order, with each page from its planted winne
 every recognition stage from the inputs and recover the planted text of every page. An interactive
 approval session driven by scripted answers must write a valid record, refuse an approval while a
 check fails unless the operator overrides it with a stated reason, fold in an agent verdict file,
-and turn stale when an approved artifact changes.
+and turn stale when an approved artifact changes. With document citations, the worn scan's cover
+is the title page, and the edition's last page prints a colophon with its year, edition, and
+ISBN. The two scans must read `same-edition`. A scan of the next edition, the same text under
+another year, edition, and ISBN, must read `other-edition`, and the merge must refuse it until
+the operator states why. The approval of the merged result must show its citation and its
+inputs as a check.
 
 Negative result. If whole-page selection cannot beat the better single scan on the synthetic
 edition, the capability ships only the comparison. The merge question then goes to the
@@ -1070,7 +1078,7 @@ upstream before downstream.
 | 6 | `kn-ontology-extraction` | shipped | The source-agnostic ontology core imports nothing from book-ocr and moves to kn-ontology, which passes its own tests against an in-memory evidence source; the synthetic book's vaults stay byte-identical, its records differ only in contract identity and locators, and the knowledge package verifies at `2.0.0`; a consumer that depends only on book-ocr resolves kn-ontology transitively, and a conflicting kn-ontology pin fails resolution | [Source ontology](../impl/current/book-recovery/source-ontology.md#the-ontology-core-and-its-port) |
 | 7 | `kn-event-horizon-integration` | shipped | The knowledge package validates against its schema, verifies its manifest hashes, and repeats byte for byte after resume, and its scan-condition record names each repeated page with its first copy and each folio gap with its printed range and contents chapters; at a pinned release a committed KN revision's staged import gives every document page-and-span evidence, classifies every proposed concept and mapping, binds a `local-only` package to no export audience, and reports an unchanged re-import as `not_modified` | [Consumer verification](../impl/current/book-recovery/library-interface.md#consumer-verification) |
 | 8 | `documentation-integrity` | shipped | Link, registry-plan, task-lane, metadata, ordering, prerequisites, forward-language, and closed-research register checks pass over fixtures and the repository tree | [Documentation checks](../guide/development.md#documentation-checks) |
-| 9 | `document-citation` | planned | On synthetic editions in Latin, Cyrillic, and Han script with planted title, copyright, and structured bibliographic pages, every scan that holds them gets its planted citation and a misread ISBN is rejected; every pair among complete, front-matter-less, repeating, extended, fragment, misread, second-edition, and unrelated scans gets its planted relation, with no second edition or unrelated pair read as the same edition or text; two scans of one edition share at least two text-key tokens in at least 95% of seeded trials and unrelated pairs never do; the identity record repeats byte for byte; unverified local-model values, stale or bad-checksum agent proposals, and image-only values without operator acceptance are refused; every corpus document opens with its extended name with its recovered text and offsets unchanged after it; every reading note of the vault, corpus sidecar, scan-condition record, package manifest, and multi-scan record carries the result's citation, the vault folder has its planted name, the vault re-renders byte for byte, and the package verifies at 2.1.0 | [Document citation](#document-citation) |
+| 9 | `document-citation` | shipped | On synthetic editions in Latin, Cyrillic, and Han script with planted title, copyright, and structured bibliographic pages, every scan that holds them gets its planted citation and a misread ISBN is rejected; every pair among complete, front-matter-less, repeating, extended, fragment, misread, second-edition, and unrelated scans gets its planted relation, with no second edition or unrelated pair read as the same edition or text; two scans of one edition share at least two text-key tokens in at least 95% of seeded trials and unrelated pairs never do; the identity record repeats byte for byte; unverified local-model values, stale or bad-checksum agent proposals, and image-only values without operator acceptance are refused; every corpus document opens with its extended name with its recovered text and offsets unchanged after it; every note of the vault that has properties, the SKOS scheme, corpus sidecar, scan-condition record, package manifest, and multi-scan record carries the result's citation, the vault folder has its planted name, the vault re-renders byte for byte, and the package verifies at 2.1.0 | [Document citation](../impl/current/book-recovery/citation.md) |
 | 10 | `multi-scan-recovery` | shipped | On a synthetic edition recovered from two generated scans with known ground truth, the comparison keys every page to its planted slot, counts a repeated page once, reports each scan's planted gaps, and recommends the planted choice (merge when each scan alone holds content, the complete scan otherwise); the merged run holds every planted slot once in printed order from its planted winner, reuses every recognition stage from the inputs, and recovers the planted text; a scripted approval session writes a valid record bound to the artifact digests, refuses approval over a failing check without a stated override, folds in an agent verdict file, and turns stale when the artifact changes | [Multi-scan recovery](../impl/current/book-recovery/multi-scan.md) |
 
 ## Extending This Specification

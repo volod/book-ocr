@@ -37,6 +37,11 @@ def scan_compare_cmd(
     target = out_dir if out_dir is not None else _default_out()
     payload, markdown = write_comparison(record, target)
     for scan in record.scans:
+        typer.echo(f"[book-ocr] {scan.label}: {scan.citation} (level {scan.identity_level})")
+    for row in record.relations:
+        left, right = record.scans[row.scan].label, record.scans[row.other_scan].label
+        typer.echo(f"[book-ocr] {left} / {right}: {row.relation} ({row.reason})")
+    for scan in record.scans:
         typer.echo(
             f"[book-ocr] {scan.label}: {scan.pdf_pages} PDF pages, {scan.slots_held} edition "
             f"pages, {scan.duplicates} held twice, lacks {', '.join(scan.lacks) or 'none'}, "

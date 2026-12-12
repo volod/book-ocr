@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from book_ocr.contracts.multiscan import AGENT_VERDICTS, ScanApproval
+from book_ocr.contracts.scan_approval import AGENT_VERDICTS, ScanApproval
 from book_ocr.recovery.identity.identify import identify_run
 from book_ocr.recovery.multiscan.approval.artifacts import (
     AGENT_VERDICTS_JSON,
@@ -52,6 +52,10 @@ def _quiet(line: str) -> None:
 
 
 OPTIONS = SessionOptions(reviewer="tester", sample_size=6, seed=7)
+WORN_CITATION = (
+    "Example, A. (2019). Spacecraft Handbook: Systems and Operations (2nd ed.). "
+    "Orbit House Press. ISBN 9781234567897."
+)
 APPROVE = {"Accept this finding?": "y", "Does the text match": "match", "Verdict": "approved"}
 
 
@@ -69,9 +73,13 @@ def test_a_scripted_session_writes_a_record_bound_to_the_artifacts(run: Path) ->
 
     assert approval is not None and approval == read_approval(run)
     assert approval.verdict == "approved" and approval.reviewers == ["tester"]
-    assert {"config", "structure", "quality-manifest", "review-queue"} <= set(approval.artifacts)
+    assert {"config", "identity", "structure", "quality-manifest", "review-queue"} <= set(
+        approval.artifacts
+    )
+    assert approval.citation == WORN_CITATION
     status = {check.check_id: check.status for check in approval.checks}
     assert status == {
+        "identity": "pass",
         "pages-recovered": "pass",
         "review-queue": "warn",
         "vault": "warn",
@@ -85,6 +93,20 @@ def test_a_scripted_session_writes_a_record_bound_to_the_artifacts(run: Path) ->
     assert all(Path(page.text).is_file() and Path(page.image).is_file() for page in approval.sample)
     assert (approval_dir(run) / "approval.md").read_text(encoding="utf-8").isascii()
     assert approval_status(run)[0]
+
+
+def test_a_citation_the_operator_rejects_blocks_approval(run: Path) -> None:
+    script = Script(
+        {**APPROVE, "name the book you hold": "n", "Verdict": ["approved", "needs-work"]}
+    )
+    approval = run_session(run, script.ask, script.say, OPTIONS)
+
+    assert approval is not None and approval.verdict == "needs-work"
+    identity = next(check for check in approval.checks if check.check_id == "identity")
+    assert (identity.status, identity.accepted) == ("fail", False)
+    assert identity.detail.startswith(WORN_CITATION) and "names another book" in identity.detail
+    assert any("make identify-scan" in line for line in script.said)
+    assert any("Approval needs these failed checks" in line for line in script.said)
 
 
 def test_the_same_seed_draws_the_same_sample(run: Path) -> None:

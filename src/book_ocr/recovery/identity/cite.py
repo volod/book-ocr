@@ -30,6 +30,7 @@ _ORDINAL_SUFFIX = {1: "st", 2: "nd", 3: "rd"}
 _NOT_SLUG = re.compile(r"[^a-z0-9]+")
 _ENDS_SENTENCE = (".", "?", "!")
 _MANY_CREATORS = 3
+UNTITLED = "Untitled book"
 
 
 def citation(bib: Bibliographic, key: TextKey, first_heading: str, checksum: str) -> str:
@@ -41,10 +42,9 @@ def citation(bib: Bibliographic, key: TextKey, first_heading: str, checksum: str
     if bib.creators:
         parts.append(_sentence(_creators(bib.creators)))
         parts.append(f"({bib.year.normalized if bib.year else 'n.d.'}).")
-        if title:
-            parts.append(_sentence(title))
+        parts.append(_sentence(title))
     else:
-        parts.append(_sentence(title or "Untitled book"))
+        parts.append(_sentence(title))
         if bib.year is not None:
             parts.append(f"({bib.year.normalized}).")
     if bib.publisher is not None:
@@ -122,11 +122,12 @@ def _key_or_scan(key: TextKey, checksum: str) -> str:
 
 
 def _title(bib: Bibliographic) -> str:
-    if bib.title is None:
-        return ""
-    text = bib.title.value
-    if bib.subtitle is not None:
-        text = f"{text.rstrip(':')}: {bib.subtitle.value}"
+    """The title, subtitle, and edition; `Untitled book` stands in the title's place."""
+    text = UNTITLED
+    if bib.title is not None:
+        text = bib.title.value
+        if bib.subtitle is not None:
+            text = f"{text.rstrip(':')}: {bib.subtitle.value}"
     if bib.edition is not None:
         statement = bib.edition.normalized
         text += f" ({ordinal(int(statement))} ed.)" if statement.isdigit() else f" ({statement})"

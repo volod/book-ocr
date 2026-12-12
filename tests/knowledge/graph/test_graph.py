@@ -13,7 +13,7 @@ from kn_ontology.contracts.graph import (
 )
 from kn_ontology.contracts.ontology import Concept
 from pydantic import ValidationError
-from rdflib import RDF, SKOS, Graph, Literal, URIRef
+from rdflib import DCTERMS, RDF, SKOS, Graph, Literal, URIRef
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
@@ -27,6 +27,7 @@ from book_ocr.knowledge import (
 from book_ocr.knowledge.taxonomy.decisions import save_mapping_decision
 from book_ocr.recovery.document.structure.build import build_structure
 from book_ocr.recovery.document.structure.io import read_structure, structure_path, write_structure
+from book_ocr.recovery.identity.record import read_identity
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.projection import project_corpus
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
@@ -144,7 +145,9 @@ def test_export_after_resume_preserves_review_and_vault_evidence(
         for node in record.nodes
         if isinstance(node, ConceptNode) and isinstance(node.concept, ReferenceConcept)
     } == {ROOT + "geo", "direct"}
-    _check_turtle(record, directory / "book.ttl")
+    identity = read_identity(planted_run)
+    assert identity is not None
+    _check_turtle(record, directory / "book.ttl", identity.citation)
 
     vault = build_vault(planted_run, RenderOptions(output=tmp_path / "vault"))
     corpus = tmp_path / "corpus"
@@ -155,12 +158,14 @@ def test_export_after_resume_preserves_review_and_vault_evidence(
     resume_run(planted_run, pdf, planted.ontology_registry())
     after = build_knowledge_graph(planted_run, language=_LANGUAGE)
     alternate = tmp_path / "export"
-    paths = write_knowledge_graph(after, alternate)
+    graph_path, turtle_path = write_knowledge_graph(after, alternate)
     assert after == record
-    assert all(path.read_bytes() == (directory / path.name).read_bytes() for path in paths)
+    assert graph_path.read_bytes() == (directory / graph_path.name).read_bytes()
+    assert turtle_path.read_bytes() == skos_turtle(record).encode("ascii")
     result = CliRunner().invoke(book_app, [*args, "--out", str(alternate)])
     assert result.exit_code == 0, result.output
     assert _read(alternate) == record
+    assert turtle_path.read_bytes() == (directory / turtle_path.name).read_bytes()
 
 
 def _check_evidence(record: BookKnowledgeGraph, corpus: Path, vault: Path) -> None:
@@ -185,12 +190,13 @@ def _check_evidence(record: BookKnowledgeGraph, corpus: Path, vault: Path) -> No
             assert "{{book-ocr-marker:" not in text[evidence.char_start : evidence.char_end]
 
 
-def _check_turtle(record: BookKnowledgeGraph, path: Path) -> None:
+def _check_turtle(record: BookKnowledgeGraph, path: Path, citation: str) -> None:
     payload = path.read_bytes()
-    assert payload.isascii() and skos_turtle(record).encode("ascii") == payload
+    assert payload.isascii() and skos_turtle(record, citation=citation).encode("ascii") == payload
     triples = Graph().parse(data=payload, format="turtle")
     scheme = _iri(record, "native")
     assert (scheme, RDF.type, SKOS.ConceptScheme) in triples
+    assert set(triples.objects(scheme, DCTERMS.bibliographicCitation)) == {Literal(citation)}
     assert (scheme, URIRef(_VOCAB + "verificationState"), Literal("unverified")) in triples
 
     by_key = {concept.key: _iri(record, cid) for cid, concept in _concepts(record).items()}

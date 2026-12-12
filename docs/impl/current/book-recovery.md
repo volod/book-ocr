@@ -3,8 +3,8 @@
 Recovering scanned, born-digital, and mixed PDFs into a page-and-block ledger that a reading
 vault and a corpus projection both render from. See the
 [Scanned book recovery specification](../../design/spec.md#scanned-book-recovery). The capability is
-`shipped` in the [registry](../../design/spec.md#capability-registry). The final release is
-[`v1.0.0`](../../releases/1.0.0.md). It is a library and a
+`shipped` in the [registry](../../design/spec.md#capability-registry). The current release is
+[`v2.0.0`](../../releases/2.0.0.md). It is a library and a
 standalone command; how another project installs it, mounts its commands, and reads its corpus is
 the [library interface](book-recovery/library-interface.md).
 

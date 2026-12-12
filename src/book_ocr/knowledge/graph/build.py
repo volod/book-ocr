@@ -29,7 +29,7 @@ from book_ocr.recovery.publication.citations.grammar import load_grammar
 from book_ocr.recovery.publication.published import published_book
 from book_ocr.recovery.publication.vault.constants import SECTION_CAP_FLOOR, SECTION_CHAR_CAP
 from book_ocr.recovery.publication.vault.names import book_slug
-from book_ocr.recovery.publication.vault.notes.citation import default_slug
+from book_ocr.recovery.publication.vault.notes.citation import default_slug, loaded_citation
 from book_ocr.support.fsutil import write_record
 
 GRAPH_FILENAME = "graph.json"
@@ -47,6 +47,7 @@ class KnowledgeRecords:
     ontology: BookOntology
     alignment: BookTaxonomyMappings | None
     graph: BookKnowledgeGraph
+    citation: str | None
 
 
 def build_knowledge_graph(
@@ -113,7 +114,7 @@ def knowledge_records(
         ),
         edges=sorted(edges, key=edge_order),
     )
-    return KnowledgeRecords(ontology, alignment, graph)
+    return KnowledgeRecords(ontology, alignment, graph, loaded_citation(loaded) or None)
 
 
 def graph_json(graph: BookKnowledgeGraph) -> str:
@@ -123,9 +124,11 @@ def graph_json(graph: BookKnowledgeGraph) -> str:
     )
 
 
-def write_knowledge_graph(graph: BookKnowledgeGraph, directory: Path) -> tuple[Path, Path]:
-    """Publish graph.json and book.ttl under an explicit output directory."""
-    turtle = skos_turtle(graph)
+def write_knowledge_graph(
+    graph: BookKnowledgeGraph, directory: Path, *, citation: str | None = None
+) -> tuple[Path, Path]:
+    """Publish graph.json and book.ttl, with the optional citation on the SKOS scheme."""
+    turtle = skos_turtle(graph, citation=citation)
     return (
         write_record(graph_json(graph), directory / GRAPH_FILENAME),
         write_record(turtle, directory / SKOS_FILENAME),

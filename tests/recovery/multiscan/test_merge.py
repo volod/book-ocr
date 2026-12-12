@@ -5,9 +5,13 @@ from pathlib import Path
 
 import pytest
 
+from book_ocr.recovery.identity.identify import identify_run
+from book_ocr.recovery.identity.record import read_identity
+from book_ocr.recovery.multiscan.approval.checks import identity_check
 from book_ocr.recovery.multiscan.compose import merged_pdf_path
 from book_ocr.recovery.multiscan.constants import MERGED_RUNS_DIRNAME
-from book_ocr.recovery.multiscan.merge import MergeOutcome, merge_results, plan_path
+from book_ocr.recovery.multiscan.merge import MergeOutcome, MergeRefusedError, merge_results
+from book_ocr.recovery.multiscan.plan import plan_path
 from book_ocr.recovery.multiscan.profile import profile_scan
 from book_ocr.recovery.pipeline.constants import PAGES_DIRNAME
 from book_ocr.recovery.preprocess.images import read_grey
@@ -106,3 +110,67 @@ def test_a_changed_merged_pdf_is_refused(worn_and_clean: tuple[Path, Path], tmp_
 
     with pytest.raises(ValueError, match="changed since the merge plan"):
         merge_results(list(worn_and_clean), out, registry=multiscan_registry())
+
+
+def test_the_merged_result_carries_the_worn_citation_and_names_both_inputs(
+    merged: tuple[MergeOutcome, Path], worn_and_clean: tuple[Path, Path]
+) -> None:
+    outcome, _ = merged
+    assert outcome.run_dir is not None
+    inputs = [read_identity(run) for run in worn_and_clean]
+    assert all(record is not None for record in inputs)
+    assert [item.citation for item in outcome.plan.inputs] == [r.citation for r in inputs if r]
+    assert [row.relation for row in outcome.plan.relations] == ["same-edition"]
+    assert outcome.plan.override_reason == ""
+
+    merged_identity = identify_run(outcome.run_dir).identity
+    worn = inputs[0]
+    assert worn is not None and merged_identity.citation == worn.citation
+    assert merged_identity.scan.merged and merged_identity.source_sha256 == (
+        outcome.plan.merged_sha256
+    )
+    assert [(row.citation, row.source_sha256) for row in merged_identity.derived_from] == [
+        (item.citation, item.source_sha256) for item in outcome.plan.inputs
+    ]
+
+
+def test_an_ordinary_run_names_no_inputs(worn_and_clean: tuple[Path, Path]) -> None:
+    identity = identify_run(worn_and_clean[0]).identity
+    assert not identity.scan.merged and identity.derived_from == []
+
+
+def test_another_edition_is_refused_unless_the_operator_states_why(
+    worn_and_clean: tuple[Path, Path], second_edition: Path, tmp_path: Path
+) -> None:
+    worn, _ = worn_and_clean
+    out = tmp_path / "out"
+    with pytest.raises(MergeRefusedError, match="worn and second: other-edition") as refused:
+        merge_results([worn, second_edition], out, labels=["worn", "second"], dry_run=True)
+    assert "--override-edition" in str(refused.value)
+    assert (out / "scan-comparison.md").is_file() and not plan_path(out).exists()
+
+    reason = "the second edition only adds an errata page"
+    outcome = merge_results(
+        [worn, second_edition], out, labels=["worn", "second"], dry_run=True, override_reason=reason
+    )
+    assert outcome.plan.override_reason == reason
+    assert [row.relation for row in outcome.plan.relations] == ["other-edition"]
+    with pytest.raises(ValueError, match="only with a stated reason"):
+        type(outcome.plan).model_validate(outcome.plan.model_dump() | {"override_reason": " "})
+
+
+def test_the_approval_shows_the_merged_identity_and_any_override(
+    merged: tuple[MergeOutcome, Path],
+) -> None:
+    outcome, _ = merged
+    assert outcome.run_dir is not None
+    identity = identify_run(outcome.run_dir).identity
+
+    check_id, _, status, detail = identity_check(identity, outcome.plan)
+    assert (check_id, status) == ("identity", "pass")
+    assert detail.startswith(f"{identity.citation} (level isbn); derived from: ")
+    assert all(item.citation in detail for item in outcome.plan.inputs)
+
+    overridden = outcome.plan.model_copy(update={"override_reason": "errata page only"})
+    _, _, status, detail = identity_check(identity, overridden)
+    assert status == "warn" and detail.endswith("were merged because: errata page only")

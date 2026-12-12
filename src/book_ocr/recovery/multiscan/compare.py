@@ -2,22 +2,25 @@
 
 The recommendation is "use" a scan when no other scan holds a page with content that it lacks
 and its best copy leads (wins or ties) almost every slot it holds. Otherwise it is "merge", with
-what each scan would supply. The counts behind it are in the record beside it.
+what each scan would supply. Each scan is named by its citation, and every pair of scans is
+related by their identity records; a result whose identity is missing or stale is identified
+again with the local rules, as publication does. The counts behind it are in the record.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from book_ocr.contracts.identity import DocumentIdentity
 from book_ocr.contracts.multiscan import (
     COMPARISON_SCHEMA_ID,
     MULTISCAN_SCHEMA_VERSION,
     ComparisonSlot,
-    Recommendation,
     ScanComparison,
     ScanSummary,
     SlotCandidate,
 )
+from book_ocr.recovery.identity.match import Identity, run_identity
 from book_ocr.recovery.multiscan.align import Alignment, Slot, align
 from book_ocr.recovery.multiscan.constants import USE_SHARE
 from book_ocr.recovery.multiscan.groups import Candidate
@@ -25,7 +28,9 @@ from book_ocr.recovery.multiscan.profile import PageProfile, ScanProfile, profil
 from book_ocr.recovery.multiscan.ranges import missing_arabic, printed_ranges
 from book_ocr.recovery.multiscan.rank import Ranked, rank
 from book_ocr.recovery.multiscan.recommend import recommend
+from book_ocr.recovery.multiscan.relations import relate_scans
 from book_ocr.recovery.multiscan.results import resolve_run, unique_labels
+from book_ocr.recovery.publication.vault.load import load_book
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,13 +53,19 @@ def compare_results(results: Sequence[Path], labels: Sequence[str] = ()) -> Comp
     names = list(labels) or [_source_name(run) for run in runs]
     if len(names) != len(runs):
         raise ValueError("give one label per result")
+    loaded = [load_book(run) for run in runs]
     profiles = tuple(
-        profile_scan(run, label) for run, label in zip(runs, unique_labels(names), strict=True)
+        profile_scan(run, label, book)
+        for run, label, book in zip(runs, unique_labels(names), loaded, strict=True)
     )
-    return compare_profiles(profiles)
+    identities = tuple(run_identity(run, book) for run, book in zip(runs, loaded, strict=True))
+    return compare_profiles(profiles, identities)
 
 
-def compare_profiles(profiles: Sequence[ScanProfile]) -> Compared:
+def compare_profiles(profiles: Sequence[ScanProfile], identities: Sequence[Identity]) -> Compared:
+    """Align, rank, and relate scans already profiled and identified, in the same order."""
+    if len(identities) != len(profiles):
+        raise ValueError("give one identity per scan")
     alignment = align(list(profiles))
     order = preference(profiles)
     ranked = tuple(rank(slot, order) for slot in alignment.slots)
@@ -63,8 +74,10 @@ def compare_profiles(profiles: Sequence[ScanProfile]) -> Compared:
         for position, (slot, ranking) in _enumerate(alignment, ranked)
     ]
     summaries = [
-        _summary(index, profile, alignment, ranked) for index, profile in enumerate(profiles)
+        _summary(index, profile, identities[index].record, alignment, ranked)
+        for index, profile in enumerate(profiles)
     ]
+    relations = relate_scans(identities)
     record = ScanComparison(
         schema_id=COMPARISON_SCHEMA_ID,
         schema_version=MULTISCAN_SCHEMA_VERSION,
@@ -77,7 +90,8 @@ def compare_profiles(profiles: Sequence[ScanProfile]) -> Compared:
             for slot in alignment.slots
             if slot.scheme == "arabic" and slot.printed
         ),
-        recommendation=_recommendation(summaries, alignment, ranked),
+        relations=relations,
+        recommendation=recommend(summaries, alignment, ranked, USE_SHARE, relations),
     )
     return Compared(record, tuple(profiles), alignment, ranked)
 
@@ -134,13 +148,19 @@ def _candidate(candidate: Candidate) -> SlotCandidate:
 
 
 def _summary(
-    index: int, profile: ScanProfile, alignment: Alignment, ranked: tuple[Ranked, ...]
+    index: int,
+    profile: ScanProfile,
+    record: DocumentIdentity,
+    alignment: Alignment,
+    ranked: tuple[Ranked, ...],
 ) -> ScanSummary:
     identity = {
         "scan": index,
         "label": profile.label,
         "run_dir": str(profile.run_dir),
         "source_sha256": profile.config.source.sha256,
+        "citation": record.citation,
+        "identity_level": record.level,
         "open_review_items": profile.open_review_items,
     }
     counts = _page_counts(profile.pages) | _slot_counts(index, alignment, ranked)
@@ -190,9 +210,3 @@ def _lacks(lacking: list[Slot]) -> dict[str, object]:
         "lacks": printed_ranges(numbered),
         "lacks_unnumbered": sum(slot.has_content() for slot in unnumbered),
     }
-
-
-def _recommendation(
-    summaries: list[ScanSummary], alignment: Alignment, ranked: tuple[Ranked, ...]
-) -> Recommendation:
-    return recommend(summaries, alignment, ranked, USE_SHARE)

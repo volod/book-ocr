@@ -19,7 +19,7 @@ book-ocr and KN Event Horizon is the
 | `corpus/<doc>.md.metadata.json` | `metadata` | none | The governance sidecar, with the class as `licence` |
 | `corpus/scan-condition-<source-sha256>.json` | `scan-condition` | `book-ocr.scan-condition` | Each page the scan repeats with its first copy, each run of printed pages it lacks with the contents chapters inside, and the other [scan and book defects](scan-defects.md) ([fields](corpus-projection.md#scan-condition)); its rows are empty, never absent, for a clean scan |
 | `ontology/ontology.json` | `ontology` | `kn-ontology.ontology` | Accepted concepts, aliases, relationships, and open proposals |
-| `ontology/book.ttl` | `skos` | none | The SKOS scheme, with the class as `dcterms:accessRights` |
+| `ontology/book.ttl` | `skos` | none | The SKOS scheme, with the class as `dcterms:accessRights` and the 2.1.0 manifest's citation as `dcterms:bibliographicCitation` |
 | `ontology/mappings.json` | `mappings` | `kn-ontology.taxonomy-mappings` | Reference-scheme mappings with their review state; empty when no scheme is aligned |
 | `ontology/graph.json` | `graph` | `kn-ontology.knowledge-graph` | Nodes and evidenced edges |
 | `review/summary.json` | `review-summary` | `book-ocr.review-summary` | Queue entries, open entries, and open markers by reason per page, open mappings and flags |
@@ -81,9 +81,11 @@ runs to use this reader. The term-candidate and corpus-graph contracts are stand
   count differs from the manifest's, or that names a page past that count. A page the scan
   repeats keeps its text in the corpus; the record names its first copy, so a consumer counts
   it once.
-- **One citation.** In a 2.1.0 package, the identity member equals the manifest's block, every
-  metadata sidecar and the scan condition name its citation, and every document opens with its
-  extended name; the reader refuses anything else (`knowledge_package/identity.py`).
+- **One citation.** In a 2.1.0 package, the identity member equals the manifest's block. Every
+  metadata sidecar and the scan condition name its citation, every document opens with its
+  extended name, and the sole SKOS concept scheme carries that exact citation as its only
+  `dcterms:bibliographicCitation`. The reader enforces these checks even when a modified
+  member's digest matches the manifest.
 - **The package moves exactly when its content does.** It is rebuilt from its own projection, so
   rewriting the run's own ontology exports leaves it byte-identical. A review decision moves it
   twice: before the next `resolve` only `review/summary.json` changes (the entry is closed, the
@@ -108,7 +110,7 @@ changed.
 | --- | --- |
 | `src/book_ocr/knowledge_package/build.py` | Assembly, the manifest, and the class stamp |
 | `src/book_ocr/knowledge_package/members.py` | Member roles and the contract digests |
-| `src/book_ocr/knowledge_package/identity.py` | The identity block and the checks that every member names its citation |
+| `src/book_ocr/knowledge_package/identity.py` | The identity block and the citation checks for the identity records, corpus, and scan condition |
 | `src/book_ocr/knowledge_package/summary.py` | The review summary |
 | `src/book_ocr/knowledge_package/archive.py`, `publish.py` | The deterministic ZIP, the safe reader, and atomic publication |
 | `src/book_ocr/knowledge_package/verify.py` | `read_package` and `verify_package` |

@@ -2,14 +2,15 @@
 
 Two or more scans of one edition recover into separate runs. Three commands then answer the
 operator's questions in order: which result to use, how to build one result from the best page
-of each scan, and whether the final result is good enough to keep. The promise and its boundary
+of each scan, and whether the final result is good enough to keep. Each step names the book by
+its [citation](citation.md). The promise and its boundary
 are in the [specification](../../../design/spec.md#multi-scan-recovery). Operator steps are in
 the [usage guide](../../../guide/usage.md#several-scans-of-one-book).
 
 | Command | Make target | Writes |
 | --- | --- | --- |
 | `book-ocr scan-compare RESULT RESULT... [--out DIR] [--label NAME]...` | `make compare-scan RESULT RESULT... [SCAN_OUT=DIR]` | `scan-comparison.json` and `scan-comparison.md`, by default under `$DATA_DIR/book-ocr/scan-compare-<UTC time>/` |
-| `book-ocr scan-merge --in RESULT --in RESULT... --out DIR [--dry-run]` | `make merge-scan RESULT RESULT... [SCAN_OUT=DIR]` | `DIR/scan-comparison.*`, `DIR/merge-plan.json`, `DIR/source/merged.pdf`, `DIR/runs/<run>/`; the Make target also publishes the vault, corpus, and `DIR/knowledge.zip` |
+| `book-ocr scan-merge --in RESULT --in RESULT... --out DIR [--dry-run] [--override-edition REASON]` | `make merge-scan RESULT RESULT... [SCAN_OUT=DIR] [SCAN_OVERRIDE_EDITION=REASON]` | `DIR/scan-comparison.*`, `DIR/merge-plan.json`, `DIR/source/merged.pdf`, `DIR/runs/<run>/`; the Make target also publishes the vault, corpus, and `DIR/knowledge.zip` |
 | `book-ocr scan-approve RESULT [--sample N] [--seed S] [--reviewer NAME] [--agent-verdicts FILE] [--status]` | `make approve-scan RESULT [SCAN_SAMPLE= SCAN_SEED= SCAN_REVIEWER= SCAN_STATUS=1]` | `<run>/approval/approval.json`, `approval.md`, `prompt.md`, `sample/<page>.txt` |
 
 A RESULT is a run directory, a quick-start work directory holding one run, or a merge output
@@ -50,19 +51,39 @@ Candidates equal on all six tie and go to the preferred scan (fewest uncertain s
 word, then fewest failed pages), then the first copy. Nothing is averaged. A slot is `decided`
 when one scan's best candidate beats every other scan's.
 
+`compare.py` also names each scan by its citation and relates every pair (`relations.py`). It
+reads each run's identity through `identity/match.py` (`run_identity`): a record that is missing
+or stale is computed again with the local rules, as publication does, so the comparison may
+write `metadata/document_identity.json` into an input run. Each pair gets the relation
+`book-ocr identify-match` prints, with its reason, shared text-key tokens, anchor Jaccard, and
+shared ISBNs (`ScanRelation`).
+
 `recommend.py` says **use** a scan when no other scan holds a page with content that it lacks
 and it leads (wins or ties) at least 98% of the slots it holds; otherwise **merge**, naming the
 base scan and what each other scan supplies. It also flags a scan that shares less than half
-its pages with the others, which may be another edition or a supplement. `report.py` writes the
-JSON record (`book-ocr.scan-comparison`) and a short ASCII Markdown report: per-scan statistics,
-printed pages lacked, pages no scan holds, conflicts, and up to 25 pages decided by quality.
+its pages with the others, which may be another edition or a supplement. The recommendation
+then names every pair that is not one edition (`other-edition` or `conflict`) and every pair the
+records leave `uncertain` or `unrelated`. A supplement scan of missing pages shares no text and
+reads `unrelated`, so it is named for the operator to check but never refused. `report.py`
+writes the JSON record (`book-ocr.scan-comparison`) and a short ASCII Markdown report: each
+scan's citation and level, the relation table, per-scan statistics, printed pages lacked, pages
+no scan holds, conflicts, and up to 25 pages decided by quality.
 
 ## Merge
 
+`merge.py` writes the comparison first, then refuses inputs that are not one edition
+(`MergeRefusedError`, exit `2` from the command) unless the operator states a reason
+(`--override-edition`, `SCAN_OVERRIDE_EDITION`). The plan keeps every pair's relation and the
+reason; the `book-ocr.merge-plan` contract refuses a plan that merges such a pair without one.
 `compose.py` re-hashes each input's stored source and copies each slot's winning page byte for
 byte, with PyMuPDF, into `DIR/source/merged.pdf`, in slot order. `merge-plan.json`
 (`book-ocr.merge-plan`) records, for every merged page, the slot, printed page, input, source
-digest, PDF page, and the reason it won. A printed page no scan holds stays missing.
+digest, PDF page, and the reason it won, and each input's citation. A printed page no scan
+holds stays missing. `plan.py` reads and writes the plan and finds it from a merged run
+(`<out>/merge-plan.json` above `<out>/runs/<run>`). Identification uses it: when the plan's
+merged digest equals the run's source digest, the identity record sets `scan.merged` and lists
+each input's citation and source digest in `derived_from`. The citation itself comes from the
+merged run's own pages.
 
 `merge.py` then starts an ordinary run over the merged PDF under the first input's stage
 profile. The run reuses committed stages from every input run. The run configuration's
@@ -83,9 +104,15 @@ steps from `scripts/quick-start/finish.sh`, which both flows source.
 
 ## Approve
 
-`approval/` computes the checks (`checks.py`): every page recovered, review queue resolved,
+`approval/` computes the checks (`checks.py`): the book identified, every page recovered,
+review queue resolved,
 vault validated (`vault/metadata/validation.json`), no scan defect that loses content, no
 printed page missing, knowledge package verifies, and, for a merged run, the merge provenance.
+The identity check reads the current identity record. It passes for an `isbn` or `title`
+citation, names a merged result's inputs, and warns for a `content` or `scan` citation or for
+a merge that crossed editions on an override. The session asks whether the citation names the
+book the operator holds. A no turns the check into a failure, which blocks approval until the
+fields are corrected with `make identify-scan`.
 `sample.py` draws a seeded sample (default 8 pages, seed from the run id). The sample is a
 third the pages with the most uncertain spans, a third the merged pages decided by quality,
 and the rest a seeded draw of pages with content. It writes each page's recovered text to
@@ -98,9 +125,10 @@ whether to wait for a second opinion from Claude Code or another model that read
 records the verdict. A verdict file is folded in only when its digest matches the current
 sample. An approval is refused while a failed check has not been accepted with a stated reason,
 and the `book-ocr.scan-approval` contract refuses the same. The record binds the verdict,
-answers, reviewers, and sample to the digests of the run configuration, structure, quality
-manifest, review queue, reviewer decisions, vault validation, knowledge package, and merge
-plan, whichever exist. `--status` exits 0 only for an approved record whose artifacts are
+answers, reviewers, sample, and the result's citation to the digests of the run configuration,
+identity record, structure, quality manifest, review queue, reviewer decisions, vault
+validation, knowledge package, and merge plan, whichever exist. The approval contract is
+`contracts/scan_approval.py`. `--status` exits 0 only for an approved record whose artifacts are
 unchanged; otherwise it names what changed. No command sends anything to a model: handing the
 prompt to an agent is the operator's act.
 
@@ -111,19 +139,28 @@ prompt to an agent is the operator's act.
   low-confidence pages; a clean scan without the cover and p. 9) keys every page to its slot,
   counts the repeat once, reports each gap, recommends a merge naming the worn scan's cover and
   p. 9, recommends a complete clean scan alone, gives one result for either input order, and
-  flags a scan that shares no page.
+  flags a scan that shares no page. The worn scan's cover is the title page and the edition's
+  last page prints a colophon (`src/book_ocr/testing/imprint.py`), so the worn and clean scans
+  read `same-edition` by their shared ISBN, the clean scan's citation names its edition without
+  a title, and a scan of the next edition (`SECOND`) reads `other-edition` and is named in the
+  recommendation.
 - `test_align.py` and `test_rank.py`: text over a fitted folio, a conflict, a noisy reading
   joined by its number, copies, place-matched short pages, plates, and each ranking reading.
 - `test_merge.py`: every merged page decodes to its planted page and winning scan, all twelve
   recognition stages are reused from the input that read them, the planted text and printed
-  pages come back, a rerun resumes, and other inputs or a changed merged PDF are refused.
+  pages come back, a rerun resumes, and other inputs or a changed merged PDF are refused. The
+  merged result carries the worn scan's citation with both inputs in `derived_from`, an ordinary
+  run names none, another edition is refused until a reason is given, and the approval's
+  identity check names the inputs and warns on an override.
 - `approval/test_session.py`: a scripted session writes a record bound to the artifacts, a
-  failed check blocks approval until accepted with a reason, an agent file is prompted, folded
+  failed check blocks approval until accepted with a reason, a citation the operator rejects
+  blocks approval, an agent file is prompted, folded
   in, or ignored for another sample, and an approval turns stale when the quality manifest
   changes.
 - `tests/recovery/pipeline/test_reuse_runs.py`, `tests/cli/test_multiscan.py`, and
   `tests/cli/test_merge_scan.py`: reuse from several runs, the commands, the Make targets, and
-  the merge script's order and resume.
+  the merge script's order and resume, the printed citations and relations, the refusal and
+  its override, and the override reaching both merge steps.
 
 ## Findings
 

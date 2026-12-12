@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from book_ocr.contracts.multiscan import ScanApproval
+from book_ocr.contracts.scan_approval import ScanApproval
 from book_ocr.recovery.multiscan.approval.artifacts import read_approval, stale_artifacts
 
 
@@ -22,6 +22,7 @@ def render_markdown(approval: ScanApproval) -> str:
     lines = [
         "# Approval",
         "",
+        f"- Book: {approval.citation}",
         f"- Verdict: **{approval.verdict}**",
         f"- Reviewers: {', '.join(approval.reviewers)}",
         f"- Decided: {approval.decided_at}",

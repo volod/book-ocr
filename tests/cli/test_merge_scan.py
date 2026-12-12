@@ -115,3 +115,14 @@ def test_merge_scan_refuses_too_few_or_missing_results(tmp_path: Path) -> None:
 
     missing = _merge(tmp_path, env, str(tmp_path / "results/worn"), str(tmp_path / "absent"))
     assert missing.returncode == 2 and "Not a result directory" in missing.stderr
+
+
+def test_a_stated_reason_reaches_both_merge_steps(tmp_path: Path) -> None:
+    env = _workspace(tmp_path) | {"SCAN_OVERRIDE_EDITION": "errata page only"}
+    results = [str(tmp_path / "results" / name) for name in ("worn", "clean")]
+    result = _merge(tmp_path, env, *results)
+
+    assert result.returncode == 0, result.stderr
+    calls = [line for line in result.stdout.splitlines() if line.startswith("inputs: ")]
+    assert len(calls) == 2
+    assert all("--override-edition errata page only --out" in call for call in calls)

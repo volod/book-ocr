@@ -7,9 +7,9 @@ JSON file to write. book-ocr sends it nowhere: handing it to an agent is the ope
 import json
 from pathlib import Path
 
-from book_ocr.contracts.multiscan import (
+from book_ocr.contracts.scan_approval import (
     AGENT_VERDICTS_SCHEMA_ID,
-    MULTISCAN_SCHEMA_VERSION,
+    APPROVAL_SCHEMA_VERSION,
     SamplePage,
 )
 from book_ocr.recovery.multiscan.approval.artifacts import (
@@ -72,7 +72,7 @@ def write_prompt(run_dir: Path, label: str, sample: list[SamplePage], digest: st
 def _skeleton(sample: list[SamplePage], digest: str) -> dict[str, object]:
     return {
         "schema_id": AGENT_VERDICTS_SCHEMA_ID,
-        "schema_version": MULTISCAN_SCHEMA_VERSION,
+        "schema_version": APPROVAL_SCHEMA_VERSION,
         "kind": "book-ocr-scan-approval-verdicts",
         "reviewer": "<model and version>",
         "sample_digest": digest,

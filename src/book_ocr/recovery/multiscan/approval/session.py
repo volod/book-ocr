@@ -12,10 +12,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol, cast
 
-from book_ocr.contracts.multiscan import (
+from book_ocr.contracts.scan_approval import (
     APPROVAL_SCHEMA_ID,
+    APPROVAL_SCHEMA_VERSION,
     APPROVAL_VERDICTS,
-    MULTISCAN_SCHEMA_VERSION,
     ApprovalCheck,
     ApprovalVerdict,
     ApprovalVerdicts,
@@ -24,6 +24,7 @@ from book_ocr.contracts.multiscan import (
     SamplePage,
     ScanApproval,
 )
+from book_ocr.recovery.identity.current import current_identity
 from book_ocr.recovery.multiscan.approval.artifacts import (
     AGENT_VERDICTS_JSON,
     approval_dir,
@@ -31,12 +32,13 @@ from book_ocr.recovery.multiscan.approval.artifacts import (
     read_agent_verdicts,
     write_approval,
 )
-from book_ocr.recovery.multiscan.approval.checks import Check, compute_checks
+from book_ocr.recovery.multiscan.approval.checks import IDENTITY_CHECK, Check, compute_checks
 from book_ocr.recovery.multiscan.approval.prompt import write_prompt
 from book_ocr.recovery.multiscan.approval.sample import default_seed, draw_sample, sample_digest
 from book_ocr.recovery.multiscan.approval.summary import approval_status, render_markdown
 from book_ocr.recovery.multiscan.profile import profile_scan
 from book_ocr.recovery.pipeline.config import read_config
+from book_ocr.recovery.publication.vault.load import load_book
 
 _EXCERPT_CHARS = 300
 _SECOND_OPINIONS = ("none", "claude", "other")
@@ -63,15 +65,18 @@ def run_session(run_dir: Path, ask: Ask, say: Say, options: SessionOptions) -> S
     """Walk the operator through one approval; None when the verdict waits for a second opinion."""
     config = read_config(run_dir)
     label = Path(config.source.original_path).stem
-    profile = profile_scan(run_dir, label)
+    loaded = load_book(run_dir)
+    profile = profile_scan(run_dir, label, loaded)
+    identity = current_identity(run_dir, loaded)
     seed = options.seed if options.seed is not None else default_seed(config.run_id)
     sample = draw_sample(profile, options.sample_size, seed)
     digest = sample_digest(sample)
     prompt = write_prompt(run_dir, label, sample, digest)
     say(f"Approval of {label} ({run_dir})")
+    say(f"Book: {identity.citation}")
     say(f"Previous approval: {approval_status(run_dir)[1]}")
     agent = _agent(run_dir, options.agent_verdicts, digest, say)
-    checks = _walk_checks(compute_checks(profile), ask, say)
+    checks = _walk_checks(compute_checks(profile, identity), ask, say)
     answers = _walk_sample(sample, ask, say)
     if agent is None and not _second_opinion(prompt, run_dir, ask, say):
         return None
@@ -79,10 +84,11 @@ def run_session(run_dir: Path, ask: Ask, say: Say, options: SessionOptions) -> S
     verdict = _verdict(checks, answers, agent, ask, say)
     approval = ScanApproval(
         schema_id=APPROVAL_SCHEMA_ID,
-        schema_version=MULTISCAN_SCHEMA_VERSION,
+        schema_version=APPROVAL_SCHEMA_VERSION,
         kind="book-ocr-scan-approval",
         run_id=config.run_id,
         source_sha256=config.source.sha256,
+        citation=identity.citation,
         artifacts=artifact_digests(run_dir),
         checks=checks,
         seed=seed,
@@ -116,19 +122,34 @@ def _agent(run_dir: Path, given: Path | None, digest: str, say: Say) -> Approval
 
 def _walk_checks(found: list[Check], ask: Ask, say: Say) -> list[ApprovalCheck]:
     checks = []
-    for check_id, title, status, detail in found:
-        say(f"[{status}] {title}: {detail}")
-        accepted, reason = status == "pass", ""
-        if status == "warn":
-            accepted = ask("  Accept this finding?", ("y", "n"), "y") == "y"
-        elif status == "fail" and ask("  Accept despite the failure?", ("y", "n"), "n") == "y":
-            reason = ask("  Why is it acceptable?", default="").strip()
-            accepted = bool(reason)
-        checks.append(ApprovalCheck(
-            check_id=check_id, title=title, status=status, detail=detail,
-            accepted=accepted, override_reason=reason,
-        ))  # fmt: skip
+    for check in found:
+        say(f"[{check[2]}] {check[1]}: {check[3]}")
+        if check[0] == IDENTITY_CHECK:
+            check = _confirm_identity(check, ask, say)
+        checks.append(_take(check, ask))
     return checks
+
+
+def _confirm_identity(check: Check, ask: Ask, say: Say) -> Check:
+    """The operator confirms the citation; a citation of another book fails the check."""
+    if ask("  Does this citation name the book you hold?", ("y", "n"), "y") == "y":
+        return check
+    say("  Correct the fields with make identify-scan, then run the approval again.")
+    return (check[0], check[1], "fail", f"{check[3]}; the operator says it names another book")
+
+
+def _take(check: Check, ask: Ask) -> ApprovalCheck:
+    check_id, title, status, detail = check
+    accepted, reason = status == "pass", ""
+    if status == "warn":
+        accepted = ask("  Accept this finding?", ("y", "n"), "y") == "y"
+    elif status == "fail" and ask("  Accept despite the failure?", ("y", "n"), "n") == "y":
+        reason = ask("  Why is it acceptable?", default="").strip()
+        accepted = bool(reason)
+    return ApprovalCheck(
+        check_id=check_id, title=title, status=status, detail=detail,
+        accepted=accepted, override_reason=reason,
+    )  # fmt: skip
 
 
 def _walk_sample(sample: list[SamplePage], ask: Ask, say: Say) -> list[PageAnswer]:

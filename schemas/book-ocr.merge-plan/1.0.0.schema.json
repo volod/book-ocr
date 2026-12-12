@@ -4,6 +4,11 @@
       "additionalProperties": false,
       "description": "One input run of a merge.",
       "properties": {
+        "citation": {
+          "minLength": 1,
+          "title": "Citation",
+          "type": "string"
+        },
         "label": {
           "minLength": 1,
           "title": "Label",
@@ -29,7 +34,8 @@
         "scan",
         "label",
         "run_dir",
-        "source_sha256"
+        "source_sha256",
+        "citation"
       ],
       "title": "MergeInput",
       "type": "object"
@@ -91,6 +97,77 @@
       ],
       "title": "MergedPage",
       "type": "object"
+    },
+    "ScanRelation": {
+      "additionalProperties": false,
+      "description": "How two input scans relate by their identity records, and the numbers behind it.",
+      "properties": {
+        "jaccard": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Jaccard"
+        },
+        "other_scan": {
+          "minimum": 0,
+          "title": "Other Scan",
+          "type": "integer"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "same-scan",
+            "same-edition",
+            "conflict",
+            "same-text",
+            "part-of",
+            "contains",
+            "other-edition",
+            "unrelated",
+            "uncertain"
+          ],
+          "title": "Relation",
+          "type": "string"
+        },
+        "scan": {
+          "minimum": 0,
+          "title": "Scan",
+          "type": "integer"
+        },
+        "shared_isbns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Shared Isbns",
+          "type": "array"
+        },
+        "shared_tokens": {
+          "minimum": 0,
+          "title": "Shared Tokens",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "scan",
+        "other_scan",
+        "relation",
+        "reason",
+        "shared_tokens"
+      ],
+      "title": "ScanRelation",
+      "type": "object"
     }
   },
   "$id": "urn:book-ocr:artifact-contract:book-ocr.merge-plan:1.0.0",
@@ -123,6 +200,11 @@
       "title": "Missing Everywhere",
       "type": "array"
     },
+    "override_reason": {
+      "default": "",
+      "title": "Override Reason",
+      "type": "string"
+    },
     "pages": {
       "items": {
         "$ref": "#/$defs/MergedPage"
@@ -136,6 +218,14 @@
       "minimum": 0,
       "title": "Recomputed Stages",
       "type": "integer"
+    },
+    "relations": {
+      "items": {
+        "$ref": "#/$defs/ScanRelation"
+      },
+      "minItems": 1,
+      "title": "Relations",
+      "type": "array"
     },
     "reused_stages": {
       "default": 0,
@@ -172,7 +262,8 @@
     "kind",
     "inputs",
     "pages",
-    "merged_sha256"
+    "merged_sha256",
+    "relations"
   ],
   "title": "MergePlan",
   "type": "object"

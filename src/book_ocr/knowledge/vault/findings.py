@@ -20,6 +20,7 @@ def ontology_findings(ctx: BookContext, anchors: dict[Path, set[str]]) -> list[F
         source_sha256=ctx.config.source.sha256,
         book=ctx.render_book,
         docs=ctx.docs,
+        citation=ctx.identity.citation if ctx.identity is not None else None,
     )
     return [
         Finding(row.check, row.file, row.detail)
