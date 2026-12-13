@@ -27,12 +27,12 @@ bocr_merge_scan() {
   printf '[merge-scan] Output directory %s (rerun with SCAN_OUT=%q to resume)\n' \
     "$out_dir" "$out_dir"
   printf '\n[merge-scan] %s\n' "$step"
-  "$cli" scan-merge "${in_args[@]}" --out "$out_dir" --dry-run
+  "$cli" scan-merge "${in_args[@]}" "${override_args[@]}" --out "$out_dir" --dry-run
   printf '[merge-scan] Comparison report %s\n' "$out_dir/scan-comparison.md"
 
   step="2/5 Recover the merged pages, reusing the input runs' readings"
   printf '\n[merge-scan] %s\n' "$step"
-  "$cli" scan-merge "${in_args[@]}" --out "$out_dir"
+  "$cli" scan-merge "${in_args[@]}" "${override_args[@]}" --out "$out_dir"
   runs=("$out_dir"/runs/*/config.json)
   if [[ ${#runs[@]} -ne 1 || ! -f "${runs[0]}" ]]; then
     printf '[merge-scan] Expected one merged run in %s/runs.\n' "$out_dir" >&2
@@ -44,7 +44,7 @@ bocr_merge_scan() {
 }
 
 if [[ $# -lt 2 ]]; then
-  printf 'Usage: SCAN_OUT=/path/to/out bash scripts/multi-scan/merge.sh RESULT RESULT...\n' >&2
+  printf 'Usage: [SCAN_OUT=/path/to/out] [SCAN_OVERRIDE_EDITION=reason] bash scripts/multi-scan/merge.sh RESULT RESULT...\n' >&2
   exit 2
 fi
 in_args=()
@@ -55,6 +55,11 @@ for result in "$@"; do
   fi
   in_args+=(--in "$(realpath -- "$result")")
 done
+# A stated reason lets inputs whose identity records read another edition be merged anyway.
+override_args=()
+if [[ -n "${SCAN_OVERRIDE_EDITION:-}" ]]; then
+  override_args=(--override-edition "$SCAN_OVERRIDE_EDITION")
+fi
 book_language="${BOOK_LANGUAGE:-en}"
 cd "$PROJECT_ROOT"
 bocr_load_env

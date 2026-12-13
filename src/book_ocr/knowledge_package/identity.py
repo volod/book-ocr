@@ -20,6 +20,8 @@ from book_ocr.contracts.scan_condition import (
     ScanCondition,
 )
 from book_ocr.knowledge_package.constants import ANCHORS_MEMBER, IDENTITY_MEMBER
+from book_ocr.recovery.identity.constants import KEY_TOKENS, MIN_ANCHORS
+from book_ocr.recovery.identity.textkey import token_hex
 from book_ocr.recovery.publication.projection.front import front_matter
 
 _CITATION_FIELD = "document_citation"
@@ -84,7 +86,23 @@ def _record_problems(
         problems.append("the identity records describe another source")
     elif identity.source_sha256 != anchors.source_sha256:
         problems.append(f"{ANCHORS_MEMBER} describes another source than {IDENTITY_MEMBER}")
+    if not _anchors_match(identity, anchors):
+        problems.append(f"{ANCHORS_MEMBER} does not match the identity text key")
     return problems
+
+
+def _anchors_match(identity: DocumentIdentity, anchors: ContentAnchors) -> bool:
+    key = identity.text_key
+    if (len(anchors.anchors), anchors.shingle_words, anchors.sample_rate) != (
+        key.anchors,
+        key.shingle_words,
+        key.sample_rate,
+    ):
+        return False
+    smallest = anchors.anchors[:KEY_TOKENS] if key.anchors >= MIN_ANCHORS else []
+    return [token.token for token in key.tokens] == [
+        token_hex(int(value, 16)) for value in smallest
+    ]
 
 
 def _document_problems(path: str, citation: str, files: dict[str, bytes]) -> list[str]:

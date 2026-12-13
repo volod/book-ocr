@@ -6,6 +6,7 @@ from book_ocr.recovery.identity.fields.dates import edition_number, read_dates
 from book_ocr.recovery.identity.fields.isbd import parse_record
 from book_ocr.recovery.identity.fields.isbn import read_isbns, to_isbn13
 from book_ocr.recovery.identity.fields.names import names_editors, split_name, split_names
+from book_ocr.recovery.identity.fields.titlepage import find_title_page
 from tests.recovery.identity.blocks import page
 
 ISBN = "9781234567897"
@@ -117,6 +118,65 @@ def test_a_contributor_biography_with_a_slash_is_no_record() -> None:
     assert parse_record(bio, bio.blocks[0]) is None
 
 
+def test_a_wrapped_affiliation_is_no_record() -> None:
+    bio = page(10, ("body", "Example University / Navigation Institute (EU/", 20))
+
+    assert parse_record(bio, bio.blocks[0]) is None
+
+
+def test_large_ocr_lines_before_an_editor_credit_can_supply_the_title() -> None:
+    leaf = page(
+        1,
+        ("body", "Orbit Tracking Methods:", 45),
+        ("body", "A Field Guide", 32),
+        ("body", "Edited by", 14),
+        ("body", "Ada Example", 18),
+        ("body", "X", 60),
+        ("body", "Orbit Press", 16),
+    )
+
+    found = find_title_page([leaf], set())
+
+    assert found is not None
+    assert (found.title, found.subtitle) == ("Orbit Tracking Methods", "A Field Guide")
+    assert [(name, editor) for name, editor, _ in found.names] == [("Ada Example", True)]
+
+
+def test_matching_title_leaf_supplies_the_editors_and_publisher() -> None:
+    cover = page(
+        1,
+        ("heading", "Orbit Tracking Methods: A Field Guide", 45),
+        ("body", "Edited by:", 14),
+        ("body", "Ada Example\nInstitute of Navigation", 14),
+        ("body", "Ben Sample Agency", 14),
+    )
+    title_leaf = page(
+        4,
+        ("heading", "Orbit Tracking Methods: A Field Guide", 31),
+        ("body", "Edited by", 12),
+        ("body", "Ada Example\nResearch Navigation Center", 15),
+        ("body", "Ben Sample\nAgency", 15),
+        ("body", "Cleo Fixture\nGrid Laboratory", 15),
+        ("body", "Applied Engineering Library\nPublished by", 16),
+        ("body", "Orbit Press", 16),
+    )
+    other = page(
+        5,
+        ("heading", "Orbit Tracking Methods: Workbook", 41),
+        ("body", "Workbook Press", 14),
+    )
+
+    found = find_title_page([cover, title_leaf, other], set())
+
+    assert found is not None and found.page == title_leaf
+    assert found.publisher is not None and found.publisher[0] == "Orbit Press"
+    assert [(name, editor) for name, editor, _ in found.names] == [
+        ("Ada Example", True),
+        ("Ben Sample", True),
+        ("Cleo Fixture", True),
+    ]
+
+
 def test_an_edition_named_in_running_prose_is_no_edition_statement() -> None:
     preface = (
         "This handbook keeps the definition of relay design that was introduced in the first "
@@ -129,6 +189,12 @@ def test_an_edition_named_in_running_prose_is_no_edition_statement() -> None:
     assert dates.edition is not None and dates.edition.normalized == "2"
     assert dates.edition.evidence[0].pdf_page == 3
     assert read_dates(pages[:1]).edition is None
+
+
+def test_a_wrapped_preface_reference_to_an_earlier_book_is_no_edition_statement() -> None:
+    preface = page(15, ("body", "first edition of Relay Notes to distinguish the two subjects", 20))
+
+    assert read_dates([preface]).edition is None
 
 
 def test_a_ukrainian_description_gives_heading_edition_publisher_and_year() -> None:

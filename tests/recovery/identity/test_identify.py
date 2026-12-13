@@ -1,5 +1,7 @@
 """Identifying recovered results end to end: synthetic scans with planted front matter."""
 
+from dataclasses import replace
+from itertools import combinations
 from pathlib import Path
 
 import pytest
@@ -8,9 +10,11 @@ from book_ocr.recovery.document.structure.io import read_structure, structure_pa
 from book_ocr.recovery.identity.adopt import adopt_fields
 from book_ocr.recovery.identity.cite import extended_name
 from book_ocr.recovery.identity.constants import KEY_TOKENS
+from book_ocr.recovery.identity.fields.pages import candidate_pages
 from book_ocr.recovery.identity.identify import identify_run
 from book_ocr.recovery.identity.match import load_identity, match_results
 from book_ocr.recovery.identity.record import anchors_path, identity_path, read_identity
+from book_ocr.recovery.publication.vault.load import load_book
 from book_ocr.testing.identity_book import (
     chapter_pages,
     cyrillic_book,
@@ -78,6 +82,35 @@ def test_a_complete_scan_is_cited_by_its_front_matter_with_evidence(runs: dict[s
     assert anchors_path(runs["full"]).is_file()
     assert found.changed and not identify_run(runs["full"]).changed
     assert identity_path(runs["full"]).read_bytes() == written
+
+
+def test_a_false_arabic_folio_in_the_contents_preserves_the_rest_of_the_front_matter(
+    runs: dict[str, Path],
+) -> None:
+    loaded = load_book(runs["full"])
+    pages = list(loaded.structure.pages)
+    pages[1] = pages[1].model_copy(
+        update={"printed": "19", "scheme": "arabic", "status": "observed"}
+    )
+    structure = loaded.structure.model_copy(update={"pages": pages, "contents_pages": [2]})
+
+    front, _ = candidate_pages(replace(loaded, structure=structure))
+
+    assert front == {1, 2, 3}
+
+
+def test_an_interior_pdf_selection_is_neither_front_matter_nor_back_cover(
+    runs: dict[str, Path],
+) -> None:
+    loaded = load_book(runs["full"])
+    pages = [
+        page.model_copy(update={"pdf_page": page.pdf_page + 50}) for page in loaded.structure.pages
+    ]
+    structure = loaded.structure.model_copy(update={"pages": pages})
+    source = loaded.config.source.model_copy(update={"page_count": 200})
+    config = loaded.config.model_copy(update={"source": source})
+
+    assert candidate_pages(replace(loaded, config=config, structure=structure)) == (set(), set())
 
 
 def test_a_chapter_extended_name_joins_its_heading_the_citation_and_its_pages(
@@ -151,25 +184,29 @@ def test_an_isbn_cited_in_the_body_is_never_read(runs: dict[str, Path]) -> None:
     assert identity.rejected == []
 
 
-@pytest.mark.parametrize(
-    ("name", "kind"),
-    [
-        ("repeat", "same-edition"),
-        ("extended", "same-edition"),
-        ("misread-isbn", "same-edition"),
-        ("bare", "same-text"),
-        ("chapter", "part-of"),
-        ("second", "other-edition"),
-        ("cyrillic", "unrelated"),
-        ("han", "unrelated"),
-    ],
-)
-def test_every_scan_relates_to_the_complete_scan_as_planted(
-    runs: dict[str, Path], name: str, kind: str
-) -> None:
-    (pair,) = match_results([runs[name], runs["full"]])
+def test_every_pair_matches_the_planted_relation(runs: dict[str, Path]) -> None:
+    # All variants with front matter, even the one with a misread ISBN, identify the same edition.
+    edition = ("full", "repeat", "extended", "misread-isbn")
+    names = (*edition, "bare", "chapter", "second", "cyrillic", "han")
+    expected = {
+        **dict.fromkeys(combinations(edition, 2), "same-edition"),
+        **dict.fromkeys(((name, "second") for name in edition), "other-edition"),
+        **dict.fromkeys(((name, "bare") for name in edition), "same-text"),
+        **dict.fromkeys(((name, "chapter") for name in (*edition, "bare")), "contains"),
+        **dict.fromkeys(((name, "cyrillic") for name in names[:-2]), "unrelated"),
+        **dict.fromkeys(((name, "han") for name in names[:-1]), "unrelated"),
+        ("chapter", "second"): "part-of",
+        # The bare scan has no edition evidence. Even the second edition overlaps its text.
+        ("bare", "second"): "same-text",
+    }
+    labels = {run: name for name, run in runs.items()}
+    pairs = match_results([runs[name] for name in names])
+    actual = {
+        (labels[pair.left.run_dir], labels[pair.right.run_dir]): pair.relation for pair in pairs
+    }
 
-    assert pair.relation.kind == kind, pair.relation.reason
+    assert len(pairs) == len(expected) == 36
+    assert {names: relation.kind for names, relation in actual.items()} == expected
 
 
 def test_a_second_edition_shares_most_text_but_reads_as_another_edition(

@@ -9,6 +9,11 @@ book-ocr is a Python library and a standalone command. Installing it downloads n
 engines run from isolated environments that `book-ocr survey install` creates under
 `$DATA_DIR/venvs/`.
 
+For the `v2.0.0` install command and migration from 1.0.0, see the
+[2.0.0 release notes](docs/releases/2.0.0.md). Every publication carries the book's citation.
+Existing consumers should update for citation-named vaults, corpus front matter and file-relative
+offsets, and knowledge package schema `2.1.0`.
+
 ## Quick start: recover a technical scan
 
 Run these steps from the repository root in Bash. Use the CUDA MinerU Standard profile for a
@@ -133,23 +138,23 @@ make book-ocr-review-queue BOOK_RUN="$BOOK_RUN"
 ### 4. Publish and validate the Obsidian vault
 
 The vault includes navigable Markdown, recovered figures, tables and equations, source-page
-links, and fallback page images. Identify the book first: every note, corpus document, and
-package carries its citation. Without `BOOK_OUTPUT` the vault is `vault/<citation folder>/` in
-the run. Open `$BOOK_RUN/vault` as an Obsidian vault and inspect the
-processing report for page coverage, structure conflicts, and unresolved references. Re-run
-this step after further review decisions.
+links, and fallback page images. Publication identifies the book automatically. Use `identify`
+to check the citation before rendering. The default vault path is
+`$BOOK_RUN/vault/<citation folder>/`. Open the directory printed by `render` as an Obsidian
+vault and inspect its processing report for page coverage, structure conflicts, and unresolved
+references. Re-run this step after further review decisions.
 
 ```bash
 make book-ocr-identify BOOK_RUN="$BOOK_RUN"
-make book-ocr-render BOOK_RUN="$BOOK_RUN" BOOK_OUTPUT="$BOOK_RUN/vault" BOOK_PAGE_FALLBACK=1
-make book-ocr-validate BOOK_RUN="$BOOK_RUN" BOOK_DIR="$BOOK_RUN/vault"
+make book-ocr-render BOOK_RUN="$BOOK_RUN" BOOK_PAGE_FALLBACK=1
 ```
 
 ### 5. Export the retrieval corpus and knowledge package
 
-The corpus writes Markdown and sidecars linking each passage to its source and vault anchor.
-The ZIP includes a corpus, ontology, SKOS scheme, knowledge graph, taxonomy mappings where
-available, and a review summary. Package validation checks its manifest and member contracts.
+The corpus writes Markdown with a cited title in front matter and sidecars linking each passage
+to its source and vault anchor. The ZIP includes the corpus, the document identity and content
+anchors, an ontology, SKOS scheme, knowledge graph, taxonomy mappings where available, and a
+review summary. Package validation checks the manifest and agreement between members.
 The exports use the `local-only` licence class. Use the book's language in `BOOK_LANGUAGE`.
 The package must sit outside the run directory; the packager refuses a path inside it.
 

@@ -6,9 +6,8 @@ them.
 """
 
 from dataclasses import dataclass
-from typing import Literal
 
-from book_ocr.contracts.identity import DocumentIdentity
+from book_ocr.contracts.identity import DocumentIdentity, RelationKind
 from book_ocr.recovery.identity.constants import (
     DISJOINT_CONTAINMENT,
     MIN_ANCHORS,
@@ -17,18 +16,6 @@ from book_ocr.recovery.identity.constants import (
     SHARED_TOKENS_SAME_TEXT,
     UNRELATED_JACCARD,
 )
-
-RelationKind = Literal[
-    "same-scan",
-    "same-edition",
-    "conflict",
-    "same-text",
-    "part-of",
-    "contains",
-    "other-edition",
-    "unrelated",
-    "uncertain",
-]
 
 
 @dataclass(frozen=True, slots=True)

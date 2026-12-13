@@ -9,6 +9,13 @@ from book_ocr.recovery.multiscan.compare import compare_results
 from book_ocr.recovery.multiscan.report import write_comparison
 from book_ocr.testing.multiscan import COVER, EDITION
 
+WORN_CITATION = (
+    "Example, A. (2019). Spacecraft Handbook: Systems and Operations (2nd ed.). "
+    "Orbit House Press. ISBN 9781234567897."
+)
+# The clean scan lacks the title page; its last page's colophon still names the edition.
+CLEAN_CITATION = "Untitled book (2nd ed.). (2019). Orbit House Press. ISBN 9781234567897."
+
 # The slot each planted edition page lands in, and which input wins it (0 worn, 1 clean).
 PLANTED_WINNER = {COVER: 0, "contents": 1, **{str(n): 1 for n in range(1, 11)}, "9": 0}
 
@@ -112,13 +119,50 @@ def test_bad_inputs_are_refused(worn_and_clean: tuple[Path, Path], tmp_path: Pat
 
 def test_a_scan_that_shares_few_pages_is_flagged_as_maybe_another_edition() -> None:
     from book_ocr.recovery.multiscan.compare import compare_profiles
-    from tests.recovery.multiscan.pages import page, scan, words
+    from tests.recovery.multiscan.pages import page, scan, unidentified, words
 
     book = scan("book", *(page(n, words(f"p{n}"), str(n)) for n in range(1, 5)))
     other = scan("other", *(page(n, words(f"q{n}"), str(n + 100)) for n in range(1, 4)))
-    record = compare_profiles([book, other]).record
+    record = compare_profiles([book, other], [unidentified(book), unidentified(other)]).record
 
     assert [summary.shared_slots for summary in record.scans] == [0, 0]
     assert "Check that other is the same edition: it shares 0 of its 3 pages" in (
         record.recommendation.summary
+    )
+
+
+def test_each_scan_is_cited_and_one_edition_reads_same_edition(
+    worn_and_clean: tuple[Path, Path], tmp_path: Path
+) -> None:
+    record = compare_results(list(worn_and_clean)).record
+
+    assert [(s.citation, s.identity_level) for s in record.scans] == [
+        (WORN_CITATION, "isbn"),
+        (CLEAN_CITATION, "isbn"),
+    ]
+    (pair,) = record.relations
+    assert (pair.scan, pair.other_scan, pair.relation) == (0, 1, "same-edition")
+    assert pair.shared_isbns == ["9781234567897"] and not pair.refused
+    assert "not one edition" not in record.recommendation.summary
+    text = write_comparison(record, tmp_path)[1].read_text(encoding="utf-8")
+    assert f"- `worn`: {WORN_CITATION} (level isbn)" in text
+    assert "| `worn` / `clean` | same-edition | ISBN 9781234567897 is shared | 0 | - |" in text
+
+
+def test_another_edition_is_named_in_the_recommendation(
+    worn_and_clean: tuple[Path, Path], second_edition: Path
+) -> None:
+    worn, clean = worn_and_clean
+    record = compare_results([worn, clean, second_edition]).record
+
+    kinds = {(row.scan, row.other_scan): row.relation for row in record.relations}
+    assert kinds == {(0, 1): "same-edition", (0, 2): "other-edition", (1, 2): "uncertain"}
+    assert record.scans[2].citation.startswith("Example, A. (2023). Spacecraft Handbook")
+    summary = record.recommendation.summary
+    assert "worn and second are not one edition (other-edition: the title and creator agree" in (
+        summary
+    )
+    assert (
+        "Check that clean and second hold one edition: their identity records read uncertain."
+        in (summary)
     )

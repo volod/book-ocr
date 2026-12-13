@@ -1,14 +1,16 @@
-"""Relate recovered results pairwise, identifying any result that has no identity yet."""
+"""Relate recovered results pairwise, identifying a result whose identity is missing or stale."""
 
 from dataclasses import dataclass
 from itertools import combinations
 from pathlib import Path
 
 from book_ocr.contracts.identity import DocumentIdentity
-from book_ocr.recovery.identity.identify import identify_run
-from book_ocr.recovery.identity.record import read_anchors, read_identity
+from book_ocr.recovery.identity.current import current_identity
+from book_ocr.recovery.identity.record import read_anchors
 from book_ocr.recovery.identity.relation import Relation, relate
 from book_ocr.recovery.multiscan.results import resolve_run
+from book_ocr.recovery.publication.vault.load import load_book
+from book_ocr.recovery.publication.vault.types import BookLoad
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,12 +30,14 @@ class Pair:
 
 
 def load_identity(result: Path) -> Identity:
-    """The identity of a result, identified now with the local rules when it has none."""
+    """The identity of a result, identified again with the local rules when missing or stale."""
     run_dir = resolve_run(result)
-    record = read_identity(run_dir)
-    if record is None:
-        record = identify_run(run_dir).identity
-    return Identity(run_dir, record, read_anchors(run_dir))
+    return run_identity(run_dir, load_book(run_dir))
+
+
+def run_identity(run_dir: Path, loaded: BookLoad) -> Identity:
+    """The current identity of a loaded run, and its anchor hashes."""
+    return Identity(run_dir, current_identity(run_dir, loaded), read_anchors(run_dir))
 
 
 def match_results(results: list[Path]) -> list[Pair]:

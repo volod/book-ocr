@@ -52,7 +52,7 @@ def _check_artifacts(root: Path, graph: CorpusKnowledgeGraph, books: list[Path])
     _check_directory(
         root / HUBS_DIRNAME, {root / HUBS_DIRNAME / f"{hub.hub_id}.md" for hub in expected.hubs}
     )
-    for path, content in corpus_notes(expected).items():
+    for path, content in corpus_notes(expected, publications).items():
         artifact = root / path
         if artifact.is_symlink() or artifact.read_bytes() != content:
             raise ValueError(f"corpus artifact differs from its book records: {path}")

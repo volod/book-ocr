@@ -10,6 +10,9 @@ from kn_ontology.layout import MAPPINGS_RELATIVE, ONTOLOGY_RELATIVE
 
 from book_ocr.knowledge.vault.conventions import BOOK_VAULT
 from book_ocr.recovery.publication.validate.load import read_render_manifest
+from book_ocr.recovery.publication.validate.text import split_front_matter
+from book_ocr.recovery.publication.vault.constants import TOC_FILENAME
+from book_ocr.recovery.publication.vault.notes.properties import CITATION_PROPERTY, read_yaml_text
 
 
 def read_book_publication(vault: Path) -> BookPublication:
@@ -25,4 +28,6 @@ def read_book_publication(vault: Path) -> BookPublication:
         if mappings_path.is_file()
         else None
     )
-    return book_publication(book, ontology, alignment, BOOK_VAULT, str(vault))
+    matter, _ = split_front_matter((vault / TOC_FILENAME).read_text(encoding="utf-8"))
+    citation = read_yaml_text(matter.get(CITATION_PROPERTY, ""))
+    return book_publication(book, ontology, alignment, BOOK_VAULT, str(vault), citation=citation)

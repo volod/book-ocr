@@ -8,8 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from book_ocr.contracts.multiscan import AGENT_VERDICTS, ScanApproval
+from book_ocr.contracts.scan_approval import AGENT_VERDICTS, ScanApproval
+from book_ocr.knowledge_package import read_package, write_package
 from book_ocr.recovery.identity.identify import identify_run
+from book_ocr.recovery.identity.record import identity_path
 from book_ocr.recovery.multiscan.approval.artifacts import (
     AGENT_VERDICTS_JSON,
     approval_dir,
@@ -19,7 +21,9 @@ from book_ocr.recovery.multiscan.approval.artifacts import (
 from book_ocr.recovery.multiscan.approval.prompt import SCALE
 from book_ocr.recovery.multiscan.approval.session import SessionOptions, run_session
 from book_ocr.recovery.multiscan.approval.summary import approval_status
+from book_ocr.recovery.multiscan.constants import PACKAGE_FILENAME
 from book_ocr.recovery.review.io import manifest_path
+from book_ocr.support.fsutil import sha256_file
 
 Answer = str | list[str]
 
@@ -52,6 +56,10 @@ def _quiet(line: str) -> None:
 
 
 OPTIONS = SessionOptions(reviewer="tester", sample_size=6, seed=7)
+WORN_CITATION = (
+    "Example, A. (2019). Spacecraft Handbook: Systems and Operations (2nd ed.). "
+    "Orbit House Press. ISBN 9781234567897."
+)
 APPROVE = {"Accept this finding?": "y", "Does the text match": "match", "Verdict": "approved"}
 
 
@@ -69,9 +77,13 @@ def test_a_scripted_session_writes_a_record_bound_to_the_artifacts(run: Path) ->
 
     assert approval is not None and approval == read_approval(run)
     assert approval.verdict == "approved" and approval.reviewers == ["tester"]
-    assert {"config", "structure", "quality-manifest", "review-queue"} <= set(approval.artifacts)
+    assert {"config", "identity", "structure", "quality-manifest", "review-queue"} <= set(
+        approval.artifacts
+    )
+    assert approval.citation == WORN_CITATION
     status = {check.check_id: check.status for check in approval.checks}
     assert status == {
+        "identity": "pass",
         "pages-recovered": "pass",
         "review-queue": "warn",
         "vault": "warn",
@@ -85,6 +97,20 @@ def test_a_scripted_session_writes_a_record_bound_to_the_artifacts(run: Path) ->
     assert all(Path(page.text).is_file() and Path(page.image).is_file() for page in approval.sample)
     assert (approval_dir(run) / "approval.md").read_text(encoding="utf-8").isascii()
     assert approval_status(run)[0]
+
+
+def test_a_citation_the_operator_rejects_blocks_approval(run: Path) -> None:
+    script = Script(
+        {**APPROVE, "name the book you hold": "n", "Verdict": ["approved", "needs-work"]}
+    )
+    approval = run_session(run, script.ask, script.say, OPTIONS)
+
+    assert approval is not None and approval.verdict == "needs-work"
+    identity = next(check for check in approval.checks if check.check_id == "identity")
+    assert (identity.status, identity.accepted) == ("fail", False)
+    assert identity.detail.startswith(WORN_CITATION) and "names another book" in identity.detail
+    assert any("make identify-scan" in line for line in script.said)
+    assert any("Approval needs these failed checks" in line for line in script.said)
 
 
 def test_the_same_seed_draws_the_same_sample(run: Path) -> None:
@@ -163,6 +189,29 @@ def test_an_approval_turns_stale_when_an_artifact_changes(run: Path) -> None:
     manifest.write_text(manifest.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     holds, sentence = approval_status(run)
     assert not holds and sentence.endswith("stale: changed since then: quality-manifest")
+
+
+def test_approval_binds_the_package_and_identity_present_during_review(run: Path) -> None:
+    path = write_package(run, run.parent / PACKAGE_FILENAME, "local-only").path
+    assert read_package(path).manifest.identity is not None
+    package_digest = sha256_file(path)
+    identity = identity_path(run)
+    identity_digest = sha256_file(identity)
+    script = Script(APPROVE)
+
+    def ask(question: str, choices: Sequence[str] = (), default: str = "") -> str:
+        if question == "Verdict":
+            path.unlink()
+            identity.write_bytes(identity.read_bytes() + b"\n")
+        return script.ask(question, choices, default)
+
+    approval = run_session(run, ask, script.say, OPTIONS)
+
+    assert approval is not None and approval.verdict == "approved"
+    assert approval.artifacts["identity"] == identity_digest
+    assert approval.artifacts["package"] == package_digest
+    holds, detail = approval_status(run)
+    assert not holds and detail.endswith("stale: changed since then: identity, package")
 
 
 def test_the_prompt_scale_names_every_agent_verdict() -> None:

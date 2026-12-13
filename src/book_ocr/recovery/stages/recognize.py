@@ -68,6 +68,8 @@ class EngineStage:
 
     version = _STAGE_VERSION
     inputs: tuple[str, ...] = (RENDER_STAGE,)
+    # The requested turn is already in the effective parameters used for reuse.
+    reuse_parameter_inputs: tuple[str, ...] = (SIGNALS_STAGE,)
     reads_source = False
     model_required = False
 

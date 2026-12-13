@@ -88,6 +88,18 @@ def test_a_thin_citation_closes_with_the_text_key() -> None:
     assert citation(undated, KEY, "", "x").startswith("Example, A. (n.d.). Lunar. [text key")
 
 
+def test_untitled_book_stands_in_the_titles_place_and_keeps_the_edition() -> None:
+    # A colophon names the year, edition, publisher, and ISBN of a scan that lacks its title page.
+    colophon = FULL.model_copy(update={"title": None, "subtitle": None, "creators": []})
+    assert citation(colophon, KEY, "", "x") == (
+        "Untitled book (2nd ed.). (2019). Orbit House. ISBN 9781234567897."
+    )
+    authored = FULL.model_copy(update={"title": None, "subtitle": None, "edition": None})
+    assert citation(authored, KEY, "", "x") == (
+        "Example, A., & Sample, B. (Eds.). (2019). Untitled book. Orbit House. ISBN 9781234567897."
+    )
+
+
 def test_unidentified_text_is_cited_by_language_heading_and_key_or_scan() -> None:
     bare = _bib()
     assert citation(bare, KEY, "Orbit Design", "5e1c09ab") == (

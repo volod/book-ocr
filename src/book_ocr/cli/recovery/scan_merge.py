@@ -23,12 +23,19 @@ def scan_merge_cmd(
     dry_run: bool = typer.Option(
         False, "--dry-run", help="write the comparison, plan, and merged PDF; recognize nothing"
     ),
+    override_edition: str = typer.Option(
+        "",
+        "--override-edition",
+        help="why inputs whose identity records are another edition or conflict are merged "
+        "anyway; recorded in the merge plan",
+    ),
 ) -> None:
     """Compose a merged PDF from each page's best scan and recover it, reusing readings.
 
     Rerun with the same --out to resume a stopped merge.
     """
-    from book_ocr.recovery.multiscan.merge import merge_results, plan_path
+    from book_ocr.recovery.multiscan.merge import merge_results
+    from book_ocr.recovery.multiscan.plan import plan_path
     from book_ocr.recovery.pipeline.runner import BookRunError
 
     if len(results) < 2 and not plan_path(out_dir).is_file():
@@ -36,7 +43,12 @@ def scan_merge_cmd(
         raise typer.Exit(code=_EXIT_REFUSED)
     try:
         outcome = merge_results(
-            results, out_dir, labels=labels, dry_run=dry_run, registry=stage_registry(ctx)
+            results,
+            out_dir,
+            labels=labels,
+            dry_run=dry_run,
+            registry=stage_registry(ctx),
+            override_reason=override_edition,
         )
     except BookRunError as exc:
         for error in exc.errors:
@@ -49,6 +61,10 @@ def scan_merge_cmd(
         typer.echo(f"[error] {exc}", err=True)
         raise typer.Exit(code=_EXIT_REFUSED) from exc
     plan = outcome.plan
+    for item in plan.inputs:
+        typer.echo(f"[book-ocr] input {item.label}: {item.citation}")
+    if plan.override_reason:
+        typer.echo(f"[book-ocr] merged across editions because: {plan.override_reason}")
     sources: dict[str, int] = {}
     for page in plan.pages:
         label = plan.inputs[page.scan].label

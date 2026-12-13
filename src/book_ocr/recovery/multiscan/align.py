@@ -2,8 +2,8 @@
 
 A slot is one page of the edition: the group of pages the scans hold for it (see `groups`). A
 slot takes the printed number its pages vote for and sorts by it. An unnumbered slot sorts after
-the numbered page that precedes its first page in that page's scan. Two slots that share a number
-but not their text both stay, and the conflict is recorded.
+its nearest preceding numbered slot in the scans that hold it. Two slots that share a number but
+not their text both stay, and the conflict is recorded.
 """
 
 from dataclasses import dataclass, field
@@ -17,10 +17,10 @@ from book_ocr.recovery.multiscan.groups import (
     group_key,
     join_by_anchor,
     join_by_key,
-    join_by_text,
     join_copies,
 )
-from book_ocr.recovery.multiscan.profile import ScanProfile
+from book_ocr.recovery.multiscan.profile import PageProfile, ScanProfile
+from book_ocr.recovery.multiscan.text_match import join_by_text
 
 # Room in a slot's tie-break for every PDF page of one scan.
 _SCAN_STRIDE = 1_000_000
@@ -63,7 +63,10 @@ def align(scans: list[ScanProfile]) -> Alignment:
     join_by_text(groups)
     conflicts = join_by_key(groups)
     join_by_anchor(groups)
-    slots = [_slot(groups.nodes, members) for members in groups.roots().values()]
+    roots = groups.roots()
+    keys = {root: group_key(groups.nodes, members) for root, members in roots.items()}
+    anchors = _aligned_anchors(groups, keys)
+    slots = [_slot(groups.nodes, members, keys[root], anchors) for root, members in roots.items()]
     slots.sort(key=lambda slot: slot.sort_key)
     return Alignment(_distinct_ids(slots), tuple(conflicts))
 
@@ -83,19 +86,46 @@ def _candidates(scans: list[ScanProfile]) -> list[Candidate]:
     return nodes
 
 
-def _slot(nodes: list[Candidate], members: list[int]) -> Slot:
+def _aligned_anchors(groups: Groups, keys: dict[int, PageProfile | None]) -> list[Anchor]:
+    """Use the preceding slot's agreed folio even when this scan missed it."""
+    anchors: list[Anchor] = []
+    by_scan: dict[int, Anchor] = {}
+    for item, node in enumerate(groups.nodes):
+        previous, offset = by_scan.get(node.scan, ((0, 0), 0))
+        keyed = keys[groups.find(item)]
+        if node.page.copy_of is None and keyed is not None and keyed.number is not None:
+            anchor = (keyed.number, 0)
+        else:
+            anchor = (previous, offset + 1)
+        anchors.append(anchor)
+        by_scan[node.scan] = anchor
+    return anchors
+
+
+def _slot(
+    nodes: list[Candidate], members: list[int], keyed: PageProfile | None, anchors: list[Anchor]
+) -> Slot:
     ordered = sorted(members, key=lambda item: (nodes[item].scan, nodes[item].page.pdf_page))
     first = nodes[ordered[0]]
     tiebreak = first.scan * _SCAN_STRIDE + first.page.pdf_page
-    keyed = group_key(nodes, members)
     candidates = [nodes[item] for item in ordered]
     if keyed is not None and keyed.number is not None:
         rank, value = keyed.number
         sort_key = (rank, value, 0, 0, tiebreak)
         return Slot(f"{keyed.key}", keyed.printed, keyed.scheme, sort_key, candidates)
-    (rank, value), offset = first.anchor
+    (rank, value), offset = min(
+        (anchors[item] for item in ordered if nodes[item].page.copy_of is None),
+        key=_anchor_preference,
+        default=anchors[ordered[0]],
+    )
     slot_id = f"unnumbered:{first.scan}:{first.page.pdf_page}"
     return Slot(slot_id, None, "none", (rank, value, 1, offset, tiebreak), candidates)
+
+
+def _anchor_preference(anchor: Anchor) -> tuple[bool, int]:
+    """Prefer a numbered predecessor, then the one nearest in the PDF."""
+    (rank, _), offset = anchor
+    return rank == 0, offset if rank else 0
 
 
 def _distinct_ids(slots: list[Slot]) -> tuple[Slot, ...]:

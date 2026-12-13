@@ -15,6 +15,7 @@ from book_ocr.recovery.preprocess.constants import (
     UNEVENNESS_CORRECT,
 )
 from book_ocr.recovery.preprocess.images import write_png
+from book_ocr.recovery.preprocess.signals import orientation
 from book_ocr.recovery.preprocess.signals.decide import selected
 from book_ocr.recovery.preprocess.signals.measure import measure_page
 from book_ocr.testing.pages import (
@@ -87,6 +88,13 @@ def test_an_upside_down_page_is_detected(tmp_path: Path):
     assert signals.orientation_deg == 180
     assert selected(signals)["rotated"]
     assert signals.blur > BLUR_SHARP_MIN
+
+
+def test_sparse_upright_baselines_outvote_top_heavy_text_bands(monkeypatch):
+    top_heavy_bands = upside_down(clean_page())
+    monkeypatch.setattr(orientation, "_baseline", lambda _: (6.0, 7))
+
+    assert _signals(top_heavy_bands).orientation_deg == 0
 
 
 def test_signals_round_trip_and_do_not_rewrite_the_page(tmp_path: Path):

@@ -38,9 +38,11 @@ pixels of one line's own center are one line -- membership is against that cente
 previous letter, because a run of slightly lower letters would otherwise walk down the page.
 Eight or more such lines and a negative median vote mean the bottoms do not share a baseline.
 That correction is applied only when the scan was placed at 90 or 270 degrees, because on a
-portrait page the same vote also goes negative for an upright table or a bibliography. A page
-with fewer lines than that, which is how the synthetic fixtures are built, is decided by which
-facing has the darker lower half of each text band.
+portrait page the same vote also goes negative for an upright table or a bibliography. On a
+sparse page, four or more voting lines with a median positive difference of at least one square
+pixel preserve the orientation. With weaker evidence, the darker lower half of the text bands
+decides. This keeps sparse upright title leaves from turning when a few large headings dominate
+the bands. [Development scan evidence](../../records/0084-multi-scan-recovery-multi-scan-target-run.md#cuda-prefix-diagnostic)
 
 ## What is generated
 

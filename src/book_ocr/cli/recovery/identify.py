@@ -71,6 +71,8 @@ def identify_cmd(
     )
     for candidate in identity.rejected:
         typer.echo(f"  rejected {candidate.field}: {candidate.value!r} ({candidate.reason})")
+    for item in identity.derived_from:
+        typer.echo(f"  derived from: {item.citation}")
     typer.echo(f"[book-ocr] identity -> {identity_path(run_dir)}")
     if prompt is not None:
         typer.echo(f"[book-ocr] prompt -> {prompt}")

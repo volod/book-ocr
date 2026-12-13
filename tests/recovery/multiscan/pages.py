@@ -1,8 +1,10 @@
 """Hand-built page profiles for alignment and ranking tests: no run, no PDF."""
 
+import hashlib
 import random
 from pathlib import Path
 
+from book_ocr.recovery.identity.match import Identity
 from book_ocr.recovery.multiscan.profile import PageProfile, ScanProfile, printed_number
 
 _WORDS = tuple(f"w{index}" for index in range(400))
@@ -67,3 +69,23 @@ def scan(label: str, *pages: PageProfile) -> ScanProfile:
         stages=[BookStageSpec(name="render")],
     )
     return ScanProfile(Path(f"/{label}"), label, config, tuple(pages), 0)
+
+
+def unidentified(profile: ScanProfile) -> Identity:
+    """An identity with no bibliographic field and no text key: the citation names the scan."""
+    from book_ocr.contracts.identity import Bibliographic, DocumentIdentity, IdentityScan, TextKey
+
+    sha = hashlib.sha256(profile.label.encode("utf-8")).hexdigest()
+    record = DocumentIdentity(
+        run_id=profile.label,
+        source_sha256=sha,
+        citation=f"Unidentified text [scan {sha[:8]}].",
+        level="scan",
+        folder_name=f"{profile.label}-{sha[:8]}",
+        bibliographic=Bibliographic(language="und"),
+        text_key=TextKey(shingle_words=5, sample_rate=64, words=0, anchors=0),
+        scan=IdentityScan(
+            source_sha256=sha, checksum=sha[:8], merged=False, pdf_pages=1, repeated_pages=0
+        ),
+    )
+    return Identity(profile.run_dir, record, frozenset())

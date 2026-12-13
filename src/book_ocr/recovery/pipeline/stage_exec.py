@@ -135,9 +135,14 @@ def _record(
     )
 
 
-def _reuse(work: PageWork, stage: Stage, keyed: _Keyed, index: ReuseIndex) -> Path | None:
+def _reuse(
+    work: PageWork, stage: Stage, spec: BookStageSpec, keyed: _Keyed, index: ReuseIndex
+) -> Path | None:
     """Copy a committed stage from an earlier run; return that run, or None on a miss."""
-    hit = index.lookup(keyed.key)
+    if not index:
+        return None
+    target = _record(work, stage, spec, keyed, status=STATUS_DONE, attempts=1, duration_s=0)
+    hit = index.lookup(target)
     if hit is None:
         return None
     source_dir, earlier, source_run = hit
@@ -149,6 +154,8 @@ def _reuse(work: PageWork, stage: Stage, keyed: _Keyed, index: ReuseIndex) -> Pa
         update={
             "page_id": work.page_id,
             "pdf_page": work.pdf_page,
+            "cache_key": keyed.key,
+            "input_digests": keyed.input_digests,
             "reused_from": str(source_run),
         }
     )
@@ -185,7 +192,7 @@ def run_stage(
         log_event("stage_cached", cache_key=keyed.key, **fields)
         _publish(final)
         return OUTCOME_CACHED
-    reused_from = _reuse(work, stage, keyed, index)
+    reused_from = _reuse(work, stage, spec, keyed, index)
     if reused_from is not None:
         log_event("stage_reused", cache_key=keyed.key, reused_from=str(reused_from), **fields)
         _publish(final)

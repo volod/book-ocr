@@ -45,10 +45,14 @@ class PageNumbering:
     accepted: frozenset[str]
 
 
-def page_numbering(pages: list[int], hits: list[PageHit], page_count: int) -> PageNumbering:
+def page_numbering(
+    pages: list[int], hits: list[PageHit], page_count: int, contents: set[int]
+) -> PageNumbering:
     """The printed-page mapping for every configured PDF page, in order."""
-    arabic_chain = folio_chain([observation(hit) for hit in hits if hit.scheme == "arabic"])
     roman_chain = folio_chain([observation(hit) for hit in hits if hit.scheme == "roman"])
+    roman_contents = _roman_contents(contents, roman_chain)
+    eligible = [hit for hit in hits if hit.scheme != "arabic" or hit.pdf not in roman_contents]
+    arabic_chain = folio_chain([observation(hit) for hit in eligible if hit.scheme == "arabic"])
     arabic = _series(arabic_chain, pages)
     roman = _series(roman_chain, pages)
     _extend_edges(arabic, roman, pages)
@@ -60,9 +64,16 @@ def page_numbering(pages: list[int], hits: list[PageHit], page_count: int) -> Pa
     return PageNumbering(
         pages=[_printed(pdf, arabic, roman, page_count) for pdf in pages],
         breaks=breaks,
-        ambiguous=_ambiguous(hits, accepted),
+        ambiguous=_ambiguous(eligible, accepted),
         accepted=accepted,
     )
+
+
+def _roman_contents(contents: set[int], roman: list[Observation]) -> set[int]:
+    """Arabic numerals in contents bounded by Roman folios are references, not folios."""
+    if len(roman) < 2:
+        return set()
+    return {pdf for pdf in contents if roman[0].pdf <= pdf <= roman[-1].pdf}
 
 
 def _ambiguous(hits: list[PageHit], accepted: frozenset[str]) -> list[str]:

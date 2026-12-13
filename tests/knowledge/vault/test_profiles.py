@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.layout import MAPPINGS_RELATIVE, ONTOLOGY_RELATIVE
 from kn_ontology.ontology.terms import relationship_id
 from kn_ontology.vault.metadata import (
     CLASS_DIR,
@@ -19,16 +20,18 @@ from kn_ontology.vault.metadata import (
     OntologyProfile,
     concept_paths,
 )
+from kn_ontology.vault.notes import CONCEPTS_HUB
 from kn_ontology.vault.tags import tag_ontology
 from kn_ontology.vault.taxonomy import VaultTaxonomy
 from kn_ontology.vault.validate.tags import dictionary_tags
-from rdflib import SKOS, Graph, Literal, URIRef
+from rdflib import DCTERMS, RDF, SKOS, Graph, Literal, URIRef
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
 from book_ocr.knowledge import align_taxonomy, build_knowledge_graph, build_ontology, skos_turtle
 from book_ocr.knowledge.taxonomy.decisions import save_mapping_decision
 from book_ocr.knowledge.vault.conventions import BOOK_VAULT
+from book_ocr.recovery.identity.record import read_identity
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.validate import validate_book
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
@@ -76,6 +79,11 @@ def test_profile_cli_validates_and_repeats_with_the_same_content(
 ) -> None:
     vault = _render(profile_run, tmp_path / "vault", profile)
     assert _snapshot(vault / "content") == _snapshot(plain_vault / "content")
+    for member in (ONTOLOGY_RELATIVE, MAPPINGS_RELATIVE):
+        assert (vault / member).read_bytes() == (plain_vault / member).read_bytes()
+    _check_note_citations(vault, profile_run)
+    report = validate_book(vault, write=False)
+    assert report.ok, report.findings
     pdf = profile_run.parent.parent / "library" / "planted.pdf"
     resume_run(profile_run, pdf, planted.ontology_registry())
     assert _snapshot(vault) == _snapshot(_render(profile_run, tmp_path / "repeat", profile))
@@ -97,6 +105,20 @@ def test_profile_cli_validates_and_repeats_with_the_same_content(
     review = (vault / MAPPING_REVIEW).read_text()
     assert all(f"- {state} " in review for state in ("accepted", "proposed", "rejected"))
     _check_profile(profile, vault, profile_run)
+
+
+def _check_note_citations(vault: Path, run: Path) -> None:
+    identity = read_identity(run)
+    assert identity is not None
+    assert not (vault / CONCEPTS_HUB).read_text().startswith("---\n")
+    for note in vault.rglob("*.md"):
+        if note.read_text(encoding="utf-8").startswith("---\n"):
+            props = _props(note)
+            assert props["citation"] == identity.citation, note
+            name = props["extended_name"]
+            assert isinstance(name, str) and f" In: {identity.citation}" in name, note
+            if "bocr_kind" in props or "bocr_concept_id" in props:
+                assert name.endswith(f" In: {identity.citation}"), note
 
 
 def _check_profile(profile: OntologyProfile, vault: Path, run: Path) -> None:
@@ -137,8 +159,14 @@ def _check_open(vault: Path, geo: Path, run: Path) -> None:
     assert "mapped_exact" not in _props(geo)
     assert (vault / CLASS_DIR / "Concept.md").is_file()
     turtle = (vault / TURTLE_PATH).read_bytes()
-    assert turtle == skos_turtle(build_knowledge_graph(run)).encode("ascii")
+    identity = read_identity(run)
+    assert identity is not None
+    assert turtle == skos_turtle(build_knowledge_graph(run), citation=identity.citation).encode(
+        "ascii"
+    )
     rdf = Graph().parse(data=turtle, format="turtle")
+    (scheme,) = rdf.subjects(RDF.type, SKOS.ConceptScheme)
+    assert set(rdf.objects(scheme, DCTERMS.bibliographicCitation)) == {Literal(identity.citation)}
     assert set(rdf.objects(None, SKOS.exactMatch)) == {
         URIRef(ROOT + "geo"),
         URIRef("urn:book-ocr:ontology:reference:sensors:direct"),
@@ -193,6 +221,13 @@ def _check_ontomark(vault: Path, geo: Path) -> None:
             "inline relation fields differ",
         ),
         (OntologyProfile.OPEN_ONTOLOGIES, TURTLE_PATH, r"(?s).*", "<not Turtle", "SKOS Turtle"),
+        (
+            OntologyProfile.OPEN_ONTOLOGIES,
+            TURTLE_PATH,
+            r"(?m)^.* dcterms:bibliographicCitation .*\n",
+            "",
+            "SKOS scheme citation differs",
+        ),
     ],
 )
 def test_profile_check_reports_damaged_metadata(
@@ -212,6 +247,28 @@ def test_profile_check_reports_damaged_metadata(
     report = validate_book(vault)
     assert not report.ok
     assert any(row.file == file and detail in row.detail for row in report.findings)
+
+
+@pytest.mark.parametrize("profile", list(OntologyProfile))
+def test_profile_check_reports_changed_and_missing_citations(
+    profile_run: Path, tmp_path: Path, profile: OntologyProfile
+) -> None:
+    vault = _render(profile_run, tmp_path / "vault", profile)
+    file = "concepts/dry-mass.md"
+    path = vault / file
+    original = path.read_text()
+    for replacement, detail in (
+        ('citation: "Another book."\n', "source citation differs"),
+        ("", "missing source citation"),
+    ):
+        changed, count = re.subn(r"(?m)^citation: .*\n", replacement, original)
+        assert count == 1
+        path.write_text(changed)
+        report = validate_book(vault, write=False)
+        assert any(
+            (row.check, row.file, row.detail) == ("ontology-profile", file, detail)
+            for row in report.findings
+        )
 
 
 @pytest.mark.parametrize("defect", ["description", "broader", "related", "cycle"])

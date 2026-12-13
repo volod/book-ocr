@@ -8,6 +8,7 @@ reading is a count or a fact the run already recorded.
 
 import re
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from pathlib import Path
 
 from book_ocr.contracts.run import BookOcrRunConfig
@@ -17,7 +18,7 @@ from book_ocr.recovery.document.structure.text import roman_value
 from book_ocr.recovery.multiscan.constants import CONTENT_KINDS, PAGE_DEFECTS
 from book_ocr.recovery.publication.vault.defects.scan_defects import scan_defects
 from book_ocr.recovery.publication.vault.load import load_book
-from book_ocr.recovery.publication.vault.types import RenderBlock
+from book_ocr.recovery.publication.vault.types import BookLoad, RenderBlock
 from book_ocr.recovery.review.io import manifest_path, queue_path, read_manifest, read_queue
 
 _WORD = re.compile(r"[a-z0-9]+")
@@ -65,11 +66,25 @@ class ScanProfile:
     open_review_items: int
 
 
-def profile_scan(run_dir: Path, label: str) -> ScanProfile:
-    """Read one run's structure, ledger, defects, and quality manifest into page profiles."""
-    loaded = load_book(run_dir)
+class _TableText(HTMLParser):
+    """Read text nodes without turning markup or embedded images into words."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.parts: list[str] = []
+
+    def handle_data(self, data: str) -> None:
+        self.parts.append(data)
+
+
+def profile_scan(run_dir: Path, label: str, loaded: BookLoad | None = None) -> ScanProfile:
+    """Read one run's structure, ledger, defects, and quality manifest into page profiles.
+
+    ``loaded`` is the run as `load_book` reads it, when the caller already holds it.
+    """
+    loaded = loaded or load_book(run_dir)
     defects = scan_defects(loaded)
-    texts = _texts(loaded.blocks)
+    content = _content_blocks(loaded.blocks)
     failed = {block.pdf_page for block in loaded.blocks if block.failed}
     coverage, uncertain = _quality(run_dir, loaded.blocks)
     copies = {row.pdf_page: row.other_pdf_page for row in defects if row.kind == "duplicate"}
@@ -77,7 +92,7 @@ def profile_scan(run_dir: Path, label: str) -> ScanProfile:
     pages = tuple(
         _page(
             printed,
-            texts.get(printed.pdf_page, ""),
+            content.get(printed.pdf_page, []),
             printed.pdf_page in failed,
             coverage.get(printed.pdf_page, "failed" if printed.pdf_page in failed else "read"),
             uncertain.get(printed.pdf_page, 0),
@@ -93,7 +108,7 @@ def profile_scan(run_dir: Path, label: str) -> ScanProfile:
 
 def _page(
     printed: PrintedPage,
-    text: str,
+    blocks: list[RenderBlock],
     failed: bool,
     coverage: str,
     uncertain: int,
@@ -106,8 +121,8 @@ def _page(
         scheme=printed.scheme,
         number=printed_number(printed.printed, printed.scheme),
         observed=printed.status == "observed",
-        tokens=tuple(_WORD.findall(text.lower())),
-        text=text,
+        tokens=tuple(token for block in blocks for token in _words(block)),
+        text="\n\n".join(block.text.strip() for block in blocks),
         failed=failed,
         coverage=coverage,
         uncertain=uncertain,
@@ -128,13 +143,23 @@ def _arabic(text: str) -> int | None:
     return int(text) if text.isdigit() else None
 
 
-def _texts(blocks: list[RenderBlock]) -> dict[int, str]:
-    parts: dict[int, list[str]] = {}
+def _content_blocks(blocks: list[RenderBlock]) -> dict[int, list[RenderBlock]]:
+    parts: dict[int, list[RenderBlock]] = {}
     for block in blocks:
         if block.failed or block.kind not in CONTENT_KINDS or not block.text.strip():
             continue
-        parts.setdefault(block.pdf_page, []).append(block.text.strip())
-    return {page: "\n\n".join(found) for page, found in parts.items()}
+        parts.setdefault(block.pdf_page, []).append(block)
+    return parts
+
+
+def _words(block: RenderBlock) -> list[str]:
+    text = block.text
+    if block.kind == "table" and "<table" in text.lower():
+        parser = _TableText()
+        parser.feed(text)
+        parser.close()
+        text = " ".join(parser.parts)
+    return _WORD.findall(text.lower())
 
 
 def _quality(run_dir: Path, blocks: list[RenderBlock]) -> tuple[dict[int, str], dict[int, int]]:

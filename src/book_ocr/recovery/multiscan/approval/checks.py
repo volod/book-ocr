@@ -3,30 +3,55 @@
 import json
 from pathlib import Path
 
-from book_ocr.contracts.multiscan import CheckStatus
-from book_ocr.recovery.multiscan.approval.artifacts import merge_plan_of, validation_path
+from book_ocr.contracts.identity import DocumentIdentity
+from book_ocr.contracts.multiscan import MergePlan
+from book_ocr.contracts.scan_approval import CheckStatus
+from book_ocr.recovery.multiscan.approval.artifacts import validation_path
+from book_ocr.recovery.multiscan.plan import merge_plan_of, read_plan
 from book_ocr.recovery.multiscan.profile import PageProfile, ScanProfile
 from book_ocr.recovery.multiscan.ranges import missing_arabic
 from book_ocr.recovery.multiscan.results import package_of
 from book_ocr.recovery.review.io import queue_path
 
+IDENTITY_CHECK = "identity"
+_IDENTITY_TITLE = "Book identified"
+# Levels whose citation names no bibliographic field: only the text or the scan.
+_UNIDENTIFIED = ("content", "scan")
 # Scan defects that lose or misplace content on the page they mark.
 _LOSSY = ("duplicate", "dark", "partial", "out-of-order", "repeated-folio")
 Check = tuple[str, str, CheckStatus, str]
 
 
-def compute_checks(profile: ScanProfile) -> list[Check]:
+def compute_checks(profile: ScanProfile, identity: DocumentIdentity) -> list[Check]:
     """(check id, title, status, detail) for each check, in the order the operator meets them."""
     run_dir = profile.run_dir
+    plan_file = merge_plan_of(run_dir)
+    plan = read_plan(plan_file) if plan_file is not None else None
     return [
+        identity_check(identity, plan),
         _failed(profile.pages),
         _queue(run_dir, profile.open_review_items),
         _vault(run_dir),
         _defects(profile.pages),
         _gaps(profile.pages),
         _package(run_dir),
-        *_merge(run_dir),
+        *_merge(plan),
     ]
+
+
+def identity_check(identity: DocumentIdentity, plan: MergePlan | None) -> Check:
+    """Which book the result holds: its citation, level, and a merge's inputs."""
+    detail = f"{identity.citation} (level {identity.level})"
+    if identity.derived_from:
+        inputs = "; ".join(item.citation for item in identity.derived_from)
+        detail += f"; derived from: {inputs}"
+    if plan is not None and plan.override_reason:
+        reason = f"; inputs that are not one edition were merged because: {plan.override_reason}"
+        return (IDENTITY_CHECK, _IDENTITY_TITLE, "warn", detail + reason)
+    if identity.level in _UNIDENTIFIED:
+        hint = "; no bibliographic field was found: decide them with make identify-scan"
+        return (IDENTITY_CHECK, _IDENTITY_TITLE, "warn", detail + hint)
+    return (IDENTITY_CHECK, _IDENTITY_TITLE, "pass", detail)
 
 
 def _failed(pages: tuple[PageProfile, ...]) -> Check:
@@ -96,13 +121,9 @@ def _package(run_dir: Path) -> Check:
     return ("package", title, "pass", f"{package.name} verified")
 
 
-def _merge(run_dir: Path) -> list[Check]:
-    from book_ocr.recovery.multiscan.merge import read_plan
-
-    path = merge_plan_of(run_dir)
-    if path is None:
+def _merge(plan: MergePlan | None) -> list[Check]:
+    if plan is None:
         return []
-    plan = read_plan(path)
     decided = sum(not page.reason.startswith(("tie", "only")) for page in plan.pages)
     detail = (
         f"merged from {len(plan.inputs)} scans; {decided} pages chosen by quality; "

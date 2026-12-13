@@ -7,10 +7,10 @@ one of them, or a new or vanished artifact, leaves the approval stale.
 from pathlib import Path
 from typing import Final
 
-from book_ocr.contracts.multiscan import ApprovalVerdicts, ScanApproval
+from book_ocr.contracts.scan_approval import ApprovalVerdicts, ScanApproval
 from book_ocr.recovery.document.structure.io import structure_path
-from book_ocr.recovery.identity.record import read_identity
-from book_ocr.recovery.multiscan.constants import MERGE_PLAN_JSON
+from book_ocr.recovery.identity.record import identity_path, read_identity
+from book_ocr.recovery.multiscan.plan import merge_plan_of
 from book_ocr.recovery.multiscan.results import package_of
 from book_ocr.recovery.pipeline.constants import CONFIG_FILENAME, METADATA_DIRNAME
 from book_ocr.recovery.publication.validate.constants import VALIDATION_FILENAME
@@ -46,16 +46,11 @@ def validation_path(run_dir: Path) -> Path:
     return next((path for path in candidates if path.is_file()), candidates[0])
 
 
-def merge_plan_of(run_dir: Path) -> Path | None:
-    """The merge plan of a merged run: `<out>/merge-plan.json` above `<out>/runs/<run>`."""
-    candidate = run_dir.parent.parent / MERGE_PLAN_JSON
-    return candidate if candidate.is_file() else None
-
-
 def artifact_paths(run_dir: Path) -> dict[str, Path]:
     """Every artifact an approval binds to, by name, when present."""
     found = {
         "config": run_dir / CONFIG_FILENAME,
+        "identity": identity_path(run_dir),
         "structure": structure_path(run_dir),
         "quality-manifest": manifest_path(run_dir),
         "review-queue": queue_path(run_dir),

@@ -103,5 +103,9 @@ that repository that stayed there point at its `main` branch.
 | 0079 | `document-citation-bibliographic` | [0079-document-citation-document-citation-bibliographic](0079-document-citation-document-citation-bibliographic.md) |
 | 0080 | `document-citation-assisted` | [0080-document-citation-document-citation-assisted](0080-document-citation-document-citation-assisted.md) |
 | 0081 | `document-citation-artifacts` | [0081-document-citation-document-citation-artifacts](0081-document-citation-document-citation-artifacts.md) |
+| 0082 | `document-citation-multiscan` | [0082-document-citation-document-citation-multiscan](0082-document-citation-document-citation-multiscan.md) |
+| 0083 | `document-citation-knowledge-views` | [0083-document-citation-document-citation-knowledge-views](0083-document-citation-document-citation-knowledge-views.md) |
+| 0084 | `multi-scan-target-run` | [0084-multi-scan-recovery-multi-scan-target-run](0084-multi-scan-recovery-multi-scan-target-run.md) |
+| 0085 | `stage-5-implementation-audit` | [0085-multi-scan-recovery-stage-5-implementation-audit](0085-multi-scan-recovery-stage-5-implementation-audit.md) |
 
-Next unused sequence is `0082`.
+Next unused sequence is `0086`.

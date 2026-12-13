@@ -39,7 +39,7 @@ def build_corpus(
     reviewed = _DECISIONS.validate_json(decisions.read_bytes()) if decisions is not None else []
     publications = [read_book_publication(path) for path in sources]
     graph = group_corpus(publications, reviewed)
-    files: dict[str, Asset] = dict(corpus_notes(graph))
+    files: dict[str, Asset] = dict(corpus_notes(graph, publications))
     links: dict[str, Path] = {}
     for path, publication in zip(sources, publications, strict=True):
         stage_book(path, dest, publication.book.slug, files, links)

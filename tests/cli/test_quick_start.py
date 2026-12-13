@@ -61,13 +61,15 @@ def _workspace(tmp_path: Path, empty_queue: bool, fail_render: bool) -> dict[str
         "scripts/quick-start/qs.sh",
         "scripts/quick-start/finish.sh",
         "scripts/shared/common.sh",
+        "make/config.mk",
         "make/recovery.mk",
     ):
         destination = tmp_path / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(repo / relative, destination)
     (tmp_path / "Makefile").write_text(
-        "PROJECT_ROOT := $(CURDIR)\ninclude make/recovery.mk\n", encoding="ascii"
+        "PROJECT_ROOT := $(CURDIR)\ninclude make/config.mk\ninclude make/recovery.mk\n",
+        encoding="ascii",
     )
     (tmp_path / "scan.pdf").touch()
     data = tmp_path / "data"

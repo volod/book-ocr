@@ -2,9 +2,9 @@
 
 The title is the largest heading on a front-matter page of few words, with the headings of the
 same size directly below it joined on. It is used only when confirmed: the same words recur on
-another candidate page, in a running header, or in a structured record. Name-shaped lines on
-the title page are its creators, editors when a line says so. A line with a publisher word is
-the publisher.
+another candidate page, in a running header, or in a structured record. When a cover has the
+largest heading, a matching leaf with a publisher supplies the title-page fields. A standalone
+editor credit governs the names that follow it. Affiliation and series lines are skipped.
 """
 
 import re
@@ -22,11 +22,16 @@ from book_ocr.recovery.publication.vault.types import RenderBlock
 
 TITLE_PAGE_WORDS = 80
 SAME_SIZE = 0.8
+TITLE_TO_CREDIT_SIZE = 1.5
 CONFIRM_WORDS = 4
 MAX_SUBTITLE_WORDS = 15
 _PUBLISHER = re.compile(
     r"\b(press|publishing|publishers?|verlag|\u00e9ditions|editora|editorial|wydawnictwo|"
     r"\u0432\u0438\u0434\u0430\u0432\u043d\u0438\u0446\u0442\u0432\u043e|\u0438\u0437\u0434\u0430\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e|books|inc\.?|ltd\.?|llc|gmbh)\b",
+    re.IGNORECASE,
+)
+_AFFILIATION = re.compile(
+    r"\b(?:centre|center|college|department|institute|laborator(?:y|ies)|library|university)\b",
     re.IGNORECASE,
 )
 _SENTENCE = re.compile(r"(?<=[.;])\s+")
@@ -47,19 +52,46 @@ class TitlePage:
 
 def find_title_page(pages: list[FieldPage], contents: set[int]) -> TitlePage | None:
     """The title page, or None when no sparse front page has a heading."""
-    best: tuple[float, FieldPage, list[RenderBlock]] | None = None
+    candidates: list[tuple[float, TitlePage]] = []
     for page in pages:
         if not page.front or page.pdf_page in contents or page.word_count > TITLE_PAGE_WORDS:
             continue
-        headings = [block for block in page.blocks if block.kind == "heading"]
-        if not headings:
-            continue
-        top = max(headings, key=_size)
-        if best is None or _size(top) > best[0]:
-            best = (_size(top), page, _title_run(page, top))
-    if best is None:
+        candidate = _title_candidate(page)
+        if candidate is not None:
+            candidates.append((_size(candidate.title_block), candidate))
+    if not candidates:
         return None
-    _, page, run = best
+    ranked = sorted(candidates, key=lambda item: item[0], reverse=True)
+    best = ranked[0][1]
+    return best if best.publisher is not None else _matching_imprint(best, ranked[1:])
+
+
+def _matching_imprint(best: TitlePage, alternatives: list[tuple[float, TitlePage]]) -> TitlePage:
+    title = words(f"{best.title} {best.subtitle}")
+    return next(
+        (
+            candidate
+            for _, candidate in alternatives
+            if candidate.publisher is not None
+            and words(f"{candidate.title} {candidate.subtitle}") == title
+        ),
+        best,
+    )
+
+
+def _title_candidate(page: FieldPage) -> TitlePage | None:
+    headings = [block for block in page.blocks if block.kind == "heading"]
+    publisher = _publisher(page)
+    if headings:
+        run = _title_run(page, max(headings, key=_size))
+    else:
+        run = _title_before_credit(page) if publisher is not None else []
+    return _title_page(page, run, publisher) if run else None
+
+
+def _title_page(
+    page: FieldPage, run: list[RenderBlock], publisher: tuple[str, RenderBlock] | None
+) -> TitlePage:
     title, _, subtitle = " ".join(" ".join(b.text.split()) for b in run).partition(": ")
     used = {block.block_id for block in run}
     if not subtitle:
@@ -70,7 +102,7 @@ def find_title_page(pages: list[FieldPage], contents: set[int]) -> TitlePage | N
         title_block=run[0],
         subtitle=subtitle.strip(),
         names=_names(page, used),
-        publisher=_publisher(page),
+        publisher=publisher,
     )
 
 
@@ -114,6 +146,23 @@ def _title_run(page: FieldPage, top: RenderBlock) -> list[RenderBlock]:
     return run
 
 
+def _title_before_credit(page: FieldPage) -> list[RenderBlock]:
+    """An editor credit and imprint can corroborate title typography in untyped OCR."""
+    for index, credit in enumerate(page.blocks):
+        size = _size(credit)
+        if size == 0 or not _standalone_editor_credit(credit.text):
+            continue
+        first = index
+        while first > 0 and _size(page.blocks[first - 1]) >= TITLE_TO_CREDIT_SIZE * size:
+            first -= 1
+        return list(page.blocks[first:index])
+    return []
+
+
+def _standalone_editor_credit(text: str) -> bool:
+    return names_editors(text) and not strip_roles(text)
+
+
 def _subtitle(page: FieldPage, run: list[RenderBlock], used: set[str]) -> str:
     blocks = list(page.blocks)
     after = blocks.index(run[-1]) + 1
@@ -137,9 +186,13 @@ def _subtitle(page: FieldPage, run: list[RenderBlock], used: set[str]) -> str:
 def _names(page: FieldPage, used: set[str]) -> list[tuple[str, bool, RenderBlock]]:
     found: list[tuple[str, bool, RenderBlock]] = []
     blocks = [block for block in page.blocks if block.block_id not in used]
+    editor_credit = False
     for index, block in enumerate(blocks):
+        editor_credit = editor_credit or any(
+            _standalone_editor_credit(line) for line in block.text.splitlines()
+        )
         nearby = " ".join(b.text for b in blocks[max(0, index - 1) : index + 2])
-        editors = names_editors(nearby)
+        editors = editor_credit or names_editors(nearby)
         found.extend((name, editors, block) for name in _line_names(block.text))
     return found
 
@@ -148,7 +201,7 @@ def _line_names(text: str) -> list[str]:
     """The personal names on the lines of a block that does not name a publisher."""
     found: list[str] = []
     for line in text.splitlines():
-        if _PUBLISHER.search(line):
+        if _PUBLISHER.search(line) or _AFFILIATION.search(line):
             continue
         candidates = split_names(line) if "," in line else [strip_roles(line)]
         found.extend(name for name in candidates if looks_like_name(name))

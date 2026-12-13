@@ -8,16 +8,12 @@ match joins another scan's page at the same place after the same printed page. A
 holds two pages of one scan except a scan's copies of one page.
 """
 
-from collections import Counter
 from dataclasses import dataclass
 from itertools import pairwise
 
 from book_ocr.contracts.multiscan import SlotConflict
 from book_ocr.recovery.multiscan.constants import (
     CONFLICT_SIMILARITY,
-    MATCH_INDEX_MAX_PAGES,
-    MATCH_SHORTLIST,
-    MATCH_SIMILARITY,
     MIN_MATCH_WORDS,
     OBSERVED_FOLIO_WEIGHT,
 )
@@ -97,42 +93,6 @@ def join_copies(groups: Groups) -> None:
         original = first.get((node.scan, node.page.copy_of or 0))
         if original is not None:
             groups.union(original, index)
-
-
-def join_by_text(groups: Groups) -> None:
-    """Join each page to the most similar page of another scan, when similar enough."""
-    index = _text_index(groups.nodes)
-    for item, node in enumerate(groups.nodes):
-        if node.matchable and node.page.copy_of is None:
-            best = _best_text_match(groups, item, index)
-            if best is not None:
-                groups.union(item, best)
-
-
-def _text_index(nodes: list[Candidate]) -> dict[Bigram, list[int]]:
-    """Pages by the bigrams they hold, without bigrams too common to tell pages apart."""
-    index: dict[Bigram, list[int]] = {}
-    for item, node in enumerate(nodes):
-        if node.matchable and node.page.copy_of is None:
-            for gram in node.bigrams:
-                index.setdefault(gram, []).append(item)
-    return {gram: items for gram, items in index.items() if len(items) <= MATCH_INDEX_MAX_PAGES}
-
-
-def _best_text_match(groups: Groups, item: int, index: dict[Bigram, list[int]]) -> int | None:
-    nodes = groups.nodes
-    node = nodes[item]
-    shared: Counter[int] = Counter()
-    for gram in node.bigrams:
-        shared.update(other for other in index.get(gram, ()) if nodes[other].scan != node.scan)
-    shortlist = [other for other, _ in shared.most_common(MATCH_SHORTLIST)]
-    scored = [
-        (similarity(node.bigrams, nodes[other].bigrams), other)
-        for other in shortlist
-        if groups.apart(item, other)
-    ]
-    best = max(scored, default=None, key=lambda pair: pair[0])
-    return best[1] if best is not None and best[0] >= MATCH_SIMILARITY else None
 
 
 def group_key(nodes: list[Candidate], members: list[int]) -> PageProfile | None:

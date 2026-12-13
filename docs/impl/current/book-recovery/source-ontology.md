@@ -48,12 +48,12 @@ book enters git.
 ### The ontology core and its port
 
 Book-ocr uses the source-agnostic builders and contracts from `kn_ontology`, pinned to the
-published Git tag `v1.0.0`. The library owns claim acceptance, term-candidate extraction,
+published Git tag `v2.0.0`. The library owns claim acceptance, term-candidate extraction,
 scheme loading and matching, the term graph and SKOS, cross-source grouping, the ontology
 notes and metadata profiles, and the lexicon cross-check. Recovery calls book-specific
 knowledge behavior through `book_ocr.knowledge` and uses shared types from
 `kn_ontology.contracts`. `tests/test_package_layout.py` guards this boundary.
-[Standalone library interface](https://github.com/volod/kn-ontology/blob/v1.0.0/docs/impl/current/product-core.md)
+[Standalone library interface](https://github.com/volod/kn-ontology/blob/v2.0.0/docs/impl/current/product-core.md)
 
 The core reads producer-specific evidence through protocols in `kn_ontology.port`.
 Book-ocr supplies the following implementations.
@@ -464,7 +464,8 @@ Use the vault's `--section-cap`, `--slug`, `--reference-grammar`, and `--candida
 overrides any of them. `--language` sets the language tag for labels and definitions.
 By default the projection's script detector supplies it. The command reports node and edge
 counts. In Python, import `build_knowledge_graph` and `write_knowledge_graph` from
-`book_ocr.knowledge`. To read the JSON, use `BookKnowledgeGraph` in `kn_ontology.contracts.graph`
+`book_ocr.knowledge`. Pass `citation=...` to `write_knowledge_graph` to name the source on the
+Turtle scheme. To read the JSON, use `BookKnowledgeGraph` in `kn_ontology.contracts.graph`
 or the [contract catalog](library-interface.md#record-contracts).
 
 The `kn-ontology.knowledge-graph` 1.0.0 record contains concepts, evidenced typed entities,
@@ -484,7 +485,8 @@ Every edge carries one or more evidence spans. A span names the corpus document 
 PDF page, ledger block, and vault file and anchor. Printed cross-reference edges also carry
 the destination's corpus span. Mapping proposals and rejections stay in the alignment record.
 
-The Turtle uses a checksum-scoped `native` scheme with verification state `unverified`. It
+The published Turtle uses a checksum-scoped `native` scheme with verification state
+`unverified` and the book's citation as `dcterms:bibliographicCitation`. It
 includes printed preferred labels, aliases, definitions, and notations for defined acronyms,
 symbols, and units. It writes both directions of the SKOS broader/narrower pair, with
 `bocr:indexSubentry` marking index-derived hierarchy, and uses `bocr:partOf` for part-whole
@@ -523,6 +525,8 @@ path is `$DATA_DIR/book-ocr/corpus/`. The Python entry points are
 
 Open `index.md` for the contents of each book under `books/<slug>/` and each shared concept
 under `hubs/`. The corpus rebases book-root wikilinks and external PDF references for nesting.
+Each hub's `citations` property lists one entry per member source. Books with equal citations
+keep their separate memberships and links.
 Book IDs, content text, note names, and block anchors carry through. The build validates the
 staged vault before installing it and preserves the top-level `.obsidian/` settings. Keep
 personal notes in a separate review copy. Rebuilding with the same inputs at the same location

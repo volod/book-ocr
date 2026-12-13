@@ -11,7 +11,7 @@ from typing import Final
 SIGNAL_SCHEMA_ID: Final = "book-ocr.page-signals"
 MANIFEST_SCHEMA_ID: Final = "book-ocr.variant-manifest"
 SCHEMA_VERSION: Final = "1.0.0"
-SIGNAL_RECIPE: Final = "2"
+SIGNAL_RECIPE: Final = "3"
 VARIANT_RECIPE: Final = "4"
 
 ORIGINAL: Final = "original"
@@ -61,6 +61,8 @@ POLARITY_MARGIN: Final = 8.0
 SIDEWAYS_RATIO: Final = 6.0
 BASELINE_FLIP: Final = 0.0
 BASELINE_MIN_LINES: Final = 8
+BASELINE_SPARSE_MIN_LINES: Final = 4
+BASELINE_SPARSE_UPRIGHT: Final = 1.0
 BASELINE_LINE_GLYPHS: Final = 8
 LINE_CENTER_GAP: Final = 8
 MIN_LINE_SPAN: Final = 80

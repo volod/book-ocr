@@ -28,13 +28,13 @@ def knowledge_graph_cmd(
 ) -> None:
     """Publish graph.json and book.ttl. Prints counts and no recovered text."""
     from book_ocr.knowledge.graph.build import (
-        build_knowledge_graph,
         default_graph_directory,
+        knowledge_records,
         write_knowledge_graph,
     )
 
     try:
-        graph = build_knowledge_graph(
+        records = knowledge_records(
             run_dir,
             language=language,
             section_cap=section_cap,
@@ -42,7 +42,10 @@ def knowledge_graph_cmd(
             reference_grammar=reference_grammar,
             candidate_config=candidate_config,
         )
-        record, _ = write_knowledge_graph(graph, out or default_graph_directory(run_dir))
+        graph = records.graph
+        record, _ = write_knowledge_graph(
+            graph, out or default_graph_directory(run_dir), citation=records.citation
+        )
     except (OSError, ValueError) as exc:
         typer.echo(f"[error] {exc}", err=True)
         raise typer.Exit(code=2) from exc

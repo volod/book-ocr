@@ -94,7 +94,7 @@ def _problems(manifest: KnowledgePackageManifest, files: dict[str, bytes]) -> li
         elif (hashlib.sha256(data).hexdigest(), len(data)) != (member.sha256, member.size_bytes):
             problems.append(f"{member.path} does not match its manifest digest")
         else:
-            problems.extend(_content_problems(member, data, manifest.licence))
+            problems.extend(_content_problems(member, data, manifest))
     problems.extend(_condition_problems(manifest, files))
     problems.extend(identity_problems(manifest, files))
     return problems
@@ -127,15 +127,19 @@ def _condition_problems(manifest: KnowledgePackageManifest, files: dict[str, byt
     return problems
 
 
-def _content_problems(member: PackageMember, data: bytes, licence: str) -> list[str]:
+def _content_problems(
+    member: PackageMember, data: bytes, manifest: KnowledgePackageManifest
+) -> list[str]:
     try:
         role, schema_id = member_role(member.path)
     except ValueError as exc:
         return [str(exc)]
     if (member.role, member.schema_id) != (role, schema_id):
         return [f"{member.path} has the wrong manifest role or contract"]
+    licence = manifest.licence
     if member.role == "skos":
-        return _skos_problems(member.path, data, licence)
+        citation = manifest.identity.citation if manifest.identity is not None else None
+        return _skos_problems(member.path, data, licence, citation)
     if member.schema_id is None and member.role != "metadata":
         return []
     try:
@@ -154,7 +158,7 @@ def _content_problems(member: PackageMember, data: bytes, licence: str) -> list[
     return [] if found == licence else [f"{member.path} records class {found!r}, not {licence!r}"]
 
 
-def _skos_problems(path: str, data: bytes, licence: str) -> list[str]:
+def _skos_problems(path: str, data: bytes, licence: str, citation: str | None) -> list[str]:
     try:
         graph = Graph().parse(
             data=data, format="turtle", publicID="https://book-ocr.invalid/package/"
@@ -165,6 +169,11 @@ def _skos_problems(path: str, data: bytes, licence: str) -> list[str]:
     if len(schemes) != 1:
         return [f"{path}: expected one SKOS concept scheme"]
     (scheme,) = schemes
+    problems: list[str] = []
     if set(graph.objects(scheme, DCTERMS.accessRights)) != {Literal(licence)}:
-        return [f"{path}: concept scheme must declare access rights {licence!r}"]
-    return []
+        problems.append(f"{path}: concept scheme must declare access rights {licence!r}")
+    if citation is not None and set(graph.objects(scheme, DCTERMS.bibliographicCitation)) != {
+        Literal(citation)
+    }:
+        problems.append(f"{path}: concept scheme citation differs from the manifest")
+    return problems

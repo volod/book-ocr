@@ -138,7 +138,7 @@ def execute(run_dir: Path, config: BookOcrRunConfig, registry: StageRegistry) ->
     outcomes: Counter[str] = Counter()
     with run_log(run_dir):
         removed = discard_debris(run_dir)
-        index = ReuseIndex(reuse_runs(config))
+        index = ReuseIndex(reuse_runs(config), registry)
         log_event(
             "run_start",
             logging.INFO,

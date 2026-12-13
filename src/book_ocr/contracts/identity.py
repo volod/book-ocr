@@ -42,6 +42,17 @@ FIELD_NAMES: tuple[FieldName, ...] = (
     "publisher",
     "isbn",
 )
+RelationKind = Literal[
+    "same-scan",
+    "same-edition",
+    "conflict",
+    "same-text",
+    "part-of",
+    "contains",
+    "other-edition",
+    "unrelated",
+    "uncertain",
+]
 _SHA = r"^[0-9a-f]{64}$"
 _TOKEN = r"^[0-9a-f]{8}$"
 _ANCHOR = re.compile(r"[0-9a-f]{16}")

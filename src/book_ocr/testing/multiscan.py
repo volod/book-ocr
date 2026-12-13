@@ -3,9 +3,13 @@
 The edition is a cover, a contents page, and printed pp. 1-10. The worn scan keeps the cover,
 holds printed pp. 3-4 twice, and its pp. 2 and 7 read at low confidence. The clean scan starts at
 the contents page and lacks printed p. 9; with ``complete`` it also holds the cover and p. 9.
-Each page image carries a binary code for its scan, its edition page, and its condition, and the
-planted engine reads only that code, so a reading is a function of the page image as a real
-engine's is, and two scans of one page never share a cached reading. No text is a real book's.
+The cover is the title page (title, subtitle, author, publisher), and p. 10 ends with a colophon
+(title, copyright year, edition, ISBN), so a scan without the cover still names its edition. A
+scan with id ``SECOND`` shows the next edition: the same text under another year, edition, and
+ISBN. Each page image carries a binary code for its scan, its edition page, and its condition,
+and the planted engine reads only that code, so a reading is a function of the page image as a
+real engine's is, and two scans of one page never share a cached reading. No text is a real
+book's.
 """
 
 import random
@@ -26,12 +30,22 @@ from book_ocr.recovery.stages import StageRegistry
 from book_ocr.recovery.stages.recognize import recognition_stages
 from book_ocr.recovery.stages.render import RenderStage
 from book_ocr.recovery.stages.resolve import ResolveStage
+from book_ocr.testing.imprint import IMPRINT, SECOND_IMPRINT, Imprint, colophon, title_page
 
 WIDTH = 600
 HEIGHT = 800
 ENGINE = "multiscan-plant"
 WORN = 1
 CLEAN = 2
+# A scan of the next edition: the same text, another year, edition, and ISBN.
+SECOND = 3
+
+
+def imprint_of(scan: int) -> Imprint:
+    """The imprint a scan's title page and colophon print."""
+    return SECOND_IMPRINT if scan == SECOND else IMPRINT
+
+
 LOW_CONFIDENCE = 0.5
 _PAPER = 232
 _INK = 20
@@ -43,6 +57,9 @@ _SCAN_SHIFT = 8
 _BODY = (40.0, 140.0, 560.0, 700.0)
 _HEADING = (40.0, 80.0, 560.0, 120.0)
 _FOLIO = (500.0, 760.0, 560.0, 790.0)
+# The last page's text ends higher, and its colophon sits above the folio band.
+_LAST_BODY = (40.0, 140.0, 560.0, 520.0)
+_COLOPHON = (40.0, 540.0, 560.0, 640.0)
 _VOCABULARY = (
     "orbit thrust power thermal antenna battery radiator panel attitude sensor wheel nozzle "
     "propellant tank valve harness bus payload ground station link budget margin mass "
@@ -82,9 +99,9 @@ def clean_layout(*, complete: bool = False) -> tuple[ScanPage, ...]:
 
 
 def page_text(page: str) -> str:
-    """The planted body text of one edition page."""
+    """The planted body text of one edition page; the cover's is its title."""
     if page == COVER:
-        return "Spacecraft Handbook"
+        return IMPRINT.title
     if page == CONTENTS:
         return " ".join(f"{title} .... {number}" for number, title in CHAPTERS.items())
     rng = random.Random(f"edition-page-{page}")
@@ -164,14 +181,21 @@ def decode(image: np.ndarray) -> tuple[int, str, bool]:
     return code >> _SCAN_SHIFT & 0x7, EDITION[code & 0xFF], bool(code & _LOW_BIT)
 
 
-def planted_regions(page: str) -> tuple[tuple[str, tuple[float, ...], str], ...]:
-    """The regions the engine returns for one edition page, in reading order."""
+def planted_regions(page: str, scan: int = WORN) -> tuple[tuple[str, tuple[float, ...], str], ...]:
+    """The regions the engine returns for one edition page of one scan, in reading order."""
+    imprint = imprint_of(scan)
+    if page == COVER:
+        return title_page(imprint)
     regions: list[tuple[str, tuple[float, ...], str]] = []
     if page == CONTENTS:
         regions.append(("heading", _HEADING, "Contents"))
     elif page.isdigit() and int(page) in CHAPTERS:
         regions.append(("heading", _HEADING, CHAPTERS[int(page)]))
-    regions.append(("body", _BODY, page_text(page)))
+    if page == EDITION[-1]:
+        regions.append(("body", _LAST_BODY, page_text(page)))
+        regions.append(("body", _COLOPHON, colophon(imprint)))
+    else:
+        regions.append(("body", _BODY, page_text(page)))
     if page.isdigit():
         regions.append(("body", _FOLIO, page))
     return tuple(regions)
@@ -193,7 +217,7 @@ class MultiScanPlant:
         return None
 
     def read(self, request: EngineRequest, stage: str) -> EngineRead:
-        _, page, low = decode(read_grey(request.image))
+        scan, page, low = decode(read_grey(request.image))
         scale_x, scale_y = request.width / WIDTH, request.height / HEIGHT
         found = tuple(
             Proposed(
@@ -206,6 +230,6 @@ class MultiScanPlant:
                 text,
                 LOW_CONFIDENCE if low and kind == "body" and len(text) > 8 else 0.99,
             )
-            for order, (kind, box, text) in enumerate(planted_regions(page))
+            for order, (kind, box, text) in enumerate(planted_regions(page, scan))
         )
         return EngineRead(self.engine_id, "planted-1", request.variant, stage, found)
