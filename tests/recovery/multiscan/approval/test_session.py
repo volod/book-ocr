@@ -9,7 +9,9 @@ from pathlib import Path
 import pytest
 
 from book_ocr.contracts.scan_approval import AGENT_VERDICTS, ScanApproval
+from book_ocr.knowledge_package import read_package, write_package
 from book_ocr.recovery.identity.identify import identify_run
+from book_ocr.recovery.identity.record import identity_path
 from book_ocr.recovery.multiscan.approval.artifacts import (
     AGENT_VERDICTS_JSON,
     approval_dir,
@@ -19,7 +21,9 @@ from book_ocr.recovery.multiscan.approval.artifacts import (
 from book_ocr.recovery.multiscan.approval.prompt import SCALE
 from book_ocr.recovery.multiscan.approval.session import SessionOptions, run_session
 from book_ocr.recovery.multiscan.approval.summary import approval_status
+from book_ocr.recovery.multiscan.constants import PACKAGE_FILENAME
 from book_ocr.recovery.review.io import manifest_path
+from book_ocr.support.fsutil import sha256_file
 
 Answer = str | list[str]
 
@@ -185,6 +189,29 @@ def test_an_approval_turns_stale_when_an_artifact_changes(run: Path) -> None:
     manifest.write_text(manifest.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     holds, sentence = approval_status(run)
     assert not holds and sentence.endswith("stale: changed since then: quality-manifest")
+
+
+def test_approval_binds_the_package_and_identity_present_during_review(run: Path) -> None:
+    path = write_package(run, run.parent / PACKAGE_FILENAME, "local-only").path
+    assert read_package(path).manifest.identity is not None
+    package_digest = sha256_file(path)
+    identity = identity_path(run)
+    identity_digest = sha256_file(identity)
+    script = Script(APPROVE)
+
+    def ask(question: str, choices: Sequence[str] = (), default: str = "") -> str:
+        if question == "Verdict":
+            path.unlink()
+            identity.write_bytes(identity.read_bytes() + b"\n")
+        return script.ask(question, choices, default)
+
+    approval = run_session(run, ask, script.say, OPTIONS)
+
+    assert approval is not None and approval.verdict == "approved"
+    assert approval.artifacts["identity"] == identity_digest
+    assert approval.artifacts["package"] == package_digest
+    holds, detail = approval_status(run)
+    assert not holds and detail.endswith("stale: changed since then: identity, package")
 
 
 def test_the_prompt_scale_names_every_agent_verdict() -> None:

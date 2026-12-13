@@ -172,11 +172,17 @@ def verify_package(root: Path) -> None:
     """The consumer fixture package through the installed API and `validate-package`."""
     archive = write_fixture_package(root / "package")
     package = read_package(archive)
+    assert package.manifest.schema_version == "2.1.0"
+    assert package.manifest.identity is not None
     assert package.manifest.licence == LOCAL_ONLY
     assert package.manifest.kn_ontology_version == ontology_info().version
-    assert package.package_sha256 in command("validate-package", archive)
+    output = command("validate-package", archive)
+    assert package.package_sha256 in output and package.manifest.identity.citation in output
     roles = {member.role for member in package.manifest.members}
-    assert {"document", "ontology", "skos", "mappings", "graph", "review-summary"} <= roles
+    assert {
+        "document", "ontology", "skos", "mappings", "graph", "review-summary", "identity",
+        "anchors",
+    } <= roles  # fmt: skip
     print(f"Package: {len(package.manifest.members)} members verified, {package.manifest.licence}")
     condition = read_package(scan_condition_pages.write_condition_package(root / "condition"))
     member = f"corpus/scan-condition-{condition.manifest.source.sha256}.json"

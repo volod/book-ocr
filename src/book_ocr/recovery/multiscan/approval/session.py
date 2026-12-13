@@ -68,6 +68,7 @@ def run_session(run_dir: Path, ask: Ask, say: Say, options: SessionOptions) -> S
     loaded = load_book(run_dir)
     profile = profile_scan(run_dir, label, loaded)
     identity = current_identity(run_dir, loaded)
+    artifacts = artifact_digests(run_dir)
     seed = options.seed if options.seed is not None else default_seed(config.run_id)
     sample = draw_sample(profile, options.sample_size, seed)
     digest = sample_digest(sample)
@@ -89,7 +90,7 @@ def run_session(run_dir: Path, ask: Ask, say: Say, options: SessionOptions) -> S
         run_id=config.run_id,
         source_sha256=config.source.sha256,
         citation=identity.citation,
-        artifacts=artifact_digests(run_dir),
+        artifacts=artifacts,
         checks=checks,
         seed=seed,
         sample_digest=digest,

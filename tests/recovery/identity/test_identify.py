@@ -1,6 +1,7 @@
 """Identifying recovered results end to end: synthetic scans with planted front matter."""
 
 from dataclasses import replace
+from itertools import combinations
 from pathlib import Path
 
 import pytest
@@ -183,25 +184,29 @@ def test_an_isbn_cited_in_the_body_is_never_read(runs: dict[str, Path]) -> None:
     assert identity.rejected == []
 
 
-@pytest.mark.parametrize(
-    ("name", "kind"),
-    [
-        ("repeat", "same-edition"),
-        ("extended", "same-edition"),
-        ("misread-isbn", "same-edition"),
-        ("bare", "same-text"),
-        ("chapter", "part-of"),
-        ("second", "other-edition"),
-        ("cyrillic", "unrelated"),
-        ("han", "unrelated"),
-    ],
-)
-def test_every_scan_relates_to_the_complete_scan_as_planted(
-    runs: dict[str, Path], name: str, kind: str
-) -> None:
-    (pair,) = match_results([runs[name], runs["full"]])
+def test_every_pair_matches_the_planted_relation(runs: dict[str, Path]) -> None:
+    # All variants with front matter, even the one with a misread ISBN, identify the same edition.
+    edition = ("full", "repeat", "extended", "misread-isbn")
+    names = (*edition, "bare", "chapter", "second", "cyrillic", "han")
+    expected = {
+        **dict.fromkeys(combinations(edition, 2), "same-edition"),
+        **dict.fromkeys(((name, "second") for name in edition), "other-edition"),
+        **dict.fromkeys(((name, "bare") for name in edition), "same-text"),
+        **dict.fromkeys(((name, "chapter") for name in (*edition, "bare")), "contains"),
+        **dict.fromkeys(((name, "cyrillic") for name in names[:-2]), "unrelated"),
+        **dict.fromkeys(((name, "han") for name in names[:-1]), "unrelated"),
+        ("chapter", "second"): "part-of",
+        # The bare scan has no edition evidence. Even the second edition overlaps its text.
+        ("bare", "second"): "same-text",
+    }
+    labels = {run: name for name, run in runs.items()}
+    pairs = match_results([runs[name] for name in names])
+    actual = {
+        (labels[pair.left.run_dir], labels[pair.right.run_dir]): pair.relation for pair in pairs
+    }
 
-    assert pair.relation.kind == kind, pair.relation.reason
+    assert len(pairs) == len(expected) == 36
+    assert {names: relation.kind for names, relation in actual.items()} == expected
 
 
 def test_a_second_edition_shares_most_text_but_reads_as_another_edition(

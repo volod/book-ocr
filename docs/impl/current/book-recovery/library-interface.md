@@ -206,9 +206,10 @@ against its token, and `diagnostics.source_sha256` as the source PDF's digest), 
 
 ## Consumer verification
 
-Both consumers pin book-ocr `v1.0.0` at `a245dc9`. The pinned library also installs
-kn-ontology from its own release tag. The [release record](../../records/0074-kn-event-horizon-integration-book-ocr-release-finalization.md#consumer-migration-and-verification)
-holds the measured results and the comparison with the candidate.
+The measured consumer baseline pins book-ocr `v1.0.0` at `a245dc9`. The owner will verify the
+2.0.0 pins in the consumer repositories after release. See the
+[2.0.0 migration checks](../../../releases/2.0.0.md#consumer-checks) and the
+[1.0.0 consumer results](../../records/0074-kn-event-horizon-integration-book-ocr-release-finalization.md#consumer-migration-and-verification).
 
 **loc-lm-bench.** The [Stage 2 consumer](../../../design/spec.md#stage-2-loc-lm-bench-integration)
 mounts `book_app` as `llb book-ocr` with its data root. It uses the public recovery module
@@ -236,6 +237,7 @@ validation, projection, the planted ontology and graph through the API and CLI, 
 ontology vault profiles, knowledge package validation, and the native, raster, and mixed controls
 through the hybrid route, which needs Tesseract with English data on the host.
 [Adoption verification](../../records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
+[2.0.0 release build](../../records/0085-multi-scan-recovery-stage-5-implementation-audit.md#release-build)
 
 The `project`, `render`, and `ontology` packages export their entry points lazily: importing any
 of their modules loads only what it needs. With eager exports, importing

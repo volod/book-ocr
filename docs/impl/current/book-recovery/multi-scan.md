@@ -121,8 +121,8 @@ printed page missing, knowledge package verifies, and, for a merged run, the mer
 The identity check reads the current identity record. It passes for an `isbn` or `title`
 citation, names a merged result's inputs, and warns for a `content` or `scan` citation or for
 a merge that crossed editions on an override. The session asks whether the citation names the
-book the operator holds. A no turns the check into a failure, which blocks approval until the
-fields are corrected with `make identify-scan`.
+book the operator holds. A no turns the check into a failure. Correct the fields with
+`make identify-scan` or record a reason to accept the failure.
 `sample.py` draws a seeded sample (default 8 pages, seed from the run id). The sample is a
 third the pages with the most uncertain spans, a third the merged pages decided by quality,
 and the rest a seeded draw of pages with content. It writes each page's recovered text to
@@ -137,7 +137,8 @@ sample. An approval is refused while a failed check has not been accepted with a
 and the `book-ocr.scan-approval` contract refuses the same. The record binds the verdict,
 answers, reviewers, sample, and the result's citation to the digests of the run configuration,
 identity record, structure, quality manifest, review queue, reviewer decisions, vault
-validation, knowledge package, and merge plan, whichever exist. The approval contract is
+validation, knowledge package, and merge plan present when the checks start. Replacing,
+removing, or adding an artifact during or after the session makes the record stale. The contract is
 `contracts/scan_approval.py`. `--status` exits 0 only for an approved record whose artifacts are
 unchanged; otherwise it names what changed. No command sends anything to a model: handing the
 prompt to an agent is the operator's act.

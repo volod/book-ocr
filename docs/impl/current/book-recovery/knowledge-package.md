@@ -86,6 +86,9 @@ runs to use this reader. The term-candidate and corpus-graph contracts are stand
   extended name, and the sole SKOS concept scheme carries that exact citation as its only
   `dcterms:bibliographicCitation`. The reader enforces these checks even when a modified
   member's digest matches the manifest.
+- **One text key.** The anchors member agrees with the identity record's anchor count and
+  sampling parameters. When a text key is present, its tokens come from the smallest hashes
+  in that member.
 - **The package moves exactly when its content does.** It is rebuilt from its own projection, so
   rewriting the run's own ontology exports leaves it byte-identical. A review decision moves it
   twice: before the next `resolve` only `review/summary.json` changes (the entry is closed, the

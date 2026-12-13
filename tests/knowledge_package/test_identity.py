@@ -139,6 +139,18 @@ def test_an_identity_record_that_disagrees_with_the_manifest_is_refused(
         read_package(copy)
 
 
+def test_anchors_with_a_different_count_are_refused(folder: Path, tmp_path: Path) -> None:
+    copy = _copy(folder, tmp_path)
+    record = json.loads((copy / ANCHORS_MEMBER).read_bytes())
+    added = "00" * 8
+    assert added not in record["anchors"]
+    record["anchors"] = sorted([*record["anchors"], added])
+    _resign(copy, ANCHORS_MEMBER, json.dumps(record).encode("utf-8"))
+
+    with pytest.raises(PackageError, match="does not match the identity text key"):
+        read_package(copy)
+
+
 def test_the_identity_block_belongs_to_2_1_0_only(folder: Path, tmp_path: Path) -> None:
     copy = _copy(folder, tmp_path)
     manifest = json.loads((copy / MANIFEST_NAME).read_bytes())

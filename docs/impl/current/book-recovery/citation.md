@@ -250,6 +250,10 @@ result again with the local rules when its record is missing or stale, as public
 `same-edition`, `same-text`, `part-of`, and `same-scan`, and only from a result that has
 bibliographic fields.
 
+`same-text` and the containment relations describe overlap. A scan without edition evidence
+can have either relation to a revised edition. The reported relation and page evidence can be
+reviewed before adopting fields or merging scans.
+
 ## Verification
 
 `tests/recovery/identity/` pins the text key, field rules in several scripts, the citation and
@@ -257,10 +261,10 @@ folder forms, the relation matrix, the local model's refusal and cache, and end-
 `src/book_ocr/testing/identity_book.py`. That fixture plants Latin, Cyrillic, and Han editions
 with title, copyright, contents, and body pages. Their scans are complete, without front
 matter and misreading 5% of words, repeating pages, extended, a chapter fragment, with a
-misread ISBN, a second edition with a fifth of its text changed, and unrelated. Every scan gets
-its planted citation and relation to the complete scan. `tests/cli/test_identify.py` covers the
-commands. `test_cite.py` pins `Untitled book` in the title's place with the edition kept, with
-and without creators.
+misread ISBN, a second edition with a fifth of its text changed, and unrelated. The planted
+citations and all 36 scan pairs are checked. `tests/cli/test_identify.py` covers the commands.
+`test_cite.py` pins `Untitled book` in the title's place with the edition kept, with and without
+creators. [Stage 5 audit](../../records/0085-multi-scan-recovery-stage-5-implementation-audit.md)
 
 `tests/recovery/identity/test_publication.py` publishes the planted Latin edition without an
 identity record: the vault lands in its citation folder, every reading note and the report carry

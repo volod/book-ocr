@@ -1,5 +1,6 @@
 """The interactive identification session, answered by a script."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -10,9 +11,10 @@ from book_ocr.recovery.identity.assist.candidates import candidate_set
 from book_ocr.recovery.identity.assist.fold import fold_proposal
 from book_ocr.recovery.identity.assist.session import IdentifySessionOptions, run_identify_session
 from book_ocr.recovery.identity.fields.declared import declared_path, read_declarations
-from book_ocr.recovery.identity.identify import identify_run
+from book_ocr.recovery.identity.record import read_identity
 from book_ocr.recovery.ledger.io import read_ledger
 from book_ocr.recovery.pipeline.runner import resume_run
+from book_ocr.recovery.publication.projection.build import project_corpus
 from book_ocr.recovery.publication.vault.load import load_book
 from book_ocr.recovery.resolve.anchor import block_anchor
 from book_ocr.recovery.resolve.io import decisions_path, write_decisions
@@ -124,11 +126,15 @@ def test_an_operator_declaration_survives_a_review_decision_on_the_title_page(
     old = candidate_set(run, load_book(run)).digest
 
     _review_title_page(run, "Orbit House Press", "Orbit Hous Press")
-    again = identify_run(run)
+    out = run / "projection"
+    project_corpus(run, out, "local-only")
+    again = read_identity(run)
 
-    assert again.changed and again.identity.inputs != declared.inputs
-    assert again.identity.bibliographic.publisher == publisher
-    assert again.identity.citation == declared.citation
+    assert again is not None and again.inputs != declared.inputs
+    assert again.bibliographic.publisher == publisher
+    assert again.citation == declared.citation
+    (sidecar, *_) = sorted(out.glob("*.metadata.json"))
+    assert json.loads(sidecar.read_bytes())["document_citation"] == declared.citation
     assert candidate_set(run, load_book(run)).digest != old
     with pytest.raises(ValueError, match="another candidate set"):
         fold_proposal(run, run / "identity" / "agent-proposal.json")
