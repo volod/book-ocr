@@ -34,6 +34,7 @@ approve-scan: ## Assisted approval of one result (make approve-scan RESULT; SCAN
 	if [ -n "$(SCAN_SAMPLE)" ]; then args+=(--sample "$(SCAN_SAMPLE)"); fi; \
 	if [ -n "$(SCAN_SEED)" ]; then args+=(--seed "$(SCAN_SEED)"); fi; \
 	if [ -n "$(SCAN_REVIEWER)" ]; then args+=(--reviewer "$(SCAN_REVIEWER)"); fi; \
+	if [ "$(SCAN_AGENT_ONLY)" = 1 ]; then args+=(--agent-only); fi; \
 	if [ -n "$(SCAN_STATUS)" ]; then args+=(--status); fi; \
 	$(BOOK_OCR) scan-approve "$${args[@]}"
 
@@ -43,3 +44,14 @@ identify-scan: ## Decide a result's bibliographic fields (make identify-scan RES
 	if [ -n "$(SCAN_REVIEWER)" ]; then args+=(--reviewer "$(SCAN_REVIEWER)"); fi; \
 	if [ -n "$(SCAN_PROPOSAL)" ]; then args+=(--proposal "$(SCAN_PROPOSAL)"); fi; \
 	$(BOOK_OCR) scan-identify "$${args[@]}"
+
+.PHONY: agent-recheck
+agent-recheck: ## Apply agent corrections and republish a merge (SCAN_OUT=DIR SCAN_EDITS=FILE)
+	@$(REQUIRE_BOOK_OCR)
+	@bash "$(PROJECT_ROOT)/scripts/multi-scan/agent-recheck.sh" "$(SCAN_OUT)" "$(SCAN_EDITS)"
+
+.PHONY: recovery-release
+recovery-release: ## Create an offline ZIP from a published merge (SCAN_OUT=DIR, RELEASE_ZIP=FILE)
+	@$(REQUIRE_BOOK_OCR)
+	@test -n "$(SCAN_OUT)" || { echo 'Set SCAN_OUT to a published merge directory.' >&2; exit 2; }
+	@$(BOOK_OCR) recovery-release "$(SCAN_OUT)" $(if $(RELEASE_ZIP),--output "$(RELEASE_ZIP)")

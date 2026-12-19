@@ -6,6 +6,7 @@ Nothing here derives, converts, or calculates a formula.
 
 import re
 from collections.abc import Sequence
+from html import unescape
 from typing import TYPE_CHECKING, Literal
 
 from book_ocr.contracts.blocks import FormulaReading, TableCell, TableReading
@@ -25,6 +26,12 @@ _NUMBER = re.compile(r"\d{1,4}(?:-\d{1,4})*[A-Za-z]?")
 _SLOT = re.compile(r"(?:\\quad|&)\s*$")
 _TRAILING_BREAK = re.compile(r"(?:\s*\\\\)+\s*$")
 _CAPTION = re.compile(r"^Table\b", re.IGNORECASE)
+
+
+def inline_table_caption(text: str) -> str:
+    """Read an explicit leading plain-text caption, never a number in the cells."""
+    match = re.match(r"\s*<table\b[^>]*>\s*<caption>([^<]*)</caption>", text, re.I)
+    return unescape(match[1]).strip() if match else ""
 
 
 def formula_from_text(text: str, *, display: bool) -> FormulaReading | None:

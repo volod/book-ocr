@@ -146,6 +146,13 @@ handbook and include the visual precision comparison.
 
 ## GPU requirement
 
+Quick-start calls `make doctor-cuda` before downloading weights. The isolated interpreter runs
+`src/book_ocr/devtools/cuda_setup.py` with the engine bin directory first on PATH. A failed
+compiler, socket, driver or kernel check stops setup. The direct run and resume commands
+retain their own GPU and memory gates. Run the [setup checks](../../../guide/development.md#cuda-setup)
+separately before using those commands on a new host.
+[Host checks and verification](../../records/0087-adhoc-cuda-setup.md)
+
 A GPU engine fails loudly instead of reading on the CPU, as the
 [specification](../../../design/spec.md#scanned-book-recovery) requires.
 

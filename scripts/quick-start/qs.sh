@@ -31,6 +31,7 @@ bocr_quick_start() {
   nvidia-smi
   make bootstrap
   make book-survey-install BOOK_SURVEY_ENVS=mineru-cuda
+  make doctor-cuda
   HF_HOME="$cache/huggingface" MINERU_HOME="$cache/mineru" \
     "$DATA_DIR/venvs/book-mineru-cuda/bin/mineru-models-download" \
     --tier standard --small-backend torch --vlm-engine vllm --source huggingface

@@ -483,3 +483,14 @@ sign, a decimal, or a symbol; a grid or math printed for a block with an open sp
 number read across an open span; a vault marker without its queue entry, or the reverse. The
 task record is
 [0027](../../records/0026-scanned-book-recovery-book-technical-content-audit.md).
+
+## Agent corrections outside the queue
+
+`review-queue agent-edits RUN PROPOSAL` validates the source digest, attribution,
+evidence, block anchor and raw slice against the ledger and resolution. The review lock
+protects the whole batch. An identical replay adds nothing. A conflicting ID or overlapping
+decision rejects the batch before writing. The original ledger stays intact.
+`make agent-recheck` resumes the merge and republishes it after import. An edited HTML
+table can override the stored caption with a leading plain-text caption element.
+The regression cases in `tests/recovery/review/test_agent.py` and
+`tests/recovery/test_technical_seams.py` exercise import and publication.

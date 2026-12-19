@@ -37,8 +37,10 @@ from book_ocr.recovery.multiscan.approval.prompt import write_prompt
 from book_ocr.recovery.multiscan.approval.sample import default_seed, draw_sample, sample_digest
 from book_ocr.recovery.multiscan.approval.summary import approval_status, render_markdown
 from book_ocr.recovery.multiscan.profile import profile_scan
+from book_ocr.recovery.pipeline.cache import digest_json
 from book_ocr.recovery.pipeline.config import read_config
 from book_ocr.recovery.publication.vault.load import load_book
+from book_ocr.recovery.review.agent import require_applied
 
 _EXCERPT_CHARS = 300
 _SECOND_OPINIONS = ("none", "claude", "other")
@@ -59,30 +61,50 @@ class SessionOptions:
     sample_size: int
     seed: int | None = None
     agent_verdicts: Path | None = None
+    agent_only: bool = False
+    hold: str = ""
 
 
 def run_session(run_dir: Path, ask: Ask, say: Say, options: SessionOptions) -> ScanApproval | None:
     """Walk the operator through one approval; None when the verdict waits for a second opinion."""
+    edited = require_applied(run_dir) if options.agent_only else set()
     config = read_config(run_dir)
     label = Path(config.source.original_path).stem
     loaded = load_book(run_dir)
     profile = profile_scan(run_dir, label, loaded)
     identity = current_identity(run_dir, loaded)
-    artifacts = artifact_digests(run_dir)
     seed = options.seed if options.seed is not None else default_seed(config.run_id)
-    sample = draw_sample(profile, options.sample_size, seed)
+    sample = draw_sample(profile, options.sample_size, seed, disagreements=edited)
+    if options.agent_only and any(not Path(page.image).is_file() for page in sample):
+        raise ValueError("missing sampled page image")
+    artifacts = artifact_digests(run_dir, sample if options.agent_only else None)
     digest = sample_digest(sample)
+    if options.agent_only:
+        digest = digest_json([digest, artifacts])
     prompt = write_prompt(run_dir, label, sample, digest)
     say(f"Approval of {label} ({run_dir})")
     say(f"Book: {identity.citation}")
     say(f"Previous approval: {approval_status(run_dir)[1]}")
     agent = _agent(run_dir, options.agent_verdicts, digest, say)
-    checks = _walk_checks(compute_checks(profile, identity), ask, say)
-    answers = _walk_sample(sample, ask, say)
-    if agent is None and not _second_opinion(prompt, run_dir, ask, say):
-        return None
-    reviewer = ask("Your name for the record", default=options.reviewer).strip() or "operator"
-    verdict = _verdict(checks, answers, agent, ask, say)
+    answers: list[PageAnswer] = []
+    if options.agent_only:
+        if agent is None:
+            say(f"Agent review required: {prompt}")
+            return None
+        checks, verdict = _agent_result(
+            sample, agent, compute_checks(profile, identity), options.hold
+        )
+        reviewers = [agent.reviewer]
+        reason = options.hold or "Agent-only evaluation of the checks and sampled pages."
+    else:
+        checks = _walk_checks(compute_checks(profile, identity), ask, say)
+        answers = _walk_sample(sample, ask, say)
+        if agent is None and not _second_opinion(prompt, run_dir, ask, say):
+            return None
+        reviewer = ask("Your name for the record", default=options.reviewer).strip() or "operator"
+        reviewers = [reviewer, *([agent.reviewer] if agent else [])]
+        verdict = _verdict(checks, answers, agent, ask, say)
+        reason = ask("A reason or note for the record (optional)", default="").strip()
     approval = ScanApproval(
         schema_id=APPROVAL_SCHEMA_ID,
         schema_version=APPROVAL_SCHEMA_VERSION,
@@ -97,9 +119,9 @@ def run_session(run_dir: Path, ask: Ask, say: Say, options: SessionOptions) -> S
         sample=sample,
         answers=answers,
         agent=agent,
-        reviewers=[reviewer, *([agent.reviewer] if agent else [])],
+        reviewers=reviewers,
         verdict=verdict,
-        reason=ask("A reason or note for the record (optional)", default="").strip(),
+        reason=reason,
         decided_at=datetime.now(UTC).isoformat(timespec="seconds"),
     )
     path = write_approval(run_dir, approval, render_markdown(approval))
@@ -202,3 +224,25 @@ def _verdict(
         if chosen != "approved" or not blocking:
             return cast(ApprovalVerdict, chosen)
         say(f"Approval needs these failed checks accepted with a reason: {', '.join(blocking)}")
+
+
+def _agent_result(
+    sample: list[SamplePage], agent: ApprovalVerdicts, found: list[Check], hold: str
+) -> tuple[list[ApprovalCheck], ApprovalVerdict]:
+    if not sample or sorted(p.pdf_page for p in sample) != sorted(v.pdf_page for v in agent.pages):
+        raise ValueError("agent must judge every sampled page exactly once")
+    if not agent.reviewer.strip() or agent.reviewer.startswith("<"):
+        raise ValueError("name the reviewing agent")
+    checks = [
+        ApprovalCheck(
+            check_id=key,
+            title=title,
+            status=status,
+            detail=detail,
+            accepted=status == "pass",
+            override_reason="",
+        )
+        for key, title, status, detail in found
+    ]
+    clean = all(c.accepted for c in checks) and all(v.verdict == "match" for v in agent.pages)
+    return checks, "approved" if clean and not hold else "needs-work"

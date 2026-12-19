@@ -87,3 +87,16 @@ def open_cmd(
     except (OSError, ValueError) as exc:
         typer.echo(f"[error] {exc}", err=True)
         raise typer.Exit(code=2) from exc
+
+
+@queue_app.command("agent-edits")
+def agent_edits_cmd(run_dir: Path, proposal: Path) -> None:
+    """Validate a batch of scan-backed reviewer decisions before resume."""
+    from book_ocr.recovery.review.agent import import_agent_edits
+
+    try:
+        count = import_agent_edits(run_dir, proposal)
+    except (OSError, ValueError) as exc:
+        typer.echo(f"[error] {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(f"Added {count} agent edits. Resume recovery and republish before approval.")

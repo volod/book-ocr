@@ -47,6 +47,7 @@ def _workspace(tmp_path: Path) -> dict[str, str]:
     repo = Path(__file__).resolve().parents[2]
     for relative in (
         "scripts/multi-scan/merge.sh",
+        "scripts/multi-scan/agent-recheck.sh",
         "scripts/quick-start/finish.sh",
         "scripts/shared/common.sh",
     ):
@@ -126,3 +127,36 @@ def test_a_stated_reason_reaches_both_merge_steps(tmp_path: Path) -> None:
     calls = [line for line in result.stdout.splitlines() if line.startswith("inputs: ")]
     assert len(calls) == 2
     assert all("--override-edition errata page only --out" in call for call in calls)
+
+
+def test_agent_recheck_republishes_only_after_valid_import(tmp_path: Path) -> None:
+    env = _workspace(tmp_path)
+    merged = tmp_path / "merged"
+    run = merged / "runs" / "run"
+    run.mkdir(parents=True)
+    (run / "config.json").touch()
+    (merged / "merge-plan.json").touch()
+    edits = tmp_path / "edits.json"
+    edits.touch()
+    _executable(
+        tmp_path / ".venv/bin/book-ocr",
+        'test "$1 $2" = "review-queue agent-edits"\necho imported\ntest "$FAIL" = 0',
+    )
+    for fail in ("1", "0"):
+        result = subprocess.run(
+            ["bash", "scripts/multi-scan/agent-recheck.sh", str(merged), str(edits)],
+            cwd=tmp_path,
+            env=env | {"FAIL": fail},
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+        if fail == "1":
+            assert result.returncode != 0 and "BOOK_RESUME" not in result.stdout
+        else:
+            assert result.returncode == 0, result.stderr
+            assert (
+                result.stdout.index("imported")
+                < result.stdout.index("BOOK_RESUME")
+                < result.stdout.index("book-ocr-validate-package")
+            )

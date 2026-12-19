@@ -14,5 +14,6 @@ from book_ocr.cli.recovery import (  # noqa: F401 -- each module registers its c
     scan_compare,
     scan_merge,
     scan_approve,
+    recovery_release,
 )
 # isort: on

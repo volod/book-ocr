@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; img-src file: 'self';">
+<title>Recovered book</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f1eb;color:#202e35;font:15px/1.45 system-ui}
+header,nav,footer,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 18px}
+header{background:#12323b;color:white}strong{letter-spacing:.07em}button,select,input,textarea{font:inherit;color:#18323b;border:1px solid #bdc8c3;border-radius:5px;background:white;padding:5px 9px}
+button,select{cursor:pointer}button:hover{background:#d7efe6}input{width:76px}#search{width:185px}
+#count{margin-left:auto}main{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 13px}
+section{min-width:0;background:white;border:1px solid #d7dad6;border-radius:7px;overflow:hidden}
+.bar{background:#e6efeb;min-height:57px}article{height:calc(100vh - 310px);min-height:350px;overflow:auto}
+img{display:block;width:100%;cursor:zoom-in}img.big{width:175%;cursor:zoom-out}
+#text{font:18px/1.55 Georgia,serif;padding:0 22px;overflow-wrap:anywhere}
+p{white-space:pre-wrap}table{font:14px/1.35 system-ui;border-collapse:collapse}td,th{padding:4px;border:1px solid #b9c8c4}
+aside{padding:8px 18px;font-size:14px}#issue{font-weight:bold;color:#993c19}textarea{flex:1;min-width:260px}
+small{color:#536868}a{color:#135b54}#save{background:#146356;color:white}
+@media(max-width:800px){main{grid-template-columns:1fr}article{height:60vh}}
+</style>
+<header><strong>Recovered book</strong>  <span id=count></span>
+<button id=prev>Previous</button><label>PDF <input id=num type=number min=1></label><button id=next>Next</button></header>
+<nav><label>Printed <input id=printed placeholder="1 or vii"></label><select id=filter>
+<option value="">All pages</option><option value="audit">Corrections</option><option value="delta">Table numbers differ</option><option value="focus">Check first</option><option value="single">Only one scan</option><option value="table">Tables</option><option value="noted">My notes</option></select>
+<input id=search type=search placeholder="Search readings"><button id=find>Find next</button><a href="../Book/Searchable.pdf" target="_blank">Searchable PDF</a><a href="../Book/Text.txt">Full text</a><a href="../Evidence/page-map.csv">Page map</a><a href="../README.md">About</a><span id=message></span></nav>
+<main><section><div class=bar><select id=left></select><button id=zoom>Zoom</button><a id=original target=_blank>Open image</a></div><article id=pic><img alt="Source scan" id=scan></article></section>
+<section><div class=bar><select id=right></select><button id=mode>Show image</button><button id=raw>Raw text</button></div><article id=text></article></section></main>
+<aside><span id=issue></span> <span id=why></span> <span id=delta></span></aside>
+<footer><label for=notes>Review note</label><textarea id=notes rows=1 placeholder="Record corrections or uncertainties for this merged PDF page"></textarea><button id=save>Export notes</button><small id=state></small></footer>
+<script src="pages.js"></script>
+<script>
+const $=id=>document.getElementById(id),key='recovery-'+digest;let n=0,imageMode=false,raw=false,notes={};
+try{notes=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+const match=p=>!$('filter').value||($('filter').value==='noted'?!!notes[p.n]:p[$('filter').value]);
+function move(step,search=false){
+ const q=search?$('search').value.trim().toLowerCase():'';
+ for(let i=1;i<=pages.length;i++){
+  let j=(n+step*i+pages.length)%pages.length,p=pages[j];
+  if(!match(p))continue;
+  if(!q)return go(j);
+  const hit=p.c.findIndex(x=>x.t.some(t=>t.toLowerCase().includes(q)));
+  if(hit>=0){imageMode=false;go(j);$('right').value=hit;right();return}
+ }
+ $('message').textContent='No matches in filter'
+}
+function go(j){
+ if(!pages[j]){$('message').textContent='Page unavailable';return}
+ n=j;let p=pages[n];location.hash=String(p.n);$('message').textContent='';
+ $('count').textContent=pages.length+' pages | printed '+(p.f||'unlabelled');
+ $('num').value=p.n;$('printed').value=p.f||'';$('notes').value=notes[p.n]||'';
+ $('issue').textContent=p.issue;$('why').textContent=p.reason;$('delta').textContent=p.delta;
+ for(let id of ['left','right']){$(id).replaceChildren(...p.c.map((x,k)=>new Option(x.name,k)))}
+ $('left').value='0';$('right').value=imageMode&&p.c.length>1?'1':'0';left();right()
+}
+function left(){let c=pages[n].c[+$('left').value];$('scan').style.transform='rotate('+c.turn+'deg)';$('scan').src=$('original').href=c.img;$('pic').scrollTo(0,0)}
+function clean(node){
+ if(node.nodeType===3)return document.createTextNode(node.data);
+ let tag=['TABLE','CAPTION','THEAD','TBODY','TR','TH','TD','BR','SUB','SUP','B','I'].includes(node.nodeName)?node.nodeName:'span';
+ let el=document.createElement(tag);
+ for(let k of ['colspan','rowspan'])if(+node.getAttribute(k)>0&&+node.getAttribute(k)<100)el.setAttribute(k,node.getAttribute(k));
+ for(let ch of node.childNodes)if([1,3].includes(ch.nodeType))el.append(clean(ch));return el
+}
+function right(){
+ let c=pages[n].c[+$('right').value],el=$('text');el.replaceChildren();el.scrollTo(0,0);
+ $('mode').textContent=imageMode?'Show text':'Show image';$('raw').hidden=imageMode;
+ $('raw').textContent=raw?'Format tables':'Raw text';
+ if(imageMode){let im=new Image();im.src=c.img;im.style.transform='rotate('+c.turn+'deg)';im.onclick=()=>im.classList.toggle('big');el.append(im);return}
+ for(let s of c.t){
+  if(!raw&&/<table[ >]/i.test(s)){let t=document.createElement('template');t.innerHTML=s;for(let child of t.content.childNodes)if([1,3].includes(child.nodeType))el.append(clean(child))}
+  else{let p=document.createElement('p');p.textContent=s;el.append(p)}
+ }
+ if(!c.t.length)el.textContent='No recovered text. Inspect the image.'
+}
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('find').onclick=()=>move(1,true);
+$('search').onkeydown=e=>{if(e.key==='Enter')move(1,true)};
+$('filter').onchange=()=>{if(!match(pages[n]))move(1)};
+$('num').onchange=()=>go(+$('num').value-1);$('printed').onchange=()=>go(pages.findIndex(p=>p.f&&p.f.toLowerCase()===$('printed').value.trim().toLowerCase()));
+$('scan').onclick=$('zoom').onclick=()=>$('scan').classList.toggle('big');$('left').onchange=left;$('right').onchange=right;
+$('mode').onclick=()=>{imageMode=!imageMode;if(imageMode&&pages[n].c.length>1&&$('left').value===$('right').value)$('right').value=$('left').value==='0'?'1':'0';right()};
+$('raw').onclick=()=>{raw=!raw;right()};
+$('notes').oninput=()=>{if($('notes').value)notes[n+1]=$('notes').value;else delete notes[n+1];
+ try{localStorage.setItem(key,JSON.stringify(notes));$('state').textContent='Browser copy saved. Export before closing.'}catch{$('state').textContent='Memory only. Export before closing.'}};
+$('save').onclick=()=>{let a=document.createElement('a');a.download='recovery-notes.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({digest,notes},null,2)]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+onhashchange=()=>{let j=+location.hash.slice(1)-1;if(j!==n&&pages[j])go(j)};
+go(pages[+location.hash.slice(1)-1]?+location.hash.slice(1)-1:0)
+</script></html>

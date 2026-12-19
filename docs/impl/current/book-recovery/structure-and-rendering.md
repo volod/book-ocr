@@ -41,6 +41,11 @@ series are front matter. The fit does not invent a number past the series except
 touching each end of a pure offset. A hole in the configured pages does not extend a chapter
 across the pages that were not read.
 
+When headers win, a single centered footer 1 on a leaf without header numerals also enters
+the fit if the first two accepted Arabic header numbers are 2 and 3 on the next two leaves.
+This preserves the opening block as evidence even when a later break prevents extrapolation.
+See the [opening folio check](../../records/0086-adhoc-opening-folio.md).
+
 The bands follow each page's own text: a folio is read within 7% of the page height below the
 page's topmost text line (and above its lowest line for a footer folio), never narrower than
 the fixed top 10% and never past a quarter of the page. A running header is read within 4.5%
@@ -904,3 +909,9 @@ The two buckets below 0.90 sum to 238, the same count as the open queue. The rou
 content note the contents cannot reach. A queue entry with no marker, or a marker with no
 queue entry. A second check of this vault that reports a finding. A confidence-bucket total
 other than 5,278.
+
+An edited table can carry a leading HTML caption with plain text. The vault and the
+numbered inventory read the same decoded caption. A number found only inside a cell
+does not supply caption evidence. This lets the table index prefer a corrected title
+over a repeated footer on the following page. The technical seam test exercises the
+transition from a reviewer edit to the published caption and inventory.

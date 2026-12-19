@@ -238,11 +238,12 @@ its FlashInfer kernels at run time with the CUDA toolkit that `CUDA_HOME` names;
 
 ```sh
 make book-survey-install BOOK_SURVEY_ENVS=mineru-cuda
+export CUDA_HOME=/usr/local/cuda   # choose a toolkit compatible with the host compiler
+make doctor-cuda
 cache="$DATA_DIR/cache/book-survey"
 HF_HOME="$cache/huggingface" MINERU_HOME="$cache/mineru" \
   "$DATA_DIR/venvs/book-mineru-cuda/bin/mineru-models-download" \
   --tier standard --small-backend torch --vlm-engine vllm --source huggingface
-export CUDA_HOME=/usr/local/cuda   # a toolkit of CUDA 12.9 or newer
 make book-ocr BOOK_PDF=<scan.pdf> BOOK_CONFIG=samples/aerospace-engineering/mineru-standard-cuda.yaml
 ```
 
@@ -330,6 +331,9 @@ equation numbers. It is not a stage. An unfinished ledger is exit code 2. A page
 terminally is included and contributes no lines. The command prints counts and does not print the
 recovered text. What the inference keeps, and what the sample scan showed,
 is [structure](../impl/current/book-recovery/structure-and-rendering.md).
+
+Check the opening leaf in the printed-page map. A centered footer 1 can be observed before
+consecutive running headers 2 and 3. A fitted number still has status `gap`.
 
 ```sh
 make book-ocr-structure BOOK_RUN=<run-dir>
@@ -678,7 +682,35 @@ writes the comparison and exits `2`. If you merge them anyway, state why with
 The merged result is identified from its own pages, and its identity record names each input's
 citation in `derived_from`.
 
-`approve-scan` first shows the result's citation and asks whether it names the book you hold.
+For an agent-only run, give an image-capable agent the two scan results and merged directory.
+The agent compares the page images with the resolved readings. It can correct pages even
+when the ordinary queue is empty. These commands use an existing merge and a proposal file
+created by the agent. The first command updates that merge in place.
+
+```bash
+make agent-recheck SCAN_OUT="$merge" SCAN_EDITS="$proposal"
+make approve-scan "$merge" SCAN_AGENT_ONLY=1 SCAN_SEED=184
+# The agent follows runs/*/approval/prompt.md and writes approval/agent-verdicts.json.
+make approve-scan "$merge" SCAN_AGENT_ONLY=1 SCAN_SEED=184
+```
+
+Use a `book-ocr.reviewer-decisions` record with `author` set to `reviewer`, an `agent:`
+edit ID, `source` set to `agent:<merged source SHA-256>:<agent name>`, and visual evidence.
+Copy page ID, block ID and anchor from the resolved page. Use zero-based, end-exclusive
+offsets into `primary_text` and copy that exact nonempty slice to `raw_text`. Include the
+corrected text in `replacement`. A corrected HTML table can supply a plain-text
+`<caption>` immediately after the opening table tag. Keep proposals under the data directory.
+
+The recheck imports the batch, resumes processing and rebuilds the publications. The agent
+supplies the judgments externally. The command does not start a model. A missing or stale
+verdict file leaves the prompt ready and returns nonzero. Use the same seed on both calls.
+The agent checks all edited pages plus the regular sample. Only all matches and passing
+checks qualify for approval. For other known defects use
+`book-ocr scan-approve "$merge" --agent-only --seed 184 --hold "reason"`.
+A recorded `needs-work` also returns nonzero. The files remain usable and the verdict
+records the limitations. No operator answers are required.
+
+Interactive `approve-scan` first shows the result's citation and asks whether it names the book you hold.
 Answering no fails the identity check, so the result cannot be approved until you correct the
 fields with `make identify-scan`. It then lists the computed checks, asks you to accept each
 warning, and shows a sample
@@ -1010,3 +1042,31 @@ The scorer checks that the source digest, frozen pilot bytes, and page frames ma
 .venv/bin/book-ocr survey pdf-score "$evaluation" --reference "$reference" \
   --acceptance "$reference/acceptance.json" --out "$evaluation/pilot-scores.json"
 ```
+
+## Release a recovered edition
+
+From the project root, use the directory produced by `make merge-scan`. Keep the
+input runs and original PDFs available. Finish the package and vault validation
+first. The release reads local artifacts only. It needs no model, GPU or network.
+
+```bash
+make recovery-release SCAN_OUT="$merge"
+make recovery-release SCAN_OUT="$merge" RELEASE_ZIP="$merge/edition.zip"
+```
+
+The default is `recovery.zip` inside the merge directory. Use a new output name to
+keep a previous edition. A successful rerun replaces the selected ZIP. Allow room
+for the temporary archive and PDF. A release includes the original copyrighted scans,
+so keep it local. The CLI equivalent is `book-ocr recovery-release MERGE --output FILE.zip`.
+
+Extract the entire ZIP before opening `Recovery/README.md`. This template-generated
+guide links the searchable PDF, UTF-8 text, side-by-side reader, originals, page map,
+Obsidian vault and knowledge package. It reports scan contributions, detected issues,
+corrections, searchable pages, validation warnings and any recorded sample verdict.
+It also covers installation, core plugins, optional PDF navigation, exporting notes
+and checking the extracted files. The [vault guide](obsidian-review.md) covers
+advanced graph profiles. Browser notes never modify the source run.
+
+A missing approval is reported as such. A stale approval stops packaging. Recheck the
+current merge with the same agent protocol before retrying. For a missing source,
+restore the exact original bytes at the location recorded by the input run.

@@ -28,6 +28,9 @@ doctor: ## Verify required tools, files, and the installed package
 	@test -f pyproject.toml -a -f uv.lock -a -f AGENTS.md
 	@test -x "$(PY)" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }
 	@"$(PY)" -c 'import book_ocr; print(book_ocr.project_info().distribution)'
+	@$(WITH_ENV) if test -d "$$DATA_DIR/venvs/book-mineru-cuda"; then \
+		$(MAKE) doctor-cuda; \
+	else echo "MinerU CUDA environment absent. Run make doctor-cuda after engine installation."; fi
 
 run: ## Show the installed book-ocr identity
 	@test -x "$(VENV)/bin/book-ocr" || { echo "ERROR: run 'make bootstrap' first"; exit 1; }
@@ -35,3 +38,11 @@ run: ## Show the installed book-ocr identity
 
 build: ## Build source and wheel distributions
 	@$(WITH_ENV) uv build
+
+.PHONY: doctor-cuda
+doctor-cuda: ## Check the isolated MinerU toolchain and run CUDA kernel probes
+	@$(WITH_ENV) bin="$$DATA_DIR/venvs/book-mineru-cuda/bin"; \
+		test -x "$$bin/python" || { echo "Run make book-survey-install BOOK_SURVEY_ENVS=mineru-cuda"; exit 1; }; \
+		unset PYTHONPATH VIRTUAL_ENV; \
+		PATH="$$bin:$$PATH" MAX_JOBS="$$(bocr_max_jobs)" \
+		"$$bin/python" "$(PROJECT_ROOT)/src/book_ocr/devtools/cuda_setup.py"

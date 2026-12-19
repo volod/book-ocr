@@ -7,14 +7,19 @@ one of them, or a new or vanished artifact, leaves the approval stale.
 from pathlib import Path
 from typing import Final
 
-from book_ocr.contracts.scan_approval import ApprovalVerdicts, ScanApproval
+from book_ocr.contracts.scan_approval import ApprovalVerdicts, SamplePage, ScanApproval
 from book_ocr.recovery.document.structure.io import structure_path
 from book_ocr.recovery.identity.record import identity_path, read_identity
 from book_ocr.recovery.multiscan.plan import merge_plan_of
 from book_ocr.recovery.multiscan.results import package_of
+from book_ocr.recovery.pipeline.cache import page_dir
+from book_ocr.recovery.pipeline.config import read_config
 from book_ocr.recovery.pipeline.constants import CONFIG_FILENAME, METADATA_DIRNAME
+from book_ocr.recovery.pipeline.ranges import page_id
 from book_ocr.recovery.publication.validate.constants import VALIDATION_FILENAME
+from book_ocr.recovery.resolve.constants import RESOLVED_FILENAME
 from book_ocr.recovery.review.io import manifest_path, queue_path
+from book_ocr.recovery.stages.render import PAGE_IMAGE_FILENAME, RENDER_STAGE
 from book_ocr.support.fsutil import atomic_write_text, sha256_file
 
 APPROVAL_DIRNAME: Final = "approval"
@@ -66,13 +71,22 @@ def artifact_paths(run_dir: Path) -> dict[str, Path]:
     return {name: path for name, path in found.items() if path.is_file()}
 
 
-def artifact_digests(run_dir: Path) -> dict[str, str]:
-    return {name: sha256_file(path) for name, path in sorted(artifact_paths(run_dir).items())}
+def artifact_digests(run_dir: Path, sample: list[SamplePage] | None = None) -> dict[str, str]:
+    files = artifact_paths(run_dir)
+    if sample:
+        count = read_config(run_dir).source.page_count
+        for page in sample:
+            pid = page_id(page.pdf_page, count)
+            directory = page_dir(run_dir, pid)
+            files[f"agent-image-{pid}"] = directory / RENDER_STAGE / PAGE_IMAGE_FILENAME
+            files[f"agent-text-{pid}"] = directory / RESOLVED_FILENAME
+    return {name: sha256_file(path) for name, path in sorted(files.items()) if path.is_file()}
 
 
 def stale_artifacts(run_dir: Path, approval: ScanApproval) -> list[str]:
     """Names of the artifacts that changed, appeared, or vanished since the approval."""
-    now = artifact_digests(run_dir)
+    sampled = any(key.startswith("agent-image-") for key in approval.artifacts)
+    now = artifact_digests(run_dir, approval.sample if sampled else None)
     names = sorted(set(now) | set(approval.artifacts))
     return [name for name in names if now.get(name) != approval.artifacts.get(name)]
 

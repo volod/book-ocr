@@ -11,6 +11,7 @@ This directory separates product intent, forward work, current behavior, and con
 - [Closed-research register](impl/future-research.md) records research questions that stopped and
   what would reopen each.
 - [Planning workflow](guide/planning-workflow.md) explains task lanes and the capability lifecycle.
+- [Recovery stages](guide/recovery-stages.md) covers individual commands, resume and publication.
 - [Usage guide](guide/usage.md) covers operating the `book-ocr` commands.
 - [Obsidian review guide](guide/obsidian-review.md) covers installing Obsidian and its graph and
   ontology plugins and reviewing a recovered book.

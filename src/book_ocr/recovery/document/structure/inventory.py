@@ -7,6 +7,7 @@ from book_ocr.contracts.structure import ItemEvidence, ItemKind, NumberedItem
 from book_ocr.recovery.document.structure.constants import FOOTER_BAND, LIST_CAPTION_MIN
 from book_ocr.recovery.document.structure.lines import Line
 from book_ocr.recovery.document.structure.text import norm_space
+from book_ocr.recovery.recognition.grid import inline_table_caption
 
 _FIG = re.compile(r"(?:figure|fig\.)\s*([A-Za-z]?\d+(?:[.\-]\d+)*)", re.IGNORECASE)
 _TAB = re.compile(r"\btable\s+([A-Za-z]?\d+(?:[.\-]\d+)*)", re.IGNORECASE)
@@ -61,6 +62,9 @@ def _opening(pattern: re.Pattern[str], text: str) -> str | None:
 
 def _items(line: Line) -> list[tuple[ItemKind, str, ItemEvidence]]:
     text = norm_space(line.text)
+    inline = inline_table_caption(text)
+    if inline:
+        return _caption(inline, _CAPTION_TAB, "table")
     if line.y_frac >= FOOTER_BAND:
         return (
             _found(text, _FIG, "figure", "page-footer")

@@ -13,7 +13,11 @@ from typing import Literal
 
 from book_ocr.contracts.blocks import Block, FormulaReading, RawReading, TableReading
 from book_ocr.contracts.resolve import ResolvedBlock
-from book_ocr.recovery.recognition.grid import formula_from_text, table_from_text
+from book_ocr.recovery.recognition.grid import (
+    formula_from_text,
+    inline_table_caption,
+    table_from_text,
+)
 from book_ocr.recovery.resolve.technical import caption_contest
 
 ResolutionState = Literal["verbatim", "edited", "open", "missing"]
@@ -69,7 +73,7 @@ def _edited_formula(reading: RawReading, text: str) -> FormulaReading | None:
 def _edited_table(reading: RawReading, text: str) -> TableReading | None:
     if reading.table is None:
         return None
-    return table_from_text(text, reading.table.caption)
+    return table_from_text(text, inline_table_caption(text) or reading.table.caption)
 
 
 def emitted_caption(
@@ -80,8 +84,10 @@ def emitted_caption(
     Resolve already holds the whole table open when its captions disagree, so the crop beside
     the marker is where a reader sees it.
     """
-    if reading is None or reading.table is None or not reading.table.caption:
+    if reading is None or reading.table is None:
         return ""
     if resolution_state(resolved) == MISSING or caption_contest(block, reading):
         return ""
-    return reading.table.caption
+    if resolved is not None and resolution_state(resolved) == EDITED:
+        return inline_table_caption(resolved.text) or reading.table.caption or ""
+    return reading.table.caption or ""

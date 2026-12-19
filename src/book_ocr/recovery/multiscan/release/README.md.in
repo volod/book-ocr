@@ -1,0 +1,104 @@
+# Recovered edition
+
+$citation
+
+**Local use only.** Keep these files private. Extract the entire ZIP into a short
+local path before opening anything. Keep the directories together. Reading the files
+requires no model, Python installation or network connection.
+
+[Reading](#reading) | [Statistics](#statistics) | [Review](#review) |
+[Obsidian](#obsidian) | [Files and verification](#files-and-verification)
+
+## Reading
+
+| Goal | Open | How to use it |
+| --- | --- | --- |
+| Read or print | [Searchable PDF](Book/Searchable.pdf) | Jump by bookmark. Search with Ctrl+F or Cmd+F. |
+| Compare scans | [Offline reader](Reader/index.html) | Open in a browser. Enter a PDF number or printed label. Click the image to zoom. |
+| Copy a passage | [UTF-8 text](Book/Text.txt) | Search for a PDF page marker. Tables use tabs and formulas can contain TeX. Running headers are filtered. |
+| Follow references | [Vault contents](Vault/00_Table_of_Contents.md) | Open the Vault folder in Obsidian for internal links, figures and concepts. |
+| Locate a source | [Page map](Evidence/page-map.csv) | Match the merged PDF page to the selected scan and original PDF number. |
+
+Use the visible scan for exact symbols, diagrams, column layouts and numbers.
+The invisible text layer places search hits approximately. Some characters may be
+missing from search. OCR and section detection can both make mistakes.
+
+## Statistics
+
+The $inputs originals contributed the following pages. Selected counts refer to the
+winning source of each merged page. Duplicates and turns are detector findings.
+
+| Original | PDF pages | MiB | Duplicates | Failed | Turned | Selected |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+$sources
+
+| Recovered artifact | Count |
+| --- | ---: |
+| Merged pages | $pages |
+| Pages with extractable PDF text | $searchable |
+| Failed recovery pages | $failed |
+| Printed labels missing across all scans according to alignment | $gaps |
+| Vault content notes | $notes |
+| Correction decisions | $edits |
+| Pages with corrections | $edited |
+| Pages with differing table number sets | $differences |
+
+**Recorded status** - $approval A sample cannot establish the error rate of the whole book.
+
+### Vault diagnostics
+
+$warnings
+
+## Review
+
+1. In the reader choose **Check first**, **Corrections**, **Table numbers differ**
+   or **Only one scan**. Previous and Next follow the filter. Clear it for normal reading.
+2. Read the selected text beside the scan. Use **Show image** and the two selectors
+   to compare another scan when available. Check signs, decimal points, exponents,
+   units, headings, column order and footnotes. Differing numbers are clues only.
+3. Use **Raw text** to inspect table markup. Check the [page index](Vault/05_Pages.md)
+   and [merged scan](Vault/source/merged.pdf) if an internal reference looks wrong.
+   PDF page numbers count from the first physical page, including front matter.
+4. For an optional review note, record the row or passage, current reading, proposed
+   replacement and supporting scan. Choose **Export notes** before closing. Browser
+   storage depends on the browser and file location. Exported notes are separate
+   from the transcription and never update the book automatically.
+5. Keep the original ZIP unchanged. For a new edition submit corrections against
+   the original run and regenerate the release. Edits inside a vault copy stay local.
+
+## Obsidian
+
+1. Download [Obsidian](https://obsidian.md/download) using the
+   [installation guide](https://obsidian.md/help/install). On Windows run the
+   installer. On macOS drag the app to Applications. On Linux make the AppImage
+   executable in file properties and run it, or use a package for your distribution.
+2. In the [vault manager](https://obsidian.md/help/manage-vaults), choose **Open
+   folder as vault** and select the extracted **Vault** folder itself. Leave
+   Restricted Mode enabled. The vault includes its own source PDF.
+3. In **Settings > Core plugins**, enable **Search**, **Outline**, **Backlinks**,
+   **Page preview** and **Graph view**. These [built-in extensions](https://obsidian.md/help/plugins)
+   ship with Obsidian. Use Outline for headings, Backlinks for incoming references
+   and the local graph for nearby concepts. Open 00_Table_of_Contents in Reading view.
+   The numbered lists lead to figures, tables, equations, concepts and source pages.
+4. No community plugin is required. For optional PDF navigation in a trusted
+   working copy, review [plugin security](https://obsidian.md/help/plugin-security)
+   first. In **Settings > Community plugins**, turn off Restricted Mode only if
+   you accept the risk, choose **Browse**, search for **PDF++**, review its author
+   and documentation, then choose **Install** and **Enable**. See the
+   [community plugin guide](https://obsidian.md/help/community-plugins).
+   Avoid sync, cloud transcription and plugins that send content off the device.
+
+## Files and verification
+
+- **Book/** holds the reading copies. **Originals/** holds the verified input PDFs.
+- **Reader/** holds the browser interface, page data and scan images. If the browser
+  blocks local scripts, use the PDF and page map instead.
+- **Vault/** holds the linked Markdown edition, images, metadata and source.
+  **Evidence/** holds page provenance and any recorded decisions and approval.
+- **Data/** holds the [verified knowledge package](Data/knowledge.zip) for local
+  retrieval tools. Keep its internal manifest and corpus together.
+- [SHA256SUMS](SHA256SUMS) covers every other file. Before editing, run
+  `sha256sum -c SHA256SUMS` from the extracted Recovery directory on Linux or
+  `shasum -a 256 -c SHA256SUMS` on macOS. In Windows PowerShell compare
+  `Get-FileHash .\Book\Searchable.pdf -Algorithm SHA256` with its entry.
+  If a hash differs, re-extract from the original ZIP and verify again.

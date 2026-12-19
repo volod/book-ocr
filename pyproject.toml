@@ -69,6 +69,7 @@ Repository = "https://github.com/volod/book-ocr"
 where = ["src"]
 
 [tool.setuptools.package-data]
+"book_ocr.recovery.multiscan.release" = ["reader.html", "README.md.in"]
 "book_ocr" = ["py.typed"]
 "book_ocr.recovery.evaluation.pilot.worksheet" = ["worksheet.html", "worksheet.css", "worksheet.js", "flow.js"]
 "book_ocr.recovery.review.worksheet" = ["worksheet.html", "worksheet.css", "worksheet.js"]
@@ -104,7 +105,6 @@ warn_return_any = true
 warn_unused_ignores = true
 warn_unreachable = true
 pretty = true
-show_error_codes = true
 
 # Untyped third-party modules: the required PDF and YAML readers, and the optional engines that
 # are imported lazily, only inside their isolated environments or behind an availability check.

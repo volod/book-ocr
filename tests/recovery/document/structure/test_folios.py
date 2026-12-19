@@ -184,3 +184,14 @@ def test_a_contents_column_read_as_one_block_lists_every_printed_line():
     kinds = sorted({(item.kind, item.number) for item in structure.conflicts})
     # 1.1 is listed but has no heading; the subsections the contents never prints are no conflict.
     assert kinds == [("contents-without-heading", "1.1")]
+
+
+def test_centered_opening_footer_requires_two_consecutive_headers():
+    for following, expected in [(3, "observed"), (4, "front-matter")]:
+        book = _Pages()
+        _page(book, 1, None)
+        book.add(1, "1", 480, 1300, w=40, h=20)
+        _page(book, 2, "2")
+        for pdf in range(3, 9):
+            _page(book, pdf, str(following + pdf - 3))
+        assert book.infer().pages[0].status == expected

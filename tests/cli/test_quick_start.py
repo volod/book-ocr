@@ -38,6 +38,7 @@ else
   echo recognition
 fi"""
 _FAKE_MAKE = """printf '%s\n' "$*"
+if [[ "$1" = doctor-cuda && "$FAIL_PROBE" = 1 ]]; then exit 8; fi
 if [[ "$1" = book-ocr-render && "$FAIL_RENDER" = 1 ]]; then
   exit 7
 fi
@@ -91,6 +92,7 @@ def _workspace(tmp_path: Path, empty_queue: bool, fail_render: bool) -> dict[str
         "PATH": f"{fake_bin}:{os.environ['PATH']}",
         "PROJECT_ROOT": str(tmp_path),
         "DATA_DIR": str(data),
+        "FAIL_PROBE": "0",
         "FAIL_RENDER": str(int(fail_render)),
         "FIXTURE_QUEUE": str(queue_path(fixture_run)),
         "BOOK_LANGUAGE": "fr",
@@ -159,6 +161,11 @@ def test_quick_start_runs_in_order_and_preserves_the_log(
     (log,) = (tmp_path / "data").glob("book-ocr/quick-start.*/quick-start.log")
     output = log.read_text(encoding="ascii")
     assert output == result.stdout
+    assert (
+        output.index("BOOK_SURVEY_ENVS=mineru-cuda")
+        < output.index("doctor-cuda")
+        < output.index("models")
+    )
     assert output.index("bootstrap\n") < output.index("preflight\n") < output.index("recognition\n")
     assert output.index("book-ocr-structure ") < output.index("book-ocr-review-queue ")
     assert ("Review deferred" in output) == (not interactive and not empty_queue)
@@ -172,3 +179,12 @@ def test_quick_start_runs_in_order_and_preserves_the_log(
     else:
         assert result.returncode == 0, result.stderr
         _assert_finished(output, log)
+
+
+def test_missing_cuda_dependency_stops_before_weights(tmp_path: Path) -> None:
+    env = _workspace(tmp_path, empty_queue=True, fail_render=False)
+    result = _run(tmp_path, env | {"FAIL_PROBE": "1"}, interactive=False)
+    assert result.returncode != 0
+    assert "doctor-cuda" in result.stdout
+    assert "models" not in result.stdout
+    assert "recognition" not in result.stdout
