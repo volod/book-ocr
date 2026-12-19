@@ -122,7 +122,12 @@ def _page(
         number=printed_number(printed.printed, printed.scheme),
         observed=printed.status == "observed",
         tokens=tuple(token for block in blocks for token in _words(block)),
-        text="\n\n".join(block.text.strip() for block in blocks),
+        text="\n\n".join(
+            value.strip()
+            for block in blocks
+            for value in ("" if "<caption>" in block.text.lower() else block.caption, block.text)
+            if value.strip()
+        ),
         failed=failed,
         coverage=coverage,
         uncertain=uncertain,

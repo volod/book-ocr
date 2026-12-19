@@ -235,3 +235,53 @@ def test_the_vault_check_reads_the_vault_named_by_the_citation(run: Path) -> Non
     assert session is not None
     vault = next(check for check in session.checks if check.check_id == "vault")
     assert vault.status == "pass"
+
+
+def test_agent_only_never_asks_or_invents_operator_answers(run: Path) -> None:
+    opts = SessionOptions(reviewer="", sample_size=3, seed=7, agent_only=True)
+    script = Script({})
+    assert run_session(run, script.ask, _quiet, opts) is None
+    prompt = (approval_dir(run) / "prompt.md").read_text()
+    proposal = json.loads(prompt.split("```json")[1].split("```")[0])
+    path = approval_dir(run) / AGENT_VERDICTS_JSON
+    proposal["reviewer"] = "Sample checker"
+    path.write_text(json.dumps(proposal))
+    verdict = run_session(run, script.ask, _quiet, opts)
+    assert verdict and verdict.verdict == "needs-work"
+    assert not verdict.answers and verdict.reviewers == ["Sample checker"]
+    assert not script.asked
+    proposal["pages"][1] = proposal["pages"][0]
+    path.write_text(json.dumps(proposal))
+    with pytest.raises(ValueError, match="exactly once"):
+        run_session(run, script.ask, _quiet, opts)
+    proposal["sample_digest"] = "0" * 64
+    path.write_text(json.dumps(proposal))
+    assert run_session(run, script.ask, _quiet, opts) is None
+    assert read_approval(run) == verdict
+
+
+def test_agent_approval_requires_images_and_respects_a_hold(
+    run: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace
+
+    from book_ocr.recovery.multiscan.approval import session
+
+    monkeypatch.setattr(session, "compute_checks", lambda *_: [("vault", "Vault", "pass", "OK")])
+    opts = SessionOptions(reviewer="", sample_size=3, seed=7, agent_only=True)
+    script = Script({})
+    assert run_session(run, script.ask, _quiet, opts) is None
+    prompt = (approval_dir(run) / "prompt.md").read_text()
+    proposal = json.loads(prompt.split("```json")[1].split("```")[0])
+    proposal["reviewer"] = "Visual checker"
+    for page in proposal["pages"]:
+        page["verdict"] = "match"
+    (approval_dir(run) / AGENT_VERDICTS_JSON).write_text(json.dumps(proposal))
+    clean = run_session(run, script.ask, _quiet, opts)
+    assert clean and clean.verdict == "approved"
+    held = run_session(run, script.ask, _quiet, replace(opts, hold="Unresolved elsewhere"))
+    assert held and held.verdict == "needs-work" and not script.asked
+    Path(clean.sample[0].image).unlink()
+    assert not approval_status(run)[0]
+    with pytest.raises(ValueError, match="missing sampled"):
+        run_session(run, script.ask, _quiet, opts)

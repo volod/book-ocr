@@ -107,5 +107,9 @@ that repository that stayed there point at its `main` branch.
 | 0083 | `document-citation-knowledge-views` | [0083-document-citation-document-citation-knowledge-views](0083-document-citation-document-citation-knowledge-views.md) |
 | 0084 | `multi-scan-target-run` | [0084-multi-scan-recovery-multi-scan-target-run](0084-multi-scan-recovery-multi-scan-target-run.md) |
 | 0085 | `stage-5-implementation-audit` | [0085-multi-scan-recovery-stage-5-implementation-audit](0085-multi-scan-recovery-stage-5-implementation-audit.md) |
+| 0086 | `opening-folio` | [0086-adhoc-opening-folio](0086-adhoc-opening-folio.md) |
+| 0087 | `cuda-setup` | [0087-adhoc-cuda-setup](0087-adhoc-cuda-setup.md) |
+| 0088 | `agent-recheck` | [0088-multi-scan-recovery-agent-recheck](0088-multi-scan-recovery-agent-recheck.md) |
+| 0089 | `recovery-release` | [0089-multi-scan-recovery-recovery-release](0089-multi-scan-recovery-recovery-release.md) |
 
-Next unused sequence is `0086`.
+Next unused sequence is `0090`.

@@ -20,6 +20,12 @@ def scan_approve_cmd(
     sample_size: int = typer.Option(8, "--sample", min=1, help="pages to verify"),
     seed: int | None = typer.Option(None, "--seed", help="sample seed (default: from the run id)"),
     reviewer: str | None = typer.Option(None, "--reviewer", help="your name for the record"),
+    agent_only: bool = typer.Option(
+        False, "--agent-only", help="Use only fresh agent verdicts, without operator prompts"
+    ),
+    hold: str = typer.Option(
+        "", "--hold", help="Keep needs-work for a known issue outside the sample"
+    ),
     agent_verdicts: Path | None = typer.Option(
         None,
         "--agent-verdicts",
@@ -43,7 +49,11 @@ def scan_approve_cmd(
             if not holds:
                 raise typer.Exit(code=_EXIT_NOT_APPROVED)
             return
+        if hold and not agent_only:
+            raise ValueError("--hold requires --agent-only")
         options = SessionOptions(
+            agent_only=agent_only,
+            hold=hold,
             reviewer=reviewer or current_user(),
             sample_size=sample_size,
             seed=seed,

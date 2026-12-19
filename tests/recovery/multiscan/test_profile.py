@@ -25,3 +25,15 @@ def test_table_markup_and_embedded_image_bytes_are_not_content_words(
 
     assert page.tokens == ("heating", "cooling", "18", "kelvin")
     assert page.text == html
+
+
+def test_approval_shows_the_published_table_caption_without_changing_ranking(worn_and_clean):
+    run, _ = worn_and_clean
+    loaded = load_book(run)
+    table = replace(
+        loaded.blocks[0], kind="table", text="46 kelvin", caption="Table 3. Test values"
+    )
+    profile = profile_scan(run, "edition", replace(loaded, blocks=[table]))
+    page = next(p for p in profile.pages if p.pdf_page == table.pdf_page)
+    assert page.text == "Table 3. Test values\n\n46 kelvin"
+    assert page.tokens == ("46", "kelvin")

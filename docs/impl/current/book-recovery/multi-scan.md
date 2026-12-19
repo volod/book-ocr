@@ -195,3 +195,37 @@ prompt to an agent is the operator's act.
   reading and its validated local-only package identified the book at level `isbn`. The
   eight-page audit recorded `needs-work` after finding four mismatches, including facing-page
   bleed and table footnote errors. [Full-book evidence](../../records/0084-multi-scan-recovery-multi-scan-target-run.md#full-book-merge-and-review)
+- On 2026-12-19 the repeat CUDA recovery on an RTX 4060 Ti read the opening folio in both
+  scans, and the merge covered printed pages 1 through 1033 in order. An empty queue still
+  left table and column errors in five of eight sampled pages.
+  [Coverage and visual checks](../../records/0086-adhoc-opening-folio.md#merged-coverage-and-audit)
+
+## Agent-only recheck
+
+The [usage guide](../../../guide/usage.md) describes the external agent protocol.
+With `--agent-only`, sampling adds all applied agent pages after the seeded selection.
+The prompt includes separately stored captions in the transcription. Caption text does
+not affect page ranking. The sample digest includes artifact digests, sampled images and
+resolved records. Regenerating the sample rejects stale responses. Missing images,
+unapplied decisions and duplicate or incomplete judgments cannot earn approval.
+
+The session records the named agent and leaves operator answers empty. Any warning,
+failed check, non-match or explicit hold yields `needs-work`. The status command checks
+freshness independently of that verdict. A passing sample cannot certify every cell.
+
+## Offline recovery release
+
+The [release command](../../../guide/usage.md#release-a-recovered-edition) reads a
+published merge. It checks the input fingerprints, selected PNGs, validation record,
+package source and currentness of any existing approval. The guide uses a packaged
+Markdown template and local counts. The archive materializes the source PDF, excludes
+hidden vault settings and uses the same image for reader and vault when hashes agree.
+It includes a SHA-256 list. A sibling temporary ZIP must pass CRC verification before
+replacement. This is a local reading distribution, not a resumable pipeline backup.
+
+The searchable layer uses an embedded Unicode font, page labels and the inferred
+hierarchy as bookmarks. Search positions and inferred headings remain approximate.
+The UTF-8 copy retains page boundaries, table cells and explicit captions. Numeric
+disagreement compares multisets of OCR table numbers without inferring correctness.
+The synthetic two-scan release test verifies archive links, counts, portable source
+and hashes, including a refusal that preserves the previous ZIP.

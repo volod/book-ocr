@@ -20,6 +20,26 @@ produce follow [heavy runs and evidence](heavy-runs-and-evidence.md).
 The lockfile is committed. After changing dependencies in `pyproject.toml`, run `make lock` and
 include the resulting `uv.lock` change.
 
+### CUDA setup
+
+After `make book-survey-install BOOK_SURVEY_ENVS=mineru-cuda`, run `make doctor-cuda`.
+`make doctor` includes the same checks when the engine directory exists. Quick-start runs
+them after installing the engine and before downloading weights. No book is needed.
+
+On Debian or Ubuntu with system Python 3.12, install the build prerequisites with
+`sudo apt-get install build-essential libpython3.12-dev ninja-build`. Match the headers to
+the interpreter in `$DATA_DIR/venvs/book-mineru-cuda/bin`. Ninja from that environment
+also works. The checks exercise C and C++ compilation, local socket binding, the NVIDIA
+driver, Triton initialization and a vLLM FlashAttention kernel on the GPU.
+
+For FlashInfer sampling, point `CUDA_HOME` at a toolkit compatible with the GPU and host
+compiler. The check runs a sample, which may compile kernels on first use. For native
+CUDA sampling, explicitly export `VLLM_USE_FLASHINFER_SAMPLER=0` for setup and recovery.
+This retains FlashAttention. Check the actual backend in
+`$DATA_DIR/cache/book-ocr-engines/mineru-standard-cuda.log` during the run.
+
+### Local ontology checkout
+
 For co-development, bootstrap book-ocr and install the local kn-ontology checkout in editable
 mode.
 

@@ -121,3 +121,23 @@ def _table(engine: str, rows) -> RawReading:
 
 def _line(text: str) -> Line:
     return Line("p0001-b0000", 1, text, "body", 10.0, 100.0, 300.0, 120.0, 600, 800)
+
+
+def test_a_corrected_table_caption_replaces_the_engine_caption() -> None:
+    from book_ocr.recovery.publication.vault.text.emitted import emitted_caption
+
+    raw = "<table><tr><td>A</td><td>9</td></tr></table>"
+    table = table_from_grid([["A", "9"]], caption="Table 1. Wrong")
+    proposed = Proposed("table", 0, 0.0, 0.0, 100.0, 40.0, raw, None, None, table)
+    ledger = assemble("p0001", 1, 200, 400, [EngineRead("a", "m", "original", "ocr", (proposed,))])
+    block = ledger.blocks[0]
+    corrected = raw.replace("<table>", "<table><caption>Table 1. Mass &amp; time</caption>")
+    _, page = resolve_page(ledger, _CHOICE, [_edit(block, "reviewer", corrected, 0, len(raw))])
+    reading = block.readings[0]
+    _, result = emitted_structure(reading, page.blocks[0])
+    assert result and result.caption == "Table 1. Mass & time"
+    assert emitted_caption(block, reading, page.blocks[0]) == result.caption
+    assert reading.table.caption == "Table 1. Wrong"
+    items = inventory_of([_line(page.blocks[0].text)], {1: "1"})
+    assert [(i.kind, i.number, i.evidence) for i in items] == [("table", "1", "caption")]
+    assert inventory_of([_line("<table><tr><td>Table 2</td></tr></table>")], {}) == []

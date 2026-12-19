@@ -26,7 +26,9 @@ def default_seed(run_id: str) -> int:
     return int(hashlib.sha256(run_id.encode("utf-8")).hexdigest()[:8], 16)
 
 
-def draw_sample(profile: ScanProfile, size: int, seed: int) -> list[SamplePage]:
+def draw_sample(
+    profile: ScanProfile, size: int, seed: int, *, disagreements: set[int] | None = None
+) -> list[SamplePage]:
     """Pick the sample, write each page's text under `approval/sample/`, and list both files."""
     chosen: dict[int, SampleReason] = {}
     third = max(1, size // 3)
@@ -40,6 +42,8 @@ def draw_sample(profile: ScanProfile, size: int, seed: int) -> list[SamplePage]:
     rest = [p.pdf_page for p in profile.pages if p.words and p.pdf_page not in chosen]
     for pdf_page in random.Random(seed).sample(rest, min(len(rest), max(0, size - len(chosen)))):
         chosen[pdf_page] = "random"
+    for number in disagreements or ():
+        chosen.setdefault(number, "disagreed")
     by_page = {page.pdf_page: page for page in profile.pages}
     return [_sample_page(profile, by_page[pdf], why) for pdf, why in sorted(chosen.items())]
 

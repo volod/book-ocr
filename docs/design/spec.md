@@ -20,6 +20,15 @@ through [Extending This Specification](#extending-this-specification). It is not
 fence, but behavior that has no specification, boundary, or evaluation is outside the product until
 those are declared.
 
+## CUDA quick-start prerequisites
+
+Before downloading weights or reading pages, quick-start checks the isolated engine's host
+toolchain, Python headers, loopback access, CUDA execution, FlashAttention and the selected
+sampler. A failed probe stops setup with diagnostics. An operator can explicitly select the
+native CUDA sampler. Installation of the base library remains independent of CUDA.
+The probes test readiness for the standard profile. Model startup, memory headroom and actual
+backend selection still need verification during recovery.
+
 ## Design principles
 
 The trust chain is:
@@ -926,6 +935,10 @@ is good enough to use.
 The capability reads two or more finished recovery results of one edition. A result is a
 quick-start work directory or a run with its structure and review queue built. It has three parts.
 
+On header-numbered scans, structure may read a centered opening footer 1 when the first
+accepted Arabic headers are 2 and 3 on the next two PDF pages. A competing header on the
+opener or multiple candidate ones prevent this exception.
+
 - **Compare.** It aligns the scans page by page. A page's key is its printed page number when
   the structure read or fitted one. Otherwise the key comes from text: a page whose words match
   another scan's page shares that page's slot. A page the scan holds twice is a second copy for
@@ -962,6 +975,25 @@ quick-start work directory or a run with its structure and review queue built. I
   every answer, the reviewer identities, and the sample to the digests of the run configuration,
   the structure, the quality manifest, and the knowledge package when present. A changed artifact
   leaves the approval stale.
+- **Agent recheck.** A delegated image reviewer can submit anchored corrections even for
+  pages outside the queue. Reject stale or conflicting edits as a batch. Preserve raw
+  readings and record agent attribution. After resume and republication, an agent-only
+  session must withhold approval without fresh, complete sample evidence. It records no
+  operator answers and never overrides a warning or failure. Approval covers the checks
+  and sample only. Include captions stored separately from table cells in sample text.
+  An explicit plain-text HTML caption on an edited table replaces the engine caption
+  in publication and supplies caption evidence to the table index. Cell contents alone
+  do not establish a caption. Unedited tables keep their original caption.
+  An agent may retain a needs-work verdict for issues outside the sample.
+
+- **Offline release.** Package a published merge, its source PDFs, page provenance,
+  searchable reading copy, UTF-8 text, offline comparison reader, portable Obsidian
+  vault, evidence and local knowledge package under one directory. Generate a linked
+  README from a shipped template and measured input and output counts without a model.
+  Include extraction, verification, review and plugin guidance. Distinguish sampled
+  approval from page coverage. Refuse missing or mismatched inputs and stale recorded
+  approvals. Verify the ZIP before replacing a prior release. A release conveys no
+  redistribution rights.
 
 Boundary. The capability adds no recognition engine and does not correct text across scans.
 It chooses whole pages; joining half a page from one scan to half from another is not in scope. It

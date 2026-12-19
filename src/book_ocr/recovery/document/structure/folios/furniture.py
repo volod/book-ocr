@@ -66,6 +66,7 @@ def page_hits(lines: list[Line]) -> list[PageHit]:
     extents = _extents(lines)
     header: list[PageHit] = []
     footer: list[PageHit] = []
+    openings: list[PageHit] = []
     for line in lines:
         hit = _hit(line)
         if hit is None:
@@ -75,9 +76,28 @@ def page_hits(lines: list[Line]) -> list[PageHit]:
             header.append(replace(hit, firm=line.y_frac <= PAGE_NUMBER_BAND))
         elif line.y_frac >= _foot_limit(extent) and (_outer(line) or _centered(line)):
             footer.append(replace(hit, firm=line.y_frac >= FOOTER_BAND))
+            if hit.scheme == "arabic" and hit.value == 1 and _centered(line):
+                openings.append(footer[-1])
     if _series_length(footer) > _series_length(header):
         return footer
+    if openings:
+        return _with_opening(header, openings)
     return header
+
+
+def _with_opening(header: list[PageHit], openings: list[PageHit]) -> list[PageHit]:
+    """A chapter opener may move printed 1 to the foot before running headers start."""
+    chain = folio_chain([observation(hit) for hit in header if hit.scheme == "arabic"])
+    if len(chain) < 2:
+        return header
+    first, second = chain[:2]
+    if (first.value, second.value) != (2, 3) or second.pdf != first.pdf + 1:
+        return header
+    pdf = first.pdf - 1
+    candidates = [hit for hit in openings if hit.pdf == pdf]
+    if len(candidates) != 1 or any(hit.pdf == pdf for hit in header):
+        return header
+    return sorted(header + candidates, key=lambda hit: hit.pdf)
 
 
 def _extents(lines: list[Line]) -> dict[int, _Extent]:
