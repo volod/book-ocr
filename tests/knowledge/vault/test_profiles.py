@@ -6,9 +6,8 @@ from pathlib import Path
 
 import pytest
 import yaml
-from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.contracts.ontology import BookOntology, relationship_identity
 from kn_ontology.layout import MAPPINGS_RELATIVE, ONTOLOGY_RELATIVE
-from kn_ontology.ontology.terms import relationship_id
 from kn_ontology.vault.metadata import (
     CLASS_DIR,
     ENTITY_DIR,
@@ -300,9 +299,9 @@ def test_tag_projection_cites_a_cycle_without_putting_it_in_the_dictionary(
         update={
             "subject": original.object,
             "object": original.subject,
-            "relationship_id": relationship_id(
+            "relationship_id": relationship_identity(
                 record.source_sha256, original.kind, original.object, original.subject
-            ),
+            ).text,
         }
     )
     record.relationships.append(back)

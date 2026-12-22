@@ -27,7 +27,7 @@ dependencies = [
   # change a transliteration, and with it the folder name of an already published result.
   "anyascii==0.3.3",
   "httpx>=0.27",
-  "kn-ontology @ git+https://github.com/volod/kn-ontology@v2.0.0",
+  "kn-ontology @ git+https://github.com/volod/kn-ontology@v3.0.0",
   "numpy>=2.0",
   # Page signals, deskew, illumination, and the stroke guard run in CI on synthetic pages. The
   # headless build is the survey's `light` environment pin, so a CI measurement and a survey

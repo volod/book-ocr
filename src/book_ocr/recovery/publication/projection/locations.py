@@ -8,6 +8,7 @@ from book_ocr.contracts.base import JsonObject
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.references import ReferenceTarget
 from book_ocr.recovery.publication.citations.catalog import Catalog, Target
+from book_ocr.recovery.publication.projection.identity import IdentifiedDocument
 from book_ocr.recovery.publication.projection.write import ProjectedDocument
 from book_ocr.recovery.publication.vault.constants import CONTENT_DIRNAME
 
@@ -97,12 +98,13 @@ def _first_located(
     return None
 
 
-def locate_blocks(items: list[tuple[ProjectedDocument, str]]) -> ProjectionLocations:
+def locate_blocks(items: list[IdentifiedDocument]) -> ProjectionLocations:
     by_anchor: dict[tuple[str, str], ProjectedBlock] = {}
     by_page: dict[tuple[str, int], ProjectedBlock] = {}
     by_id: dict[str, ProjectedBlock] = {}
     text: dict[str, str] = {}
-    for item, doc_id in items:
+    for row in items:
+        item, doc_id = row.item, row.doc_id
         text[doc_id] = item.text
         for page, raw, block in printed_blocks(item, doc_id):
             by_id.setdefault(block.block_id, block)

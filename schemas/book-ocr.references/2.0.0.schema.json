@@ -215,7 +215,7 @@
     },
     "ReferenceTarget": {
       "additionalProperties": false,
-      "description": "The block a resolved citation names, as offsets in that block's document.",
+      "description": "The block a resolved citation names, as offsets in the document its `book` key names.",
       "properties": {
         "block_id": {
           "minLength": 1,
@@ -233,7 +233,7 @@
           "type": "integer"
         },
         "doc_id": {
-          "minLength": 1,
+          "pattern": "^(?:book-101[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "title": "Doc Id",
           "type": "string"
         }
@@ -276,7 +276,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:book-ocr:artifact-contract:book-ocr.references:1.1.0",
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.references:2.0.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "`<document>.md.references.json`: the printed references of one projected document.",
@@ -289,7 +289,7 @@
       "type": "array"
     },
     "doc_id": {
-      "minLength": 1,
+      "pattern": "^(?:book-101[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
       "title": "Doc Id",
       "type": "string"
     },
@@ -325,8 +325,8 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "1.1.0",
-      "default": "1.1.0",
+      "const": "2.0.0",
+      "default": "2.0.0",
       "title": "Schema Version",
       "type": "string"
     },

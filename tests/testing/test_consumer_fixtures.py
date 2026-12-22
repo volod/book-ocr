@@ -10,6 +10,7 @@ from kn_ontology.contracts.taxonomy import BookTaxonomyMappings
 from rdflib import RDF, SKOS, Graph, Literal
 from rdflib.namespace import DCTERMS
 
+from book_ocr.contracts.keys import document_key
 from book_ocr.contracts.markers import marker_token
 from book_ocr.contracts.package import BookReviewSummary
 from book_ocr.contracts.projection import (
@@ -45,10 +46,14 @@ def test_projected_document_cites_planted_fragments(tmp_path: Path) -> None:
     (marker,) = row.pages[1].blocks[0]["markers"]
     assert path.read_text()[marker["char_start"] : marker["char_end"]] == token
     refs = BookReferences.model_validate_json(path.with_suffix(".md.references.json").read_bytes())
-    assert refs.doc_id == path.name
+    assert refs.doc_id == row.doc_id == document_key(path.name)
     assert ITEM_KINDS == ("figure", "table", "equation")
-    with pytest.raises(ValueError, match="Markdown filename"):
-        write_projected_document(tmp_path, [], doc_id="../outside.md")
+    other = write_projected_document(
+        tmp_path,
+        [PageFragment(2, "p0002-b0000", "Gauge"), PageFragment(3, "p0003-b0000", token, "\n")],
+        node_id="book/chapter-2",
+    )
+    assert other != path and other.read_bytes() == path.read_bytes()
 
 
 def test_projected_document_binds_the_source_pdf_a_consumer_names(tmp_path: Path) -> None:
@@ -57,7 +62,6 @@ def test_projected_document_binds_the_source_pdf_a_consumer_names(tmp_path: Path
     path = write_projected_document(
         tmp_path,
         [PageFragment(1, "p0001-b0000", "Gauge")],
-        doc_id="bound.md",
         source="scans/book.pdf",
         source_sha256=digest,
     )
@@ -66,7 +70,7 @@ def test_projected_document_binds_the_source_pdf_a_consumer_names(tmp_path: Path
     meta = json.loads(path.with_name(path.name + SOURCE_METADATA_SUFFIX).read_bytes())
     assert meta["payload_digest"] == digest
     with pytest.raises(ValueError, match="64 lowercase hex"):
-        write_projected_document(tmp_path, [], doc_id="bad.md", source_sha256="ABC")
+        write_projected_document(tmp_path, [], source_sha256="ABC")
 
 
 def test_orphaned_fixture_can_be_reopened_and_cleared(tmp_path: Path) -> None:
@@ -105,7 +109,7 @@ def test_the_fixture_skos_scheme_lists_concepts_and_typed_terms(tmp_path: Path) 
     ontology = BookOntology.model_validate_json(package.member("ontology/ontology.json"))
     graph = BookKnowledgeGraph.model_validate_json(package.member("ontology/graph.json"))
     turtle = Graph().parse(data=package.member("ontology/book.ttl").decode(), format="turtle")
-    prefix = f"urn:book-ocr:ontology:{ontology.source_sha256}:"
+    prefix = "urn:book-ocr:ontology:"
     listed = {
         str(subject).removeprefix(prefix) for subject in turtle.subjects(RDF.type, SKOS.Concept)
     }

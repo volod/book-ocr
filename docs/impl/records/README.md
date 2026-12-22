@@ -112,5 +112,6 @@ that repository that stayed there point at its `main` branch.
 | 0088 | `agent-recheck` | [0088-multi-scan-recovery-agent-recheck](0088-multi-scan-recovery-agent-recheck.md) |
 | 0089 | `recovery-release` | [0089-multi-scan-recovery-recovery-release](0089-multi-scan-recovery-recovery-release.md) |
 | 0090 | `adhoc` shared key scheme specification | [0090-adhoc-shared-key-scheme-specification](0090-adhoc-shared-key-scheme-specification.md) |
+| 0091 | `adopt-kn-ontology-keys` | [0091-shared-key-scheme-adopt-kn-ontology-keys](0091-shared-key-scheme-adopt-kn-ontology-keys.md) |
 
-Next unused sequence is `0091`.
+Next unused sequence is `0092`.

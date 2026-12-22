@@ -17,7 +17,12 @@ from book_ocr.contracts.structure import StructureNode
 from book_ocr.recovery.document.structure.term_lists import term_list_role
 from book_ocr.recovery.publication.citations.catalog import Catalog, build_catalog
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar
-from book_ocr.recovery.publication.projection.build import identified, project_documents
+from book_ocr.recovery.publication.projection.build import project_documents
+from book_ocr.recovery.publication.projection.identity import (
+    IdentifiedDocument,
+    identified,
+    segmentation_of,
+)
 from book_ocr.recovery.publication.projection.language import detect_language
 from book_ocr.recovery.publication.projection.locations import (
     PageTarget,
@@ -28,7 +33,6 @@ from book_ocr.recovery.publication.projection.references import (
     pdf_page_targets,
     printed_page_targets,
 )
-from book_ocr.recovery.publication.projection.write import ProjectedDocument
 from book_ocr.recovery.publication.vault.notes.segment import prepare
 from book_ocr.recovery.publication.vault.types import BookLoad
 
@@ -66,7 +70,7 @@ class BookSource:
 @dataclass(frozen=True, slots=True)
 class SourceProjection:
     source: BookSource
-    documents: list[tuple[ProjectedDocument, str]]
+    documents: list[IdentifiedDocument]
     catalog: Catalog
     locations: ProjectionLocations
     nodes_by_stem: dict[str, StructureNode]
@@ -86,19 +90,20 @@ def source_projection(
     blocks = prepare(loaded.blocks, loaded.structure)
     documents, files = project_documents(loaded, blocks, section_cap, slug, grammar)
     catalog = build_catalog(files, loaded.structure, grammar)
-    prepared = identified(documents)
+    digest = loaded.config.source.sha256
+    prepared = identified(documents, segmentation_of(digest, files))
     located = locate_blocks(prepared)
     nodes_by_stem = {file.stem: file.node for file in files}
     docs = tuple(
-        _doc(item, doc_id, _role(nodes_by_stem[item.stem].title, item.stem, catalog.index_stems))
-        for item, doc_id in prepared
+        _doc(row, _role(nodes_by_stem[row.item.stem].title, row.item.stem, catalog.index_stems))
+        for row in prepared
     )
     pages = PageMap(
         printed_page_targets(loaded.structure, catalog, located),
         pdf_page_targets(catalog, located),
         catalog.page_holders,
     )
-    source = BookSource(loaded.config.source.sha256, docs, pages)
+    source = BookSource(digest, docs, pages)
     return SourceProjection(source, prepared, catalog, located, nodes_by_stem)
 
 
@@ -111,7 +116,8 @@ def _role(title: str, stem: str, index_stems: frozenset[str]) -> DocRole:
     return term_list_role(title) or "body"
 
 
-def _doc(item: ProjectedDocument, doc_id: str, role: DocRole) -> SourceDoc:
+def _doc(row: IdentifiedDocument, role: DocRole) -> SourceDoc:
+    item = row.item
     fragments: list[Fragment] = []
     for page in item.pages:
         for raw in page.blocks:
@@ -121,7 +127,7 @@ def _doc(item: ProjectedDocument, doc_id: str, role: DocRole) -> SourceDoc:
     fragments.sort(key=lambda row: (row.char_start, row.char_end))
     text = item.recovered
     markers = tuple((match.start(), match.end()) for match in MARKER.finditer(text))
-    return SourceDoc(doc_id, item.node_id, role, text, tuple(fragments), markers)
+    return SourceDoc(row.doc_id, item.node_id, role, text, tuple(fragments), markers)
 
 
 def _fragment(pdf_page: int, raw: object) -> Fragment | None:

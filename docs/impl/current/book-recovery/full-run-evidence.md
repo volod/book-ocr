@@ -82,8 +82,8 @@ span over the unresolved marker are tested at the consumer boundary.
 
 The reviewer enters the disputed digit. Resume, re-render, and re-validate change one content
 file, the section that holds that page, and that page's review crop. The re-projection writes one
-new document whose `revision_of` is the original document, which stays in place. The failed
-page's marker is still in the vault and in the corpus.
+new document whose publication follows the original one, and the original file stays in place. The
+failed page's marker is still in the vault and in the corpus.
 
 ## Publication and resume audit
 

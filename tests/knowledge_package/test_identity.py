@@ -1,12 +1,7 @@
-"""A 2.1.0 package names its book once and every member agrees; a 2.0.0 package still verifies.
-
-The 2.0.0 fixture is the planted ontology book packaged by the release before document
-citations, kept compressed: its manifest lists the contract digests of that release.
-"""
+"""A package names its book once and every member agrees with its manifest."""
 
 import hashlib
 import json
-import lzma
 import shutil
 from pathlib import Path
 
@@ -19,9 +14,6 @@ from book_ocr.knowledge_package.constants import ANCHORS_MEMBER, IDENTITY_MEMBER
 from book_ocr.recovery.identity.record import read_identity
 from book_ocr.recovery.publication.projection.front import front_matter
 from book_ocr.testing.knowledge_package import planted_package_run
-from tests.paths import PROJECT_ROOT
-
-_FIXTURE = PROJECT_ROOT / "tests/fixtures/package/planted-2.0.0.zip.xz"
 
 
 @pytest.fixture(scope="module")
@@ -52,21 +44,10 @@ def _resign(folder: Path, path: str, data: bytes) -> None:
     (folder / MANIFEST_NAME).write_text(json.dumps(manifest), encoding="utf-8")
 
 
-def test_a_2_0_0_package_still_verifies(tmp_path: Path) -> None:
-    archive = tmp_path / "planted.zip"
-    archive.write_bytes(lzma.decompress(_FIXTURE.read_bytes()))
-    package = read_package(archive)
-    assert package.manifest.schema_version == "2.0.0"
-    assert package.manifest.identity is None
-    assert IDENTITY_MEMBER not in package.files
-    condition = next(m for m in package.manifest.members if m.role == "scan-condition")
-    assert json.loads(package.member(condition.path))["schema_version"] == "1.0.0"
-
-
 def test_every_member_names_the_manifests_book(planted: Path, folder: Path) -> None:
     package = read_package(folder)
     identity = read_identity(planted)
-    assert identity is not None and package.manifest.identity is not None
+    assert identity is not None
     assert package.manifest.identity.citation == identity.citation
     rdf = Graph().parse(data=package.member(SKOS_MEMBER), format="turtle")
     (scheme,) = rdf.subjects(RDF.type, SKOS.ConceptScheme)
@@ -151,14 +132,15 @@ def test_anchors_with_a_different_count_are_refused(folder: Path, tmp_path: Path
         read_package(copy)
 
 
-def test_the_identity_block_belongs_to_2_1_0_only(folder: Path, tmp_path: Path) -> None:
+def test_a_manifest_needs_its_identity_block_and_key_registry(folder: Path, tmp_path: Path) -> None:
     copy = _copy(folder, tmp_path)
-    manifest = json.loads((copy / MANIFEST_NAME).read_bytes())
-    manifest["schema_version"] = "2.0.0"
-    (copy / MANIFEST_NAME).write_text(json.dumps(manifest), encoding="utf-8")
-    with pytest.raises(PackageError, match=r"only a 2\.1\.0 manifest has an identity block"):
-        read_package(copy)
-    manifest.pop("identity")
-    (copy / MANIFEST_NAME).write_text(json.dumps(manifest), encoding="utf-8")
-    with pytest.raises(PackageError, match=r"is not a member of a 2\.0\.0 package"):
+    original = json.loads((copy / MANIFEST_NAME).read_bytes())
+    for field in ("identity", "key_registry_sha256"):
+        manifest = {name: value for name, value in original.items() if name != field}
+        (copy / MANIFEST_NAME).write_text(json.dumps(manifest), encoding="utf-8")
+        with pytest.raises(PackageError, match=f"invalid manifest: .*\n{field}\n.*required"):
+            read_package(copy)
+    manifest = {**original, "key_registry_sha256": "0" * 64}
+    (copy / MANIFEST_NAME).write_text(json.dumps(manifest) + "\n", encoding="utf-8")
+    with pytest.raises(PackageError, match="key registry snapshot"):
         read_package(copy)

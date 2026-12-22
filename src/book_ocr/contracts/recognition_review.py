@@ -3,6 +3,7 @@
 from typing import Literal, Self
 
 from kn_ontology.contracts.taxonomy import MAPPING_ID_PATTERN
+from kn_ontology.keys import key_pattern
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import StrictRow
@@ -12,7 +13,7 @@ FlagReason = Literal[
     "mapping-gap", "index-term-absent", "near-miss", "acronym-expansion", "symbol-unit"
 ]
 FlagVerdict = Literal["confirmed", "rejected"]
-FLAG_ID = r"^lex-[0-9a-f]{64}$"
+FLAG_ID = key_pattern("lex")
 
 
 class RecognitionFlag(StrictRow):

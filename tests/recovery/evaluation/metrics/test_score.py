@@ -118,7 +118,7 @@ def _write_citations(tmp_path: Path, page: RefPage) -> Path:
     markdown.write_text(body, encoding="utf-8")
     record = PdfCitations(
         schema_id="llb.pdf-citations",
-        schema_version="1.0.0",
+        schema_version="2.0.0",
         kind="pdf-citations",
         source="scan.pdf",
         doc_id="page.md",

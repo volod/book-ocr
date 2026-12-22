@@ -34,6 +34,7 @@ from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
 from book_ocr.recovery.review.lock import review_lock
 from book_ocr.testing import ontology_pages as planted
 from book_ocr.testing.taxonomy_scheme import ROOT, planted_schemes
+from tests.helpers.corpus import document_path
 
 _LANGUAGE = "en-GB"
 _VOCAB = "urn:book-ocr:ontology:"
@@ -53,8 +54,8 @@ def _concepts(record: BookKnowledgeGraph) -> dict[str, Concept]:
     }
 
 
-def _iri(record: BookKnowledgeGraph, key: str) -> URIRef:
-    return URIRef(f"{_VOCAB}{record.source_sha256}:{key}")
+def _iri(key: str) -> URIRef:
+    return URIRef(f"{_VOCAB}{key}")
 
 
 def test_synthetic_graph_matches_planted_gold(planted_run: Path) -> None:
@@ -171,7 +172,7 @@ def test_export_after_resume_preserves_review_and_vault_evidence(
 def _check_evidence(record: BookKnowledgeGraph, corpus: Path, vault: Path) -> None:
     for edge in record.edges:
         for evidence in edge.evidence:
-            citation_path = (corpus / evidence.doc_id).with_suffix(".citations.json")
+            citation_path = document_path(corpus, evidence.doc_id).with_suffix(".citations.json")
             citations = json.loads(citation_path.read_bytes())
             (block,) = [
                 block
@@ -185,7 +186,7 @@ def _check_evidence(record: BookKnowledgeGraph, corpus: Path, vault: Path) -> No
             assert block["vault_anchor"] == evidence.note.anchor
             assert block["vault_file"] == evidence.note.file
             assert f"^{evidence.note.anchor}" in (vault / evidence.note.file).read_text()
-            text = (corpus / evidence.doc_id).read_text()
+            text = document_path(corpus, evidence.doc_id).read_text()
             assert text[evidence.char_start : evidence.char_end].strip()
             assert "{{book-ocr-marker:" not in text[evidence.char_start : evidence.char_end]
 
@@ -194,12 +195,12 @@ def _check_turtle(record: BookKnowledgeGraph, path: Path, citation: str) -> None
     payload = path.read_bytes()
     assert payload.isascii() and skos_turtle(record, citation=citation).encode("ascii") == payload
     triples = Graph().parse(data=payload, format="turtle")
-    scheme = _iri(record, "native")
+    scheme = URIRef(f"{_VOCAB}{record.source_sha256}:native")
     assert (scheme, RDF.type, SKOS.ConceptScheme) in triples
     assert set(triples.objects(scheme, DCTERMS.bibliographicCitation)) == {Literal(citation)}
     assert (scheme, URIRef(_VOCAB + "verificationState"), Literal("unverified")) in triples
 
-    by_key = {concept.key: _iri(record, cid) for cid, concept in _concepts(record).items()}
+    by_key = {concept.key: _iri(cid) for cid, concept in _concepts(record).items()}
     geo, circle = by_key["geostationary orbit"], by_key["circular orbit"]
     assert (geo, SKOS.broader, circle) in triples
     assert (circle, SKOS.narrower, geo) in triples

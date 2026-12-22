@@ -28,6 +28,58 @@
       "title": "ContractDigest",
       "type": "object"
     },
+    "PackageIdentity": {
+      "additionalProperties": false,
+      "description": "The book the package holds, as the run's identity record names it.",
+      "properties": {
+        "citation": {
+          "minLength": 1,
+          "title": "Citation",
+          "type": "string"
+        },
+        "folder_name": {
+          "minLength": 1,
+          "title": "Folder Name",
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "isbn",
+            "title",
+            "content",
+            "scan"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "primary_isbn": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Isbn"
+        },
+        "text_key": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Text Key",
+          "type": "array"
+        }
+      },
+      "required": [
+        "citation",
+        "level",
+        "folder_name"
+      ],
+      "title": "PackageIdentity",
+      "type": "object"
+    },
     "PackageMember": {
       "additionalProperties": false,
       "description": "One file of the package other than the manifest.",
@@ -48,7 +100,11 @@
             "mappings",
             "graph",
             "review-summary",
-            "scan-condition"
+            "scan-condition",
+            "identity",
+            "anchors",
+            "publication-history",
+            "segmentation"
           ],
           "title": "Role",
           "type": "string"
@@ -163,7 +219,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:book-ocr:artifact-contract:book-ocr.knowledge-package:2.0.0",
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.knowledge-package:3.0.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "`manifest.json`: the package's identity, provenance, rights, and member digests.",
@@ -185,6 +241,14 @@
       "minItems": 1,
       "title": "Contracts",
       "type": "array"
+    },
+    "identity": {
+      "$ref": "#/$defs/PackageIdentity"
+    },
+    "key_registry_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Key Registry Sha256",
+      "type": "string"
     },
     "kind": {
       "const": "book-ocr-knowledge-package",
@@ -230,8 +294,8 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "2.0.0",
-      "default": "2.0.0",
+      "const": "3.0.0",
+      "default": "3.0.0",
       "title": "Schema Version",
       "type": "string"
     },
@@ -246,12 +310,14 @@
     "book_ocr_version",
     "kn_ontology_version",
     "contracts",
+    "key_registry_sha256",
     "source",
     "licence",
     "language",
     "run_id",
     "captured_at",
     "settings",
+    "identity",
     "members"
   ],
   "title": "KnowledgePackageManifest",

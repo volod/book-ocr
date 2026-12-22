@@ -14,9 +14,10 @@ from book_ocr.contracts.resolve import (
 from book_ocr.contracts.review import (
     MANIFEST_KIND,
     MANIFEST_SCHEMA_ID,
+    MANIFEST_SCHEMA_VERSION,
     QUEUE_KIND,
     QUEUE_SCHEMA_ID,
-    REVIEW_SCHEMA_VERSION,
+    QUEUE_SCHEMA_VERSION,
     QualityManifest,
     QualityPage,
     QualityRow,
@@ -67,7 +68,7 @@ def queue_documents(
     present: dict[str, int] = {kind: count for kind, count in counts.items() if count}
     queue = ReviewQueue(
         schema_id=QUEUE_SCHEMA_ID,
-        schema_version=REVIEW_SCHEMA_VERSION,
+        schema_version=QUEUE_SCHEMA_VERSION,
         kind=QUEUE_KIND,
         source_sha256=source_sha256,
         entries=entries,
@@ -77,7 +78,7 @@ def queue_documents(
     )
     manifest = QualityManifest(
         schema_id=MANIFEST_SCHEMA_ID,
-        schema_version=REVIEW_SCHEMA_VERSION,
+        schema_version=MANIFEST_SCHEMA_VERSION,
         kind=MANIFEST_KIND,
         source_sha256=source_sha256,
         counts=present,

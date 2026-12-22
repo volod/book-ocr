@@ -61,10 +61,28 @@
       "type": "object"
     }
   },
-  "$id": "urn:llb:artifact-contract:llb.pdf-citations:1.0.0",
+  "$id": "urn:llb:artifact-contract:llb.pdf-citations:2.0.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "`<stem>.citations.json`: the PDF page a projected character offset came from.",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "parser": {
+            "const": "book-ocr"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "doc_id": {
+            "pattern": "^(?:book-101[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$"
+          }
+        }
+      }
+    }
+  ],
+  "description": "`<stem>.citations.json`: the PDF page a projected character offset came from.\n\n``doc_id`` is the document's `book` key in every record book-ocr's projection writes. A record\nanother parser wrote, such as a baseline text lane, names its document by its own file name.",
   "properties": {
     "diagnostics": {
       "additionalProperties": true,
@@ -99,7 +117,7 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "1.0.0",
+      "const": "2.0.0",
       "title": "Schema Version",
       "type": "string"
     },

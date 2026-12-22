@@ -49,7 +49,8 @@ QUEUE_SCHEMA_ID: Final = "book-ocr.review-queue"
 QUEUE_KIND: Final = "book-ocr-review-queue"
 MANIFEST_SCHEMA_ID: Final = "book-ocr.quality-manifest"
 MANIFEST_KIND: Final = "book-ocr-quality-manifest"
-REVIEW_SCHEMA_VERSION: Final = "1.0.0"
+QUEUE_SCHEMA_VERSION: Final = "2.0.0"
+MANIFEST_SCHEMA_VERSION: Final = "1.0.0"
 _ANCHOR = r"^[0-9a-f]{64}$"
 
 
@@ -160,7 +161,7 @@ class ReviewQueue(ArtifactContract):
     """`review/queue.json`: every open uncertainty, in reading order."""
 
     schema_id: Literal["book-ocr.review-queue"]
-    schema_version: Literal["1.0.0"]
+    schema_version: Literal["2.0.0"]
     kind: Literal["book-ocr-review-queue"]
     source_sha256: str = Field(pattern=_ANCHOR)
     entries: list[ReviewQueueEntry] = Field(default_factory=list)

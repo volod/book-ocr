@@ -20,7 +20,7 @@
           "type": "integer"
         },
         "doc_id": {
-          "minLength": 1,
+          "pattern": "^(?:book-101[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "title": "Doc Id",
           "type": "string"
         },
@@ -141,7 +141,7 @@
           "title": "Crop"
         },
         "entry_id": {
-          "pattern": "^lex-[0-9a-f]{64}$",
+          "pattern": "^(?:lex-008[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "title": "Entry Id",
           "type": "string"
         },
@@ -161,7 +161,7 @@
         "mapping_id": {
           "anyOf": [
             {
-              "pattern": "^m-[0-9a-f]{64}$",
+              "pattern": "^(?:m-005[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
               "type": "string"
             },
             {
@@ -470,7 +470,7 @@
           "type": "string"
         },
         "concept_id": {
-          "pattern": "^c-[0-9a-f]{16}$",
+          "pattern": "^(?:c-001[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "title": "Concept Id",
           "type": "string"
         },
@@ -494,7 +494,7 @@
           "type": "string"
         },
         "mapping_id": {
-          "pattern": "^m-[0-9a-f]{64}$",
+          "pattern": "^(?:m-005[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
           "title": "Mapping Id",
           "type": "string"
         },
@@ -543,6 +543,11 @@
           ],
           "title": "State",
           "type": "string"
+        },
+        "support_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Support Sha256",
+          "type": "string"
         }
       },
       "required": [
@@ -557,6 +562,7 @@
         "score",
         "book_match",
         "reference_match",
+        "support_sha256",
         "evidence"
       ],
       "title": "TaxonomyMapping",
@@ -599,7 +605,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:book-ocr:artifact-contract:book-ocr.review-queue:1.0.0",
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.review-queue:2.0.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "`review/queue.json`: every open uncertainty, in reading order.",
@@ -634,7 +640,7 @@
       "type": "string"
     },
     "schema_version": {
-      "const": "1.0.0",
+      "const": "2.0.0",
       "title": "Schema Version",
       "type": "string"
     },

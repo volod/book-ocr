@@ -1068,8 +1068,8 @@ These rules follow:
   inserted part never takes another part's key or history.
 - **Codecs.** The document key is the revision key's text form, `book-<32 hex>`. The file name is
   the document key plus `.md`, and the member path is `corpus/` plus the file name. References
-  carry the document key, never a file name or path. A file-name adapter reads current names; a
-  legacy adapter reads `2.x` identifiers ending in `.md`.
+  carry the document key, never a file name or path. A file-name adapter reads current names
+  and refuses any other form, including a `2.x` identifier.
 - **Exact bytes.** Identical complete pinned inputs give identical member and package bytes. Those
   inputs are the projection settings, history, citation, rights and run metadata, contracts,
   registry snapshot, and rendering versions. Every generated text member is UTF-8 without a BOM,
@@ -1112,17 +1112,10 @@ These rules follow:
   `3.0.0` contract digests and the registry snapshot digest, and carries the history member and the
   segmentation descriptors. The export contracts move to their next major versions. Reviewed
   production vectors for `bdoc`, `book`, and `bpub` exist before the release tag.
-- **Migration.** The release ships a migration tool with a historical compatibility matrix. The
-  matrix names each package schema with its producer release, its kn-ontology release, and its
-  exact contract digests: schema `2.0.0` from book-ocr `1.0.0` with kn-ontology `1.0.0`, and schema
-  `2.1.0` from book-ocr `2.0.0` with kn-ontology `2.0.0`. The tool reads each package by its own
-  pins. It gives every historical document ID a status and, where it resolves, a verified key,
-  scoped by the source checksum. A legacy package without enough segmentation information gets an
-  unresolved status unless an equivalent descriptor is rebuilt and verified. Migration verifies the
-  original and translated referenced substrings and locators. kn-ontology's tool does the same for
-  the ontology records. The release commits crosswalks for its synthetic fixtures. An owner
-  generates crosswalks for private books locally from retained packages, without re-reading a
-  book.
+- **One version.** The release writes and reads only package schema `3.0.0` and the current version
+  of each contract. No data from an earlier version is kept, so there is no migration tool, no
+  crosswalk, and no reader of an earlier package, record, or document ID. A package or record of
+  another version is refused, and its producer writes it again from the run.
 
 Corner cases:
 
@@ -1140,19 +1133,18 @@ Corner cases:
 | Two parts with identical text in one book | Different document parts |
 | The same text in two different books | Different keys, because `source_sha256` differs |
 | A citation changed | New revisions for the parts whose bytes change |
-| Front matter shifts offsets | Evidence substrings and translated offsets verified by the migration |
+| Front matter shifts offsets | Offsets count the front matter; each evidence substring opens at them |
 | Supplementary characters in a span | Offsets count Unicode scalar values |
 | A merged run built from two scans | New document parts keyed by the merged checksum |
-| A `2.0.0` or `2.1.0` package | Read by its own pins; a status per identifier |
-| A legacy package without segmentation information | Unresolved status unless a verified descriptor is rebuilt |
-| A `2.x` document ID in a saved review | Resolved through the crosswalk; the verdict is kept only through a verified binding |
+| A package of another schema version | Refused, naming both versions |
+| A `2.x` document ID in a typed reference | Refused |
 | Two members differing only by case | Refused |
 | A package reference of the wrong kind | Refused by package verification |
 | An unknown future kind code | Refused in typed fields |
 
 Boundary. book-ocr does not choose a consumer's storage. Recognition, review, rendering, and vault
 file names change only where an identifier value appears. The package keeps its ZIP container
-form. Moving a consumer's pin and generating its private crosswalks is that consumer's work.
+form. Moving a consumer's pin and importing the new package is that consumer's work.
 
 Evaluation. G1 to G4 of the identifier specification pass for `bdoc`, `book`, and `bpub`, with
 reviewed positive and negative vectors. On the synthetic book:
@@ -1162,13 +1154,9 @@ reviewed positive and negative vectors. On the synthetic book:
 - a resumed run and a CRLF-convention run reproduce the file names, history, and package bytes;
 - every corner case above has a test, including the corrected-then-restored text and the inserted
   first part;
-- every typed reference validates, and the package verifies at `3.0.0`;
-- the migration tool reads the `2.0.0` and `2.1.0` fixture packages and gives every document ID a
-  status, with no ambiguous entry resolved by choice;
-- a saved mapping review reopens with its verdict only through a verified binding.
+- every typed reference validates, and the package verifies at `3.0.0`.
 
-On the owner's local full-merged run, the tool resolves every `2.0.0` document ID and evidence span
-or reports it with a status; only counts are recorded. Negative result: if a document identity needs
+Negative result: if a document identity needs
 a book-specific type in kn-ontology's interface, document IDs stay producer-native and the question
 goes to the closed-research register.
 
@@ -1252,7 +1240,7 @@ upstream before downstream.
 | 8 | `documentation-integrity` | shipped | Link, registry-plan, task-lane, metadata, ordering, prerequisites, forward-language, and closed-research register checks pass over fixtures and the repository tree | [Documentation checks](../guide/development.md#documentation-checks) |
 | 9 | `document-citation` | shipped | On synthetic editions in Latin, Cyrillic, and Han script with planted title, copyright, and structured bibliographic pages, every scan that holds them gets its planted citation and a misread ISBN is rejected; every pair among complete, front-matter-less, repeating, extended, fragment, misread, second-edition, and unrelated scans gets its planted relation, with proven edition differences reported as other editions and no unrelated pair read as the same edition or text; two scans of one edition share at least two text-key tokens in at least 95% of seeded trials and unrelated pairs never do; the identity record repeats byte for byte; unverified local-model values, stale or bad-checksum agent proposals, and image-only values without operator acceptance are refused; every corpus document opens with its extended name with its recovered text and offsets unchanged after it; every note of the vault that has properties, the SKOS scheme, corpus sidecar, scan-condition record, package manifest, and multi-scan record carries the result's citation, the vault folder has its planted name, the vault re-renders byte for byte, and the package verifies at 2.1.0 | [Document citation](../impl/current/book-recovery/citation.md) |
 | 10 | `multi-scan-recovery` | shipped | On a synthetic edition recovered from two generated scans with known ground truth, the comparison keys every page to its planted slot, counts a repeated page once, reports each scan's planted gaps, and recommends the planted choice (merge when each scan alone holds content, the complete scan otherwise); the merged run holds every planted slot once in printed order from its planted winner, reuses every recognition stage from the inputs, and recovers the planted text; a scripted approval session writes a valid record bound to the artifact digests, refuses approval over a failing check without a stated override, folds in an agent verdict file, and turns stale when the artifact changes | [Multi-scan recovery](../impl/current/book-recovery/multi-scan.md) |
-| 11 | `shared-key-scheme` | planned | G1 to G4 pass for `bdoc`, `book`, and `bpub`; the synthetic book's parts, revisions, and publications use kn-ontology `3.0.0` keys with exact bytes, segmentation, and an explicit history; package references validate; the migration tool gives every historical document ID a status; the package verifies at `3.0.0` | - |
+| 11 | `shared-key-scheme` | planned | G1 to G4 pass for `bdoc`, `book`, and `bpub`; the synthetic book's parts, revisions, and publications use kn-ontology `3.0.0` keys with exact bytes, segmentation, and an explicit history; package references validate; the package verifies at `3.0.0` | - |
 
 ## Extending This Specification
 

@@ -32,9 +32,19 @@ def package_cmd(
     candidate_config: Path | None = typer.Option(
         None, "--candidate-config", help="reuse the vault's YAML term-type configuration"
     ),
+    history: Path | None = typer.Option(
+        None,
+        "--history",
+        help="the publication history to continue: an earlier package, or a projection's "
+        "publication-history-<sha256>.json; none for a first publication",
+    ),
+    history_id: str | None = typer.Option(
+        None, "--history-id", help="name a new independent history; default book-ocr:main"
+    ),
 ) -> None:
     """Write the corpus, ontology, SKOS, mappings, graph, and review summary as one package."""
     from book_ocr.knowledge_package.build import write_package
+    from book_ocr.knowledge_package.history import load_history
 
     try:
         result = write_package(
@@ -46,6 +56,8 @@ def package_cmd(
             slug=slug,
             reference_grammar=reference_grammar,
             candidate_config=candidate_config,
+            history=load_history(history) if history is not None else None,
+            history_id=history_id,
         )
     except (OSError, ValueError) as exc:
         typer.echo(f"[error] {exc}", err=True)
@@ -57,8 +69,7 @@ def package_cmd(
     )
     if result.archive_sha256 is not None:
         typer.echo(f"[book-ocr] archive sha256 {result.archive_sha256}")
-    if result.manifest.identity is not None:
-        typer.echo(f"[book-ocr] citation: {result.manifest.identity.citation}")
+    typer.echo(f"[book-ocr] citation: {result.manifest.identity.citation}")
 
 
 @book_app.command("validate-package")
@@ -83,7 +94,4 @@ def validate_package_cmd(
         f"({manifest.source.run_page_count} of {manifest.source.page_count} pages), "
         f"package sha256 {package.package_sha256}"
     )
-    if manifest.identity is not None:
-        typer.echo(f"[book-ocr] citation: {manifest.identity.citation}")
-    else:
-        typer.echo(f"[book-ocr] a {manifest.schema_version} package names no citation")
+    typer.echo(f"[book-ocr] citation: {manifest.identity.citation}")

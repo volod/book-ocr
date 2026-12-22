@@ -22,6 +22,7 @@ from book_ocr.recovery.review.io import queue_path, read_queue, write_queue
 from book_ocr.testing.stages import SimulatedKill
 from book_ocr.testing.synthetic_book import write_scan
 from book_ocr.testing.synthetic_pages import DISPUTE, FAILED_PAGE
+from tests.helpers.corpus import corpus_history, history_path
 from tests.helpers.synthetic_publish import _snapshot, _vault_text
 from tests.recovery.publication_fixture import (
     _END,
@@ -61,7 +62,7 @@ def test_publication_and_resume_on_a_long_book(tmp_path: Path, monkeypatch: pyte
     _ambiguous(resumed, vault, corpus)
     _source_block(corpus, vault, scan.name)
     marked = next(doc for doc in sorted(corpus.glob("book-*.md")) if _UNRESOLVED in doc.read_text())
-    _review_revision(resumed, corpus, marked.name, mounted)
+    _review_revision(resumed, corpus, marked.stem, mounted)
 
 
 def _retry_publication(run: Path, vault: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -101,15 +102,15 @@ def _portable(tree: dict[str, bytes]) -> dict[str, bytes]:
 
 
 def _retry_projection(run: Path, corpus: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    write_text = write._write
+    write_record = write.write_record
 
-    def interrupt(path: Path, content: str) -> None:
+    def interrupt(content: str, path: Path) -> Path:
         if path.name.endswith(".references.json") and any(corpus.glob("*.md")):
             raise SimulatedKill()
-        write_text(path, content)
+        return write_record(content, path)
 
     with monkeypatch.context() as patch:
-        patch.setattr(write, "_write", interrupt)
+        patch.setattr(write, "write_record", interrupt)
         with pytest.raises(SimulatedKill):
             _project(run, corpus)
     (committed,) = corpus.glob("*.md")
@@ -184,6 +185,15 @@ def _source_block(corpus: Path, vault: Path, source_name: str) -> None:
     assert np.any(np.all(crop == (175, 94, 8), axis=2))
 
 
+def _assert_follows(corpus: Path, revised: str, prior_doc: str, meta: dict[str, object]) -> None:
+    """The history and the document's metadata agree that ``revised`` follows ``prior_doc``."""
+    history = corpus_history(corpus).record
+    (head,) = [row for row in history.publications if row.revision == revised]
+    (prior,) = [row for row in history.publications if row.publication == head.previous]
+    assert prior.revision == prior_doc and prior.previous is None
+    assert (meta["publication"], meta["previous_publication"]) == (head.publication, head.previous)
+
+
 def _review_revision(run: Path, corpus: Path, prior_doc: str, mounted: typer.Typer) -> None:
     before = _snapshot(corpus)
     path = queue_path(run)
@@ -199,13 +209,15 @@ def _review_revision(run: Path, corpus: Path, prior_doc: str, mounted: typer.Typ
     assert "1 revision(s)" in _project(run, corpus)
     after = _snapshot(corpus)
     (added,) = [name for name in after.keys() - before.keys() if name.endswith(".md")]
-    assert json.loads(after[f"{added}.metadata.json"])["revision_of"] == prior_doc
+    revised = added.removesuffix(".md")
+    _assert_follows(corpus, revised, prior_doc, json.loads(after[f"{added}.metadata.json"]))
     assert "The delta is 3.2 kilometres." in after[added].decode()
     changed = [name for name, old in before.items() if after[name] != old]
-    (reference_sidecar,) = changed
+    reference_sidecar, history_record = sorted(changed)
+    assert history_record == history_path(corpus).name
     assert reference_sidecar.endswith(".references.json")
     assert after[reference_sidecar] == before[reference_sidecar].replace(
-        f'"doc_id": "{prior_doc}"'.encode(), f'"doc_id": "{added}"'.encode()
+        f'"doc_id": "{prior_doc}"'.encode(), f'"doc_id": "{revised}"'.encode()
     )
     assert "0 revision(s)" in _project(run, corpus)
     assert _snapshot(corpus) == after

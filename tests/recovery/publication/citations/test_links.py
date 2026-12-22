@@ -32,6 +32,7 @@ from book_ocr.recovery.publication.validate.text import split_front_matter
 from book_ocr.recovery.publication.vault.names import anchor_map
 from book_ocr.recovery.publication.vault.notes.link import link_text
 from book_ocr.recovery.publication.vault.types import VaultFile
+from tests.helpers.corpus import document_path
 from tests.recovery.publication.vault.test_render import (
     _adopted,
     _block,
@@ -301,13 +302,13 @@ def _sidecars(root: Path) -> list:
     found = []
     for path in sorted(root.glob("*.md.references.json")):
         record = BookReferences.model_validate_json(path.read_text(encoding="utf-8"))
-        text = (root / record.doc_id).read_text(encoding="utf-8")
+        text = document_path(root, record.doc_id).read_text(encoding="utf-8")
         assert record.hierarchy and record.hierarchy[0].level == "book"
         assert "See Figs" not in path.read_text(encoding="utf-8")
         for item in record.citations:
             assert text[item.cue_start : item.cue_end].strip()
             if item.target is not None:
-                target = (root / item.target.doc_id).read_text(encoding="utf-8")
+                target = document_path(root, item.target.doc_id).read_text(encoding="utf-8")
                 assert target[item.target.char_start : item.target.char_end].strip()
                 _block_span(root, item)
         for entry in record.index:
@@ -321,7 +322,9 @@ def _sidecars(root: Path) -> list:
 
 def _block_span(root: Path, item) -> tuple[int, str]:
     payload = json.loads(
-        (root / Path(item.target.doc_id).with_suffix(".citations.json")).read_text(encoding="utf-8")
+        document_path(root, item.target.doc_id)
+        .with_suffix(".citations.json")
+        .read_text(encoding="utf-8")
     )
     for page in payload["pages"]:
         for block in page["blocks"]:

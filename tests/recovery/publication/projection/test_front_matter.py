@@ -19,6 +19,7 @@ from book_ocr.recovery.publication.projection.build import project_corpus
 from book_ocr.recovery.publication.projection.front import front_matter
 from book_ocr.recovery.publication.projection.spans import RenderedDocument
 from book_ocr.recovery.publication.vault.constants import SECTION_CAP_FLOOR
+from book_ocr.testing import project_sample
 from book_ocr.testing.project_sample import sample_run
 
 _OFFSETS = frozenset(
@@ -35,6 +36,7 @@ _OFFSETS = frozenset(
         "parent_end",
     }
 )
+_ASTRAL = "\U0001d6cc\U0001f6f0 A planted body."
 _Corpus = dict[str, dict[str, object]]
 
 
@@ -43,12 +45,12 @@ def _bare(document: RenderedDocument, _title: str) -> tuple[RenderedDocument, in
 
 
 def _corpus(out: Path) -> _Corpus:
-    """Each document by its logical key: its id, text, and three sidecars."""
+    """Each document by its part key: its id, text, and three sidecars."""
     found: _Corpus = {}
     for path in sorted(out.glob("book-*.md")):
         meta = json.loads(path.with_name(path.name + ".metadata.json").read_text("utf-8"))
-        found[meta["book_logical_key"]] = {
-            "doc_id": path.name,
+        found[meta["document_part"]] = {
+            "doc_id": path.stem,
             "text": path.read_text("utf-8"),
             "meta": meta,
             "citations": json.loads(path.with_suffix(".citations.json").read_text("utf-8")),
@@ -75,6 +77,12 @@ def _unshift(value: object, doc_id: str, starts: dict[str, int], ids: dict[str, 
         else:
             row[key] = _unshift(item, own, starts, ids)
     return row
+
+
+def _unkeyed(meta: object) -> dict[str, object]:
+    """The metadata without the keys that cover the text, which the front matter is part of."""
+    assert isinstance(meta, dict)
+    return {name: meta[name] for name in meta if name not in ("document_key", "publication")}
 
 
 @pytest.mark.parametrize("cap", [12000, SECTION_CAP_FLOOR])
@@ -111,7 +119,7 @@ def test_documents_open_with_their_extended_name_and_nothing_else_moves(
         for sidecar in ("citations", "references"):
             moved = _unshift(doc[sidecar], str(doc["doc_id"]), starts, ids)
             assert moved == bare[key][sidecar], sidecar
-        assert meta == bare[key]["meta"]
+        assert _unkeyed(meta) == _unkeyed(bare[key]["meta"])
     # The floor cap splits a node, and each part says so.
     assert (parts > 0) == (cap == SECTION_CAP_FLOOR)
 
@@ -123,5 +131,28 @@ def test_the_scan_condition_names_the_citation(tmp_path: Path) -> None:
     identity = read_identity(run)
     assert identity is not None
     record = json.loads((out / scan_condition_name(identity.source_sha256)).read_text("utf-8"))
-    assert record["schema_version"] == "1.1.0"
+    assert record["schema_version"] == "2.0.0"
     assert record["document_citation"] == identity.citation
+
+
+def test_offsets_count_scalar_values_after_a_supplementary_character(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A character outside the BMP is one position, not the two of UTF-16 or the four of UTF-8."""
+    monkeypatch.setattr(project_sample, "CHAPTER_TEXT", _ASTRAL)
+    run = sample_run(tmp_path)
+    project_corpus(run, tmp_path / "corpus", "local-only", language="en")
+    documents = sorted((tmp_path / "corpus").glob("book-*.md"))
+    (document,) = [path for path in documents if _ASTRAL in path.read_text("utf-8")]
+    body = document.read_bytes().decode("utf-8")
+    record = PdfCitations.model_validate_json(document.with_suffix(".citations.json").read_bytes())
+    blocks = {str(row["block_id"]): row for page in record.pages for row in page.blocks}
+
+    def cited(block_id: str) -> str:
+        start, end = blocks[block_id]["char_start"], blocks[block_id]["char_end"]
+        assert isinstance(start, int) and isinstance(end, int)
+        return body[start:end]
+
+    assert cited("p0001-b0003").strip() == _ASTRAL
+    assert cited("p0001-b0007").strip() == "TOK-CAPTION"
+    assert record.pages[-1].char_end == len(body) < len(body.encode("utf-16-le")) // 2

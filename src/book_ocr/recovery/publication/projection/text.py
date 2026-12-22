@@ -21,6 +21,7 @@ from book_ocr.recovery.publication.vault.names import node_label
 from book_ocr.recovery.publication.vault.text.structured import formula_text, table_text
 from book_ocr.recovery.publication.vault.types import RenderBlock, RenderContext, Unit, VaultFile
 from book_ocr.recovery.review.spans.markers import render_passage
+from book_ocr.support.fsutil import unix_lines
 
 Render = Callable[[Unit, RenderContext, str], list[Fragment]]
 
@@ -31,6 +32,8 @@ def render_content(file: VaultFile, ctx: RenderContext) -> RenderedDocument | No
     fragments = _fragments(file, ctx, vault_file)
     if not fragments:
         return None
+    # Offsets are counted after this, so text read with other line endings gives the same document.
+    fragments = [replace(item, text=unix_lines(item.text)) for item in fragments]
     anchors = {line[1:] for line in file.body.splitlines() if line.startswith("^")}
     document = assemble(
         [

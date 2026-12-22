@@ -39,14 +39,14 @@ def approval_dir(run_dir: Path) -> Path:
 def validation_path(run_dir: Path) -> Path:
     """The validation record of the run's vault, where it exists, else where it would be.
 
-    Render writes the vault to `vault/<citation folder>/` by default; an earlier quick-start
-    wrote it to `vault/` itself. Any other vault under `vault/` is found too.
+    Render writes the vault to `vault/<citation folder>/` by default. Any other vault under
+    `vault/` is found too.
     """
     root = run_dir / VAULT_DIRNAME
     record = Path(METADATA_DIRNAME) / VALIDATION_FILENAME
     identity = read_identity(run_dir)
-    candidates = [root / identity.folder_name / record] if identity is not None else []
-    candidates.append(root / record)
+    # A run nothing has cited yet has no folder name to expect.
+    candidates = [root / (identity.folder_name if identity is not None else "") / record]
     candidates.extend(sorted(root.glob(f"*/{record.as_posix()}")))
     return next((path for path in candidates if path.is_file()), candidates[0])
 

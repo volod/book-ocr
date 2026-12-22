@@ -121,6 +121,7 @@ def _project(run: Path, out: Path) -> str:
         "en",
         "--section-cap",
         _CAP,
+        *(arg for path in out.glob("publication-history-*.json") for arg in ("--history", path)),
     )
 
 

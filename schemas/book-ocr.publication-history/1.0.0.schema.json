@@ -1,0 +1,196 @@
+{
+  "$defs": {
+    "Continuity": {
+      "additionalProperties": false,
+      "description": "A new part and an earlier part of another segmentation that holds the same blocks.",
+      "properties": {
+        "continues": {
+          "pattern": "^(?:bdoc-100[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "title": "Continues",
+          "type": "string"
+        },
+        "document": {
+          "pattern": "^(?:bdoc-100[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "title": "Document",
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "same-blocks",
+            "shares-blocks"
+          ],
+          "title": "Relation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document",
+        "continues",
+        "relation"
+      ],
+      "title": "Continuity",
+      "type": "object"
+    },
+    "DocumentPart": {
+      "additionalProperties": false,
+      "description": "One content part under one segmentation, and the key its recipe gives.",
+      "properties": {
+        "document": {
+          "pattern": "^(?:bdoc-100[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "title": "Document",
+          "type": "string"
+        },
+        "node_id": {
+          "minLength": 1,
+          "title": "Node Id",
+          "type": "string"
+        },
+        "part_index": {
+          "minimum": 0,
+          "title": "Part Index",
+          "type": "integer"
+        },
+        "segmentation_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Segmentation Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document",
+        "segmentation_sha256",
+        "node_id",
+        "part_index"
+      ],
+      "title": "DocumentPart",
+      "type": "object"
+    },
+    "Publication": {
+      "additionalProperties": false,
+      "description": "One revision's place in its part's history.",
+      "properties": {
+        "document": {
+          "pattern": "^(?:bdoc-100[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "title": "Document",
+          "type": "string"
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "pattern": "^(?:bpub-102[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous"
+        },
+        "publication": {
+          "pattern": "^(?:bpub-102[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "title": "Publication",
+          "type": "string"
+        },
+        "revision": {
+          "pattern": "^(?:book-101[0-9a-f]{9}8[0-9a-f]{3}[89ab][0-9a-f]{15})$",
+          "title": "Revision",
+          "type": "string"
+        },
+        "text_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Text Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "publication",
+        "document",
+        "revision",
+        "text_sha256"
+      ],
+      "title": "Publication",
+      "type": "object"
+    }
+  },
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.publication-history:1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "`publication-history-<source-sha256>.json`: every publication of one named history.",
+  "properties": {
+    "continuity": {
+      "items": {
+        "$ref": "#/$defs/Continuity"
+      },
+      "title": "Continuity",
+      "type": "array"
+    },
+    "current": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Current",
+      "type": "array"
+    },
+    "history_id": {
+      "pattern": "^[a-z0-9]+(?:[.:_-][a-z0-9]+)*$",
+      "title": "History Id",
+      "type": "string"
+    },
+    "kind": {
+      "const": "book-ocr-publication-history",
+      "default": "book-ocr-publication-history",
+      "title": "Kind",
+      "type": "string"
+    },
+    "parts": {
+      "items": {
+        "$ref": "#/$defs/DocumentPart"
+      },
+      "minItems": 1,
+      "title": "Parts",
+      "type": "array"
+    },
+    "publications": {
+      "items": {
+        "$ref": "#/$defs/Publication"
+      },
+      "minItems": 1,
+      "title": "Publications",
+      "type": "array"
+    },
+    "schema_id": {
+      "const": "book-ocr.publication-history",
+      "default": "book-ocr.publication-history",
+      "title": "Schema Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "segmentation_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Segmentation Sha256",
+      "type": "string"
+    },
+    "source_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Source Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source_sha256",
+    "history_id",
+    "segmentation_sha256",
+    "parts",
+    "publications",
+    "current"
+  ],
+  "title": "PublicationHistory",
+  "type": "object"
+}

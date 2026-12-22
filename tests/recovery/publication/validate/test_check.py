@@ -17,7 +17,7 @@ from book_ocr.contracts.resolve import (
 from book_ocr.contracts.review import (
     QUEUE_KIND,
     QUEUE_SCHEMA_ID,
-    REVIEW_SCHEMA_VERSION,
+    QUEUE_SCHEMA_VERSION,
     ReviewQueue,
     ReviewQueueEntry,
 )
@@ -402,7 +402,7 @@ def _write_matching_queue(run: Path, vault: Path) -> None:
         queue_path(run),
         ReviewQueue(
             schema_id=QUEUE_SCHEMA_ID,
-            schema_version=REVIEW_SCHEMA_VERSION,
+            schema_version=QUEUE_SCHEMA_VERSION,
             kind=QUEUE_KIND,
             source_sha256=config.source.sha256,
             entries=entries,

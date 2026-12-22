@@ -104,7 +104,7 @@
       "type": "object"
     }
   },
-  "$id": "urn:book-ocr:artifact-contract:book-ocr.scan-condition:1.1.0",
+  "$id": "urn:book-ocr:artifact-contract:book-ocr.scan-condition:2.0.0",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "`scan-condition-<source-sha256>.json`: every scan and book defect of one run, in order.",
@@ -124,17 +124,9 @@
       "type": "array"
     },
     "document_citation": {
-      "anyOf": [
-        {
-          "minLength": 1,
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Document Citation"
+      "minLength": 1,
+      "title": "Document Citation",
+      "type": "string"
     },
     "kind": {
       "const": "book-ocr-scan-condition",
@@ -170,11 +162,8 @@
       "type": "string"
     },
     "schema_version": {
-      "default": "1.1.0",
-      "enum": [
-        "1.1.0",
-        "1.0.0"
-      ],
+      "const": "2.0.0",
+      "default": "2.0.0",
       "title": "Schema Version",
       "type": "string"
     },
@@ -186,6 +175,7 @@
   },
   "required": [
     "source_sha256",
+    "document_citation",
     "page_count"
   ],
   "title": "ScanCondition",

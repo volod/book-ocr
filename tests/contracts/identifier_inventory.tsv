@@ -1,0 +1,451 @@
+site	count	role	disposition
+cli/evaluation/pilot:_finished page_id	1	block or structure id	keep
+cli/publication/render:_citation_line read_identity	1	document identity record	keep
+contracts/blocks field Block.block_id	1	block or structure id	keep
+contracts/blocks field PageBlockLedger.page_id	1	block or structure id	keep
+contracts/blocks field PageBlockLedger.schema_id	1	contract name	keep
+contracts/catalog:schema_digest definition	1	integrity digest	keep
+contracts/catalog:schema_digest hexdigest	1	integrity digest	keep
+contracts/catalog:schema_digest sha256	1	integrity digest	keep
+contracts/classes field PageClassRecord.page_id	1	block or structure id	keep
+contracts/classes field PageClassRecord.schema_id	1	contract name	keep
+contracts/classes field PilotPageEntry.page_id	1	block or structure id	keep
+contracts/classes field PilotSelection.schema_id	1	contract name	keep
+contracts/classes field PilotSelection.source_sha256	1	integrity digest	keep
+contracts/identity field ContentAnchors.schema_id	1	contract name	keep
+contracts/identity field ContentAnchors.source_sha256	1	integrity digest	keep
+contracts/identity field Creator.evidence	1	embedded record	keep
+contracts/identity field Creator.name	1	logical name	keep
+contracts/identity field DerivedFrom.source_sha256	1	integrity digest	keep
+contracts/identity field DocumentIdentity.run_id	1	run id	keep
+contracts/identity field DocumentIdentity.schema_id	1	contract name	keep
+contracts/identity field DocumentIdentity.source_sha256	1	integrity digest	keep
+contracts/identity field DocumentIdentity.text_key	1	text anchor	keep
+contracts/identity field Evidence.block_id	1	block or structure id	keep
+contracts/identity field FieldValue.evidence	1	embedded record	keep
+contracts/identity field IdentityDeclarations.schema_id	1	contract name	keep
+contracts/identity field IdentityScan.source_sha256	1	integrity digest	keep
+contracts/identity field RejectedCandidate.evidence	1	embedded record	keep
+contracts/identity field RejectedCandidate.field	1	embedded record	keep
+contracts/identity_proposal field IdentityProposal.candidate_digest	1	integrity digest	keep
+contracts/identity_proposal field IdentityProposal.schema_id	1	contract name	keep
+contracts/identity_proposal field ProposedCreator.name	1	logical name	keep
+contracts/keys:document_key definition	1	content key	registered
+contracts/keys:require_document_key definition	1	content key	registered
+contracts/multiscan field ComparisonSlot.candidates	1	embedded record	keep
+contracts/multiscan field ComparisonSlot.slot_id	1	run-local record id	keep
+contracts/multiscan field MergeInput.source_sha256	1	integrity digest	keep
+contracts/multiscan field MergePlan.merged_sha256	1	integrity digest	keep
+contracts/multiscan field MergePlan.schema_id	1	contract name	keep
+contracts/multiscan field MergedPage.slot_id	1	run-local record id	keep
+contracts/multiscan field MergedPage.source_sha256	1	integrity digest	keep
+contracts/multiscan field ScanComparison.schema_id	1	contract name	keep
+contracts/multiscan field ScanSummary.source_sha256	1	integrity digest	keep
+contracts/package field BookReviewSummary.schema_id	1	contract name	keep
+contracts/package field BookReviewSummary.source_sha256	1	integrity digest	keep
+contracts/package field ContractDigest.schema_id	1	contract name	keep
+contracts/package field ContractDigest.sha256	1	integrity digest	keep
+contracts/package field KnowledgePackageManifest.key_registry_sha256	1	integrity digest	keep
+contracts/package field KnowledgePackageManifest.members	1	embedded record	keep
+contracts/package field KnowledgePackageManifest.run_id	1	run id	keep
+contracts/package field KnowledgePackageManifest.schema_id	1	contract name	keep
+contracts/package field PackageIdentity.text_key	1	text anchor	keep
+contracts/package field PackageMember.path	1	file name	keep
+contracts/package field PackageMember.schema_id	1	contract name	keep
+contracts/package field PackageMember.sha256	1	integrity digest	keep
+contracts/package field PackageSettings.candidate_config_sha256	1	integrity digest	keep
+contracts/package field PackageSettings.reference_grammar_sha256	1	integrity digest	keep
+contracts/package field PackageSettings.slug	1	logical name	keep
+contracts/package field PackageSource.sha256	1	integrity digest	keep
+contracts/pilot_review field DraftNote.block_id	1	block or structure id	keep
+contracts/pilot_review field FieldVerdict.evidence	1	embedded record	keep
+contracts/pilot_review field FieldVerdict.field	1	embedded record	keep
+contracts/pilot_review field FieldVerdict.item_id	1	run-local record id	keep
+contracts/pilot_review field PilotAgentCheck.page_id	1	block or structure id	keep
+contracts/pilot_review field PilotAgentCheck.predraft_sha256	1	integrity digest	keep
+contracts/pilot_review field PilotAgentCheck.schema_id	1	contract name	keep
+contracts/pilot_review field PilotPageAcceptance.page_sha256	1	integrity digest	keep
+contracts/pilot_review field PilotPageAcceptance.scan_sha256	1	integrity digest	keep
+contracts/pilot_review field PilotPageRevision.schema_id	1	contract name	keep
+contracts/pilot_review field PilotReferenceAcceptance.agent_check_sha256	1	integrity digest	keep
+contracts/pilot_review field PilotReferenceAcceptance.pilot_sha256	1	integrity digest	keep
+contracts/pilot_review field PilotReferenceAcceptance.predraft_sha256	1	integrity digest	keep
+contracts/pilot_review field PilotReferenceAcceptance.reference_sha256	1	integrity digest	keep
+contracts/pilot_review field PilotReferenceAcceptance.schema_id	1	contract name	keep
+contracts/pilot_review field PilotReferenceAcceptance.source_sha256	1	integrity digest	keep
+contracts/pilot_review field PilotReviewManifest.pilot_sha256	1	integrity digest	keep
+contracts/pilot_review field PilotReviewManifest.predraft_sha256	1	integrity digest	keep
+contracts/pilot_review field PilotReviewManifest.schema_id	1	contract name	keep
+contracts/pilot_review field PilotReviewManifest.source_sha256	1	integrity digest	keep
+contracts/pilot_review field PilotScanPage.id	1	run-local record id	keep
+contracts/pilot_review field PilotScanPage.scan_sha256	1	integrity digest	keep
+contracts/preprocess field PageSignals.page_id	1	block or structure id	keep
+contracts/preprocess field PageSignals.schema_id	1	contract name	keep
+contracts/preprocess field VariantManifest.page_id	1	block or structure id	keep
+contracts/preprocess field VariantManifest.schema_id	1	contract name	keep
+contracts/preprocess field VariantRecord.name	1	logical name	keep
+contracts/projection field PdfCitations.doc_id	1	content key	registered
+contracts/projection field PdfCitations.schema_id	1	contract name	keep
+contracts/publication field DocumentPart.node_id	1	block or structure id	keep
+contracts/publication field DocumentPart.segmentation_sha256	1	integrity digest	keep
+contracts/publication field Publication.text_sha256	1	integrity digest	keep
+contracts/publication field PublicationHistory.history_id	1	logical name	keep
+contracts/publication field PublicationHistory.schema_id	1	contract name	keep
+contracts/publication field PublicationHistory.segmentation_sha256	1	integrity digest	keep
+contracts/publication field PublicationHistory.source_sha256	1	integrity digest	keep
+contracts/publication:_part_problem part_identity	1	content key	registered
+contracts/publication:_publication_problem publication_identity	1	content key	registered
+contracts/publication:_publication_problem revision_identity	1	content key	registered
+contracts/recognition_review field RecognitionFlag.entry_id	1	content key	registered
+contracts/recognition_review field RecognitionFlag.evidence	1	embedded record	keep
+contracts/recognition_review field RecognitionFlag.mapping_id	1	content key	registered
+contracts/references field BookReferences.doc_id	1	content key	registered
+contracts/references field BookReferences.schema_id	1	contract name	keep
+contracts/references field HierarchyPlace.heading_block_id	1	block or structure id	keep
+contracts/references field HierarchyPlace.node_id	1	block or structure id	keep
+contracts/references field PrintedCitation.key	1	logical name	keep
+contracts/references field PrintedCitation.target	1	embedded record	keep
+contracts/references field ReferenceTarget.doc_id	1	content key	registered
+contracts/resolve field CorrectionEdit.anchor	1	block anchor	keep
+contracts/resolve field CorrectionEdit.block_id	1	block or structure id	keep
+contracts/resolve field CorrectionEdit.edit_id	1	run-local record id	keep
+contracts/resolve field CorrectionEdit.evidence	1	embedded record	keep
+contracts/resolve field CorrectionEdit.page_id	1	block or structure id	keep
+contracts/resolve field ModelCorrections.page_id	1	block or structure id	keep
+contracts/resolve field ModelCorrections.schema_id	1	contract name	keep
+contracts/resolve field PageCorrectionOverlay.page_id	1	block or structure id	keep
+contracts/resolve field PageCorrectionOverlay.schema_id	1	contract name	keep
+contracts/resolve field PageResolvedText.page_id	1	block or structure id	keep
+contracts/resolve field PageResolvedText.schema_id	1	contract name	keep
+contracts/resolve field RefusedCorrection.anchor	1	block anchor	keep
+contracts/resolve field RefusedCorrection.block_id	1	block or structure id	keep
+contracts/resolve field RefusedCorrection.evidence	1	embedded record	keep
+contracts/resolve field RefusedCorrection.page_id	1	block or structure id	keep
+contracts/resolve field ResolvedBlock.anchor	1	block anchor	keep
+contracts/resolve field ResolvedBlock.block_id	1	block or structure id	keep
+contracts/resolve field ResolvedSpan.edit_id	1	run-local record id	keep
+contracts/resolve field ReviewerDecisions.schema_id	1	contract name	keep
+contracts/review field PriorDecision.edit_id	1	run-local record id	keep
+contracts/review field PriorDecision.evidence	1	embedded record	keep
+contracts/review field QualityManifest.schema_id	1	contract name	keep
+contracts/review field QualityManifest.source_sha256	1	integrity digest	keep
+contracts/review field QualityPage.page_id	1	block or structure id	keep
+contracts/review field QualityRow.block_id	1	block or structure id	keep
+contracts/review field QualityRow.entry_id	1	run-local record id	keep
+contracts/review field ReviewQueue.schema_id	1	contract name	keep
+contracts/review field ReviewQueue.source_sha256	1	integrity digest	keep
+contracts/review field ReviewQueueEntry.anchor	1	block anchor	keep
+contracts/review field ReviewQueueEntry.block_id	1	block or structure id	keep
+contracts/review field ReviewQueueEntry.entry_id	1	run-local record id	keep
+contracts/review field ReviewQueueEntry.page_id	1	block or structure id	keep
+contracts/review field TaxonomyMapping.evidence	1	embedded record	keep
+contracts/review:TaxonomyReviewEntry.entry_id definition	1	run-local record id	keep
+contracts/review_evidence field EvidenceSpan.block_id	1	block or structure id	keep
+contracts/review_evidence field EvidenceSpan.doc_id	1	content key	registered
+contracts/run field BookOcrRunConfig.run_id	1	run id	keep
+contracts/run field BookOcrRunConfig.schema_id	1	contract name	keep
+contracts/run field BookPageManifest.run_id	1	run id	keep
+contracts/run field BookPageManifest.schema_id	1	contract name	keep
+contracts/run field BookPageManifest.source_sha256	1	integrity digest	keep
+contracts/run field BookSourceRecord.sha256	1	integrity digest	keep
+contracts/run field BookStageRecord.cache_key	1	cache key	keep
+contracts/run field BookStageRecord.page_id	1	block or structure id	keep
+contracts/run field BookStageRecord.params_digest	1	cache key	keep
+contracts/run field BookStageRecord.schema_id	1	contract name	keep
+contracts/run field BookStageSpec.name	1	logical name	keep
+contracts/run field PageLedgerRecord.image_sha256	1	integrity digest	keep
+contracts/run field PageLedgerRecord.page_id	1	block or structure id	keep
+contracts/run field PageStageState.cache_key	1	cache key	keep
+contracts/run field StageOutputRecord.path	1	file name	keep
+contracts/run field StageOutputRecord.sha256	1	integrity digest	keep
+contracts/scan_approval field ApprovalCheck.check_id	1	run-local record id	keep
+contracts/scan_approval field ApprovalVerdicts.sample_digest	1	integrity digest	keep
+contracts/scan_approval field ApprovalVerdicts.schema_id	1	contract name	keep
+contracts/scan_approval field ScanApproval.run_id	1	run id	keep
+contracts/scan_approval field ScanApproval.sample_digest	1	integrity digest	keep
+contracts/scan_approval field ScanApproval.schema_id	1	contract name	keep
+contracts/scan_approval field ScanApproval.source_sha256	1	integrity digest	keep
+contracts/scan_condition field ScanCondition.schema_id	1	contract name	keep
+contracts/scan_condition field ScanCondition.source_sha256	1	integrity digest	keep
+contracts/segmentation field SegmentPart.node_id	1	block or structure id	keep
+contracts/segmentation field Segmentation.schema_id	1	contract name	keep
+contracts/segmentation field Segmentation.source_sha256	1	integrity digest	keep
+contracts/segmentation:segmentation_sha256 definition	1	integrity digest	keep
+contracts/segmentation:segmentation_sha256 hexdigest	1	integrity digest	keep
+contracts/segmentation:segmentation_sha256 sha256	1	integrity digest	keep
+contracts/structure field DocumentStructure.schema_id	1	contract name	keep
+contracts/structure field DocumentStructure.source_sha256	1	integrity digest	keep
+contracts/structure field NumberedItem.block_id	1	block or structure id	keep
+contracts/structure field NumberedItem.evidence	1	embedded record	keep
+contracts/structure field PrintedPage.block_id	1	block or structure id	keep
+contracts/structure field PrintedPage.page_id	1	block or structure id	keep
+contracts/structure field RunningHeader.block_ids	1	block or structure id	keep
+contracts/structure field StructureNode.block_id	1	block or structure id	keep
+contracts/structure field StructureNode.evidence	1	embedded record	keep
+contracts/structure field StructureNode.node_id	1	block or structure id	keep
+knowledge/apparatus/index_case:sort_key definition	1	in-memory key	keep
+knowledge/corpus/notes:corpus_notes rendered	2	file name	keep
+knowledge/corpus/validate:_check_artifacts rendered	1	file name	keep
+knowledge/graph/structure:_cite_edges page_id	1	block or structure id	keep
+knowledge/graph/structure:index_edges page_id	1	block or structure id	keep
+knowledge/graph/structure:page_id definition	1	block or structure id	keep
+knowledge/graph/structure:structure_nodes page_id	1	block or structure id	keep
+knowledge/ontology/source field BookSource.source_sha256	1	integrity digest	keep
+knowledge/recognition/check:_review_evidence_key definition	1	in-memory key	keep
+knowledge/taxonomy/decisions:RunReviewStore.path definition	1	file name	keep
+knowledge/vault/conventions:BookVaultConventions.slug definition	1	logical name	keep
+knowledge/vault/publication:module rendered	1	file name	keep
+knowledge_package/build field PackageResult.archive_sha256	1	integrity digest	keep
+knowledge_package/build field PackageResult.package_sha256	1	integrity digest	keep
+knowledge_package/build:_copy_identity read_identity	1	document identity record	keep
+knowledge_package/build:_digest definition	1	integrity digest	keep
+knowledge_package/build:_manifest package_identity	1	document identity record	keep
+knowledge_package/build:_write_records _copy_identity	1	document identity record	keep
+knowledge_package/history:_document_problems hexdigest	1	integrity digest	keep
+knowledge_package/history:_document_problems sha256	1	integrity digest	keep
+knowledge_package/identity:_record_problems package_identity	1	document identity record	keep
+knowledge_package/members:describe hexdigest	1	integrity digest	keep
+knowledge_package/members:describe sha256	1	integrity digest	keep
+knowledge_package/summary:_queue rendered	1	file name	keep
+knowledge_package/verify field KnowledgePackage.package_sha256	1	integrity digest	keep
+knowledge_package/verify:_problems hexdigest	1	integrity digest	keep
+knowledge_package/verify:_problems sha256	1	integrity digest	keep
+knowledge_package/verify:read_package hexdigest	1	integrity digest	keep
+knowledge_package/verify:read_package sha256	1	integrity digest	keep
+recovery/correct/cache:cache_key definition	1	cache key	keep
+recovery/correct/cache:cache_key guard_identity	1	cache key	keep
+recovery/correct/cache:cache_key hexdigest	1	cache key	keep
+recovery/correct/cache:cache_key sha256	1	cache key	keep
+recovery/correct/edges:_edge page_id	1	block or structure id	keep
+recovery/correct/edges:neighbour_digest definition	1	cache key	keep
+recovery/correct/page:_edit_id definition	1	run-local record id	keep
+recovery/correct/page:_edits _edit_id	1	run-local record id	keep
+recovery/correct/proposal field BlockPrompt.block_id	1	block or structure id	keep
+recovery/correct/proposal field BlockPrompt.page_id	1	block or structure id	keep
+recovery/document/assets/printed:_caption_key definition	1	in-memory key	keep
+recovery/document/assets/select:_Union.members definition	1	embedded record	keep
+recovery/document/assets/select:repeated_ornament_ids definition	1	block or structure id	keep
+recovery/document/assets/types field FigureGroup.caption_id	1	block or structure id	keep
+recovery/document/assets/types field Piece.caption_id	1	block or structure id	keep
+recovery/document/assets/types:piece_key definition	1	in-memory key	keep
+recovery/document/flow/place:_key definition	1	in-memory key	keep
+recovery/document/flow/types:FlowItem.members definition	1	embedded record	keep
+recovery/document/structure/draft field Draft.block_id	1	block or structure id	keep
+recovery/document/structure/folios/folio_chain field Observation.block_id	1	block or structure id	keep
+recovery/document/structure/folios/furniture field PageHit.block_id	1	block or structure id	keep
+recovery/document/structure/folios/furniture field by_key	1	in-memory key	keep
+recovery/document/structure/folios/numbering field _Assigned.block_id	1	block or structure id	keep
+recovery/document/structure/folios/numbering:_printed page_id	1	block or structure id	keep
+recovery/document/structure/hierarchy/anchors:_key definition	1	in-memory key	keep
+recovery/document/structure/hierarchy/contents field Entry.block_id	1	block or structure id	keep
+recovery/document/structure/hierarchy/contents field _Row.block_id	1	block or structure id	keep
+recovery/document/structure/hierarchy/headings field Heading.block_id	1	block or structure id	keep
+recovery/document/structure/lines field Line.block_id	1	block or structure id	keep
+recovery/document/structure/lines:load_lines page_id	1	block or structure id	keep
+recovery/document/structure/text:header_key definition	1	in-memory key	keep
+recovery/document/structure/tree:_child_ids definition	1	block or structure id	keep
+recovery/document/structure/tree:key definition	1	in-memory key	keep
+recovery/evaluation/compare/campaign/host:_ledger page_id	1	block or structure id	keep
+recovery/evaluation/compare/campaign/record field CampaignRecord.source_sha256	1	integrity digest	keep
+recovery/evaluation/compare/inputs field AcceptRecord.reference_sha256	1	integrity digest	keep
+recovery/evaluation/compare/inputs field AcceptRecord.source_sha256	1	integrity digest	keep
+recovery/evaluation/compare/inputs:reference_digest definition	1	integrity digest	keep
+recovery/evaluation/compare/inputs:reference_digest hexdigest	1	integrity digest	keep
+recovery/evaluation/compare/inputs:reference_digest sha256	1	integrity digest	keep
+recovery/evaluation/compare/manifest field ComparisonManifest.source_sha256	1	integrity digest	keep
+recovery/evaluation/compare/report/record field ComparisonReport.reference_digest	1	integrity digest	keep
+recovery/evaluation/compare/selection/decide field best_key	1	in-memory key	keep
+recovery/evaluation/metrics/layout/table_faults:_row_key definition	1	in-memory key	keep
+recovery/evaluation/metrics/reference/flow field RefFlowBlock.block_id	1	block or structure id	keep
+recovery/evaluation/metrics/reference/flow field RefFlowBlock.caption_id	1	block or structure id	keep
+recovery/evaluation/metrics/reference/flow field RefFlowItem.item_id	1	run-local record id	keep
+recovery/evaluation/metrics/reference/parts field RefFlowSpan.item_id	1	run-local record id	keep
+recovery/evaluation/metrics/reference/transcription field RefBlock.block_id	1	block or structure id	keep
+recovery/evaluation/metrics/reference/transcription field RefBlock.caption_id	1	block or structure id	keep
+recovery/evaluation/metrics/reference/transcription:verify_reference_digest definition	1	integrity digest	keep
+recovery/evaluation/metrics/submission field HypBlock.block_id	1	block or structure id	keep
+recovery/evaluation/metrics/submission field HypBlock.caption_id	1	block or structure id	keep
+recovery/evaluation/pilot/agent/check:checks_digest definition	1	integrity digest	keep
+recovery/evaluation/pilot/agent/check:validate_check hexdigest	1	integrity digest	keep
+recovery/evaluation/pilot/agent/check:validate_check sha256	1	integrity digest	keep
+recovery/evaluation/pilot/agent/confirmed_sample field SampledField.item_id	1	run-local record id	keep
+recovery/evaluation/pilot/agent/confirmed_sample field SampledField.page_id	1	block or structure id	keep
+recovery/evaluation/pilot/agent/report field AgentReport.agent_check_sha256	1	integrity digest	keep
+recovery/evaluation/pilot/agent/report field AgentReport.predraft_sha256	1	integrity digest	keep
+recovery/evaluation/pilot/agent/report:_verify_pilot hexdigest	1	integrity digest	keep
+recovery/evaluation/pilot/agent/report:_verify_pilot sha256	1	integrity digest	keep
+recovery/evaluation/pilot/prepare:_scan page_id	1	block or structure id	keep
+recovery/evaluation/survey/pdf_eval/inputs:checked_pilot page_id	1	block or structure id	keep
+recovery/identity/adopt:adopt_fields load_identity	2	document identity record	keep
+recovery/identity/assist/candidates:candidate_set page_id	1	block or structure id	keep
+recovery/identity/assist/judge:_creator_key definition	1	in-memory key	keep
+recovery/identity/current:current_identity read_identity	1	document identity record	keep
+recovery/identity/fields/declared:declarations_digest definition	1	integrity digest	keep
+recovery/identity/fields/declared:declarations_digest hexdigest	1	integrity digest	keep
+recovery/identity/fields/declared:declarations_digest sha256	1	integrity digest	keep
+recovery/identity/fields/headers field HeaderTitle.block_id	1	block or structure id	keep
+recovery/identity/fields/model field ModelFields.cache_key	1	cache key	keep
+recovery/identity/fields/model:model_fields digest	1	cache key	keep
+recovery/identity/fields/model:model_fields hexdigest	1	cache key	keep
+recovery/identity/fields/model:model_fields sha256	1	cache key	keep
+recovery/identity/fields/pages:FieldPage.evidence definition	1	embedded record	keep
+recovery/identity/identify:identify_run read_identity	1	document identity record	keep
+recovery/identity/identify:identify_run write_identity	1	document identity record	keep
+recovery/identity/identify:input_digests hexdigest	2	integrity digest	keep
+recovery/identity/identify:input_digests sha256	2	integrity digest	keep
+recovery/identity/match:load_identity run_identity	1	document identity record	keep
+recovery/identity/match:match_results load_identity	1	document identity record	keep
+recovery/identity/match:run_identity current_identity	1	document identity record	keep
+recovery/identity/textkey:shingle_hash blake2b	1	text anchor	keep
+recovery/identity/textkey:shingle_hash digest	1	text anchor	keep
+recovery/identity/textkey:text_key definition	1	text anchor	keep
+recovery/ledger/assemble:_block block_id	1	block or structure id	keep
+recovery/ledger/assemble:_cluster_key definition	1	in-memory key	keep
+recovery/ledger/assemble:_proposal_key definition	1	in-memory key	keep
+recovery/ledger/assemble:_reading_key definition	1	in-memory key	keep
+recovery/ledger/cells:_key definition	1	in-memory key	keep
+recovery/ledger/ids:block_id definition	1	block or structure id	keep
+recovery/ledger/manifest:build_manifest page_id	1	block or structure id	keep
+recovery/ledger/reconcile:_sort_key definition	1	in-memory key	keep
+recovery/multiscan/align field Slot.slot_id	1	run-local record id	keep
+recovery/multiscan/align field Slot.sort_key	1	in-memory key	keep
+recovery/multiscan/align:_distinct_ids definition	1	block or structure id	keep
+recovery/multiscan/approval/artifacts:artifact_digests page_id	1	block or structure id	keep
+recovery/multiscan/approval/artifacts:validation_path read_identity	1	document identity record	keep
+recovery/multiscan/approval/sample:_sample_page page_id	1	block or structure id	keep
+recovery/multiscan/approval/sample:default_seed hexdigest	1	sampling seed	keep
+recovery/multiscan/approval/sample:default_seed sha256	1	sampling seed	keep
+recovery/multiscan/approval/sample:sample_digest definition	1	integrity digest	keep
+recovery/multiscan/approval/session:_walk_checks _confirm_identity	1	document identity record	keep
+recovery/multiscan/approval/session:run_session current_identity	1	document identity record	keep
+recovery/multiscan/compare:compare_results run_identity	1	document identity record	keep
+recovery/multiscan/compare:key definition	1	in-memory key	keep
+recovery/multiscan/groups field by_key	1	in-memory key	keep
+recovery/multiscan/groups:group_key definition	1	in-memory key	keep
+recovery/multiscan/groups:join_by_key definition	1	in-memory key	keep
+recovery/multiscan/profile:PageProfile.key definition	1	in-memory key	keep
+recovery/multiscan/rank:_sort_key definition	1	in-memory key	keep
+recovery/multiscan/release/archive:_write hexdigest	2	integrity digest	keep
+recovery/multiscan/release/archive:_write sha256	2	integrity digest	keep
+recovery/multiscan/release/build:_evidence rendered	1	file name	keep
+recovery/multiscan/release/build:build_release read_identity	1	document identity record	keep
+recovery/multiscan/release/reader:_candidate page_id	1	block or structure id	keep
+recovery/pipeline/cache:ReuseIndex.__init__ tool_identity	1	cache key	keep
+recovery/pipeline/cache:ReuseIndex._reuse_key definition	1	cache key	keep
+recovery/pipeline/cache:digest_json hexdigest	1	cache key	keep
+recovery/pipeline/cache:digest_json sha256	1	cache key	keep
+recovery/pipeline/cache:list_outputs hexdigest	1	integrity digest	keep
+recovery/pipeline/cache:list_outputs sha256	1	integrity digest	keep
+recovery/pipeline/cache:outputs_digest definition	1	integrity digest	keep
+recovery/pipeline/cache:stage_key definition	1	cache key	keep
+recovery/pipeline/ranges:page_id definition	1	block or structure id	keep
+recovery/pipeline/runner:_drive_stage page_id	1	block or structure id	keep
+recovery/pipeline/runner:new_run_dir uuid4	1	run id	keep
+recovery/pipeline/stage_exec field PageWork.page_id	1	block or structure id	keep
+recovery/pipeline/stage_exec field PageWork.source_sha256	1	integrity digest	keep
+recovery/pipeline/stage_exec field _Keyed.params_digest	1	cache key	keep
+recovery/pipeline/stage_exec:_keyed tool_identity	1	cache key	keep
+recovery/preprocess/variants/build:_dewarped _is_identity	1	unrelated name	keep
+recovery/publication/projection/history:_head publication_identity	1	content key	registered
+recovery/publication/projection/history:_history_id definition	1	logical name	keep
+recovery/publication/projection/history:advance _history_id	1	logical name	keep
+recovery/publication/projection/identity field IdentifiedDocument.doc_id	1	content key	registered
+recovery/publication/projection/identity field IdentifiedDocument.text_sha256	1	integrity digest	keep
+recovery/publication/projection/identity:document_part part_identity	1	content key	registered
+recovery/publication/projection/identity:identified part_identity	1	content key	registered
+recovery/publication/projection/identity:identified revision_identity	1	content key	registered
+recovery/publication/projection/identity:text_sha256 definition	1	integrity digest	keep
+recovery/publication/projection/identity:text_sha256 hexdigest	1	integrity digest	keep
+recovery/publication/projection/identity:text_sha256 sha256	1	integrity digest	keep
+recovery/publication/projection/locations field ProjectedBlock.block_id	1	block or structure id	keep
+recovery/publication/projection/locations field ProjectedBlock.doc_id	1	content key	registered
+recovery/publication/projection/locations field ProjectionLocations.by_id	1	in-memory key	keep
+recovery/publication/projection/locations field by_id	1	in-memory key	keep
+recovery/publication/projection/locations:lookup_vault_target rendered	1	file name	keep
+recovery/publication/projection/locations:page_target rendered	1	file name	keep
+recovery/publication/projection/spans field Fragment.block_id	1	block or structure id	keep
+recovery/publication/projection/technical field TechnicalIdentity.defining_block_id	1	block or structure id	keep
+recovery/publication/projection/text:render_content rendered	1	file name	keep
+recovery/publication/projection/write field DocumentIdentityFields.text_key	1	text anchor	keep
+recovery/publication/projection/write field ProjectedDocument.node_id	1	block or structure id	keep
+recovery/publication/published:published_book current_identity	1	document identity record	keep
+recovery/publication/validate/load:load_context read_identity	1	document identity record	keep
+recovery/publication/validate/markers:_diff rendered	2	file name	keep
+recovery/publication/validate/markers:_failed_pages page_id	2	block or structure id	keep
+recovery/publication/validate/pages:_collect_anchors page_id	1	block or structure id	keep
+recovery/publication/validate/pages:_one page_id	1	block or structure id	keep
+recovery/publication/validate/report/ledger:_scan_page page_id	1	block or structure id	keep
+recovery/publication/validate/text:_wiki_path rendered	2	file name	keep
+recovery/publication/validate/types field OpenMark.block_id	1	block or structure id	keep
+recovery/publication/validate/types field PageRow.page_id	1	block or structure id	keep
+recovery/publication/validate/types:OpenMark.key definition	1	in-memory key	keep
+recovery/publication/vault/build:_manifest rendered	1	file name	keep
+recovery/publication/vault/build:_pages page_id	1	block or structure id	keep
+recovery/publication/vault/load:load_book page_id	1	block or structure id	keep
+recovery/publication/vault/notes/documents:_book_items rendered	1	file name	keep
+recovery/publication/vault/notes/documents:_item rendered	2	file name	keep
+recovery/publication/vault/notes/documents:_nav rendered	2	file name	keep
+recovery/publication/vault/notes/documents:_toc_nav rendered	1	file name	keep
+recovery/publication/vault/notes/documents:render_markdown rendered	1	file name	keep
+recovery/publication/vault/notes/link:href_for rendered	2	file name	keep
+recovery/publication/vault/notes/lists:_item rendered	1	file name	keep
+recovery/publication/vault/notes/page_index:_row rendered	1	file name	keep
+recovery/publication/vault/notes/page_index:link rendered	1	file name	keep
+recovery/publication/vault/notes/properties field NoteProperties.node_id	1	block or structure id	keep
+recovery/publication/vault/text/continuity:_link rendered	2	file name	keep
+recovery/publication/vault/text/flow_record:_row rendered	1	file name	keep
+recovery/publication/vault/text/flow_units:turned_pages page_id	1	block or structure id	keep
+recovery/publication/vault/types field RenderBlock.block_id	1	block or structure id	keep
+recovery/publication/vault/types field RenderBlock.page_id	1	block or structure id	keep
+recovery/recognition/engines/candidate field AdapterSpec.engine_id	1	logical name	keep
+recovery/recognition/engines/protocol field EngineAdapter.engine_id	1	logical name	keep
+recovery/recognition/hybrid/native:_key definition	1	in-memory key	keep
+recovery/resolve/io:reviewer_digest definition	1	integrity digest	keep
+recovery/resolve/io:reviewer_digest hexdigest	1	integrity digest	keep
+recovery/resolve/io:reviewer_digest sha256	1	integrity digest	keep
+recovery/review/advisory/evidence_crops:_block_id definition	1	block or structure id	keep
+recovery/review/advisory/evidence_crops:with_evidence_crops _block_id	2	block or structure id	keep
+recovery/review/agent:import_agent_edits page_id	1	block or structure id	keep
+recovery/review/agent:require_applied page_id	1	block or structure id	keep
+recovery/review/build:_collect page_id	1	block or structure id	keep
+recovery/review/build:_entry _entry_id	1	run-local record id	keep
+recovery/review/build:_entry_id definition	1	run-local record id	keep
+recovery/review/decide:_edit reviewer_edit_id	1	run-local record id	keep
+recovery/review/decide:_mutate reviewer_edit_id	1	run-local record id	keep
+recovery/review/decide:reviewer_edit_id definition	1	run-local record id	keep
+recovery/review/freshness:_matches reviewer_edit_id	1	run-local record id	keep
+recovery/review/freshness:review_inputs page_id	1	block or structure id	keep
+recovery/review/spans/coverage field UnreadRegion.block_id	1	block or structure id	keep
+recovery/review/spans/coverage:_anchor hexdigest	1	block anchor	keep
+recovery/review/spans/coverage:_anchor sha256	1	block anchor	keep
+recovery/review/spans/gaps:_anchor hexdigest	1	block anchor	keep
+recovery/review/spans/gaps:_anchor sha256	1	block anchor	keep
+recovery/review/spans/markers field ParsedMarker.block_id	1	block or structure id	keep
+recovery/review/spans/marks field SpanMark.block_id	1	block or structure id	keep
+recovery/review/spans/marks field SpanMark.page_id	1	block or structure id	keep
+recovery/review/worksheet/session field DecisionRequest.entry_id	1	run-local record id	keep
+recovery/stages/__init__ field StageContext.page_id	1	block or structure id	keep
+recovery/stages/correct:CorrectStage.tool_identity guard_identity	1	cache key	keep
+recovery/stages/fake:_image_digest definition	1	integrity digest	keep
+recovery/stages/fake:_image_digest hexdigest	1	integrity digest	keep
+recovery/stages/fake:_image_digest sha256	1	integrity digest	keep
+recovery/stages/hybrid:HybridStage.effective_params engine_identity	1	cache key	keep
+recovery/stages/preprocess:SignalsStage.tool_identity _opencv_identity	1	cache key	keep
+recovery/stages/preprocess:VariantsStage.tool_identity _opencv_identity	1	cache key	keep
+recovery/stages/preprocess:_signal_key definition	1	cache key	keep
+recovery/stages/preprocess:_variant_key definition	1	cache key	keep
+recovery/stages/routing:_page_params page_id	1	block or structure id	keep
+support/fsutil:sha256_file hexdigest	1	integrity digest	keep
+support/fsutil:sha256_file sha256	1	integrity digest	keep
+testing/flow_pages field FlowPlant.engine_id	1	logical name	keep
+testing/flow_pilot:write_pilot page_id	1	block or structure id	keep
+testing/flow_pilot:write_truth page_id	1	block or structure id	keep
+testing/identity_book field IdentityPlant.engine_id	1	logical name	keep
+testing/multiscan field MultiScanPlant.engine_id	1	logical name	keep
+testing/project_sample:_save page_id	1	block or structure id	keep
+testing/projected field PageFragment.block_id	1	block or structure id	keep
+testing/projected:write_projected_document hexdigest	1	integrity digest	keep
+testing/projected:write_projected_document sha256	1	integrity digest	keep
+testing/scan_condition_pages field ConditionPlant.engine_id	1	logical name	keep
+testing/taxonomy_scheme:manifest hexdigest	1	integrity digest	keep
+testing/taxonomy_scheme:manifest sha256	1	integrity digest	keep

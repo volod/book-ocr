@@ -121,7 +121,7 @@ def test_the_same_seed_draws_the_same_sample(run: Path) -> None:
 
 
 def test_a_failed_check_blocks_approval_until_accepted_with_a_reason(run: Path) -> None:
-    report = validation_path(run)
+    report = run / "vault" / "reading" / "metadata" / "validation.json"
     report.parent.mkdir(parents=True)
     report.write_text(json.dumps({"ok": False, "checks": [{"check": "link"}]}), encoding="utf-8")
 
@@ -219,15 +219,14 @@ def test_the_prompt_scale_names_every_agent_verdict() -> None:
 
 
 def test_the_vault_check_reads_the_vault_named_by_the_citation(run: Path) -> None:
-    """Render's default vault is `vault/<citation folder>/`; an earlier quick-start's is `vault/`."""
-    legacy = validation_path(run)
-    assert legacy == run / "vault" / "metadata" / "validation.json"
+    """Render's default vault is `vault/<citation folder>/`; another folder there also counts."""
+    other = run / "vault" / "chosen-name" / "metadata" / "validation.json"
     identity = identify_run(run).identity
     named = run / "vault" / identity.folder_name / "metadata" / "validation.json"
     assert validation_path(run) == named
-    legacy.parent.mkdir(parents=True)
-    legacy.write_text(json.dumps({"ok": False, "checks": [{"check": "link"}]}), encoding="utf-8")
-    assert validation_path(run) == legacy
+    other.parent.mkdir(parents=True)
+    other.write_text(json.dumps({"ok": False, "checks": [{"check": "link"}]}), encoding="utf-8")
+    assert validation_path(run) == other
     named.parent.mkdir(parents=True)
     named.write_text(json.dumps({"ok": True}), encoding="utf-8")
     assert validation_path(run) == named

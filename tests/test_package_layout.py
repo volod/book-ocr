@@ -30,6 +30,8 @@ def _module(path: Path) -> str:
 
 KNOWLEDGE = "book_ocr.knowledge"
 ONTOLOGY_CONTRACTS = "kn_ontology.contracts"
+# The key scheme sits beside the contracts: every typed field takes its pattern from it.
+ONTOLOGY_KEYS = "kn_ontology.keys"
 SHARED_ROOTS = ("book_ocr", "kn_ontology")
 
 
@@ -71,7 +73,8 @@ def test_support_imports_no_other_layer() -> None:
 
 def test_contracts_import_only_support_and_shared_ontology_contracts() -> None:
     edges = _edges("book_ocr.contracts")
-    assert _outside(edges, "book_ocr.contracts", "book_ocr.support", ONTOLOGY_CONTRACTS) == []
+    shared = (ONTOLOGY_CONTRACTS, ONTOLOGY_KEYS)
+    assert _outside(edges, "book_ocr.contracts", "book_ocr.support", *shared) == []
 
 
 def test_no_product_module_imports_the_repository_tools() -> None:
