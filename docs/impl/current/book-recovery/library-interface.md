@@ -6,29 +6,30 @@ scans and projected documents.
 
 ## Install
 
-The current release is `v3.0.0`:
+The current release is `v3.1.0`:
 
 ```sh
-uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v3.0.0"
+uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v3.1.0"
 ```
 
 A consumer that locks its dependencies pins the tag as a uv git source:
-`book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v3.0.0" }` under
-`[tool.uv.sources]`. Check that `book-ocr info` reports `3.0.0` before switching a consumer.
-The [release notes](../../../releases/3.0.0.md) give the contract digests and the changes a
-consumer adopts from `2.0.0`. The release writes and reads only the `3.0.0` package and its
+`book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v3.1.0" }` under
+`[tool.uv.sources]`. Check that `book-ocr info` reports `3.1.0` before switching a consumer.
+The [release notes](../../../releases/3.1.0.md) name what changed since `3.0.0`, and the
+[3.0.0 notes](../../../releases/3.0.0.md) give the contract digests and the changes a consumer
+adopts from `2.0.0`. The release writes and reads only the `3.0.0` package and its
 contracts, described below.
 
-The current build installs kn-ontology transitively using the Git tag `v3.0.0`. Consumers
+The current build installs kn-ontology transitively using the Git tag `v3.1.0`. Consumers
 that import `kn_ontology` directly can use the following PEP 508 dependency.
 
 ```text
-kn-ontology @ git+https://github.com/volod/kn-ontology@v3.0.0
+kn-ontology @ git+https://github.com/volod/kn-ontology@v3.1.0
 ```
 
-uv rejects a conflicting Git reference. The tag's Python distribution reports `3.0.0`,
+uv rejects a conflicting Git reference. The tag's Python distribution reports `3.1.0`,
 which is the value recorded in the knowledge package manifest.
-[kn-ontology release](https://github.com/volod/kn-ontology/releases/tag/v3.0.0)
+[kn-ontology release](https://github.com/volod/kn-ontology/releases/tag/v3.1.0)
 
 | Requirement | What it is |
 | --- | --- |
@@ -117,7 +118,7 @@ These modules provide the data a consumer reads when ingesting a projection.
 
 | Module | What a consumer reads |
 | --- | --- |
-| `book_ocr.contracts.keys` | The document, part, and publication kinds, the registry snapshot (`KEYS`, `REGISTRY`), and `document_key`, which reads a [document key](corpus-projection.md#document-keys) from a file name |
+| `book_ocr.contracts.keys` | The document, part, and publication kinds, the registry snapshot (`KEYS`, `REGISTRY`), and `document_key`, which reads a [document key](corpus-projection.md#document-keys) from a file name. `registry/key-registry.json` holds the [same snapshot](knowledge-package.md#key-registry-manifest) for a consumer that does not install book-ocr |
 | `book_ocr.contracts.publication`, `book_ocr.contracts.segmentation` | `PublicationHistory` (`book-ocr.publication-history` 1.0.0) and `Segmentation` (`book-ocr.segmentation` 1.0.0) |
 | `book_ocr.contracts.projection` | The sidecar suffixes (`.citations.json`, `.references.json`, `.metadata.json`), `PdfCitations` and its page record, the redistribution classes, and `BOOK_OCR_PARSER` for recovered-book citations |
 | `book_ocr.contracts.structure` | `ITEM_KINDS`, the technical reference kinds (figure, table, equation) |
@@ -154,8 +155,8 @@ is the first segment of the schema ID: `book-ocr`, `kn-ontology`, or `llb` for
 `llb.pdf-citations`. The ontology, mapping, and graph records carry an optional `licence`
 that a run leaves absent and the knowledge package sets.
 `make check-contracts` (inside `make ci`) compares generated schemas byte for byte with
-`schemas/<schema_id>/<version>.schema.json`. `make generate-contracts` rewrites them after a
-deliberate change.
+`schemas/<schema_id>/<version>.schema.json`, and the key registry manifest with
+`registry/key-registry.json`. `make generate-contracts` rewrites them after a deliberate change.
 
 The rename invalidates every extraction-era run's stage keys, including render. Start a fresh
 run and regenerate its exports. Resume refuses an old config, and the reuse index skips old
@@ -192,7 +193,7 @@ These installed fixtures generate synthetic data on the CPU.
 | `src/book_ocr/support/` | `paths`, `fsutil`, `pdf` diagnostics, `hardware`, `telemetry`, `vram`, `ollama`, `metadata`, `markdown` anchors, `project_root` |
 | `src/book_ocr/testing/` | The consumer fixtures above |
 | `src/book_ocr/recovery/evaluation/compare/baseline/docling.py` | The in-process baseline PDF lane |
-| `schemas/` | Committed JSON Schemas |
+| `schemas/`, `registry/` | Committed JSON Schemas, and the key registry manifest |
 | `make/recovery.mk`, `multiscan.mk`, `publication.mk`, `knowledge.mk`, `evaluation.mk` | The operator targets, one file per section of `make help` |
 
 Tests: `tests/cli/test_cli.py`, the export-contract step of
@@ -209,8 +210,8 @@ against its token, and `diagnostics.source_sha256` as the source PDF's digest), 
 ## Consumer verification
 
 The measured consumer baseline pins book-ocr `v1.0.0` at `a245dc9`. The owner will verify the
-3.0.0 pins in the consumer repositories after release. See the
-[3.0.0 consumer checks](../../../releases/3.0.0.md#consumer-checks) and the
+3.1.0 pins in the consumer repositories after release. See the
+[3.1.0 consumer checks](../../../releases/3.1.0.md#consumer-checks) and the
 [1.0.0 consumer results](../../records/0074-kn-event-horizon-integration-book-ocr-release-finalization.md#consumer-migration-and-verification).
 
 **loc-lm-bench.** The [Stage 2 consumer](../../../design/spec.md#stage-2-loc-lm-bench-integration)
@@ -239,7 +240,8 @@ validation, projection, the planted ontology and graph through the API and CLI, 
 ontology vault profiles, knowledge package validation, and the native, raster, and mixed controls
 through the hybrid route, which needs Tesseract with English data on the host.
 [Adoption verification](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
-[3.0.0 release build](../../records/0092-shared-key-scheme-shared-key-release.md#release-build)
+[3.0.0 release build](../../records/0092-shared-key-scheme-shared-key-release.md#release-build),
+[3.1.0 release checks](../../records/0093-adhoc-release-3-1-0.md#acceptance-evidence)
 
 The `project`, `render`, and `ontology` packages export their entry points lazily: importing any
 of their modules loads only what it needs. With eager exports, importing

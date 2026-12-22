@@ -1,10 +1,10 @@
-# Record contract schema exports.
+# Record contract schema exports and the key registry manifest.
 ##@ Contracts
 
 .PHONY: check-contracts generate-contracts
 
-check-contracts: ## Check that schemas/ matches the record contracts byte for byte
+check-contracts: ## Check schemas/ and registry/ against the contracts byte for byte
 	@"$(PY)" -m book_ocr.contracts.catalog --root "$(PROJECT_ROOT)"
 
-generate-contracts: ## Regenerate schemas/ from the record contracts after a contract change
+generate-contracts: ## Regenerate schemas/ and registry/ after a contract or key change
 	@"$(PY)" -m book_ocr.contracts.catalog --root "$(PROJECT_ROOT)" --write

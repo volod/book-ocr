@@ -29,8 +29,9 @@ Finished records whose content is obsolete or stated in current docs are listed 
 | 0090 | `adhoc` shared key scheme specification | [0090-adhoc-shared-key-scheme-specification](0090-adhoc-shared-key-scheme-specification.md) |
 | 0091 | `adopt-kn-ontology-keys` | [0091-shared-key-scheme-adopt-kn-ontology-keys](0091-shared-key-scheme-adopt-kn-ontology-keys.md) |
 | 0092 | `shared-key-release` | [0092-shared-key-scheme-shared-key-release](0092-shared-key-scheme-shared-key-release.md) |
+| 0093 | `adhoc` release 3.1.0 | [0093-adhoc-release-3-1-0](0093-adhoc-release-3-1-0.md) |
 
-Next unused sequence is `0093`.
+Next unused sequence is `0094`.
 
 ## Earlier records still needed
 

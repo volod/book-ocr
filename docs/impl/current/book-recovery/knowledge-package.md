@@ -48,6 +48,16 @@ The reader checks the declared schemas against its catalog and
 each member's role and contract against its path. The term-candidate and corpus-graph contracts
 are standalone exports.
 
+## Key registry manifest
+
+[`registry/key-registry.json`](../../../../registry/key-registry.json) is the registry snapshot
+behind `key_registry_sha256`: every kn-ontology and book-ocr kind with its code, recipe, and
+reviewed vectors. The file holds the canonical bytes of `REGISTRY` with no final newline, so its
+SHA-256 is the pinned digest. A consumer loads it with kn-ontology's `Registry.read(data, digest)`
+and checks or derives keys without book-ocr. The package carries the digest only.
+`src/book_ocr/contracts/registry_file.py` writes and checks the file, `make generate-contracts`
+refreshes it, and `make check-contracts` refuses drift.
+
 ## Guarantees
 
 - **One projection.** The corpus, its scan condition, the ontology, the mappings, and the graph
@@ -138,6 +148,7 @@ changed.
 | `src/book_ocr/knowledge_package/archive.py`, `publish.py` | The deterministic ZIP, the safe reader, and atomic publication |
 | `src/book_ocr/knowledge_package/verify.py` | `read_package` and `verify_package` |
 | `src/book_ocr/contracts/keys.py` | The `bdoc`, `book`, and `bpub` kinds, their recipes, and their reviewed vectors |
+| `src/book_ocr/contracts/registry_file.py` | The published registry manifest and its drift check |
 | `src/book_ocr/contracts/publication.py`, `segmentation.py` | `PublicationHistory` and `Segmentation` |
 | `src/book_ocr/contracts/package.py` | `KnowledgePackageManifest` and `BookReviewSummary` |
 | `src/book_ocr/contracts/scan_condition.py` | `ScanCondition`, written by the projection |
@@ -147,7 +158,8 @@ The quick-start and the merge republish into the same work directory, so they pa
 
 Tests: `tests/knowledge_package/test_history.py` (continuing, restoring, and resetting a history,
 typed references, case collisions, concurrent builds), `test_exact_bytes.py` (CRLF conventions give
-the same package bytes), `tests/knowledge_package/test_package.py` (manifest, schemas, the class on
+the same package bytes), `tests/contracts/test_keys.py` (the kinds, their vectors, and the published
+registry manifest), `tests/knowledge_package/test_package.py` (manifest, schemas, the class on
 every member, evidence opening in the package corpus, markers against the summary, records equal to
 the run's own), `tests/knowledge_package/test_publication.py` (republication in both forms, an
 interrupted publication, a killed and resumed run, refusals, the reader's refusals, the commands),
@@ -180,4 +192,5 @@ history had the same package SHA-256. A republication whose package SHA-256 move
 to the run, the options, or the history would overturn the determinism result.
 
 [Package record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0054-kn-event-horizon-integration-book-kn-knowledge-package.md),
-[3.0.0 release record](../../records/0092-shared-key-scheme-shared-key-release.md)
+[3.0.0 release record](../../records/0092-shared-key-scheme-shared-key-release.md),
+[3.1.0 release record](../../records/0093-adhoc-release-3-1-0.md)

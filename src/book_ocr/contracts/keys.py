@@ -15,7 +15,7 @@ import json
 from typing import Final
 
 from kn_ontology.contracts.key_registry import Kind, Member, Negative, Positive, Registry, Value
-from kn_ontology.keys import CORE, Identity, KeyErrorDetail, KeySpace
+from kn_ontology.keys import CORE, Identity, KeyErrorDetail, KeySpace, key_pattern
 
 OWNER: Final = "book-ocr"
 PART_KIND: Final = "bdoc"
@@ -159,19 +159,9 @@ KINDS: Final = (
 REGISTRY: Final[Registry] = CORE.extend(*KINDS)
 KEYS: Final = KeySpace(REGISTRY)
 
-
-def key_pattern(*labels: str) -> str:
-    """The schema pattern of a field that accepts keys of exactly these book-ocr kinds."""
-    alternatives = "|".join(
-        f"{label}-{_CODES[label]:03x}[0-9a-f]{{9}}8[0-9a-f]{{3}}[89ab][0-9a-f]{{15}}"
-        for label in labels
-    )
-    return f"^(?:{alternatives})$"
-
-
-PART_KEY_PATTERN: Final = key_pattern(PART_KIND)
-DOCUMENT_KEY_PATTERN: Final = key_pattern(REVISION_KIND)
-PUBLICATION_KEY_PATTERN: Final = key_pattern(PUBLICATION_KIND)
+PART_KEY_PATTERN: Final = key_pattern(PART_KIND, registry=REGISTRY)
+DOCUMENT_KEY_PATTERN: Final = key_pattern(REVISION_KIND, registry=REGISTRY)
+PUBLICATION_KEY_PATTERN: Final = key_pattern(PUBLICATION_KIND, registry=REGISTRY)
 
 
 def part_identity(
