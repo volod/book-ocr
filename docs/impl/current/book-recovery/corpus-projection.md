@@ -148,9 +148,10 @@ document fingerprint so a changed sidecar can refresh stored references.
 ## Document keys
 
 Every identifier follows kn-ontology's
-[key scheme](https://github.com/volod/kn-ontology/blob/v3.0.0/docs/design/identifiers.md): a label
+[key scheme](https://github.com/volod/kn-ontology/blob/v3.1.0/docs/design/identifiers.md): a label
 that says what kind of record it names, a hyphen, and 32 hex characters. book-ocr registers three
-kinds in `src/book_ocr/contracts/keys.py`, and kn-ontology's key module derives every one.
+kinds in `src/book_ocr/contracts/keys.py`, and kn-ontology's key module derives every one. The
+[registry manifest](knowledge-package.md#key-registry-manifest) publishes them as a file.
 
 | Key | Names | Derived from |
 | --- | --- | --- |

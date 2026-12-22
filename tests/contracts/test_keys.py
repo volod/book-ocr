@@ -1,10 +1,19 @@
 """Gates G2 to G4 for `bdoc`, `book`, and `bpub`: vectors, conflicts, codecs, and evolution."""
 
+import hashlib
 import json
 import re
 
 import pytest
-from kn_ontology.contracts.key_registry import Allocation, Kind, Member, Negative, Positive, Value
+from kn_ontology.contracts.key_registry import (
+    Allocation,
+    Kind,
+    Member,
+    Negative,
+    Positive,
+    Registry,
+    Value,
+)
 from kn_ontology.keys import CORE, Identity, KeyErrorDetail, KeySpace, Ledger
 
 from book_ocr.contracts.keys import (
@@ -22,7 +31,9 @@ from book_ocr.contracts.keys import (
     require_document_key,
     revision_identity,
 )
+from book_ocr.contracts.registry_file import REGISTRY_FILE
 from tests.contracts import key_oracle
+from tests.paths import PROJECT_ROOT
 
 # Consumers pin this digest. It moves only when an allocation is added or retired.
 SNAPSHOT = "3fad7d540511e53da5e533912631588a8e87617163ce9a85843bbefdd0b44745"
@@ -42,6 +53,18 @@ def test_the_registry_extends_the_core_in_the_book_ocr_range() -> None:
     assert all(kind.owner == "book-ocr" for kind in KINDS)
     assert REGISTRY.digest == SNAPSHOT
     REGISTRY.verify(CORE, CORE.digest)
+
+
+def test_the_published_manifest_is_the_pinned_snapshot() -> None:
+    """A consumer verifies the file against its pin and derives keys without book-ocr."""
+    data = (PROJECT_ROOT / REGISTRY_FILE).read_bytes()
+    assert hashlib.sha256(data).hexdigest() == SNAPSHOT
+    published = Registry.read(data, SNAPSHOT)
+    assert published == REGISTRY
+    fields = {"document": _PART, "text_sha256": "c" * 64}
+    assert KeySpace(published).derive("book", fields).text == _BOOK
+    with pytest.raises(ValueError, match="unverified registry"):
+        Registry.read(data + b"\n", SNAPSHOT)
 
 
 def test_a_second_implementation_reproduces_every_vector() -> None:

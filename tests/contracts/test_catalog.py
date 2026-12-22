@@ -7,6 +7,7 @@ import pytest
 from kn_ontology.contracts import catalog as ontology_catalog
 
 from book_ocr.contracts import catalog
+from book_ocr.contracts.registry_file import REGISTRY_FILE, registry_problems
 
 
 def test_schema_export_check_and_regeneration(tmp_path: Path) -> None:
@@ -50,6 +51,22 @@ def test_schema_export_check_and_regeneration(tmp_path: Path) -> None:
     assert "unregistered" in findings[1] and str(orphan) in findings[1]
     assert catalog.main([*args, "--write"]) == 1
     orphan.unlink()
+    assert catalog.main(args) == 0
+
+
+def test_the_key_registry_manifest_is_checked_with_the_schemas(tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").touch()
+    (tmp_path / "AGENTS.md").touch()
+    args = ["--root", str(tmp_path)]
+    assert catalog.main([*args, "--write"]) == 0
+    manifest = tmp_path / REGISTRY_FILE
+    manifest.write_bytes(manifest.read_bytes() + b"\n")
+    assert catalog.main(args) == 1
+    assert registry_problems(tmp_path) == [f"key registry manifest drift: {manifest}"]
+    manifest.unlink()
+    assert catalog.main(args) == 1
+    assert registry_problems(tmp_path) == [f"missing key registry manifest: {manifest}"]
+    assert catalog.main([*args, "--write"]) == 0
     assert catalog.main(args) == 0
 
 

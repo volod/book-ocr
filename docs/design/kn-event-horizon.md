@@ -46,8 +46,10 @@ records to the `kn-ontology` namespace. KN pins the eight final digests and pack
 to schema `3.0.0`: documents are named by `book` keys, and the corpus gains
 `publication-history-<source-sha256>.json` (`book-ocr.publication-history`), which tells an importer
 which revision follows which, and `segmentation-<sha256>.json` (`book-ocr.segmentation`). The
-[3.0.0 release notes](../releases/3.0.0.md#contracts-a-consumer-pins) list the digests. Re-pinning
-to them is KN's own task.
+[3.0.0 release notes](../releases/3.0.0.md#contracts-a-consumer-pins) list the digests, and
+`registry/key-registry.json` holds the
+[key registry manifest](../impl/current/book-recovery/knowledge-package.md#key-registry-manifest)
+behind the pinned registry digest. Re-pinning to them is KN's own task.
 
 The package bytes are deterministic: sorted members, canonical JSON, and a ZIP whose entries
 are stored uncompressed with fixed timestamps and modes, since deflate output varies across

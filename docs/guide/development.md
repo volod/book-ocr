@@ -80,6 +80,7 @@ src/book_ocr/support/            paths, files, PDF diagnostics, host probes
 src/book_ocr/testing/            synthetic scans and runs for tests and consumers
 src/book_ocr/devtools/           documentation and plan checks
 schemas/                         committed JSON Schemas of every record family
+registry/                        the committed key registry manifest
 samples/                         page lists and run profiles of a target book (no page content)
 make/                            make targets by section, included by the root Makefile
 tests/                           tests mirroring src/book_ocr/, plus governance tests
@@ -132,7 +133,9 @@ The distribution, import package, commands, and version are documented in
 `make check-contracts` (inside `make ci`) regenerates the JSON Schema of every record family in
 `src/book_ocr/contracts/catalog.py` and fails on any byte of drift in `schemas/`. After a
 deliberate contract change, `make generate-contracts` rewrites the files; commit them with the
-model change. The contracts themselves are the
+model change. Both targets also cover `registry/key-registry.json`, the manifest of the key kinds in
+`src/book_ocr/contracts/keys.py`. Its digest moves only when a kind is added or retired, and
+consumers pin it. The contracts themselves are the
 [library interface](../impl/current/book-recovery/library-interface.md#record-contracts).
 
 ## Documentation checks

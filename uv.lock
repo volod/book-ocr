@@ -123,7 +123,7 @@ wheels = [
 
 [[package]]
 name = "book-ocr"
-version = "3.0.0"
+version = "3.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "anyascii" },
@@ -165,7 +165,7 @@ requires-dist = [
     { name = "docling", extras = ["rapidocr"], marker = "extra == 'docling'", specifier = ">=2.0" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "jsonschema", marker = "extra == 'dev'", specifier = ">=4.23" },
-    { name = "kn-ontology", git = "https://github.com/volod/kn-ontology?rev=v3.0.0" },
+    { name = "kn-ontology", git = "https://github.com/volod/kn-ontology?rev=v3.1.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.15,<2" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "nvidia-ml-py", marker = "extra == 'telemetry'", specifier = ">=12.0" },
@@ -1039,8 +1039,8 @@ wheels = [
 
 [[package]]
 name = "kn-ontology"
-version = "3.0.0"
-source = { git = "https://github.com/volod/kn-ontology?rev=v3.0.0#9f34ba29ec751d6ab5348c85dd0289cd51e8714f" }
+version = "3.1.0"
+source = { git = "https://github.com/volod/kn-ontology?rev=v3.1.0#0366c34bb818b46e25a6844917cab058f7062fb6" }
 dependencies = [
     { name = "pydantic" },
     { name = "pyyaml" },

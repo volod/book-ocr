@@ -19,9 +19,9 @@ This directory separates product intent, forward work, current behavior, and con
   Horizon integration.
 - [Development guide](guide/development.md) covers setup, quality workflows, record contracts, and
   the checks and agent adapters.
-- [Release notes for 3.0.0](releases/3.0.0.md) cover installation, the changes a consumer
-  adopts from [2.0.0](releases/2.0.0.md), and the package contracts consumers pin. Earlier notes:
-  [1.0.0](releases/1.0.0.md) and [1.0.0rc1](releases/1.0.0rc1.md).
+- [Release notes for 3.1.0](releases/3.1.0.md) cover installation and the published key registry
+  manifest. The [3.0.0](releases/3.0.0.md) notes list the package contracts consumers pin. Earlier
+  notes: [2.0.0](releases/2.0.0.md), [1.0.0](releases/1.0.0.md) and [1.0.0rc1](releases/1.0.0rc1.md).
 - [Project rules](../AGENTS.md) govern agent and contributor behavior.
 
 ## Document ownership

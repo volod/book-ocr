@@ -4,7 +4,8 @@ Each family has one version and no legacy read form: a resume refuses any other.
 dispatches a decoded record on its own `schema_id` and validates it with the current model, so a
 caller that does not know which family a file holds still gets a typed record or a named refusal.
 `schema_exports` renders the committed `schemas/<schema_id>/<version>.schema.json` files;
-`python -m book_ocr.contracts.catalog` fails when they drift from the models.
+`python -m book_ocr.contracts.catalog` fails when they drift from the models, or when the committed
+key registry manifest drifts from `contracts.keys`.
 """
 
 import argparse
@@ -77,6 +78,7 @@ from book_ocr.contracts.references import (
     REFERENCES_SCHEMA_VERSION,
     BookReferences,
 )
+from book_ocr.contracts.registry_file import registry_problems, write_registry
 from book_ocr.contracts.resolve import (
     ModelCorrections,
     PageCorrectionOverlay,
@@ -360,16 +362,18 @@ def write_exports(root: Path) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Check, or with ``--write`` refresh, the committed schema exports."""
+    """Check, or with ``--write`` refresh, the committed schemas and key registry manifest."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     parser = argparse.ArgumentParser(prog="python -m book_ocr.contracts.catalog")
     parser.add_argument("--root", type=Path, default=None, help="project root")
-    parser.add_argument("--write", action="store_true", help="rewrite the schema files")
+    parser.add_argument("--write", action="store_true", help="rewrite the committed files")
     args = parser.parse_args(argv)
-    root = discover_project_root(args.root) / SCHEMA_DIRNAME
+    project = discover_project_root(args.root)
+    root = project / SCHEMA_DIRNAME
     if args.write:
         write_exports(root)
-    problems = export_problems(root)
+        write_registry(project)
+    problems = export_problems(root) + registry_problems(project)
     for problem in problems:
         _LOG.error("[contracts] %s", problem)
     _LOG.info("[contracts] %d family(ies), %d finding(s)", len(FAMILIES), len(problems))

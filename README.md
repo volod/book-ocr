@@ -120,5 +120,5 @@ folder and open `00_Table_of_Contents.md`. For the browser reader, open
 - [Install Obsidian and review a book](docs/guide/obsidian-review.md)
 - [Usage guide](docs/guide/usage.md) and [development setup](docs/guide/development.md)
 - [Library interface](docs/impl/current/book-recovery/library-interface.md)
-- [Release notes](docs/releases/3.0.0.md)
+- [Release notes](docs/releases/3.1.0.md)
 - [Documentation index](docs/README.md), [project rules](AGENTS.md) and [MIT license](LICENSE)

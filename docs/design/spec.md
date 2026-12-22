@@ -79,7 +79,8 @@ Make and GitHub Actions
         +-> src/book_ocr/support/      paths, files, PDF diagnostics, host probes
         +-> src/book_ocr/testing/      synthetic scans and runs for tests and consumers
         +-> src/book_ocr/devtools/     documentation and plan checks
-        `-> schemas/                   committed JSON Schemas of every record family
+        +-> schemas/                   committed JSON Schemas of every record family
+        `-> registry/                  the committed key registry manifest
 ```
 
 Production behavior belongs below `src/book_ocr/`. CLI parsing stays at the boundary and domain
@@ -1048,8 +1049,8 @@ once.
 
 kn-ontology `3.0.0` defines the system's identifier scheme in its specification section on keys,
 digests, and typed references and in its identifier specification page, which is normative here.
-book-ocr adopts that release and the scheme without exceptions, and registers three kinds in its
-range, `0x100` to `0x1FF`, all in layout P:
+book-ocr adopts the scheme without exceptions, and registers three kinds in its range, `0x100` to
+`0x1FF`, all in layout P:
 
 | Kind | Label | Recipe | Meaning |
 | --- | --- | --- | --- |
@@ -1112,6 +1113,10 @@ These rules follow:
   `3.0.0` contract digests and the registry snapshot digest, and carries the history member and the
   segmentation descriptors. The export contracts move to their next major versions. Reviewed
   production vectors for `bdoc`, `book`, and `bpub` exist before the release tag.
+- **Registry file.** The repository publishes the registry snapshot as `registry/key-registry.json`,
+  in its canonical bytes, so the file's SHA-256 is the digest a package pins. A consumer verifies
+  and loads it without installing book-ocr. A package carries the digest only. The contract check
+  refuses a file that differs from the registered kinds.
 - **One version.** The release writes and reads only package schema `3.0.0` and the current version
   of each contract. No data from an earlier version is kept, so there is no migration tool, no
   crosswalk, and no reader of an earlier package, record, or document ID. A package or record of
