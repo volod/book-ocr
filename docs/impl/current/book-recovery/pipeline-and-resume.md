@@ -194,8 +194,6 @@ which is how a CI runner without one behaves.
 are registered families -- `book-ocr.run-config`, `book-ocr.stage-record`,
 `book-ocr.block-ledger`, and `book-ocr.page-manifest`, each at `1.0.0` with no older form
 (see [record contracts](library-interface.md#record-contracts)).
-The stage-record family ID partitions the cache from builds made before the namespace rename.
-Those runs need to be restarted from the source PDF before rebuilding their exports.
 The block ledger is what a later stage reads
 ([block ledger](block-ledger.md)). Resolution adds `book-ocr.resolved-page`,
 `book-ocr.correction-overlay`, `book-ocr.model-corrections`, and

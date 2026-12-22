@@ -171,9 +171,13 @@ recovered with MinerU Standard on the GPU (PDF 18, 131, 258, 768, 963, and 1006)
 members in 1.05 s with a 132 MB peak: 7 documents, 42 concepts, 5 relationships, 16 proposals, a
 55-node and 15-edge graph, no queue entry, and no marker. The ZIP was 621 KB. Packaging it
 again reported `unchanged`, the directory form had the same package SHA-256, and both verified.
-The manifest records 6 of 1,067 pages. A whole-book package has not been written on this host;
-the release candidate's run is where its size and time get measured. A republication whose
-package SHA-256 moves without a change to the run or the options would overturn the
-determinism result.
+The manifest records 6 of 1,067 pages.
 
-[Task record](../../records/0054-kn-event-horizon-integration-book-kn-knowledge-package.md)
+On 2026-12-22, on the Intel Core 5 210H host, the 1,050-page merged handbook run packaged as 3,318
+members in about 3 min with a 0.9 GB peak: 827 documents, 1,491 concepts, 233 relationships, no queue
+entry, and an 86 MB ZIP that verifies in 6 s. Two first publications and one that continued their
+history had the same package SHA-256. A republication whose package SHA-256 moves without a change
+to the run, the options, or the history would overturn the determinism result.
+
+[Package record](../../records/0054-kn-event-horizon-integration-book-kn-knowledge-package.md),
+[3.0.0 release record](../../records/0092-shared-key-scheme-shared-key-release.md)

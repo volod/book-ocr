@@ -28,7 +28,7 @@ make book-ocr-ontology BOOK_RUN=<run-dir>
 
 | Module | Role |
 | --- | --- |
-| `kn_ontology.contracts.ontology` | The `kn-ontology.ontology` 1.0.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
+| `kn_ontology.contracts.ontology` | The `kn-ontology.ontology` 2.0.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
 | `src/book_ocr/knowledge/ontology/source.py` | The book's evidence source: the projected documents of a run, the role each one plays (glossary, index, body), the taint of each span, and the printed-page map |
 | `kn_ontology.ontology.documents` | A document and its blocks as the core reads them, and how a span of one becomes evidence |
 | `src/book_ocr/knowledge/apparatus/glossary.py`, `index.py`, `index_case.py`, `index_wraps.py` | The readers of the printed apparatus: glossary entries, and index lines (their levels by case and order, and entries printed over several lines) |
@@ -104,11 +104,11 @@ of the page in the vault. The character range still cites the exact span. A conc
 `sources` lists objects identified by `kind`. The `index` source owns its `locators`, including
 each printed page, its PDF page when known, and whether that page's folio was fitted.
 
-The five record families use `kn-ontology.*` at schema `1.0.0`. The book catalog's
-`read_current` dispatches them through the core catalog. Regenerate older ontology-family
-exports and re-render older vaults before feeding them to a current record reader. The
-migration test compares the complete normalized records from both planted books, including
-the records embedded in the profile and corpus vaults.
+The five record families use `kn-ontology.*`: term candidates at schema `1.0.0`, and the
+ontology, mappings, knowledge graph, and corpus graph at `2.0.0`. The book catalog's
+`read_current` dispatches them through the core catalog and refuses any other version.
+`tests/knowledge/test_record_snapshot.py` pins the complete records of both planted books,
+including the records embedded in the profile and corpus vaults.
 [Record 0069](../../records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md)
 
 A span is tainted when an unresolved token lies inside it, or when its block carries a block
@@ -468,7 +468,7 @@ counts. In Python, import `build_knowledge_graph` and `write_knowledge_graph` fr
 Turtle scheme. To read the JSON, use `BookKnowledgeGraph` in `kn_ontology.contracts.graph`
 or the [contract catalog](library-interface.md#record-contracts).
 
-The `kn-ontology.knowledge-graph` 1.0.0 record contains concepts, evidenced typed entities,
+The `kn-ontology.knowledge-graph` 2.0.0 record contains concepts, evidenced typed entities,
 structure nodes, and pages. Entity nodes come from acronym and nomenclature entries or
 parenthetical acronyms with resolved expansions. Their identity includes the printed
 definition, so two uses of the same symbol can differ. Repeated structure IDs have distinct

@@ -56,6 +56,8 @@ def _originals(plan: MergePlan, comparison: ScanComparison, files: Files) -> str
 
 def _vault(run: Path, digest: str, files: Files) -> str:
     validation = validation_path(run)
+    if validation is None:
+        raise ValueError("The run has no validated vault; render and validate it first")
     record = json.loads(validation.read_bytes())
     vault = validation.parent.parent
     if not record["ok"] or record["source"]["sha256"] != digest:

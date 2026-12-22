@@ -110,7 +110,7 @@ host.
 | Merged run | `test_the_merged_documents_are_new_parts_keyed_by_the_merged_scan` |
 | Case collisions, typed references, staging | `tests/knowledge_package/test_history.py` |
 | Another package version refused | `tests/knowledge_package/test_package.py`, the `old schema` case |
-| Gate commands | @GATE@ |
+| Gate commands | `make ci` passed every static gate and 1,119 tests |
 
 The knowledge record digests were re-pinned. A capture from the 2.0.0 code and the current one, with
 every key replaced by its canonical place, agreed on all 36 records. What differs is the keys, the
@@ -123,5 +123,6 @@ No real book was packaged here; `shared-key-release` does that.
 ## Handoff
 
 `make plan-status` before the work: 2 tasks, 2 agent and 0 human (CLEAR 1, RUN NEEDED 1).
-After: @AFTER@. `shared-key-scheme` stays `planned` until `shared-key-release` packages the
-owner's local run and the owner tags `v3.0.0`. KN Event Horizon's re-pin is its own work.
+After: 1 task, 1 agent and 0 human (RUN NEEDED 1). The later
+[release record](0092-shared-key-scheme-shared-key-release.md) packages the owner's local run and
+marks `shared-key-scheme` `shipped`. KN Event Horizon's re-pin is its own work.

@@ -36,19 +36,18 @@ def approval_dir(run_dir: Path) -> Path:
     return run_dir / APPROVAL_DIRNAME
 
 
-def validation_path(run_dir: Path) -> Path:
-    """The validation record of the run's vault, where it exists, else where it would be.
+def validation_path(run_dir: Path) -> Path | None:
+    """The validation record of the run's vault, or None when no vault there was validated.
 
-    Render writes the vault to `vault/<citation folder>/` by default. Any other vault under
-    `vault/` is found too.
+    Render writes the vault to `vault/<citation folder>/` by default, so that folder comes first.
+    Another folder under `vault/` is found too.
     """
-    root = run_dir / VAULT_DIRNAME
-    record = Path(METADATA_DIRNAME) / VALIDATION_FILENAME
+    pattern = f"*/{METADATA_DIRNAME}/{VALIDATION_FILENAME}"
+    records = sorted((run_dir / VAULT_DIRNAME).glob(pattern))
     identity = read_identity(run_dir)
-    # A run nothing has cited yet has no folder name to expect.
-    candidates = [root / (identity.folder_name if identity is not None else "") / record]
-    candidates.extend(sorted(root.glob(f"*/{record.as_posix()}")))
-    return next((path for path in candidates if path.is_file()), candidates[0])
+    named = identity.folder_name if identity is not None else None
+    cited = (path for path in records if path.parent.parent.name == named)
+    return next(cited, records[0] if records else None)
 
 
 def artifact_paths(run_dir: Path) -> dict[str, Path]:
@@ -68,7 +67,7 @@ def artifact_paths(run_dir: Path) -> dict[str, Path]:
     plan = merge_plan_of(run_dir)
     if plan is not None:
         found["merge-plan"] = plan
-    return {name: path for name, path in found.items() if path.is_file()}
+    return {name: path for name, path in found.items() if path is not None and path.is_file()}
 
 
 def artifact_digests(run_dir: Path, sample: list[SamplePage] | None = None) -> dict[str, str]:

@@ -113,5 +113,6 @@ that repository that stayed there point at its `main` branch.
 | 0089 | `recovery-release` | [0089-multi-scan-recovery-recovery-release](0089-multi-scan-recovery-recovery-release.md) |
 | 0090 | `adhoc` shared key scheme specification | [0090-adhoc-shared-key-scheme-specification](0090-adhoc-shared-key-scheme-specification.md) |
 | 0091 | `adopt-kn-ontology-keys` | [0091-shared-key-scheme-adopt-kn-ontology-keys](0091-shared-key-scheme-adopt-kn-ontology-keys.md) |
+| 0092 | `shared-key-release` | [0092-shared-key-scheme-shared-key-release](0092-shared-key-scheme-shared-key-release.md) |
 
-Next unused sequence is `0092`.
+Next unused sequence is `0093`.

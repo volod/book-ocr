@@ -6,18 +6,18 @@ scans and projected documents.
 
 ## Install
 
-The latest published tag is `v2.0.0`:
+The current release is `v3.0.0`:
 
 ```sh
-uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v2.0.0"
+uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v3.0.0"
 ```
 
 A consumer that locks its dependencies pins the tag as a uv git source:
-`book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v2.0.0" }` under
-`[tool.uv.sources]`. Check that `book-ocr info` reports `2.0.0` before switching a consumer.
-The [release notes](../../../releases/2.0.0.md) give the contract digests and the changes a
-consumer adopts from `1.0.0`. The current tree writes and reads only the `3.0.0` package and its
-contracts, described below and in the [unreleased notes](../../../releases/unreleased.md).
+`book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v3.0.0" }` under
+`[tool.uv.sources]`. Check that `book-ocr info` reports `3.0.0` before switching a consumer.
+The [release notes](../../../releases/3.0.0.md) give the contract digests and the changes a
+consumer adopts from `2.0.0`. The release writes and reads only the `3.0.0` package and its
+contracts, described below.
 
 The current build installs kn-ontology transitively using the Git tag `v3.0.0`. Consumers
 that import `kn_ontology` directly can use the following PEP 508 dependency.
@@ -29,7 +29,6 @@ kn-ontology @ git+https://github.com/volod/kn-ontology@v3.0.0
 uv rejects a conflicting Git reference. The tag's Python distribution reports `3.0.0`,
 which is the value recorded in the knowledge package manifest.
 [kn-ontology release](https://github.com/volod/kn-ontology/releases/tag/v3.0.0)
-[Import migration](../../../releases/1.0.0.md#ontology-library-imports)
 
 | Requirement | What it is |
 | --- | --- |
@@ -210,8 +209,8 @@ against its token, and `diagnostics.source_sha256` as the source PDF's digest), 
 ## Consumer verification
 
 The measured consumer baseline pins book-ocr `v1.0.0` at `a245dc9`. The owner will verify the
-2.0.0 pins in the consumer repositories after release. See the
-[2.0.0 migration checks](../../../releases/2.0.0.md#consumer-checks) and the
+3.0.0 pins in the consumer repositories after release. See the
+[3.0.0 consumer checks](../../../releases/3.0.0.md#consumer-checks) and the
 [1.0.0 consumer results](../../records/0074-kn-event-horizon-integration-book-ocr-release-finalization.md#consumer-migration-and-verification).
 
 **loc-lm-bench.** The [Stage 2 consumer](../../../design/spec.md#stage-2-loc-lm-bench-integration)
@@ -240,7 +239,7 @@ validation, projection, the planted ontology and graph through the API and CLI, 
 ontology vault profiles, knowledge package validation, and the native, raster, and mixed controls
 through the hybrid route, which needs Tesseract with English data on the host.
 [Adoption verification](../../records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
-[2.0.0 release build](../../records/0085-multi-scan-recovery-stage-5-implementation-audit.md#release-build)
+[3.0.0 release build](../../records/0092-shared-key-scheme-shared-key-release.md#release-build)
 
 The `project`, `render`, and `ontology` packages export their entry points lazily: importing any
 of their modules loads only what it needs. With eager exports, importing

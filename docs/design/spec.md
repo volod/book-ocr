@@ -1037,14 +1037,14 @@ closed-research register.
 ### Shared key scheme
 
 A consumer indexes book-ocr output beside records from other producers and joins them by
-identifier. book-ocr's document ID joins two 64-bit digest prefixes into a file name
-(`book-<16 hex>-<16 hex>.md`). kn-ontology evidence spans cite that ID, and KN Event Horizon
-stores it beside 64-character digests and its own keys. None of these values says what kind of
-record it names. A document's `revision_of` is inferred from files already in the output
-directory, so a text that returns to an earlier version has no single correct predecessor.
-Positional part indexes can also slide onto unrelated text when a part is inserted. Changing
-identifiers after consumers store them costs a migration in every store, so the next release fixes
-them once.
+identifier. Before `3.0.0`, book-ocr's document ID joined two 64-bit digest prefixes into a file
+name (`book-<16 hex>-<16 hex>.md`). kn-ontology evidence spans cited that ID, and KN Event Horizon
+stored it beside 64-character digests and its own keys. None of these values said what kind of
+record it named. A document's `revision_of` was inferred from files already in the output
+directory, so a text that returned to an earlier version had no single correct predecessor.
+Positional part indexes could also slide onto unrelated text when a part was inserted. Changing
+identifiers after consumers store them costs a migration in every store, so `3.0.0` fixes them
+once.
 
 kn-ontology `3.0.0` defines the system's identifier scheme in its specification section on keys,
 digests, and typed references and in its identifier specification page, which is normative here.
@@ -1240,7 +1240,7 @@ upstream before downstream.
 | 8 | `documentation-integrity` | shipped | Link, registry-plan, task-lane, metadata, ordering, prerequisites, forward-language, and closed-research register checks pass over fixtures and the repository tree | [Documentation checks](../guide/development.md#documentation-checks) |
 | 9 | `document-citation` | shipped | On synthetic editions in Latin, Cyrillic, and Han script with planted title, copyright, and structured bibliographic pages, every scan that holds them gets its planted citation and a misread ISBN is rejected; every pair among complete, front-matter-less, repeating, extended, fragment, misread, second-edition, and unrelated scans gets its planted relation, with proven edition differences reported as other editions and no unrelated pair read as the same edition or text; two scans of one edition share at least two text-key tokens in at least 95% of seeded trials and unrelated pairs never do; the identity record repeats byte for byte; unverified local-model values, stale or bad-checksum agent proposals, and image-only values without operator acceptance are refused; every corpus document opens with its extended name with its recovered text and offsets unchanged after it; every note of the vault that has properties, the SKOS scheme, corpus sidecar, scan-condition record, package manifest, and multi-scan record carries the result's citation, the vault folder has its planted name, the vault re-renders byte for byte, and the package verifies at 2.1.0 | [Document citation](../impl/current/book-recovery/citation.md) |
 | 10 | `multi-scan-recovery` | shipped | On a synthetic edition recovered from two generated scans with known ground truth, the comparison keys every page to its planted slot, counts a repeated page once, reports each scan's planted gaps, and recommends the planted choice (merge when each scan alone holds content, the complete scan otherwise); the merged run holds every planted slot once in printed order from its planted winner, reuses every recognition stage from the inputs, and recovers the planted text; a scripted approval session writes a valid record bound to the artifact digests, refuses approval over a failing check without a stated override, folds in an agent verdict file, and turns stale when the artifact changes | [Multi-scan recovery](../impl/current/book-recovery/multi-scan.md) |
-| 11 | `shared-key-scheme` | planned | G1 to G4 pass for `bdoc`, `book`, and `bpub`; the synthetic book's parts, revisions, and publications use kn-ontology `3.0.0` keys with exact bytes, segmentation, and an explicit history; package references validate; the package verifies at `3.0.0` | - |
+| 11 | `shared-key-scheme` | shipped | G1 to G4 pass for `bdoc`, `book`, and `bpub`; the synthetic book's parts, revisions, and publications use kn-ontology `3.0.0` keys with exact bytes, segmentation, and an explicit history; package references validate; the package verifies at `3.0.0` | [Knowledge package](../impl/current/book-recovery/knowledge-package.md), [corpus projection](../impl/current/book-recovery/corpus-projection.md#document-keys) |
 
 ## Extending This Specification
 

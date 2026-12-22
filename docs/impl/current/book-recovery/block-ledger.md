@@ -202,8 +202,7 @@ furniture inside a body region stays its own block. A boxed aside
 (`aside`, `sidebar`, `text-box`, `boxed`, `boxed-text`) is `unknown`. A bare integer in the top
 or bottom 12 percent of the page, owned by no region, is a `page-number`.
 
-`paragraph` is false unless the block kept a structural region. The field is optional on
-contract 1.0.0 and defaults to false, so a ledger written before it still validates. The
+`paragraph` is false unless the block kept a structural region. The
 [flow builder](structure-and-rendering.md#logical-content-flow) joins consecutive body lines
 in one column into a run. A block with `paragraph` true joins the next body line only when its
 text ends in a hyphen. A passage that stops mid-sentence then joins the passage that finishes

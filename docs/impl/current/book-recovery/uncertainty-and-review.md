@@ -201,7 +201,7 @@ engine, then variant. For a whole block it is the strongest other reading whose 
 ## The review queue
 
 `book-ocr review-queue` reads a finished resolve and writes the queue, manifest, and crops. `review/queue.json`
-(`book-ocr.review-queue` 1.0.0) is the workbench ledger. `metadata/quality_manifest.json`
+(`book-ocr.review-queue` 2.0.0) is the workbench ledger. `metadata/quality_manifest.json`
 (`book-ocr.quality-manifest` 1.0.0) lists the OCR uncertainty spans, one page per configured page,
 and its `counts` equal the rows. Each page also carries `coverage`: `read`, `blank`, `omission`,
 or `failed`. Each crop is `review/<block-id>-s<start>-<end>.png`: the block region padded by 16
@@ -364,8 +364,8 @@ that has no page manifest keeps a missing or drifted queue as a warning.
 ## Contracts
 
 The resolution families, each at `1.0.0` with no older form, live in
-`src/book_ocr/contracts/resolve.py`. The queue and the manifest live in
-`src/book_ocr/contracts/review.py`, also at `1.0.0`.
+`src/book_ocr/contracts/resolve.py`. The queue, at `2.0.0`, and the manifest, at `1.0.0`, live in
+`src/book_ocr/contracts/review.py`.
 
 | Family | File |
 | --- | --- |

@@ -55,7 +55,7 @@ leaves alone:
 
 ```sh
 rsync -a --delete --exclude '.obsidian/' --exclude '_workbench/' \
-  <run-dir>/book/<book-slug>/ <review-dir>/
+  <run-dir>/vault/<book-slug>/ <review-dir>/
 ```
 
 Repeat the `rsync` after each re-render. Your notes live in `<review-dir>/_workbench/`.

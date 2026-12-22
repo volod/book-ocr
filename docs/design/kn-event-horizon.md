@@ -45,8 +45,9 @@ records to the `kn-ontology` namespace. KN pins the eight final digests and pack
 `2.0.0` from book-ocr `v1.0.0`. The [shared key scheme](spec.md#shared-key-scheme) moves the package
 to schema `3.0.0`: documents are named by `book` keys, and the corpus gains
 `publication-history-<source-sha256>.json` (`book-ocr.publication-history`), which tells an importer
-which revision follows which, and `segmentation-<sha256>.json` (`book-ocr.segmentation`). Re-pinning
-to it is KN's own task.
+which revision follows which, and `segmentation-<sha256>.json` (`book-ocr.segmentation`). The
+[3.0.0 release notes](../releases/3.0.0.md#contracts-a-consumer-pins) list the digests. Re-pinning
+to them is KN's own task.
 
 The package bytes are deterministic: sorted members, canonical JSON, and a ZIP whose entries
 are stored uncompressed with fixed timestamps and modes, since deflate output varies across
