@@ -155,7 +155,7 @@ and `tests/testing/test_consumer_fixtures.py` (the fixture read through public n
 host path in any member), and `tests/knowledge_package/test_seams.py` (every evidence and citation
 anchor opens in a vault from the same run, a resolved decision publishes a new package, a run
 export rebuild leaves the package alone, and a member dropped from its own manifest is refused;
-[audit record](../../records/0057-kn-event-horizon-integration-stage-3-implementation-audit.md)).
+[audit record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0057-kn-event-horizon-integration-stage-3-implementation-audit.md)).
 
 ## Evidence
 
@@ -179,5 +179,5 @@ entry, and an 86 MB ZIP that verifies in 6 s. Two first publications and one tha
 history had the same package SHA-256. A republication whose package SHA-256 moves without a change
 to the run, the options, or the history would overturn the determinism result.
 
-[Package record](../../records/0054-kn-event-horizon-integration-book-kn-knowledge-package.md),
+[Package record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0054-kn-event-horizon-integration-book-kn-knowledge-package.md),
 [3.0.0 release record](../../records/0092-shared-key-scheme-shared-key-release.md)

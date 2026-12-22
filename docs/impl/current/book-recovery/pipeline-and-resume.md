@@ -139,7 +139,7 @@ It also checks for short missed lines below the figure size threshold. Candidate
 the rendered page's coordinate frame. A new run with `BOOK_REUSE_FROM` can reuse committed
 renders from the previous hybrid version while rebuilding affected stage outputs.
 
-The [hybrid task record](../../records/0034-scanned-book-recovery-book-hybrid-pdf-recovery.md)
+The [hybrid task record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0034-scanned-book-recovery-book-hybrid-pdf-recovery.md)
 documents the paired controls, interrupted publication, and the run on the frozen handbook pilot.
 The [full hybrid runs](full-run-evidence.md#full-hybrid-cpu-run) cover all 1,067 pages of the
 handbook and include the visual precision comparison.

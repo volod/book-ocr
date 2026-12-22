@@ -183,7 +183,7 @@ Turtle under `ontology-profile`. `book-ocr validate-corpus` reconstructs hub not
 nested books. `book-ocr validate-package` requires the sole SKOS scheme to carry exactly the
 manifest's citation and checks that the identity member, the scan condition, and the documents and
 their sidecars agree with the manifest.
-[Knowledge-view acceptance](../../records/0083-document-citation-document-citation-knowledge-views.md)
+[Knowledge-view acceptance](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0083-document-citation-document-citation-knowledge-views.md)
 
 The multi-scan approval reads validation from `vault/<folder name>/`, or from another vault folder
 under `vault/`.

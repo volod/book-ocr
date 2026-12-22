@@ -160,7 +160,7 @@ deliberate change.
 The rename invalidates every extraction-era run's stage keys, including render. Start a fresh
 run and regenerate its exports. Resume refuses an old config, and the reuse index skips old
 stage records. Consumers can adopt the public models and marker regex when they update their
-dependency pin. [Namespace record](../../records/0032-scanned-book-recovery-book-contract-namespace.md)
+dependency pin. [Namespace record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0032-scanned-book-recovery-book-contract-namespace.md)
 
 ## Test fixtures for consumers
 
@@ -238,7 +238,7 @@ installed API and CLI: recovery with an interruption and resume, review, the vau
 validation, projection, the planted ontology and graph through the API and CLI, all four
 ontology vault profiles, knowledge package validation, and the native, raster, and mixed controls
 through the hybrid route, which needs Tesseract with English data on the host.
-[Adoption verification](../../records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
+[Adoption verification](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
 [3.0.0 release build](../../records/0092-shared-key-scheme-shared-key-release.md#release-build)
 
 The `project`, `render`, and `ontology` packages export their entry points lazily: importing any
@@ -248,5 +248,5 @@ failed in an import cycle the test suite's own import order hid. `tests/test_pub
 imports each public entry module first in a fresh interpreter.
 
 The baseline wheel, contract, and consumer parity measurements are recorded with their
-acceptance boundaries. [Extraction record](../../records/0030-scanned-book-recovery-book-recovery-library-extraction.md)
-[Extraction audit](../../records/0031-scanned-book-recovery-book-ocr-library-extraction-audit.md)
+acceptance boundaries. [Extraction record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0030-scanned-book-recovery-book-recovery-library-extraction.md)
+[Extraction audit](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0031-scanned-book-recovery-book-ocr-library-extraction-audit.md)

@@ -7,9 +7,9 @@ The pilot measures recognition quality.
 
 The contract is the full-run sentence of
 [scanned book recovery](../../../design/spec.md#scanned-book-recovery). The task records cover
-the [eleven-page rehearsal](../../records/0027-scanned-book-recovery-book-synthetic-book-end-to-end.md)
-and the [publication audit](../../records/0028-scanned-book-recovery-book-publication-and-resume-audit.md).
-The [target-run record](../../records/0029-scanned-book-recovery-book-full-run-on-the-target-scan.md)
+the [eleven-page rehearsal](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0027-scanned-book-recovery-book-synthetic-book-end-to-end.md)
+and the [publication audit](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0028-scanned-book-recovery-book-publication-and-resume-audit.md).
+The [target-run record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0029-scanned-book-recovery-book-full-run-on-the-target-scan.md)
 tracks the provisional handbook profile and its acceptance gates.
 
 ## Where it lives
@@ -78,7 +78,7 @@ why, and the index line for `transfer` is printed 11 on PDF page 4. Every citati
 reference sidecar, and metadata sidecar parses by the export contracts alone, and every marker
 offset is a marker token. Ingesting this book, page provenance on every chunk, and refusing a gold
 span over the unresolved marker are tested at the consumer boundary.
-[Extraction record](../../records/0030-scanned-book-recovery-book-recovery-library-extraction.md)
+[Extraction record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0030-scanned-book-recovery-book-recovery-library-extraction.md)
 
 The reviewer enters the disputed digit. Resume, re-render, and re-validate change one content
 file, the section that holds that page, and that page's review crop. The re-projection writes one
@@ -126,7 +126,7 @@ unresolved.
 In the recorded consumer ingestion check, the local-only projection yielded 60 fixed
 180-character chunks from three documents, each with scan provenance. All 296 citation rows
 led to existing vault anchors after the repair.
-[Publication audit record](../../records/0028-scanned-book-recovery-book-publication-and-resume-audit.md)
+[Publication audit record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0028-scanned-book-recovery-book-publication-and-resume-audit.md)
 Previously, 54 rows from PDF page 30 pointed at a missing anchor in its second note. At caps of
 200, 500, 1,000, and 12,000 characters, the vault and corpus selected the same 60, 26, 13, and 3
 note paths respectively. At the smallest cap, the pre-fix layouts selected 66 and 64 paths.
@@ -348,9 +348,11 @@ structure for MathJax 3, table structure, embeds, and next/previous reciprocity 
 vault. The `#page=` link form rests on the owner's own check in Obsidian 1.15.1. A MathJax
 render, an Obsidian release that handles `#page=` differently, or a re-render that changes a
 checked note would reopen the affected items. The paragraph splits at note boundaries
-([record 0059](../../records/0059-scanned-book-recovery-book-note-boundary-continuity.md)) and
+([record 0059](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0059-scanned-book-recovery-book-note-boundary-continuity.md))
+and
 the unrecognized chapter headings
-([record 0060](../../records/0060-scanned-book-recovery-book-chapter-heading-recovery.md)) that
+([record 0060](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0060-scanned-book-recovery-book-chapter-heading-recovery.md))
+that
 the checklist round found are fixed.
 
 ## Full hybrid CPU run
@@ -387,7 +389,7 @@ The review queue has 9,637 unreadable entries with crops. All 7,475 removed figu
 have an exact-coordinate match to a marker and crop in the vault and queue. Vault validation
 reported zero findings. Curved table rules and joined print can still produce false positives,
 as on PDF page 633. The
-[visual precision record](../../records/0038-scanned-book-recovery-book-hybrid-scan-visual-precision.md)
+[visual precision record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0038-scanned-book-recovery-book-hybrid-scan-visual-precision.md)
 holds the page-level checks. The release profile still waits on the pilot reference.
 
 The second audit pass on 2026-11-29 took the version 5 run through publication on the same CPU,

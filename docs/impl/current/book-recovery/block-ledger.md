@@ -257,8 +257,4 @@ What would overturn the page-300 reading: a render whose long side is under 1000
 coordinate rule would then be untested on this page), or a RapidOCR build that stops returning
 quads in pixel space. What would overturn the pilot-page merge: a structural region that contains
 two tighter regions and is itself one paragraph (the container rule would drop it), or a cell
-whose width is less than half inside its table (it would stay a separate line). The task records
-are
-[0006](../../records/0005-scanned-book-recovery-book-block-ledger-and-engine-adapters.md)
-and
-[0021](../../records/0020-scanned-book-recovery-book-paragraph-reading-recovery.md).
+whose width is less than half inside its table (it would stay a separate line).

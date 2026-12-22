@@ -11,7 +11,7 @@ beside the error rates. The report has no field that folds them into one number.
 
 The harness does not read a scan and does not produce a reference. The 1,067-page target handbook's
 frozen pilot has an accepted reference
-([record 0050](../../records/0050-scanned-book-recovery-book-pilot-reference-transcription.md)).
+([record 0050](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0050-scanned-book-recovery-book-pilot-reference-transcription.md)).
 `book-ocr compare` chooses a pipeline from those scores once every pilot page is accepted
 ([pilot comparison](tool-selection.md#pilot-comparison)). Operator usage is the
 [book-ocr guide](../../../guide/usage.md#score).
@@ -439,11 +439,6 @@ transcription of the scan. A later score of this slice against the same adopted 
 mapped folios that moves the resolved character error off 0, or the resolved printed-page
 accuracy off 1, overturns it.
 
-The harness record is
-[0008](../../records/0007-scanned-book-recovery-book-recovery-quality-metrics.md).
-The resolved-lane record is
-[0018](../../records/0017-scanned-book-recovery-book-resolved-pipeline-scoring.md).
-
 ## Pilot input audit
 
 The audit gates the source, image variants, original-frame crops, class routing, and scoring
@@ -500,6 +495,3 @@ verified transcription.
 A replay that changes the source checksum, any page record or class count, or a fixture that
 loses its edge crop or conflates order with glyph damage reopens the corresponding audit gate.
 Engine selection still depends on the human-verified pilot transcription.
-
-The audit record is
-[0019](../../records/0018-scanned-book-recovery-book-input-and-pilot-audit.md).

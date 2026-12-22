@@ -49,7 +49,7 @@ their own page citations and vault anchors, and the errata's printed-page refere
 the earlier page. Rejecting the flag survives resume and rebuild, leaves the OCR decision
 file absent, and supplies no new ontology relationship. The usage guide explains separate
 publisher errata sheets and edition-specific citation.
-[Handbook review](0063-pdf-source-ontology-book-ontology-vault-review.md)
+[Handbook review](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md)
 
 The fixes landed in book-ocr. The audit used the published kn-ontology tag `v1.0.0`,
 `c14010b8456a58061c14a8d994dee3b37f655c61`, and also ran CI in the local development
@@ -97,7 +97,8 @@ invocations exited 1. The SKOS tests failed against the original verifier before
 
 Run on 2026-12-07 on x86-64 Linux with Python 3.12.16 and uv 0.13.7. The replay used the
 two six-page planted books, prepared runs, and reference schemes from
-[record 0069](0069-kn-ontology-extraction-kn-ontology-record-contracts.md). The source-typo
+[record 0069](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md).
+The source-typo
 case used synthetic text. The audit ran no model or GPU stage and used the earlier handbook
 review as reference evidence.
 

@@ -73,7 +73,8 @@ Repeat the `rsync` after each re-render. Your notes live in `<review-dir>/_workb
 ## 4. Read and audit the book
 
 These checks work on every vault today and form the
-[Obsidian acceptance](../impl/records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md) checklist.
+[Obsidian acceptance](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md)
+checklist.
 
 | What to open | What to check |
 | --- | --- |
@@ -231,7 +232,7 @@ appears, inspect the cited broader links that would form a cycle in the dictiona
 
 On each concept note, verify that the definition matches the printed text, every evidence link
 opens the cited span, and each relationship agrees with its source. The
-[ontology vault review](../impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md)
+[ontology vault review](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md)
 records plugin behavior alongside those verdicts.
 
 ## Browse a cross-book corpus
@@ -267,8 +268,9 @@ checklists, with the Obsidian and plugin versions it ran.
 
 For the aerospace handbook the agent drew the checklists, audited the content against the
 scan, and checked every item against the files
-([record 0058](../impl/records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md),
-[record 0063](../impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md)), so a
+([record 0058](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md),
+[record 0063](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md)),
+so a
 review in the app is about what the app shows: `samples/aerospace-engineering/obsidian-app-checklist.json`
 (page links, math, tables, embeds, navigation, cross-references, markers) and
 `samples/aerospace-engineering/ontology-view-checklist.json` (the profile and plugin views). The
