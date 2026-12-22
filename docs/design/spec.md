@@ -1034,6 +1034,132 @@ Negative result. If whole-page selection cannot beat the better single scan on t
 edition, the capability ships only the comparison. The merge question then goes to the
 closed-research register.
 
+### Shared key scheme
+
+A consumer indexes book-ocr output beside records from other producers and joins them by
+identifier. Before `3.0.0`, book-ocr's document ID joined two 64-bit digest prefixes into a file
+name (`book-<16 hex>-<16 hex>.md`). kn-ontology evidence spans cited that ID, and KN Event Horizon
+stored it beside 64-character digests and its own keys. None of these values said what kind of
+record it named. A document's `revision_of` was inferred from files already in the output
+directory, so a text that returned to an earlier version had no single correct predecessor.
+Positional part indexes could also slide onto unrelated text when a part was inserted. Changing
+identifiers after consumers store them costs a migration in every store, so `3.0.0` fixes them
+once.
+
+kn-ontology `3.0.0` defines the system's identifier scheme in its specification section on keys,
+digests, and typed references and in its identifier specification page, which is normative here.
+book-ocr adopts that release and the scheme without exceptions, and registers three kinds in its
+range, `0x100` to `0x1FF`, all in layout P:
+
+| Kind | Label | Recipe | Meaning |
+| --- | --- | --- | --- |
+| Document part | `bdoc` | `source_sha256` (digest), `segmentation_sha256` (digest), `node_id` (string), `part_index` (integer) | One content part of one scan under one segmentation |
+| Document revision | `book` | `document` (a `bdoc` key), `text_sha256` (digest of the exact published bytes) | One exact published text of a part |
+| Publication | `bpub` | `document` (a `bdoc` key), `history_id` (string), `revision` (a `book` key), `previous` (a `bpub` key, omitted for a first publication) | One occurrence of a revision in a named history of its part |
+
+These rules follow:
+
+- **Segmentation.** `segmentation_sha256` is the digest of a registered canonical descriptor of the
+  structure and segmentation: the ordered assignment of source block identities and split
+  boundaries to parts. It excludes rendered text, the citation, the licence, and run metadata. The
+  descriptor and its derivation version are retained. `part_index` is the zero-based ordinal within
+  its node under that segmentation. A correction that keeps the segmentation keeps the part key. A
+  changed segmentation starts new part histories and records explicit continuity relations, so an
+  inserted part never takes another part's key or history.
+- **Codecs.** The document key is the revision key's text form, `book-<32 hex>`. The file name is
+  the document key plus `.md`, and the member path is `corpus/` plus the file name. References
+  carry the document key, never a file name or path. A file-name adapter reads current names
+  and refuses any other form, including a `2.x` identifier.
+- **Exact bytes.** Identical complete pinned inputs give identical member and package bytes. Those
+  inputs are the projection settings, history, citation, rights and run metadata, contracts,
+  registry snapshot, and rendering versions. Every generated text member is UTF-8 without a BOM,
+  with LF line endings and a declared final-newline policy. Digests cover the exact bytes
+  published. A correction changes only the affected part when the segmentation and all other
+  rendered bytes are unchanged; otherwise each changed part takes the revision or positional
+  transition its changed inputs require.
+- **History.** Each publication belongs to one part and one named history. The default history ID
+  is a registered fixed value per part, and a new independent history needs an explicit history ID.
+  The history is an explicit input to projection and package builds: the previous package's history
+  member, or none for a first publication. It is never inferred from a directory listing.
+  - An unchanged head revision reuses its publication.
+  - A changed revision appends exactly one publication, also when it restores an earlier revision.
+  - A revision belongs to the named part, and a predecessor belongs to the same part and history.
+  - Verification requires one root and one head per history, complete predecessor closure, no
+    cycles, and no forks.
+  - Publication compares and swaps the expected head.
+  - A build without prior history may start a new history or reproduce a verified first
+    publication. It never silently resets an existing history.
+- **Evidence.** Evidence spans cite the document key and a half-open range of zero-based Unicode
+  scalar offsets in the decoded published document, front matter included. A span is a positional
+  locator, not a content-keyed record.
+- **Merged runs.** A multi-scan merged run has its own source checksum, so its documents are new
+  document parts. The merge plan and the scan-condition record link them to their input scans.
+  Continuity of an edition across scans is a consumer's decision, never a key.
+- **Citations.** A source citation stays out of every recipe. It enters a projected document's
+  bytes as the printed title, so a citation change makes new revisions and publications for each
+  part whose bytes change. Logical identities stay unchanged.
+- **Typed references.** Every reference in a package record declares the kinds it accepts, and
+  package verification refuses a reference of another kind.
+- **Integrity digests.** These keep the full SHA-256: the source checksum, the manifest's member
+  digests, contract schema digests, stage cache keys, parameter digests, and approval artifact
+  digests. Block IDs, structure node IDs, printed-page locators, run IDs, and asset names keep their
+  form. The licence class never enters a key.
+- **Paths.** Member paths derived from keys are lowercase ASCII. A package with two members that
+  differ only by case is refused before writing and when read.
+- **Staging.** A package build stages in a writer-specific location and publishes only a complete,
+  verified package.
+- **Package versions.** The knowledge package moves to schema `3.0.0`. It names the kn-ontology
+  `3.0.0` contract digests and the registry snapshot digest, and carries the history member and the
+  segmentation descriptors. The export contracts move to their next major versions. Reviewed
+  production vectors for `bdoc`, `book`, and `bpub` exist before the release tag.
+- **One version.** The release writes and reads only package schema `3.0.0` and the current version
+  of each contract. No data from an earlier version is kept, so there is no migration tool, no
+  crosswalk, and no reader of an earlier package, record, or document ID. A package or record of
+  another version is refused, and its producer writes it again from the run.
+
+Corner cases:
+
+| Case | Required behavior |
+| --- | --- |
+| The same book projected twice with identical pinned inputs | Same keys, file names, history, and package bytes |
+| A projection on Windows and on Linux, or from CRLF input | Same bytes, because files are written as UTF-8 with LF |
+| One part's text corrected with an unchanged segmentation | New revision and publication for that part only |
+| A text corrected and then restored | Two revisions and three publications, each chained to its predecessor |
+| The unchanged head supplied again | No new publication |
+| Two publications claiming one predecessor | Refused |
+| A predecessor from another part or history | Refused |
+| A package build without the previous history for an existing history | Refused; never a silent reset |
+| A first part inserted before existing parts | New segmentation: new part keys, explicit continuity relations, no inherited history |
+| Two parts with identical text in one book | Different document parts |
+| The same text in two different books | Different keys, because `source_sha256` differs |
+| A citation changed | New revisions for the parts whose bytes change |
+| Front matter shifts offsets | Offsets count the front matter; each evidence substring opens at them |
+| Supplementary characters in a span | Offsets count Unicode scalar values |
+| A merged run built from two scans | New document parts keyed by the merged checksum |
+| A package of another schema version | Refused, naming both versions |
+| A `2.x` document ID in a typed reference | Refused |
+| Two members differing only by case | Refused |
+| A package reference of the wrong kind | Refused by package verification |
+| An unknown future kind code | Refused in typed fields |
+
+Boundary. book-ocr does not choose a consumer's storage. Recognition, review, rendering, and vault
+file names change only where an identifier value appears. The package keeps its ZIP container
+form. Moving a consumer's pin and importing the new package is that consumer's work.
+
+Evaluation. G1 to G4 of the identifier specification pass for `bdoc`, `book`, and `bpub`, with
+reviewed positive and negative vectors. On the synthetic book:
+
+- every document ID is a valid `book` key, and every key reproduces from its recipe with
+  kn-ontology's key function;
+- a resumed run and a CRLF-convention run reproduce the file names, history, and package bytes;
+- every corner case above has a test, including the corrected-then-restored text and the inserted
+  first part;
+- every typed reference validates, and the package verifies at `3.0.0`.
+
+Negative result: if a document identity needs
+a book-specific type in kn-ontology's interface, document IDs stay producer-native and the question
+goes to the closed-research register.
+
 ### Boundary
 
 This capability does not acquire, purchase, or redistribute books, and it makes no licence
@@ -1114,6 +1240,7 @@ upstream before downstream.
 | 8 | `documentation-integrity` | shipped | Link, registry-plan, task-lane, metadata, ordering, prerequisites, forward-language, and closed-research register checks pass over fixtures and the repository tree | [Documentation checks](../guide/development.md#documentation-checks) |
 | 9 | `document-citation` | shipped | On synthetic editions in Latin, Cyrillic, and Han script with planted title, copyright, and structured bibliographic pages, every scan that holds them gets its planted citation and a misread ISBN is rejected; every pair among complete, front-matter-less, repeating, extended, fragment, misread, second-edition, and unrelated scans gets its planted relation, with proven edition differences reported as other editions and no unrelated pair read as the same edition or text; two scans of one edition share at least two text-key tokens in at least 95% of seeded trials and unrelated pairs never do; the identity record repeats byte for byte; unverified local-model values, stale or bad-checksum agent proposals, and image-only values without operator acceptance are refused; every corpus document opens with its extended name with its recovered text and offsets unchanged after it; every note of the vault that has properties, the SKOS scheme, corpus sidecar, scan-condition record, package manifest, and multi-scan record carries the result's citation, the vault folder has its planted name, the vault re-renders byte for byte, and the package verifies at 2.1.0 | [Document citation](../impl/current/book-recovery/citation.md) |
 | 10 | `multi-scan-recovery` | shipped | On a synthetic edition recovered from two generated scans with known ground truth, the comparison keys every page to its planted slot, counts a repeated page once, reports each scan's planted gaps, and recommends the planted choice (merge when each scan alone holds content, the complete scan otherwise); the merged run holds every planted slot once in printed order from its planted winner, reuses every recognition stage from the inputs, and recovers the planted text; a scripted approval session writes a valid record bound to the artifact digests, refuses approval over a failing check without a stated override, folds in an agent verdict file, and turns stale when the artifact changes | [Multi-scan recovery](../impl/current/book-recovery/multi-scan.md) |
+| 11 | `shared-key-scheme` | shipped | G1 to G4 pass for `bdoc`, `book`, and `bpub`; the synthetic book's parts, revisions, and publications use kn-ontology `3.0.0` keys with exact bytes, segmentation, and an explicit history; package references validate; the package verifies at `3.0.0` | [Knowledge package](../impl/current/book-recovery/knowledge-package.md), [corpus projection](../impl/current/book-recovery/corpus-projection.md#document-keys) |
 
 ## Extending This Specification
 

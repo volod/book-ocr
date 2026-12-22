@@ -6,30 +6,29 @@ scans and projected documents.
 
 ## Install
 
-Install the published `v2.0.0` tag:
+The current release is `v3.0.0`:
 
 ```sh
-uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v2.0.0"
+uv pip install "book-ocr @ git+https://github.com/volod/book-ocr@v3.0.0"
 ```
 
 A consumer that locks its dependencies pins the tag as a uv git source:
-`book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v2.0.0" }` under
-`[tool.uv.sources]`. Check that `book-ocr info` reports `2.0.0` before switching a consumer.
-The [release notes](../../../releases/2.0.0.md) give the contract digests and the changes a
-consumer adopts from `1.0.0`.
+`book-ocr = { git = "https://github.com/volod/book-ocr", tag = "v3.0.0" }` under
+`[tool.uv.sources]`. Check that `book-ocr info` reports `3.0.0` before switching a consumer.
+The [release notes](../../../releases/3.0.0.md) give the contract digests and the changes a
+consumer adopts from `2.0.0`. The release writes and reads only the `3.0.0` package and its
+contracts, described below.
 
-The current build installs kn-ontology transitively using the Git tag `v2.0.0`. Consumers
+The current build installs kn-ontology transitively using the Git tag `v3.0.0`. Consumers
 that import `kn_ontology` directly can use the following PEP 508 dependency.
 
 ```text
-kn-ontology @ git+https://github.com/volod/kn-ontology@v2.0.0
+kn-ontology @ git+https://github.com/volod/kn-ontology@v3.0.0
 ```
 
-uv rejects a conflicting Git reference. The tag's Python distribution reports `2.0.0`,
-which is the value recorded in the knowledge package manifest. The `v1.0.0` tag reported
-`0.1.0`, so read the version from the distribution, not from the tag.
-[kn-ontology release](https://github.com/volod/kn-ontology/releases/tag/v2.0.0)
-[Import migration](../../../releases/1.0.0.md#ontology-library-imports)
+uv rejects a conflicting Git reference. The tag's Python distribution reports `3.0.0`,
+which is the value recorded in the knowledge package manifest.
+[kn-ontology release](https://github.com/volod/kn-ontology/releases/tag/v3.0.0)
 
 | Requirement | What it is |
 | --- | --- |
@@ -118,14 +117,17 @@ These modules provide the data a consumer reads when ingesting a projection.
 
 | Module | What a consumer reads |
 | --- | --- |
+| `book_ocr.contracts.keys` | The document, part, and publication kinds, the registry snapshot (`KEYS`, `REGISTRY`), and `document_key`, which reads a [document key](corpus-projection.md#document-keys) from a file name |
+| `book_ocr.contracts.publication`, `book_ocr.contracts.segmentation` | `PublicationHistory` (`book-ocr.publication-history` 1.0.0) and `Segmentation` (`book-ocr.segmentation` 1.0.0) |
 | `book_ocr.contracts.projection` | The sidecar suffixes (`.citations.json`, `.references.json`, `.metadata.json`), `PdfCitations` and its page record, the redistribution classes, and `BOOK_OCR_PARSER` for recovered-book citations |
 | `book_ocr.contracts.structure` | `ITEM_KINDS`, the technical reference kinds (figure, table, equation) |
-| `book_ocr.contracts.references` | `BookReferences` (`book-ocr.references` 1.1.0) carries printed citations, index lines, and hierarchy place; a page mapped through a fitted folio is marked `fitted` |
-| `book_ocr.contracts.scan_condition` | `ScanCondition` (`book-ocr.scan-condition` 1.0.0), the projection's `scan-condition-<source-sha256>.json`: each page the scan repeats with its first copy, each run of printed pages it lacks with the contents chapters inside, and the other [scan and book defects](scan-defects.md), with `DEFECT_KINDS` and `INFO_KINDS` ([fields](corpus-projection.md#scan-condition)) |
+| `book_ocr.contracts.references` | `BookReferences` (`book-ocr.references` 2.0.0) carries printed citations, index lines, and hierarchy place; a page mapped through a fitted folio is marked `fitted` |
+| `book_ocr.contracts.scan_condition` | `ScanCondition` (`book-ocr.scan-condition` 2.0.0), the projection's `scan-condition-<source-sha256>.json`: each page the scan repeats with its first copy, each run of printed pages it lacks with the contents chapters inside, and the other [scan and book defects](scan-defects.md), with `DEFECT_KINDS` and `INFO_KINDS` ([fields](corpus-projection.md#scan-condition)) |
 | `book_ocr.contracts.markers` | `MARKER` matches `{{book-ocr-marker:<reason>:<block-id>:<start>-<end>}}` and `MARKER_REASONS` enumerates reasons a consumer can apply in its gold-span policy |
 | `book_ocr.contracts.catalog` | `read_current(record)` and the JSON Schema of every record family |
 
-The citation sidecar keeps `llb.pdf-citations` 1.0.0, the shared PDF text-lane record. This lets
+The citation sidecar is `llb.pdf-citations` 2.0.0, the shared PDF text-lane record. Its
+`doc_id` is a document key when the parser is `book-ocr` and a file name otherwise. This lets
 the same citation reader load page offsets from either lane. The metadata sidecar carries the
 operator-declared class as `licence` for the consumer's egress gate.
 
@@ -133,19 +135,19 @@ operator-declared class as `licence` for the consumer's egress gate.
 
 Every durable record a run writes is a strict, frozen pydantic model with a `schema_id` and a
 `schema_version`, registered in `src/book_ocr/contracts/catalog.py`: the run configuration, stage
-record, page manifest, page signals, variant manifest, page classes, pilot selection, block
-ledger, correction overlay, resolved page, model corrections, reviewer decisions, review queue,
-quality manifest, document structure, the four pilot-review records (review manifest, page
-revision, agent check, and acceptance), the projected references, the book ontology,
-term candidates, reference taxonomy mappings, the book and corpus graphs, the knowledge
-package and its review summary, the scan condition, the shared page-citation record, the
-scan comparison, merge plan, scan approval and its agent verdicts, and the document identity,
-content anchors, identity declarations, and identity proposal.
-Five of the 37 families come from `kn_ontology.contracts.catalog` and use
-`kn-ontology.<family>` at schema `1.0.0`. The package manifest is at `2.1.0`. The pilot
-acceptance, projected references, and scan condition are at `1.1.0`. All other families are
-at `1.0.0`. The catalog still reads package `2.0.0` and scan condition `1.0.0` against their
-pinned schema digests.
+record, page manifest, page signals, variant manifest, page classes, pilot selection, block ledger,
+correction overlay, resolved page, model corrections, reviewer decisions, review queue, quality
+manifest, document structure, the four pilot-review records (review manifest, page revision, agent
+check, and acceptance), the projected references, the book ontology, term candidates, reference
+taxonomy mappings, the book and corpus graphs, the knowledge package and its review summary, the
+publication history and segmentation, the scan condition, the shared page-citation record, the scan
+comparison, merge plan, scan approval and its agent verdicts, and the document identity, content
+anchors, identity declarations, and identity proposal.
+Five of the 39 families come from `kn_ontology.contracts.catalog`. The package manifest is at
+`3.0.0`. The ontology, taxonomy mappings, knowledge graph, corpus graph, projected references,
+page-citation record, scan condition, and review queue are at `2.0.0`, and the pilot acceptance
+is at `1.1.0`. All other families are at `1.0.0`. Each family has one version: the catalog, the
+package reader, and a resume refuse any other.
 
 Each schema URN is `urn:<namespace>:artifact-contract:<schema_id>:<version>`. The namespace
 is the first segment of the schema ID: `book-ocr`, `kn-ontology`, or `llb` for
@@ -158,7 +160,7 @@ deliberate change.
 The rename invalidates every extraction-era run's stage keys, including render. Start a fresh
 run and regenerate its exports. Resume refuses an old config, and the reuse index skips old
 stage records. Consumers can adopt the public models and marker regex when they update their
-dependency pin. [Namespace record](../../records/0032-scanned-book-recovery-book-contract-namespace.md)
+dependency pin. [Namespace record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0032-scanned-book-recovery-book-contract-namespace.md)
 
 ## Test fixtures for consumers
 
@@ -207,8 +209,8 @@ against its token, and `diagnostics.source_sha256` as the source PDF's digest), 
 ## Consumer verification
 
 The measured consumer baseline pins book-ocr `v1.0.0` at `a245dc9`. The owner will verify the
-2.0.0 pins in the consumer repositories after release. See the
-[2.0.0 migration checks](../../../releases/2.0.0.md#consumer-checks) and the
+3.0.0 pins in the consumer repositories after release. See the
+[3.0.0 consumer checks](../../../releases/3.0.0.md#consumer-checks) and the
 [1.0.0 consumer results](../../records/0074-kn-event-horizon-integration-book-ocr-release-finalization.md#consumer-migration-and-verification).
 
 **loc-lm-bench.** The [Stage 2 consumer](../../../design/spec.md#stage-2-loc-lm-bench-integration)
@@ -236,8 +238,8 @@ installed API and CLI: recovery with an interruption and resume, review, the vau
 validation, projection, the planted ontology and graph through the API and CLI, all four
 ontology vault profiles, knowledge package validation, and the native, raster, and mixed controls
 through the hybrid route, which needs Tesseract with English data on the host.
-[Adoption verification](../../records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
-[2.0.0 release build](../../records/0085-multi-scan-recovery-stage-5-implementation-audit.md#release-build)
+[Adoption verification](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
+[3.0.0 release build](../../records/0092-shared-key-scheme-shared-key-release.md#release-build)
 
 The `project`, `render`, and `ontology` packages export their entry points lazily: importing any
 of their modules loads only what it needs. With eager exports, importing
@@ -246,5 +248,5 @@ failed in an import cycle the test suite's own import order hid. `tests/test_pub
 imports each public entry module first in a fresh interpreter.
 
 The baseline wheel, contract, and consumer parity measurements are recorded with their
-acceptance boundaries. [Extraction record](../../records/0030-scanned-book-recovery-book-recovery-library-extraction.md)
-[Extraction audit](../../records/0031-scanned-book-recovery-book-ocr-library-extraction-audit.md)
+acceptance boundaries. [Extraction record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0030-scanned-book-recovery-book-recovery-library-extraction.md)
+[Extraction audit](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0031-scanned-book-recovery-book-ocr-library-extraction-audit.md)

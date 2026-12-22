@@ -167,8 +167,8 @@ identifies the book before it renders and prints the citation in its summary.
 | Native SKOS | The Open Ontologies vault and `knowledge-graph` export write `ontology/book.ttl` with `dcterms:bibliographicCitation` on the native concept scheme. The package includes the same property on its SKOS scheme. |
 | Cross-book vault | Each shared-concept hub under `hubs/` has a `citations` property drawn from the member books' rendered contents notes. Each source appears once per hub, so two sources with the same citation contribute two entries. Accepted mappings and explicit reviewer decisions still determine group membership. |
 | Corpus | Each document opens with front matter `title: "<extended name>"`; `diagnostics.text_start` is where its recovered text begins, and every offset counts from the start of the file. The metadata sidecar adds `document_citation`, `extended_name`, `identity_level`, and `text_key`. |
-| Scan condition | `book-ocr.scan-condition` 1.1.0 adds `document_citation`; 1.0.0 still reads. |
-| Package | `book-ocr.knowledge-package` 2.1.0 adds an `identity` block (citation, level, folder name, primary ISBN, text key) and the members `identity/document_identity.json` and `identity/content_anchors.json`; its default slug is the folder name. |
+| Scan condition | `document_citation` names it. |
+| Package | The manifest has an `identity` block (citation, level, folder name, primary ISBN, text key), and the package holds the members `identity/document_identity.json` and `identity/content_anchors.json`; its default slug is the folder name. |
 
 Reading notes and corpus documents name their heading, the citation, and their printed and PDF
 page ranges. Sections split by the cap include `(part N of M)`. Profile knowledge notes use
@@ -180,15 +180,13 @@ never itself scanned as a reference or a term. A page's `n_chars` counts recover
 
 `book-ocr validate` checks reading notes under `citation-mismatch` and knowledge notes and
 Turtle under `ontology-profile`. `book-ocr validate-corpus` reconstructs hub notes from the
-nested books. `book-ocr validate-package` requires the sole 2.1.0 SKOS scheme to carry exactly the
+nested books. `book-ocr validate-package` requires the sole SKOS scheme to carry exactly the
 manifest's citation and checks that the identity member, the scan condition, and the documents and
-their sidecars agree with the manifest. A 2.0.0 package still verifies against its pinned
-contract digests. Re-render ontology-profile vaults and rebuild any corpus vaults and preview
-2.1.0 packages written before knowledge-view citations were added.
-[Knowledge-view acceptance](../../records/0083-document-citation-document-citation-knowledge-views.md)
+their sidecars agree with the manifest.
+[Knowledge-view acceptance](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0083-document-citation-document-citation-knowledge-views.md)
 
-The multi-scan approval reads validation from `vault/<folder name>/` or from the earlier
-quick-start's `vault/`.
+The multi-scan approval reads validation from `vault/<folder name>/`, or from another vault folder
+under `vault/`.
 
 ## Measured on a development scan
 
@@ -231,7 +229,7 @@ review note, all knowledge notes. Validation passed once the run's review queue 
 findings and 3 warnings, the same three without the citation. A second render matched the
 first byte for byte, apart from the processing report and the validation record. All 12 corpus
 documents opened with their extended name, and all 12 metadata sidecars named the citation.
-The 2.1.0 package held 56 members and verified. A content heading the citation rule cannot
+The package held 56 members and verified. A content heading the citation rule cannot
 place inside a citation, or a reading note without a citation, would overturn this.
 
 ## Relations
@@ -268,16 +266,13 @@ creators. [Stage 5 audit](../../records/0085-multi-scan-recovery-stage-5-impleme
 
 `tests/recovery/identity/test_publication.py` publishes the planted Latin edition without an
 identity record: the vault lands in its citation folder, every reading note and the report carry
-the citation, a re-render is byte for byte, and the corpus, scan condition, and package carry
-the same citation. `tests/recovery/publication/projection/test_front_matter.py` compares each
-document and both sidecars after `text_start` with a projection without front matter, at the
-default cap and at a cap that splits sections into parts. `test_check.py` refuses a changed and
-a missing citation; `tests/knowledge_package/test_identity.py` verifies a 2.0.0 package written
-by the previous code (`tests/fixtures/package/planted-2.0.0.zip.xz`) and refuses a tampered
-sidecar, a stripped front matter, an altered identity member, and a 2.0.0 manifest naming an
-identity. The kn-ontology migration snapshot was re-pinned: the old and new captures of every
-record differ only in document ids, offsets, the vault folder name, and the two lexical flag ids
-derived from evidence offsets.
+the citation, a re-render is byte for byte, and the corpus, scan condition, and package carry the
+same citation. `tests/recovery/publication/projection/test_front_matter.py` compares each document
+and both sidecars after `text_start` with a projection without front matter, at the default cap and
+at a cap that splits sections into parts. `test_check.py` refuses a changed and a missing citation;
+`tests/knowledge_package/test_identity.py` refuses a tampered sidecar, a stripped front matter, and
+an altered identity member. `tests/knowledge/test_record_snapshot.py` pins every knowledge record
+of both planted books.
 
 `tests/recovery/identity/assist/` runs the assisted method on a planted edition whose recovered
 title page lacks its names and subtitle, and whose copyright page names the authors in a line

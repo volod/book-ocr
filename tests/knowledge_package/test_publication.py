@@ -42,8 +42,8 @@ def _write(run: Path, out: Path, licence: str = "local-only") -> package_build.P
 
 
 def _leftovers(out: Path) -> list[Path]:
-    names = (f"{out.name}{suffix}" for suffix in (".staging", ".partial", ".replaced"))
-    return [out.parent / name for name in names if (out.parent / name).exists()]
+    staged = out.parent.glob(f".{out.name}.staging-*")
+    return [*staged, *out.parent.glob(f"{out.name}.replaced")]
 
 
 def test_republishing_gives_the_same_bytes_in_both_forms(planted: Path, tmp_path: Path) -> None:
@@ -79,7 +79,8 @@ def test_an_interrupted_publication_leaves_the_target_and_the_rerun_repeats_it(
         with pytest.raises(RuntimeError):
             _write(planted, tmp_path / "fresh.zip")
     assert target.read_bytes() == before and not (tmp_path / "fresh.zip").exists()
-    assert _leftovers(target) and _leftovers(tmp_path / "fresh.zip")
+    # Each build removes its own staging directory, so nothing is left to discard.
+    assert _leftovers(target) == _leftovers(tmp_path / "fresh.zip") == []
     assert _write(planted, target).unchanged
     fresh = _write(planted, tmp_path / "fresh.zip")
     assert fresh.archive_sha256 == first.archive_sha256

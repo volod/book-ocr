@@ -10,7 +10,7 @@ marker. On the 25 pilot pages the improved reading still printed `velocity` for 
 `altitude` for `attitude`, and wrong digits in index locators -- about two silent misreadings
 per thousand words ([record 0049](records/0049-pdf-source-ontology-stage-1-implementation-audit.md)).
 The full CUDA run printed the equation numbers (25-2) and (25-3) on PDF 795 as `\tag{[5]}` and
-`\tag{25}`, with no marker ([record 0058](records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md)).
+`\tag{25}`, with no marker ([record 0058](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md)).
 A second local reader can disagree there, but merged per block it is useless as it stands:
 RapidOCR lines under MinerU's regions opened 2,261 unresolved spans on the 25 pilot pages,
 flagging 34% of all words to catch 20 of 69 aligned word errors (0.4% precision).
@@ -194,7 +194,8 @@ during them; only the Qwen3-VL adjudicator used it. Wall time was 16 min 13 s
 for the pilot (rendering at 300 dpi and both readers) and 10 min 55 s for the sample. MinerU's
 readings were reused from the release-candidate runs of record 0049, the pilot from the merged
 run and the sample from the full run. The truth is the accepted reference of
-[record 0050](0050-scanned-book-recovery-book-pilot-reference-transcription.md), corrected by the
+[record 0050](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0050-scanned-book-recovery-book-pilot-reference-transcription.md),
+corrected by the
 agent's scan check of every disagreement and every unaligned number.
 
 | Gate | Result |

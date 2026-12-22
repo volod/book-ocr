@@ -1,24 +1,16 @@
 """The book a package holds: its manifest's identity block and the members that agree with it.
 
-A 2.1.0 package names the result's citation once in its manifest. The identity record, the
-anchors record, the scan condition, and every document's metadata name the same result, and every
-document opens with the extended name its metadata records. A 2.0.0 package predates all of this.
+A package names the result's citation once in its manifest. The identity record, the anchors
+record, the scan condition, and every document's metadata name the same result, and every document
+opens with the extended name its metadata records.
 """
 
 import json
 
 from book_ocr.contracts.identity import ContentAnchors, DocumentIdentity
-from book_ocr.contracts.package import (
-    PACKAGE_SCHEMA_VERSION,
-    KnowledgePackageManifest,
-    PackageIdentity,
-)
+from book_ocr.contracts.package import KnowledgePackageManifest, PackageIdentity
 from book_ocr.contracts.projection import SOURCE_METADATA_SUFFIX
-from book_ocr.contracts.scan_condition import (
-    SCAN_CONDITION_PREVIOUS_VERSION,
-    SCAN_CONDITION_SCHEMA_VERSION,
-    ScanCondition,
-)
+from book_ocr.contracts.scan_condition import ScanCondition
 from book_ocr.knowledge_package.constants import ANCHORS_MEMBER, IDENTITY_MEMBER
 from book_ocr.recovery.identity.constants import KEY_TOKENS, MIN_ANCHORS
 from book_ocr.recovery.identity.textkey import token_hex
@@ -39,18 +31,9 @@ def package_identity(identity: DocumentIdentity) -> PackageIdentity:
     )
 
 
-def condition_version(manifest: KnowledgePackageManifest) -> str:
-    """The scan-condition version a manifest of this version holds."""
-    if manifest.schema_version == PACKAGE_SCHEMA_VERSION:
-        return SCAN_CONDITION_SCHEMA_VERSION
-    return SCAN_CONDITION_PREVIOUS_VERSION
-
-
 def identity_problems(manifest: KnowledgePackageManifest, files: dict[str, bytes]) -> list[str]:
     """Where a member names another book than the manifest, or a document its own name."""
     block = manifest.identity
-    if block is None:
-        return []
     problems = _record_problems(manifest, block, files)
     for path in sorted(files):
         if path.endswith(SOURCE_METADATA_SUFFIX):
@@ -61,14 +44,10 @@ def identity_problems(manifest: KnowledgePackageManifest, files: dict[str, bytes
 def condition_citation_problems(
     path: str, record: ScanCondition, manifest: KnowledgePackageManifest
 ) -> list[str]:
-    """The scan condition's version and citation, against the manifest's."""
-    problems: list[str] = []
-    if record.schema_version != condition_version(manifest):
-        problems.append(f"{path} is {record.schema_version}, not {condition_version(manifest)}")
-    cited = manifest.identity.citation if manifest.identity is not None else None
-    if record.document_citation != cited:
-        problems.append(f"{path} names another citation than the manifest")
-    return problems
+    """The scan condition's citation, against the manifest's."""
+    if record.document_citation != manifest.identity.citation:
+        return [f"{path} names another citation than the manifest"]
+    return []
 
 
 def _record_problems(

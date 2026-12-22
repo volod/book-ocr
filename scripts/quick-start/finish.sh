@@ -28,10 +28,18 @@ print(json.loads(path.read_text(encoding="utf-8")).get(sys.argv[2], "") if path.
 ' "$1" "$2"
 }
 
+# Print the publication history a corpus directory already holds, or nothing.
+bocr_corpus_history() {
+  local record
+  for record in "$1"/publication-history-*.json; do
+    if [[ -f "$record" ]]; then printf '%s\n' "$record"; fi
+  done
+}
+
 # Steps 3-5 over `run_dir`, writing the package beside it in `work_dir`.
 bocr_finish_run() {
   local run_dir="$1" work_dir="$2"
-  local vault corpus package review_items
+  local vault corpus package review_items published
   step="3/5 Build structure and review the scan"
   printf '\n[%s] %s\n' "$flow" "$step"
   make book-ocr-structure BOOK_RUN="$run_dir"
@@ -72,12 +80,16 @@ bocr_finish_run() {
   step="5/5 Export and verify the local-only corpus and knowledge package"
   printf '\n[%s] %s\n' "$flow" "$step"
   corpus="$run_dir/corpus"
+  # A rerun continues the histories its first publication started.
   # The package must sit outside the run: the packager refuses a target inside it.
   package="$work_dir/knowledge.zip"
+  published=""
+  if [[ -f "$package" ]]; then published="$package"; fi
   make book-ocr-project BOOK_RUN="$run_dir" BOOK_CORPUS="$corpus" \
-    BOOK_LICENCE=local-only BOOK_LANGUAGE="$book_language"
+    BOOK_LICENCE=local-only BOOK_LANGUAGE="$book_language" \
+    BOOK_HISTORY="$(bocr_corpus_history "$corpus")"
   make book-ocr-package BOOK_RUN="$run_dir" BOOK_PACKAGE="$package" \
-    BOOK_LICENCE=local-only BOOK_LANGUAGE="$book_language"
+    BOOK_LICENCE=local-only BOOK_LANGUAGE="$book_language" BOOK_HISTORY="$published"
   make book-ocr-validate-package BOOK_PACKAGE="$package"
 
   printf '\n[%s] Finished. Citation: %s\n' "$flow" "$(bocr_identity_field "$run_dir" citation)"

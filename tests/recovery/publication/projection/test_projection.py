@@ -11,27 +11,31 @@ import pytest
 from typer.testing import CliRunner
 
 from book_ocr.cli import book_app
+from book_ocr.contracts.keys import document_key
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.projection import PdfCitations
 from book_ocr.contracts.references import BookReferences
 from book_ocr.recovery.publication.projection.build import project_corpus
 from book_ocr.support.fsutil import sha256_file
 from book_ocr.testing.project_sample import CHAPTER_TEXT, admit_page_two, sample_run
+from tests.helpers.corpus import document_path
 
 RUNNER = CliRunner()
-# The metadata sidecar keys of a first revision; a later revision adds `revision_of`.
+# The metadata sidecar keys of a first publication; a later one adds `previous_publication`.
 _METADATA_FIELDS = {
     "acquisition_run_id",
-    "book_logical_key",
     "capture_id",
     "capture_time",
     "document_citation",
+    "document_key",
+    "document_part",
     "extended_name",
     "identity_level",
     "language",
     "text_key",
     "licence",
     "payload_digest",
+    "publication",
     "source_system",
     "source_uri",
 }
@@ -101,7 +105,7 @@ def _assert_metadata(path: Path, source_sha256: str) -> None:
     assert meta["source_system"] == "book-ocr"
     assert meta["licence"] == "redistributable"
     assert meta["payload_digest"] == source_sha256
-    assert "revision_of" not in meta
+    assert meta["document_key"] == document_key(path.name)
 
 
 def _assert_sidecar(path: Path, text: str, source_sha256: str) -> None:
@@ -113,7 +117,7 @@ def _assert_sidecar(path: Path, text: str, source_sha256: str) -> None:
     assert payload["diagnostics"]["source_sha256"] == source_sha256
     covered = ""
     cursor = 0
-    assert payload["doc_id"] == path.name
+    assert payload["doc_id"] == document_key(path.name)
     for page in payload["pages"]:
         assert page["char_start"] == cursor
         covered += text[page["char_start"] : page["char_end"]]
@@ -140,19 +144,19 @@ def _assert_sidecar(path: Path, text: str, source_sha256: str) -> None:
 def _assert_references(path: Path, text: str) -> None:
     sidecar = path.with_name(path.name + ".references.json")
     record = BookReferences.model_validate_json(sidecar.read_text(encoding="utf-8"))
-    assert record.doc_id == path.name
+    assert record.doc_id == document_key(path.name)
     assert record.hierarchy and record.hierarchy[0].level == "book"
     for item in record.citations:
         assert text[item.cue_start : item.cue_end].strip()
         if item.target is not None:
-            target = path.with_name(item.target.doc_id).read_text(encoding="utf-8")
+            target = document_path(path.parent, item.target.doc_id).read_text(encoding="utf-8")
             assert target[item.target.char_start : item.target.char_end].strip()
 
 
 def test_reprojection_is_identical_and_a_correction_revises(tmp_path: Path) -> None:
     run = sample_run(tmp_path)
     out = tmp_path / "corpus"
-    project_corpus(run, out, "redistributable", language="en")
+    first_result = project_corpus(run, out, "redistributable", language="en")
     first = _snapshot(out)
     again = project_corpus(run, out, "redistributable", language="en")
     assert again.revisions == 0
@@ -162,13 +166,17 @@ def test_reprojection_is_identical_and_a_correction_revises(tmp_path: Path) -> N
     )
     kept = marked.read_bytes()
     admit_page_two(run)
-    revised = project_corpus(run, out, "redistributable", language="en")
+    revised = project_corpus(
+        run, out, "redistributable", language="en", history=first_result.history
+    )
     assert revised.revisions == 1
     assert marked.read_bytes() == kept
     added = [path for path in _docs(out) if path.relative_to(out).as_posix() not in first]
     assert len(added) == 1
     meta = json.loads(added[0].with_name(added[0].name + ".metadata.json").read_text())
-    assert meta["revision_of"] == marked.name
+    rows = {row.publication: row for row in revised.history.record.publications}
+    assert rows[meta["previous_publication"]].revision == document_key(marked.name)
+    assert rows[meta["publication"]].document == rows[meta["previous_publication"]].document
     revised_text = added[0].read_text(encoding="utf-8")
     assert "ALPHA 1 BETA" in revised_text
     assert "p0002-b0001" not in revised_text
@@ -195,11 +203,12 @@ def test_a_changed_class_reaches_every_earlier_revision(tmp_path: Path) -> None:
     """Audit regression: a downgrade must not leave an old revision redistributable."""
     run = sample_run(tmp_path)
     out = tmp_path / "corpus"
-    project_corpus(run, out, "redistributable", language="en")
+    first = project_corpus(run, out, "redistributable", language="en")
     admit_page_two(run)
-    assert project_corpus(run, out, "redistributable", language="en").revisions == 1
+    second = project_corpus(run, out, "redistributable", language="en", history=first.history)
+    assert second.revisions == 1
     before = {path.name: path.read_bytes() for path in _docs(out)}
-    project_corpus(run, out, "local-only", language="en")
+    project_corpus(run, out, "local-only", language="en", history=second.history)
     classes = {
         path.name: json.loads(path.with_name(path.name + ".metadata.json").read_text())["licence"]
         for path in _docs(out)

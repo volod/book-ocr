@@ -188,3 +188,36 @@ def test_missing_cuda_dependency_stops_before_weights(tmp_path: Path) -> None:
     assert "doctor-cuda" in result.stdout
     assert "models" not in result.stdout
     assert "recognition" not in result.stdout
+
+
+def test_a_rerun_continues_the_published_histories(tmp_path: Path) -> None:
+    """The shared finishing steps name an earlier corpus history and package, and only then."""
+    env = _workspace(tmp_path, empty_queue=True, fail_render=False)
+    work, corpus = tmp_path / "work", tmp_path / "work" / "run" / "corpus"
+    corpus.parent.mkdir(parents=True)
+    script = (
+        "set -Eeuo pipefail; trap 'echo TRAPPED' ERR; source scripts/quick-start/finish.sh; "
+        "flow=test cli=false worksheet_pid= book_language=en workflow_log=log; "
+        'bocr_finish_run "$1/run" "$1"'
+    )
+
+    def finish() -> str:
+        command = ["bash", "-c", script, "bash", str(work)]
+        done = subprocess.run(
+            command, cwd=tmp_path, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True
+        )
+        assert done.returncode == 0, done.stderr
+        return done.stdout
+
+    first = finish()
+    assert first.count("BOOK_HISTORY=\n") == 2 and "TRAPPED" not in first
+    history = corpus / f"publication-history-{'a' * 64}.json"
+    corpus.mkdir()
+    history.touch()
+    (work / "knowledge.zip").touch()
+    again = finish()
+    assert (
+        f"BOOK_CORPUS={corpus} BOOK_LICENCE=local-only BOOK_LANGUAGE=en BOOK_HISTORY={history}\n"
+        in again
+    )
+    assert f"BOOK_LANGUAGE=en BOOK_HISTORY={work / 'knowledge.zip'}\n" in again

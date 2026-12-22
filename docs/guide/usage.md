@@ -522,8 +522,18 @@ make book-ocr-project BOOK_RUN=<run-dir> BOOK_CORPUS=<corpus-dir> BOOK_LICENCE=l
 | `BOOK_REFERENCE_GRAMMAR` | YAML grammar that replaces the handbook cues | the handbook grammar |
 
 A missing structure, a missing licence, or an output that would replace the run is exit code 2.
-An unchanged ledger projects to the same files. A changed text is a new file whose
-`revision_of` names the previous one.
+An unchanged ledger projects to the same files. To project a corrected text into the same
+directory, name the history it continues; without it the command refuses to reset what is
+published:
+
+```sh
+make book-ocr-project BOOK_RUN=<run-dir> BOOK_CORPUS=<corpus-dir> BOOK_LICENCE=local-only \
+  BOOK_HISTORY=<corpus-dir>/publication-history-<source-sha256>.json
+```
+
+A changed text is a new file with a new
+[document key](../impl/current/book-recovery/corpus-projection.md#document-keys), and the history
+names the publication it follows.
 
 ## Knowledge package
 
@@ -547,9 +557,13 @@ make book-ocr-validate-package BOOK_PACKAGE=<package>
 | `BOOK_PACKAGE` | The package path; `.zip` writes a ZIP | `$DATA_DIR/book-ocr/packages/<run>.zip` |
 | `BOOK_LANGUAGE` | Language of the documents and the scheme | detected from the text |
 | `BOOK_SECTION_CAP`, `BOOK_SLUG`, `BOOK_REFERENCE_GRAMMAR`, `BOOK_CANDIDATE_CONFIG` | The vault's projection options | as for the vault |
+| `BOOK_HISTORY` | The earlier package, or history record, this publication continues | none: a first publication |
+| `BOOK_HISTORY_ID` | The name of a new independent history | `book-ocr:main` |
 
 The command prints the package SHA-256 and, for a ZIP, the archive SHA-256. Packaging the same
-run again with the same options writes nothing and reports `unchanged`. An interrupted package
+run again with the same options writes nothing and reports `unchanged`. To replace a package after
+a correction, name the package itself in `BOOK_HISTORY`; a build that would reset or fork its history
+is refused. An interrupted package
 leaves the existing target in place, and the next run discards the leftover. `validate-package`
 exits 1 when a member does not match the manifest, its contract, or the declared class.
 [Package format](../impl/current/book-recovery/knowledge-package.md)

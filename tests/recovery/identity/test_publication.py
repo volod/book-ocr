@@ -111,8 +111,7 @@ def test_the_corpus_and_the_package_carry_the_same_citation(
     condition = json.loads((corpus / scan_condition_name(identity.source_sha256)).read_bytes())
     assert condition["document_citation"] == CITATION
     package = read_package(write_package(run, tmp_path / "book.zip", "local-only").path)
-    assert package.manifest.schema_version == "2.1.0"
-    assert package.manifest.identity is not None
+    assert package.manifest.schema_version == "3.0.0"
     assert package.manifest.identity.citation == CITATION
     assert package.manifest.identity.folder_name == FOLDER
     assert package.manifest.settings.slug == FOLDER

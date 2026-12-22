@@ -1,7 +1,7 @@
 """The package's two forms: a directory and a deterministic, stored ZIP of the same files.
 
 A reader refuses what a consumer's unpacker refuses: an absolute or parent path, a link, a
-duplicate name, and an entry that is not a regular file.
+duplicate name, two names that differ only by case, and an entry that is not a regular file.
 """
 
 import re
@@ -9,7 +9,7 @@ import zipfile
 from collections.abc import Mapping
 from pathlib import Path
 
-from book_ocr.contracts.package import MANIFEST_NAME, MEMBER_PATH_PATTERN
+from book_ocr.contracts.package import MANIFEST_NAME, MEMBER_PATH_PATTERN, case_collision
 from book_ocr.knowledge_package.constants import (
     ZIP_FILE_MODE,
     ZIP_FILE_TYPE_MASK,
@@ -24,6 +24,9 @@ _MEMBER_PATH = re.compile(MEMBER_PATH_PATTERN)
 
 def write_zip(files: Mapping[str, bytes], target: Path) -> None:
     """Write ``files`` as a stored ZIP: manifest first, then path order, fixed metadata."""
+    clash = case_collision(sorted(files))
+    if clash:
+        raise ValueError(f"members {clash[0]!r} and {clash[1]!r} differ only by case")
     order = [MANIFEST_NAME, *sorted(name for name in files if name != MANIFEST_NAME)]
     with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_STORED) as archive:
         for name in order:
@@ -45,6 +48,9 @@ def read_files(path: Path) -> dict[str, bytes]:
     bad = [name for name in files if not _MEMBER_PATH.fullmatch(name)]
     if bad:
         raise ValueError(f"{path}: refused member path {bad[0]!r}")
+    clash = case_collision(sorted(files))
+    if clash:
+        raise ValueError(f"{path}: members {clash[0]!r} and {clash[1]!r} differ only by case")
     return files
 
 

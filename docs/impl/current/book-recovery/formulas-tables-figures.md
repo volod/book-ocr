@@ -7,11 +7,7 @@ grid. Nothing here derives a formula, converts a unit, or calculates a value.
 A figure is the region the ledger already calls a figure, padded and named as
 [figure assets](#figure-assets). This page does not redraw one or invent a description.
 
-The contract is [Scanned book recovery](../../../design/spec.md#scanned-book-recovery). The
-formula and table record is
-[0023](../../records/0022-scanned-book-recovery-book-formula-and-table-recovery.md). The figure
-record is
-[0024](../../records/0023-scanned-book-recovery-book-figure-and-caption-assets.md).
+The contract is [Scanned book recovery](../../../design/spec.md#scanned-book-recovery).
 
 ## What a reading carries
 

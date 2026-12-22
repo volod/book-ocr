@@ -24,7 +24,7 @@ book-ocr-validate: ## Validate a rendered vault at BOOK_DIR and write its proces
 	if [ -n "$(BOOK_RUN)" ]; then args+=(--run "$(BOOK_RUN)"); fi; \
 	$(BOOK_OCR) validate "$${args[@]}"
 
-book-ocr-project: ## Project BOOK_RUN into a retrieval corpus at BOOK_CORPUS (BOOK_LICENCE=redistributable|local-only required, BOOK_LANGUAGE=, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=)
+book-ocr-project: ## Project BOOK_RUN into a retrieval corpus at BOOK_CORPUS (BOOK_LICENCE=redistributable|local-only required, BOOK_LANGUAGE=, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=, BOOK_HISTORY=<earlier history record or package>, BOOK_HISTORY_ID=)
 	@$(REQUIRE_BOOK_OCR)
 	@$(call require_var,BOOK_RUN,<run-dir>)
 	@$(call require_var,BOOK_CORPUS,<corpus-dir>)
@@ -34,9 +34,11 @@ book-ocr-project: ## Project BOOK_RUN into a retrieval corpus at BOOK_CORPUS (BO
 	if [ -n "$(BOOK_SECTION_CAP)" ]; then args+=(--section-cap "$(BOOK_SECTION_CAP)"); fi; \
 	if [ -n "$(BOOK_SLUG)" ]; then args+=(--slug "$(BOOK_SLUG)"); fi; \
 	if [ -n "$(BOOK_REFERENCE_GRAMMAR)" ]; then args+=(--reference-grammar "$(BOOK_REFERENCE_GRAMMAR)"); fi; \
+	if [ -n "$(BOOK_HISTORY)" ]; then args+=(--history "$(BOOK_HISTORY)"); fi; \
+	if [ -n "$(BOOK_HISTORY_ID)" ]; then args+=(--history-id "$(BOOK_HISTORY_ID)"); fi; \
 	$(BOOK_OCR) project "$${args[@]}"
 
-book-ocr-package: ## Package BOOK_RUN for a consumer at BOOK_PACKAGE (default DATA_DIR/book-ocr/packages/<run>.zip; BOOK_LICENCE=redistributable|local-only required, BOOK_LANGUAGE=, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=, BOOK_CANDIDATE_CONFIG=)
+book-ocr-package: ## Package BOOK_RUN for a consumer at BOOK_PACKAGE (default DATA_DIR/book-ocr/packages/<run>.zip; BOOK_LICENCE=redistributable|local-only required, BOOK_LANGUAGE=, BOOK_SECTION_CAP=, BOOK_SLUG=, BOOK_REFERENCE_GRAMMAR=, BOOK_CANDIDATE_CONFIG=, BOOK_HISTORY=<earlier package or history record>, BOOK_HISTORY_ID=)
 	@$(REQUIRE_BOOK_OCR)
 	@$(call require_var,BOOK_RUN,<run-dir>)
 	@$(call require_var,BOOK_LICENCE,redistributable|local-only)
@@ -48,6 +50,8 @@ book-ocr-package: ## Package BOOK_RUN for a consumer at BOOK_PACKAGE (default DA
 	if [ -n "$(BOOK_SLUG)" ]; then args+=(--slug "$(BOOK_SLUG)"); fi; \
 	if [ -n "$(BOOK_REFERENCE_GRAMMAR)" ]; then args+=(--reference-grammar "$(BOOK_REFERENCE_GRAMMAR)"); fi; \
 	if [ -n "$(BOOK_CANDIDATE_CONFIG)" ]; then args+=(--candidate-config "$(BOOK_CANDIDATE_CONFIG)"); fi; \
+	if [ -n "$(BOOK_HISTORY)" ]; then args+=(--history "$(BOOK_HISTORY)"); fi; \
+	if [ -n "$(BOOK_HISTORY_ID)" ]; then args+=(--history-id "$(BOOK_HISTORY_ID)"); fi; \
 	$(BOOK_OCR) package "$${args[@]}"
 
 book-ocr-validate-package: ## Verify the knowledge package at BOOK_PACKAGE against its manifest, contracts, and class

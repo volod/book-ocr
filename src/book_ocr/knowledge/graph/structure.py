@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from kn_ontology.contracts.evidence import EvidenceSpan, PageLocator
 from kn_ontology.contracts.graph import GraphEdge, PageNode, StructureNode
 from kn_ontology.contracts.ontology import Concept
+from kn_ontology.contracts.structure import ReferenceTarget as DocumentSpan
 from kn_ontology.ontology.documents import SourceDoc
 
 from book_ocr.contracts.references import PrintedCitation
@@ -35,8 +36,8 @@ def graph_sections(structure: DocumentStructure, projection: SourceProjection) -
         suffix = f":{seen[key]}" if counts[key] > 1 else ""
         by_node[id(node)] = f"structure:{key}{suffix}"
     by_doc = {
-        doc_id: by_node[id(projection.nodes_by_stem[item.stem])]
-        for item, doc_id in projection.documents
+        row.doc_id: by_node[id(projection.nodes_by_stem[row.item.stem])]
+        for row in projection.documents
     }
     return Sections(by_node, by_doc)
 
@@ -106,7 +107,8 @@ def cross_reference_edges(
         for fragment in doc.fragments
         if fragment.page is not None
     }
-    for item, doc_id in projection.documents:
+    for row in projection.documents:
+        item, doc_id = row.item, row.doc_id
         # Index locators use accepted index readings.
         if docs[doc_id].role == "index":
             continue
@@ -137,7 +139,7 @@ def _cite_edges(
                     page_id(target_block.page) if hit.kind == "page" else sections[target.doc_id]
                 ),
                 evidence=evidence,
-                reference_target=target,
+                reference_target=DocumentSpan.model_validate(target.model_dump()),
             )
 
 

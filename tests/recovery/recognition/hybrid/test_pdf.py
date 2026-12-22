@@ -32,6 +32,7 @@ from book_ocr.recovery.stages import StageContext, StageRegistry, StageResult, d
 from book_ocr.recovery.stages.hybrid import HybridStage
 from book_ocr.testing.pdf_recognition import COLUMN_ORDER, LINES, TABLE, write_controls
 from book_ocr.testing.stages import SimulatedKill
+from tests.helpers.corpus import document_path
 from tests.paths import HYBRID_PROFILE
 from tests.recovery.recognition.hybrid.fixture import (
     CAPTIONS,
@@ -200,7 +201,7 @@ def _check_offsets(vault: Path, corpus: Path) -> None:
     pages = set()
     for sidecar in corpus.glob("*.citations.json"):
         record = PdfCitations.model_validate_json(sidecar.read_text())
-        text = (corpus / record.doc_id).read_text()
+        text = document_path(corpus, record.doc_id).read_text()
         cursor = 0
         for page in record.pages:
             pages.add(page.page)

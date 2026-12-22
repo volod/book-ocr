@@ -29,6 +29,7 @@ from book_ocr.recovery.publication.validate import validate_book
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
 from book_ocr.recovery.publication.vault.constants import SECTION_CHAR_CAP
 from book_ocr.testing import ontology_pages
+from tests.helpers.corpus import document_path
 
 _CONFIG = CandidateConfig(gazetteer={"lag window": "concept"})
 # Distinct labels by type, regardless of how many times or by which method a label was read.
@@ -125,9 +126,11 @@ def test_methods_and_evidence_match_corpus_and_vault(planted_run: Path, tmp_path
         "named-entity-pattern",
     } <= {row.evidence.method for row in record.candidates}
     docs = {row.evidence.doc_id for row in record.candidates}
-    texts = {doc: (corpus / doc).read_text(encoding="utf-8") for doc in docs}
+    texts = {doc: document_path(corpus, doc).read_text(encoding="utf-8") for doc in docs}
     pages = {
-        doc: json.loads((corpus / doc).with_suffix(".citations.json").read_bytes())["pages"]
+        doc: json.loads(document_path(corpus, doc).with_suffix(".citations.json").read_bytes())[
+            "pages"
+        ]
         for doc in docs
     }
     for row in record.candidates:

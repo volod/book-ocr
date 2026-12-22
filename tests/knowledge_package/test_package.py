@@ -23,6 +23,7 @@ from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, RDF, SKOS
 
 from book_ocr.contracts.catalog import read_current
+from book_ocr.contracts.keys import document_key
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.package import (
     MANIFEST_NAME,
@@ -65,9 +66,9 @@ def test_the_manifest_names_the_run_the_contracts_and_every_member(
     manifest = package.manifest
     config = read_config(planted)
     assert manifest.book_ocr_version == project_info().version
-    assert manifest.schema_version == "2.1.0"
+    assert manifest.schema_version == "3.0.0"
     identity = read_identity(planted)
-    assert identity is not None and manifest.identity is not None
+    assert identity is not None
     assert manifest.identity.citation == identity.citation
     assert manifest.identity.folder_name == identity.folder_name
     assert manifest.kn_ontology_version == version("kn-ontology")
@@ -140,7 +141,7 @@ def _spans(package: KnowledgePackage) -> Iterator[tuple[str, EvidenceSpan]]:
 
 def test_every_evidence_span_opens_in_the_package_corpus(package: KnowledgePackage) -> None:
     docs = {
-        Path(member.path).name: package.member(member.path).decode()
+        document_key(Path(member.path).name): package.member(member.path).decode()
         for member in package.manifest.members
         if member.role == "document"
     }
@@ -246,7 +247,7 @@ def test_the_summary_refuses_counts_that_do_not_add_up(
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        ("old schema", "invalid manifest"),
+        ("old schema", "is a 1.1.0 package, not 3.0.0"),
         ("wrong digest", "manifest contract identities, versions, or digests"),
         ("missing contract", "a member names a contract the manifest does not list"),
         ("missing member contract", "wrong manifest role or contract"),

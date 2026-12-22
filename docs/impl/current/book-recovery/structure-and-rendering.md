@@ -334,7 +334,10 @@ is an empty HTML block. Obsidian indexes it and draws it 0 pixels high, so a lin
 opens with the page's first block at the top of the view. A numbered target's anchor follows
 its item and names the item's last section. When that section already carries an id, or the
 item rendered nothing, the anchor gets a carrier too. Anchor names did not change with this
-placement ([record 0065](../../records/0065-scanned-book-recovery-book-vault-block-anchors.md)).
+placement ([record 0065](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0065-scanned-book-recovery-book-vault-block-anchors.md)).
+Putting page anchors on the page's first block instead was rejected: an id is lost on an HTML
+line, breaks display math on its closing line, and needs a carrier anyway when the block has its
+own id.
 
 A block whose ledger kind is `figure` is one padded asset named by the pattern above, with a
 number slug only when the caption association is reliable. The rules are in
@@ -469,10 +472,12 @@ filed on the previous page.
 **What ran.** On 2026-12-05, on the RTX PRO 3000 Blackwell laptop host (CPU only; the app
 renders in software), the harness checked two renders of the target scan. The first was the
 2026-12-05 profile vaults and corpus vault of
-[record 0063](../../records/0063-pdf-source-ontology-book-ontology-vault-review.md)
-([record 0064](../../records/0064-scanned-book-recovery-book-obsidian-app-harness.md)). The
+[record 0063](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md)
+([record 0064](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0064-scanned-book-recovery-book-obsidian-app-harness.md)).
+The
 second re-rendered the same run with the block-id placement above
-([record 0065](../../records/0065-scanned-book-recovery-book-vault-block-anchors.md)). The app
+([record 0065](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0065-scanned-book-recovery-book-vault-block-anchors.md)).
+The app
 checklist ran on each `core` vault. Ten sessions took about 3 min. Each session refused the
 app's update check, so the network was off.
 
@@ -532,7 +537,7 @@ references and broader hierarchy, the source citation and extended names, and th
 Turtle labels and scheme citation. The planted fixture checks accepted, rejected and proposed
 mappings, metadata failure cases, and byte stability
 across a ledger resume and re-render. See the
-[task record](../../records/0047-pdf-source-ontology-book-ontology-obsidian-profiles.md)
+[task record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0047-pdf-source-ontology-book-ontology-obsidian-profiles.md)
 for the full-scan check and the [review guide](../../../guide/obsidian-review.md#7-choose-a-metadata-profile)
 for use in Obsidian.
 
@@ -674,7 +679,8 @@ No `placement-unclear` item occurred. Both vaults validated with 0 findings and 
 second MinerU render into another directory wrote the same `flow.json` byte for byte and the
 same content notes. A re-render the same day, after a finished region on a turned page stopped
 carrying a run across its trailing hyphen
-([record 0040](../../records/0040-scanned-book-recovery-book-pilot-flow-reference.md)), gives
+([record 0040](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0040-scanned-book-recovery-book-pilot-flow-reference.md)),
+gives
 the MinerU vault 15,822 items -- 9 hyphen runs on the upside-down pages now stand apart --
 with the same 681 joins, 262 moves, and 106 flags, and 0 findings and 4 warnings; the hybrid
 vault is unchanged. Region pages: 1,013 of the MinerU run's 1,040 pages with body text, and 0 of
@@ -691,7 +697,7 @@ continuations out of figure and table text, so joins there now need paragraph re
 final sample (seed 20261207), drawn after the last rule change, the MinerU run agrees with the
 scan on 10 of 10 joins and 10 of 10 moves, and the hybrid run, which makes no joins, on 10 of
 10 moves. The rounds are in
-[record 0039](../../records/0039-scanned-book-recovery-book-logical-content-flow.md).
+[record 0039](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0039-scanned-book-recovery-book-logical-content-flow.md).
 
 **What would overturn it.** A join or move on a fresh seeded sample of either run that the scan
 contradicts. A planted page whose passage the builder leaves split or joins wrongly. A second

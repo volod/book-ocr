@@ -8,8 +8,9 @@ from kn_ontology.contracts.evidence import EvidenceSpan
 from kn_ontology.contracts.ontology import (
     BookOntology,
     Concept,
+    concept_identity,
 )
-from kn_ontology.ontology.terms import concept_id, concept_key
+from kn_ontology.ontology.terms import concept_key
 from kn_ontology.vault.notes import CONCEPTS_HUB, PROPOSALS_NOTE, note_names
 from typer.testing import CliRunner
 
@@ -28,6 +29,7 @@ from book_ocr.recovery.review.constants import ENTER_TEXT
 from book_ocr.recovery.review.decide import apply_review_decision
 from book_ocr.recovery.review.io import queue_path, read_queue
 from book_ocr.testing import ontology_pages as planted
+from tests.helpers.corpus import document_path
 from tests.helpers.synthetic_publish import _snapshot
 
 
@@ -88,7 +90,12 @@ def test_unsupported_and_ambiguous_claims_stay_in_review(planted_run: Path) -> N
     assert "ACS" not in labels
     # The negation, the hedge, the ambiguous use, and the unknown object assert nothing.
     by_id = _keys(record)
-    pairs = {(by_id[row.subject], by_id[row.object]) for row in record.relationships}
+    # A symmetric `related` pair is stored in key order, so it says nothing about direction.
+    pairs = {
+        (by_id[row.subject], by_id[row.object])
+        for row in record.relationships
+        if row.kind != "related"
+    }
     assert ("geostationary orbit", "low earth orbit") not in pairs
     assert not any("bus" in pair[0] or "hohmann" in pair[0] for pair in pairs)
     assert not any(pair[0] == "sun sensor" and pair[1] == "attitude sensor" for pair in pairs)
@@ -101,7 +108,8 @@ def test_every_accepted_span_is_resolved_text_in_the_corpus(
     corpus = tmp_path / "corpus"
     project_corpus(planted_run, corpus, "local-only", language="en")
     for concept in record.concepts:
-        assert concept.concept_id == concept_id(record.source_sha256, concept.key)
+        found = concept_identity(record.source_sha256, concept.label, concept.sense_sha256)
+        assert concept.concept_id == found.text
         _assert_concept(corpus, concept)
     for relation in record.relationships:
         for row in relation.evidence:
@@ -132,7 +140,9 @@ def _assert_cited(corpus: Path, row: EvidenceSpan) -> None:
     """The span is unmarked text of a block that cites this page and opens this anchor."""
     text = _text(corpus, row)
     assert text.strip() and MARKER.search(text) is None
-    sidecar = json.loads((corpus / row.doc_id).with_suffix(".citations.json").read_text())
+    sidecar = json.loads(
+        document_path(corpus, row.doc_id).with_suffix(".citations.json").read_text()
+    )
     blocks = [
         (page["page"], block)
         for page in sidecar["pages"]
@@ -147,11 +157,13 @@ def _assert_cited(corpus: Path, row: EvidenceSpan) -> None:
 
 
 def _text(corpus: Path, row: EvidenceSpan) -> str:
-    return (corpus / row.doc_id).read_text(encoding="utf-8")[row.char_start : row.char_end]
+    return document_path(corpus, row.doc_id).read_text(encoding="utf-8")[
+        row.char_start : row.char_end
+    ]
 
 
 def _joined(corpus: Path, rows: list[EvidenceSpan]) -> str:
-    text = (corpus / rows[0].doc_id).read_text(encoding="utf-8")
+    text = document_path(corpus, rows[0].doc_id).read_text(encoding="utf-8")
     return text[rows[0].char_start : rows[-1].char_end]
 
 

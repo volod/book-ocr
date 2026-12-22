@@ -78,7 +78,7 @@ def _queue(run_dir: Path, open_items: int) -> Check:
 def _vault(run_dir: Path) -> Check:
     title = "Vault validated"
     path = validation_path(run_dir)
-    if not path.is_file():
+    if path is None:
         return ("vault", title, "warn", "no validated vault under the run")
     report = json.loads(path.read_text(encoding="utf-8"))
     if report.get("ok") is True:

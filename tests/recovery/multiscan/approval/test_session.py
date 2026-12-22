@@ -15,6 +15,7 @@ from book_ocr.recovery.identity.record import identity_path
 from book_ocr.recovery.multiscan.approval.artifacts import (
     AGENT_VERDICTS_JSON,
     approval_dir,
+    artifact_paths,
     read_approval,
     validation_path,
 )
@@ -121,7 +122,7 @@ def test_the_same_seed_draws_the_same_sample(run: Path) -> None:
 
 
 def test_a_failed_check_blocks_approval_until_accepted_with_a_reason(run: Path) -> None:
-    report = validation_path(run)
+    report = run / "vault" / "reading" / "metadata" / "validation.json"
     report.parent.mkdir(parents=True)
     report.write_text(json.dumps({"ok": False, "checks": [{"check": "link"}]}), encoding="utf-8")
 
@@ -219,15 +220,13 @@ def test_the_prompt_scale_names_every_agent_verdict() -> None:
 
 
 def test_the_vault_check_reads_the_vault_named_by_the_citation(run: Path) -> None:
-    """Render's default vault is `vault/<citation folder>/`; an earlier quick-start's is `vault/`."""
-    legacy = validation_path(run)
-    assert legacy == run / "vault" / "metadata" / "validation.json"
+    """Render's default vault is `vault/<citation folder>/`; another folder there also counts."""
+    other = run / "vault" / "chosen-name" / "metadata" / "validation.json"
     identity = identify_run(run).identity
     named = run / "vault" / identity.folder_name / "metadata" / "validation.json"
-    assert validation_path(run) == named
-    legacy.parent.mkdir(parents=True)
-    legacy.write_text(json.dumps({"ok": False, "checks": [{"check": "link"}]}), encoding="utf-8")
-    assert validation_path(run) == legacy
+    other.parent.mkdir(parents=True)
+    other.write_text(json.dumps({"ok": False, "checks": [{"check": "link"}]}), encoding="utf-8")
+    assert validation_path(run) == other
     named.parent.mkdir(parents=True)
     named.write_text(json.dumps({"ok": True}), encoding="utf-8")
     assert validation_path(run) == named
@@ -235,6 +234,17 @@ def test_the_vault_check_reads_the_vault_named_by_the_citation(run: Path) -> Non
     assert session is not None
     vault = next(check for check in session.checks if check.check_id == "vault")
     assert vault.status == "pass"
+
+
+def test_a_vault_written_directly_in_the_vault_folder_is_not_found(run: Path) -> None:
+    """Only `vault/<folder>/` holds a vault, before and after the run is cited."""
+    flat = run / "vault" / "metadata" / "validation.json"
+    flat.parent.mkdir(parents=True)
+    flat.write_text(json.dumps({"ok": True}), encoding="utf-8")
+    assert validation_path(run) is None
+    identify_run(run)
+    assert validation_path(run) is None
+    assert "vault-validation" not in artifact_paths(run)
 
 
 def test_agent_only_never_asks_or_invents_operator_answers(run: Path) -> None:

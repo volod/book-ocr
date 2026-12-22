@@ -8,5 +8,3 @@ from book_ocr.contracts.projection import BOOK_OCR_PARSER
 PARSER: Final = BOOK_OCR_PARSER
 
 SOURCE_SYSTEM: Final = "book-ocr"
-LOGICAL_KEY_FIELD: Final = "book_logical_key"
-ID_WIDTH: Final = 16

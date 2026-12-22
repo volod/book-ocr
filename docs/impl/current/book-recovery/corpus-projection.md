@@ -11,7 +11,7 @@ a consumer needs those, `contracts.references`, `contracts.markers`, and the boo
 
 `book-ocr project` is a command, not a stage. It needs a run that already has a document
 structure. The redistribution class has no default: a missing or unknown class is exit code 2.
-The command prints how many documents it wrote and how many of them revise an earlier file. It
+The command prints how many documents it wrote and how many of them revise an earlier text. It
 does not print the recovered text.
 
 ```sh
@@ -27,6 +27,8 @@ make book-ocr-project BOOK_RUN=<run-dir> BOOK_CORPUS=<corpus-dir> BOOK_LICENCE=l
 | `BOOK_SECTION_CAP` | Packed source characters in one document. The floor is 200 | `12000` |
 | `BOOK_SLUG` | Lowercase ASCII book name used in vault file paths | the PDF file name |
 | `BOOK_REFERENCE_GRAMMAR` | YAML grammar that replaces the handbook cues | the handbook grammar |
+| `BOOK_HISTORY` | The publication history to continue: an earlier package, or an earlier projection's `publication-history-<source-sha256>.json` | none: a first publication |
+| `BOOK_HISTORY_ID` | The name of a new independent history | `book-ocr:main` |
 
 The output refuses to replace the run directory, and it refuses a directory that overlaps the
 source PDF. A second projection of an unchanged ledger writes the same bytes.
@@ -37,12 +39,15 @@ source PDF. A second projection of an unchanged ledger writes the same bytes.
 | --- | --- |
 | `src/book_ocr/recovery/publication/projection/text.py` | Content text: formulas as LaTeX, tables as Markdown, markers as tokens |
 | `src/book_ocr/recovery/publication/projection/spans.py` | Page spans that partition the document, and the block citation on each span |
-| `src/book_ocr/recovery/publication/projection/identity.py` | The document id, and `revision_of` when the text changes |
-| `src/book_ocr/recovery/publication/projection/write.py` | The Markdown file and its citation, reference, and metadata sidecars, and `scan-condition-<source-sha256>.json` |
+| `src/book_ocr/recovery/publication/projection/identity.py` | The segmentation descriptor, and each document's part and revision keys |
+| `src/book_ocr/recovery/publication/projection/history.py` | The publication history, advanced from the one the caller names |
+| `src/book_ocr/recovery/publication/projection/write.py` | The Markdown file and its citation, reference, and metadata sidecars, the scan condition, the publication history, and the segmentation descriptors |
 | `src/book_ocr/recovery/publication/projection/references.py` | Citation spans, index lines, and the hierarchy place |
 | `src/book_ocr/recovery/publication/projection/locations.py` | Printed block offsets and vault target resolution |
 | `src/book_ocr/recovery/publication/projection/build.py` | `project_corpus` |
 | `src/book_ocr/recovery/publication/citations/index_segments.py` | One printed line per cell of a glued index column |
+| `src/book_ocr/contracts/keys.py` | The `bdoc`, `book`, and `bpub` kinds and the file-name codec |
+| `src/book_ocr/contracts/publication.py`, `segmentation.py` | The history and segmentation contracts |
 | `src/book_ocr/contracts/references.py` | The `book-ocr.references` contract |
 | `src/book_ocr/contracts/projection.py` | The sidecar names, the citation record, and the redistribution classes |
 | `src/book_ocr/contracts/markers.py` | The marker token and its reasons |
@@ -50,7 +55,8 @@ source PDF. A second projection of an unchanged ledger writes the same bytes.
 | `src/book_ocr/cli/publication/project.py` | `book-ocr project` |
 | `make/publication.mk` | `make book-ocr-project` |
 
-Tests: `tests/recovery/publication/projection/test_projection.py`, `tests/recovery/publication/citations/test_links.py`,
+Tests: `tests/recovery/publication/projection/test_projection.py`, `test_history.py` in the same
+directory, `tests/contracts/test_keys.py`, `tests/recovery/publication/citations/test_links.py`,
 and `tests/recovery/publication/citations/test_index_terms.py`, on synthetic books. No page of a
 real book
 enters git. What a consumer does with the files -- ingest, chunk page metadata, refusing a gold
@@ -103,13 +109,15 @@ anchor cites the page anchor. The offsets are indexes into the document text.
 The metadata sidecar is `<document>.md.metadata.json`. `source_system` is `book-ocr`, so the
 document takes the acquired lane. `payload_digest` is the source PDF checksum. `language` is
 the operator's value or the detected language. `licence` is the class the operator declared.
-`book_logical_key` is the part's identity and is ignored by ingest. `document_citation`,
+`document_key`, `document_part`, and
+`publication` name the text, its part, and its place in the history; `previous_publication` names
+the publication before it and is absent on a first one. `document_citation`,
 `extended_name`, `identity_level`, and `text_key` carry the run's identity record.
 
 ## Printed references
 
 `book-ocr project` writes `<document>.md.references.json` beside each document, under
-the `book-ocr.references` contract at version `1.1.0`. The scan is the vault's catalog and
+the `book-ocr.references` contract at version `2.0.0`. The scan is the vault's catalog and
 resolvers, and `BOOK_REFERENCE_GRAMMAR` replaces the handbook cues for both. A resolved
 citation records the cited token's offsets in this document and the target block's offsets
 in the document that holds that block. An ambiguous key, a mapping gap, and a number with
@@ -137,18 +145,55 @@ Each mapped index page identifies the exact printed token or range that names it
 A consumer that indexes references carries the sidecar with its document and includes it in the
 document fingerprint so a changed sidecar can refresh stored references.
 
-## Identity and revisions
+## Document keys
 
-The logical key is the source checksum, the structure node, and the part index of that node
-inside the layout. The document id is `book-` plus the first 16 hex characters of the key's
-SHA-256, plus the first 16 hex characters of the text's SHA-256. An unchanged text keeps its
-filename. A consumer can fingerprint the document and its sidecars to refresh provenance or references
-under the same document ID.
+Every identifier follows kn-ontology's
+[key scheme](https://github.com/volod/kn-ontology/blob/v3.0.0/docs/design/identifiers.md): a label
+that says what kind of record it names, a hyphen, and 32 hex characters. book-ocr registers three
+kinds in `src/book_ocr/contracts/keys.py`, and kn-ontology's key module derives every one.
 
-A changed text -- a resolved marker, or an admitted correction -- is a new file. `revision_of`
-names the previous file, which stays on disk. A gold span accepted against the earlier text
-still validates. Re-projecting the new text again keeps that link; it does not add another
-file. The output keeps every version it has written.
+| Key | Names | Derived from |
+| --- | --- | --- |
+| `bdoc-<32 hex>` | A document part: one content part of one scan under one segmentation | The source SHA-256, the segmentation SHA-256, the structure node id, and the part index in that node |
+| `book-<32 hex>` | A document revision: one exact text of a part | The part key and the SHA-256 of the published bytes |
+| `bpub-<32 hex>` | A publication: one occurrence of a revision in a named history | The part key, the history id, the revision key, and the previous publication key |
+
+The document key is the `book` key. The file is the key plus `.md`. Records and evidence spans
+carry the key, never the file name, and a reader refuses the file name in its place.
+
+`tests/contracts/identifier_inventory.tsv` declares every place in the package that hashes, derives,
+or stores an identifier, with its role. `src/book_ocr/devtools/identifier_inventory.py` refuses an
+undeclared one and a content key hashed outside the key module, so a new identifier needs a row.
+
+`segmentation-<sha256>.json` is the descriptor behind the part keys: which source blocks each part
+holds, in reading order, and where a paragraph was split. It holds no recovered text, citation,
+licence, or run metadata, so a corrected text that keeps the assignment keeps every part key. Any
+other assignment is a new segmentation whose parts are all new. A correction that moves the split
+point inside a paragraph cut by the section cap is such a change.
+
+## Publication history
+
+`publication-history-<source-sha256>.json` lists the parts, every publication with its
+predecessor, and the current publications in reading order. The history to continue is an explicit
+input (`--history`, `BOOK_HISTORY`). It is never read from the output directory.
+
+| What changed | What the history does |
+| --- | --- |
+| Nothing | The publications are reused, and the files keep their bytes |
+| One part's text | That part gets a new revision and one new publication; the others are untouched |
+| A text returns to an earlier one | A third publication of the first revision, after the second |
+| The citation | A new revision for every part, because each document opens with it |
+| The segmentation, such as a new first part | New parts with first publications; `continuity` relates each to the earlier parts that held its blocks, and none inherits a history |
+
+A projection into a directory that already holds a history for the source is refused when the
+result would drop or fork a published row. Without `--history` it can only repeat the first
+publication. A new independent history needs its own `--history-id` and its own directory. The
+record itself refuses a key its recipe does not give, two publications with one predecessor, and a
+predecessor from another part. A [merged run](multi-scan.md#merge) has its own source checksum, so
+its documents are new parts, related to their input scans by the merge plan.
+
+A changed text is a new file, and the earlier file stays on disk, so a gold span accepted against
+it still validates. The [knowledge package](knowledge-package.md) carries only the current ones.
 
 Projection writes a new document's sidecars before publishing the Markdown file. A retry fills
 in interrupted output before ingestion can discover that document. When a printed reference
@@ -179,7 +224,7 @@ an ingestion that discovers documents by suffix skips it.
 | --- | --- |
 | `source_sha256`, `page_count` | The source PDF and its page count; no row names a page past it |
 | `licence` | The declared class, as on every document's metadata |
-| `document_citation` | The run's citation, as in every metadata sidecar (from schema 1.1.0; a 1.0.0 record has none) |
+| `document_citation` | The run's citation, as in every metadata sidecar |
 | `counts` | Rows per kind |
 | `defects` | One row per defect, by PDF page and then in the order a reader meets the kinds |
 

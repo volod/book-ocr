@@ -21,6 +21,7 @@ from book_ocr.recovery.document.structure.text import norm_printed
 from book_ocr.recovery.publication.citations.catalog import Catalog
 from book_ocr.recovery.publication.citations.grammar import ReferenceGrammar
 from book_ocr.recovery.publication.citations.index_terms import index_lines
+from book_ocr.recovery.publication.projection.identity import IdentifiedDocument
 from book_ocr.recovery.publication.projection.locations import (
     PageTarget,
     ProjectionLocations,
@@ -37,7 +38,7 @@ from book_ocr.recovery.publication.vault.notes.link import Cited, citation_hits
 
 
 def reference_sidecars(
-    items: list[tuple[ProjectedDocument, str]],
+    items: list[IdentifiedDocument],
     structure: DocumentStructure,
     catalog: Catalog,
     grammar: ReferenceGrammar,
@@ -48,8 +49,8 @@ def reference_sidecars(
     pages = printed_page_targets(structure, catalog, located)
     places = _places(structure)
     return [
-        _dump(_record(item, doc_id, catalog, grammar, located, pages, places, technical))
-        for item, doc_id in items
+        _dump(_record(row.item, row.doc_id, catalog, grammar, located, pages, places, technical))
+        for row in items
     ]
 
 

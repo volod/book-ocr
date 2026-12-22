@@ -28,7 +28,7 @@ make book-ocr-ontology BOOK_RUN=<run-dir>
 
 | Module | Role |
 | --- | --- |
-| `kn_ontology.contracts.ontology` | The `kn-ontology.ontology` 1.0.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
+| `kn_ontology.contracts.ontology` | The `kn-ontology.ontology` 2.0.0 record: concepts, aliases, index locators, relationships, proposals, and evidence spans |
 | `src/book_ocr/knowledge/ontology/source.py` | The book's evidence source: the projected documents of a run, the role each one plays (glossary, index, body), the taint of each span, and the printed-page map |
 | `kn_ontology.ontology.documents` | A document and its blocks as the core reads them, and how a span of one becomes evidence |
 | `src/book_ocr/knowledge/apparatus/glossary.py`, `index.py`, `index_case.py`, `index_wraps.py` | The readers of the printed apparatus: glossary entries, and index lines (their levels by case and order, and entries printed over several lines) |
@@ -48,12 +48,12 @@ book enters git.
 ### The ontology core and its port
 
 Book-ocr uses the source-agnostic builders and contracts from `kn_ontology`, pinned to the
-published Git tag `v2.0.0`. The library owns claim acceptance, term-candidate extraction,
+published Git tag `v3.0.0`. The library owns claim acceptance, term-candidate extraction,
 scheme loading and matching, the term graph and SKOS, cross-source grouping, the ontology
 notes and metadata profiles, and the lexicon cross-check. Recovery calls book-specific
 knowledge behavior through `book_ocr.knowledge` and uses shared types from
 `kn_ontology.contracts`. `tests/test_package_layout.py` guards this boundary.
-[Standalone library interface](https://github.com/volod/kn-ontology/blob/v2.0.0/docs/impl/current/product-core.md)
+[Standalone library interface](https://github.com/volod/kn-ontology/blob/v3.0.0/docs/impl/current/product-core.md)
 
 The core reads producer-specific evidence through protocols in `kn_ontology.port`.
 Book-ocr supplies the following implementations.
@@ -73,7 +73,7 @@ into the `book-ocr.recognition-review` row the queue holds. The candidate config
 `book_ocr.knowledge.CandidateConfig` names is the core's, refusing also a gazetteer label that
 holds a marker token. The adoption reproduces the post-migration vaults, records, Turtle,
 corpus, and package of both planted books byte for byte.
-[Adoption record](../../records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
+[Adoption record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0072-kn-ontology-extraction-book-ocr-kn-ontology-adoption.md)
 
 The Stage 4 audit checks that whole-block uncertainty reaches `SourceDoc`, the taxonomy
 review store shares the worksheet lock, packaged records dispatch to the standalone models,
@@ -104,12 +104,12 @@ of the page in the vault. The character range still cites the exact span. A conc
 `sources` lists objects identified by `kind`. The `index` source owns its `locators`, including
 each printed page, its PDF page when known, and whether that page's folio was fitted.
 
-The five record families use `kn-ontology.*` at schema `1.0.0`. The book catalog's
-`read_current` dispatches them through the core catalog. Regenerate older ontology-family
-exports and re-render older vaults before feeding them to a current record reader. The
-migration test compares the complete normalized records from both planted books, including
-the records embedded in the profile and corpus vaults.
-[Record 0069](../../records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md)
+The five record families use `kn-ontology.*`: term candidates at schema `1.0.0`, and the
+ontology, mappings, knowledge graph, and corpus graph at `2.0.0`. The book catalog's
+`read_current` dispatches them through the core catalog and refuses any other version.
+`tests/knowledge/test_record_snapshot.py` pins the complete records of both planted books,
+including the records embedded in the profile and corpus vaults.
+[Record 0069](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md)
 
 A span is tainted when an unresolved token lies inside it, or when its block carries a block
 marker (low confidence, an orphaned edit, an empty or failed block). A tainted span supports
@@ -281,7 +281,8 @@ recognizes rose from 3,943 to 4,684, and resolved index links from 1,548 to 1,86
 
 **Locator navigation.** On 2026-12-06 the four profile vaults of the target scan's release run
 were re-rendered, and the run was projected and its cross-check queue rebuilt
-([record 0066](../../records/0066-pdf-source-ontology-book-concept-locator-navigation.md)). Of
+([record 0066](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0066-pdf-source-ontology-book-concept-locator-navigation.md)).
+Of
 6,354 index locators, 5,808 map to a PDF page and a vault anchor, 721 of them through a fitted
 folio. That is up from 4,878, with none fitted. The 546 that stay unmapped cite a page the scan
 holds twice (224) or lacks (322); no mapping-gap flag cites a page the scan holds once (930
@@ -293,7 +294,8 @@ fitted folio, a split page, and a page reached by a cut paragraph) land on the c
 
 **Index attribution.** On 2026-12-06 the same run's index was read again, the four profile vaults
 re-rendered, and the queue rebuilt
-([record 0067](../../records/0067-pdf-source-ontology-book-index-entry-attribution.md)). The
+([record 0067](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0067-pdf-source-ontology-book-index-entry-attribution.md)).
+The
 ontology has 1,463 concepts, up from 1,382. 105 headings changed their locators, and no
 unaffected concept's id changed. In a fresh seeded sample of 20 concepts with sub-entries, read
 against the index lines, none holds a sub-entry or a page that another heading prints. Index
@@ -317,7 +319,7 @@ folio offset.
   (`Ballistic coefficient` under `SkyLab`).
 - On the target scan, 571 of 6,656 index locators stay unmapped: 238 cite a printed page the
   scan holds twice and 333 one it lacks
-  ([record 0067](../../records/0067-pdf-source-ontology-book-index-entry-attribution.md)).
+  ([record 0067](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0067-pdf-source-ontology-book-index-entry-attribution.md)).
   76 of 1,463 concept notes link only the index pages: 62 whose every locator the scan lacks or
   holds twice, and 14 with no locator, which only a cross-reference makes.
 - A page anchor opens where the paragraph that reaches the page starts, so a page whose first
@@ -325,7 +327,7 @@ folio offset.
   scan); a page reached by a paragraph cut at the section cap opens on the cut piece that holds
   its text, which can start with the previous page's words (p. 789).
 - Index attribution has limits
-  ([record 0067](../../records/0067-pdf-source-ontology-book-index-entry-attribution.md)):
+  ([record 0067](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0067-pdf-source-ontology-book-index-entry-attribution.md)):
   - A heading glued to its first sub-entry is named by both when the label ends in no
     preposition or conjunction (`Radiation effect on spacecraft structures` for `Radiation`).
     Its sub-entries stay with it.
@@ -447,7 +449,7 @@ options for citation offsets and vault paths. A changed scheme file is refused u
 repinned with a new checksum. Changed evidence or scheme metadata calls for a fresh decision,
 while a resume with the same inputs preserves both accepted and rejected verdicts.
 
-The [task record](../../records/0044-pdf-source-ontology-book-reference-taxonomy-alignment.md)
+The [task record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0044-pdf-source-ontology-book-reference-taxonomy-alignment.md)
 gives the planted cases and measurements from the full handbook scan.
 
 ## Knowledge graph export
@@ -468,7 +470,7 @@ counts. In Python, import `build_knowledge_graph` and `write_knowledge_graph` fr
 Turtle scheme. To read the JSON, use `BookKnowledgeGraph` in `kn_ontology.contracts.graph`
 or the [contract catalog](library-interface.md#record-contracts).
 
-The `kn-ontology.knowledge-graph` 1.0.0 record contains concepts, evidenced typed entities,
+The `kn-ontology.knowledge-graph` 2.0.0 record contains concepts, evidenced typed entities,
 structure nodes, and pages. Entity nodes come from acronym and nomenclature entries or
 parenthetical acronyms with resolved expansions. Their identity includes the printed
 definition, so two uses of the same symbol can differ. Repeated structure IDs have distinct
@@ -502,7 +504,7 @@ aerospace engineering reference scan. It produced 3,591 nodes and 19,850 edges. 
 evidence spans agreed with the projected corpus and opened existing vault anchors. Both files
 repeated byte for byte. The run's single reference mapping was pending review, so the exports
 contained zero mapped edges. Different resolved text, section settings, or reviewer decisions
-can change these counts. The [task record](../../records/0046-pdf-source-ontology-book-knowledge-graph-export.md#full-handbook-scan)
+can change these counts. The [task record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0046-pdf-source-ontology-book-knowledge-graph-export.md#full-handbook-scan)
 gives the input checksum, run settings, and verification details.
 
 ## Cross-book corpus graph
@@ -533,7 +535,7 @@ personal notes in a separate review copy. Rebuilding with the same inputs at the
 produces identical generated bytes and keeps unchanged hub files and their modification times.
 
 `corpus-graph.json` is the
-[`kn-ontology.corpus-graph` 1.0.0 contract](../../../../schemas/kn-ontology.corpus-graph/1.0.0.schema.json).
+[`kn-ontology.corpus-graph` 2.0.0 contract](../../../../schemas/kn-ontology.corpus-graph/2.0.0.schema.json).
 A reference hub requires accepted mappings from at least two source PDFs to the same reference
 ID under the same scheme ID, publisher, edition, and file checksum. It carries each original
 concept ID, mapping ID, directional SKOS relation, and evidence span. For broader, narrower,
@@ -556,4 +558,4 @@ The full handbook and a synthetic companion were validated together on 2026-11-3
 handbook had no accepted mappings at publication time, so that run produced zero hubs.
 The two planted books verify shared hubs and selective rebuilds.
 [Obsidian corpus review](../../../guide/obsidian-review.md#browse-a-cross-book-corpus)
-[Corpus graph acceptance record](../../records/0048-pdf-source-ontology-book-corpus-knowledge-graph.md)
+[Corpus graph acceptance record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0048-pdf-source-ontology-book-corpus-knowledge-graph.md)

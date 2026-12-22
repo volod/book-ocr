@@ -2,9 +2,9 @@
 
 import pytest
 from kn_ontology.contracts.evidence import NoteLocator, PageLocator
-from kn_ontology.contracts.ontology import BookOntology
+from kn_ontology.contracts.ontology import BookOntology, concept_identity, relationship_identity
 from kn_ontology.ontology.documents import Fragment, SourceDoc
-from kn_ontology.ontology.terms import concept_id, concept_key, singular_key
+from kn_ontology.ontology.terms import concept_key, sense_digest, singular_key
 from pydantic import ValidationError
 
 from book_ocr.contracts.markers import marker_token
@@ -152,20 +152,26 @@ def test_a_marker_on_a_block_taints_the_whole_entry() -> None:
 def test_keys_ids_and_record_refusals() -> None:
     assert concept_key(" Low\u2013Earth  Orbit. ") == "low-earth orbit"
     assert singular_key("thrusters") == "thruster" and singular_key("gas") is None
-    assert concept_id(SHA, "orbit") == concept_id(SHA, "orbit") != concept_id("b" * 64, "orbit")
+    sense = sense_digest(None)
+    orbit = concept_identity(SHA, "orbit", sense)
+    assert (
+        orbit == concept_identity(SHA, "orbit", sense) != concept_identity("b" * 64, "orbit", sense)
+    )
     record = planted_ontology(planted_doc("Tank: A vessel.\nValve: A device.", "glossary"))
     payload = record.model_dump(mode="json")
     payload["concepts"].append(dict(payload["concepts"][0]))
     with pytest.raises(ValidationError, match="unique"):
         BookOntology.model_validate(payload)
     payload = record.model_dump(mode="json")
+    missing = orbit.text
+    known = payload["concepts"][0]["concept_id"]
     payload["relationships"] = [
         {
-            "relationship_id": "r-" + "0" * 16,
+            "relationship_id": relationship_identity(SHA, "related", known, missing).text,
             "kind": "related",
             "basis": "asserted",
-            "subject": payload["concepts"][0]["concept_id"],
-            "object": "c-" + "f" * 16,
+            "subject": known,
+            "object": missing,
             "method": "glossary-see-also",
             "evidence": payload["concepts"][0]["evidence"],
         }

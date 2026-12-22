@@ -11,6 +11,7 @@ from pathlib import Path
 import pymupdf
 from kn_ontology import project_info as ontology_info
 
+from book_ocr.contracts.keys import document_key
 from book_ocr.contracts.markers import MARKER
 from book_ocr.contracts.projection import (
     BOOK_OCR_PARSER,
@@ -50,14 +51,14 @@ def verify_projection(corpus: Path) -> tuple[int, int]:
     for doc in documents:
         text = doc.read_text(encoding="utf-8")
         citations = PdfCitations.model_validate_json(doc.with_suffix(CITATION_SUFFIX).read_bytes())
-        assert citations.parser == BOOK_OCR_PARSER and citations.doc_id == doc.name
+        assert citations.parser == BOOK_OCR_PARSER and citations.doc_id == document_key(doc.name)
         assert citations.pages[0].char_start == 0 and citations.pages[-1].char_end == len(text)
         for previous, following in zip(citations.pages, citations.pages[1:], strict=False):
             assert previous.char_end == following.char_start
         refs = BookReferences.model_validate_json(
             doc.with_name(doc.name + REFERENCE_SIDECAR_SUFFIX).read_bytes()
         )
-        assert refs.doc_id == doc.name
+        assert refs.doc_id == doc.stem
         assert all(row.kind in ITEM_KINDS for row in refs.technical_blocks)
         metadata = json.loads(doc.with_name(doc.name + SOURCE_METADATA_SUFFIX).read_bytes())
         assert metadata["licence"] == LOCAL_ONLY
@@ -172,8 +173,7 @@ def verify_package(root: Path) -> None:
     """The consumer fixture package through the installed API and `validate-package`."""
     archive = write_fixture_package(root / "package")
     package = read_package(archive)
-    assert package.manifest.schema_version == "2.1.0"
-    assert package.manifest.identity is not None
+    assert package.manifest.schema_version == "3.0.0"
     assert package.manifest.licence == LOCAL_ONLY
     assert package.manifest.kn_ontology_version == ontology_info().version
     output = command("validate-package", archive)
@@ -181,7 +181,7 @@ def verify_package(root: Path) -> None:
     roles = {member.role for member in package.manifest.members}
     assert {
         "document", "ontology", "skos", "mappings", "graph", "review-summary", "identity",
-        "anchors",
+        "anchors", "publication-history", "segmentation",
     } <= roles  # fmt: skip
     print(f"Package: {len(package.manifest.members)} members verified, {package.manifest.licence}")
     condition = read_package(scan_condition_pages.write_condition_package(root / "condition"))

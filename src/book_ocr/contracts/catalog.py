@@ -1,7 +1,6 @@
 """Every record family a recovery run writes, its current version, and its JSON Schema export.
 
-Each family has one version and no legacy read form: a resume refuses any other. The exceptions
-are the earlier versions in `previous.py`, which a current model still reads. `read_current`
+Each family has one version and no legacy read form: a resume refuses any other. `read_current`
 dispatches a decoded record on its own `schema_id` and validates it with the current model, so a
 caller that does not know which family a file holds still gets a typed record or a named refusal.
 `schema_exports` renders the committed `schemas/<schema_id>/<version>.schema.json` files;
@@ -67,8 +66,12 @@ from book_ocr.contracts.pilot_review import (
     PilotReviewManifest,
 )
 from book_ocr.contracts.preprocess import PageSignals, VariantManifest
-from book_ocr.contracts.previous import PREVIOUS_VERSIONS, is_previous, previous_export_problems
-from book_ocr.contracts.projection import CITATIONS_SCHEMA_ID, PdfCitations
+from book_ocr.contracts.projection import (
+    CITATIONS_SCHEMA_ID,
+    CITATIONS_SCHEMA_VERSION,
+    PdfCitations,
+)
+from book_ocr.contracts.publication import HISTORY_SCHEMA_ID, PublicationHistory
 from book_ocr.contracts.references import (
     REFERENCES_SCHEMA_ID,
     REFERENCES_SCHEMA_VERSION,
@@ -83,6 +86,7 @@ from book_ocr.contracts.resolve import (
 from book_ocr.contracts.review import (
     MANIFEST_SCHEMA_ID,
     QUEUE_SCHEMA_ID,
+    QUEUE_SCHEMA_VERSION,
     QualityManifest,
     ReviewQueue,
 )
@@ -98,6 +102,7 @@ from book_ocr.contracts.scan_condition import (
     SCAN_CONDITION_SCHEMA_VERSION,
     ScanCondition,
 )
+from book_ocr.contracts.segmentation import SEGMENTATION_SCHEMA_ID, Segmentation
 from book_ocr.contracts.structure import STRUCTURE_SCHEMA_ID, DocumentStructure
 from book_ocr.support.project_root import discover_project_root
 
@@ -188,6 +193,7 @@ FAMILIES: tuple[ContractFamily, ...] = (
         QUEUE_SCHEMA_ID,
         "Uncertain spans and reference mapping proposals opened by a review workbench.",
         ReviewQueue,
+        QUEUE_SCHEMA_VERSION,
     ),
     ContractFamily(
         "book-ocr.reviewer-decisions",
@@ -219,6 +225,17 @@ FAMILIES: tuple[ContractFamily, ...] = (
         CITATIONS_SCHEMA_ID,
         "The PDF page every character range of one projected document came from.",
         PdfCitations,
+        CITATIONS_SCHEMA_VERSION,
+    ),
+    ContractFamily(
+        SEGMENTATION_SCHEMA_ID,
+        "The source blocks and split boundaries of every content part of one scan.",
+        Segmentation,
+    ),
+    ContractFamily(
+        HISTORY_SCHEMA_ID,
+        "Every publication of one scan's document parts in one named history, in order.",
+        PublicationHistory,
     ),
     ContractFamily(
         SCAN_CONDITION_SCHEMA_ID,
@@ -298,7 +315,7 @@ def read_current(record: Mapping[str, object], *, source: str = "<record>") -> B
     if not isinstance(schema_id, str) or not isinstance(version, str):
         raise ContractError(f"{source}: the record carries no schema_id and schema_version")
     found = family(schema_id)
-    if version != found.version and not is_previous(schema_id, version):
+    if version != found.version:
         raise ContractError(
             f"{source}: {schema_id} version {version!r} is not read; current is {found.version}"
         )
@@ -309,14 +326,6 @@ def schema_digest(schema_id: str) -> str:
     """The SHA-256 of the published JSON Schema of the family ``schema_id``."""
     found = family(schema_id)
     return hashlib.sha256(json_bytes(json_schema(found))).hexdigest()
-
-
-def previous_digest(schema_id: str, version: str) -> str:
-    """The SHA-256 of the published schema of an earlier version the catalog still reads."""
-    try:
-        return PREVIOUS_VERSIONS[schema_id][version]
-    except KeyError:
-        raise ContractError(f"{schema_id} version {version!r} is not read") from None
 
 
 def schema_exports() -> dict[str, bytes]:
@@ -339,7 +348,7 @@ def export_problems(root: Path) -> list[str]:
     )
     actual = {path for path in root.rglob("*.schema.json")} if root.is_dir() else set()
     unregistered = sorted(actual - {root / relative for relative in expected})
-    problems.extend(previous_export_problems(root, unregistered))
+    problems.extend(f"unregistered schema: {path}" for path in unregistered)
     return problems
 
 

@@ -8,10 +8,12 @@
 Stage 1 is qualified by the agent's audit
 ([record 0049](records/0049-pdf-source-ontology-stage-1-implementation-audit.md)) and closes with
 one final release whose build holds both Obsidian checklists: the app checklist of
-[record 0058](records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md) and the
-ontology views of [record 0063](records/0063-pdf-source-ontology-book-ontology-vault-review.md).
+[record 0058](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0058-scanned-book-recovery-book-vault-obsidian-acceptance.md)
+and the
+ontology views of [record 0063](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md).
 The [Obsidian app check](current/book-recovery/structure-and-rendering.md#obsidian-app-check)
-([record 0064](records/0064-scanned-book-recovery-book-obsidian-app-harness.md)) works both
+([record 0064](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0064-scanned-book-recovery-book-obsidian-app-harness.md))
+works both
 checklists in the pinned Obsidian with the network off. On the release build its verdicts
 replace the structural ones, and a re-render needs no owner app session.
 
@@ -19,12 +21,12 @@ The tag identifies the standalone command, library, export contracts, knowledge 
 fixtures that passed. Since the candidate, several things changed:
 
 - the corpus projection's documents and node ids
-  ([record 0059](records/0059-scanned-book-recovery-book-note-boundary-continuity.md),
-  [record 0060](records/0060-scanned-book-recovery-book-chapter-heading-recovery.md));
+  ([record 0059](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0059-scanned-book-recovery-book-note-boundary-continuity.md),
+  [record 0060](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0060-scanned-book-recovery-book-chapter-heading-recovery.md));
 - the package schema, `1.1.0`
-  ([record 0061](records/0061-kn-event-horizon-integration-book-package-scan-defects.md)),
+  ([record 0061](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0061-kn-event-horizon-integration-book-package-scan-defects.md)),
   then `2.0.0` with the `kn-ontology.*` contracts
-  ([record 0069](records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md));
+  ([record 0069](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0069-kn-ontology-extraction-kn-ontology-record-contracts.md));
 - the library's module paths, moved by the package layout, and one command form, removed, with no
   alias kept. Stage 4 moved the source-agnostic ontology core to `kn_ontology`.
 
@@ -44,10 +46,12 @@ opens a pull request against a consumer repository, only when the owner asks.
 
 1. Agent: fold the limits the fix tasks recorded into record 0049's map as a regression fixture
    or a stated non-goal, and run `make ci`. The routed fixes have landed: anchor placement
-   ([record 0065](records/0065-scanned-book-recovery-book-vault-block-anchors.md)), locator
-   navigation ([record 0066](records/0066-pdf-source-ontology-book-concept-locator-navigation.md)),
+   ([record 0065](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0065-scanned-book-recovery-book-vault-block-anchors.md)),
+   locator
+   navigation ([record 0066](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0066-pdf-source-ontology-book-concept-locator-navigation.md)),
    and index attribution
-   ([record 0067](records/0067-pdf-source-ontology-book-index-entry-attribution.md)). The last
+   ([record 0067](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0067-pdf-source-ontology-book-index-entry-attribution.md)).
+   The last
    re-render passes both checklists in the app on the current digests. A code change before the
    tag re-renders the vaults and reruns `make book-obsidian-harness`.
 2. Agent: prepare the release -- the version bump, the release notes drawn from the
@@ -80,8 +84,9 @@ opens a pull request against a consumer repository, only when the owner asks.
     and the planted companion book, re-rendered after record 0067; both checklists with verdicts
     and their local companions under `$DATA_DIR/book-ocr/`; the content and assertion audits; the
     cross-check flag measurement (9 of 33 confirmed, the check stays opt-in,
-    [record 0063](records/0063-pdf-source-ontology-book-ontology-vault-review.md)); the accepted
-    pilot comparison ([record 0050](records/0050-scanned-book-recovery-book-pilot-reference-transcription.md));
+    [record 0063](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md));
+    the accepted
+    pilot comparison ([record 0050](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0050-scanned-book-recovery-book-pilot-reference-transcription.md));
     and the changelog since the candidate.
   - In KN, its plan tasks
     [`book-ocr-release-repin`](https://github.com/volod/kn-event-horizon/blob/main/docs/impl/plan.md#book-ocr-release-repin)
@@ -89,7 +94,7 @@ opens a pull request against a consumer repository, only when the owner asks.
     [`book-package-scan-condition`](https://github.com/volod/kn-event-horizon/blob/main/docs/impl/plan.md#book-package-scan-condition)
     (which waits on KN's `book-package-archive-load`).
   - In loc-lm-bench, a re-pin task in its own plan, as record 0052's handoff names it
-    ([record 0052](records/0052-loc-lm-bench-integration-book-contract-namespace.md)).
+    ([record 0052](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0052-loc-lm-bench-integration-book-contract-namespace.md)).
   - Human steps that gate completion: the owner's review, merge, and tag of step 3, and the
     owner's request before the agent changes a consumer repository in step 4.
 - User-visible outcome: one tagged release whose wheel, package schema, ontology contracts,
@@ -216,7 +221,7 @@ reviewed vault byte for byte. All 6,656 locators kept the same concept, heading,
 printed page, and PDF mapping across the ontology schema change. The same 20 entries from the
 seed 67 sample retain their assessed attribution on this build. A changed note, heading, or
 locator would reopen that judgement.
-[Previous V11 review](0067-pdf-source-ontology-book-index-entry-attribution.md#acceptance-evidence)
+[Previous V11 review](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0067-pdf-source-ontology-book-index-entry-attribution.md#acceptance-evidence)
 
 ### Consumer migration and verification
 

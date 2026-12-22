@@ -19,6 +19,7 @@ from book_ocr.recovery.document.structure.build import build_structure
 from book_ocr.recovery.document.structure.io import read_structure, structure_path
 from book_ocr.recovery.pipeline.runner import resume_run
 from book_ocr.recovery.publication.projection.build import project_corpus
+from book_ocr.recovery.publication.projection.history import HistoryState
 from book_ocr.recovery.publication.validate.check import validate_book
 from book_ocr.recovery.publication.vault.build import RenderOptions, build_vault
 from book_ocr.recovery.publication.vault.constants import CONTENT_DIRNAME, TOC_FILENAME
@@ -28,6 +29,7 @@ from book_ocr.recovery.review.constants import ENTER_TEXT
 from book_ocr.recovery.review.decide import apply_review_decision
 from book_ocr.recovery.review.io import queue_path
 from book_ocr.testing.synthetic_pages import DISPUTE, DISPUTE_TEXT, FIGURE_CAPTION, TABLE_CAPTION
+from tests.helpers.corpus import document_path
 
 _State = dict[str, object]
 _Step = Callable[[_State], None]
@@ -76,7 +78,8 @@ def _project(state: _State) -> None:
     marked = next(
         path for path in _docs(out) if "{{book-ocr-marker:unresolved:" in path.read_text()
     )
-    state["marked"] = marked.name
+    state["marked"] = marked.stem
+    state["history"] = result.history
     state["corpus"] = out
     state["corpus-bytes"] = _snapshot(out)
 
@@ -88,7 +91,7 @@ def _references(state: _State) -> None:
     resolved = 0
     for path in corpus.glob("*.references.json"):
         record = BookReferences.model_validate_json(path.read_text(encoding="utf-8"))
-        doc = (corpus / record.doc_id).read_text(encoding="utf-8")
+        doc = document_path(corpus, record.doc_id).read_text(encoding="utf-8")
         resolved += _citations(corpus, doc, vault, anchors, record)
         _index(doc, record)
     assert resolved >= 2
@@ -112,7 +115,7 @@ def _resolved_citation(
     corpus: Path, vault: str, anchors: dict[str, str], item: PrintedCitation
 ) -> int:
     assert item.target is not None
-    text = (corpus / item.target.doc_id).read_text(encoding="utf-8")
+    text = document_path(corpus, item.target.doc_id).read_text(encoding="utf-8")
     assert text[item.target.char_start : item.target.char_end].strip()
     if item.kind == "index":
         return 1
@@ -136,7 +139,7 @@ def _contracts(state: _State) -> None:
         citations = PdfCitations.model_validate_json(
             doc.with_suffix(CITATION_SUFFIX).read_text(encoding="utf-8")
         )
-        assert citations.doc_id == doc.name and citations.pages
+        assert citations.doc_id == doc.stem and citations.pages
         assert all(page.page >= 1 for page in citations.pages)
         assert citations.pages[-1].char_end == len(text)
         BookReferences.model_validate_json(
@@ -168,18 +171,26 @@ def _review(state: _State) -> None:
     assert DISPUTE_TEXT in _vault_text(vault)
     corpus = _corpus(state)
     prior = dict(state["corpus-bytes"])
-    revised = project_corpus(run, corpus, "redistributable", language="en", slug="scan")
+    revised = project_corpus(
+        run,
+        corpus,
+        "redistributable",
+        language="en",
+        slug="scan",
+        history=_history(state),
+    )
     assert revised.revisions == 1
     added = [path for path in _docs(corpus) if path.relative_to(corpus).as_posix() not in prior]
     assert len(added) == 1
     meta = json.loads(
         added[0].with_name(added[0].name + ".metadata.json").read_text(encoding="utf-8")
     )
-    assert meta["revision_of"] == state["marked"]
-    _check_candidate_revision(before, after, meta["revision_of"], added[0].name)
+    rows = {row.publication: row for row in revised.history.record.publications}
+    assert rows[meta["previous_publication"]].revision == state["marked"]
+    _check_candidate_revision(before, after, str(state["marked"]), added[0].stem)
     assert DISPUTE_TEXT in added[0].read_text(encoding="utf-8")
     assert "{{book-ocr-marker:page-failed:" in _corpus_text(corpus)
-    assert (corpus / str(state["marked"])).is_file()
+    assert document_path(corpus, str(state["marked"])).is_file()
 
 
 def _check_candidate_revision(
@@ -259,6 +270,10 @@ def _registry(state: _State) -> object:
 
 def _vault(state: _State) -> Path:
     return state["vault"]  # type: ignore[return-value]
+
+
+def _history(state: _State) -> HistoryState:
+    return state["history"]  # type: ignore[return-value]
 
 
 def _corpus(state: _State) -> Path:

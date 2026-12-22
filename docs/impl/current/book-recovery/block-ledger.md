@@ -202,8 +202,7 @@ furniture inside a body region stays its own block. A boxed aside
 (`aside`, `sidebar`, `text-box`, `boxed`, `boxed-text`) is `unknown`. A bare integer in the top
 or bottom 12 percent of the page, owned by no region, is a `page-number`.
 
-`paragraph` is false unless the block kept a structural region. The field is optional on
-contract 1.0.0 and defaults to false, so a ledger written before it still validates. The
+`paragraph` is false unless the block kept a structural region. The
 [flow builder](structure-and-rendering.md#logical-content-flow) joins consecutive body lines
 in one column into a run. A block with `paragraph` true joins the next body line only when its
 text ends in a hyphen. A passage that stops mid-sentence then joins the passage that finishes
@@ -258,8 +257,4 @@ What would overturn the page-300 reading: a render whose long side is under 1000
 coordinate rule would then be untested on this page), or a RapidOCR build that stops returning
 quads in pixel space. What would overturn the pilot-page merge: a structural region that contains
 two tighter regions and is itself one paragraph (the container rule would drop it), or a cell
-whose width is less than half inside its table (it would stay a separate line). The task records
-are
-[0006](../../records/0005-scanned-book-recovery-book-block-ledger-and-engine-adapters.md)
-and
-[0021](../../records/0020-scanned-book-recovery-book-paragraph-reading-recovery.md).
+whose width is less than half inside its table (it would stay a separate line).

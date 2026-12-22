@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from book_ocr.contracts.keys import part_identity
 from book_ocr.recovery.identity.identify import identify_run
 from book_ocr.recovery.identity.record import read_identity
 from book_ocr.recovery.multiscan.approval.checks import identity_check
@@ -21,6 +22,7 @@ from book_ocr.recovery.multiscan.profile import profile_scan
 from book_ocr.recovery.pipeline.cache import read_record
 from book_ocr.recovery.pipeline.constants import PAGES_DIRNAME
 from book_ocr.recovery.preprocess.images import read_grey
+from book_ocr.recovery.publication.projection.build import project_corpus
 from book_ocr.recovery.stages.render import PAGE_IMAGE_FILENAME, RENDER_STAGE
 from book_ocr.testing.multiscan import CLEAN, EDITION, WORN, decode, multiscan_registry, page_text
 
@@ -153,6 +155,37 @@ def test_the_merged_result_carries_the_worn_citation_and_names_both_inputs(
     assert [(row.citation, row.source_sha256) for row in merged_identity.derived_from] == [
         (item.citation, item.source_sha256) for item in outcome.plan.inputs
     ]
+
+
+def test_the_merged_documents_are_new_parts_keyed_by_the_merged_scan(
+    merged: tuple[MergeOutcome, Path], worn_and_clean: tuple[Path, Path], tmp_path: Path
+) -> None:
+    outcome, _ = merged
+    assert outcome.run_dir is not None
+    runs = {"merged": outcome.run_dir, "worn": worn_and_clean[0], "clean": worn_and_clean[1]}
+    records = {
+        name: project_corpus(run, tmp_path / name, "local-only", language="en").history.record
+        for name, run in runs.items()
+    }
+    record = records["merged"]
+    assert record.source_sha256 == outcome.plan.merged_sha256
+    for part in record.parts:
+        assert part.document == (
+            part_identity(
+                outcome.plan.merged_sha256,
+                part.segmentation_sha256,
+                part.node_id,
+                part.part_index,
+            ).text
+        )
+    # Continuity of an edition across scans is the plan's to state, never a key's.
+    parts = {name: {part.document for part in row.parts} for name, row in records.items()}
+    assert not parts["merged"] & (parts["worn"] | parts["clean"])
+    assert record.continuity == [] and all(row.previous is None for row in record.publications)
+    assert {item.source_sha256 for item in outcome.plan.inputs} == {
+        records["worn"].source_sha256,
+        records["clean"].source_sha256,
+    }
 
 
 def test_an_ordinary_run_names_no_inputs(worn_and_clean: tuple[Path, Path]) -> None:

@@ -10,6 +10,7 @@ from book_ocr.recovery.publication.vault import swap
 from book_ocr.recovery.publication.vault.publish import publish
 from book_ocr.recovery.review.spans.markers import marker_layout_size, render_marker
 from book_ocr.testing.stages import SimulatedKill
+from tests.helpers.corpus import document_path
 from tests.recovery.publication.vault.test_render import _CAP, _WORDS, _oversized, _vault
 
 
@@ -53,7 +54,7 @@ def test_oversized_paragraph_projects_each_piece_once(tmp_path: Path) -> None:
     projected = {}
     for cite in out.glob("*.citations.json"):
         payload = json.loads(cite.read_bytes())
-        text = (out / payload["doc_id"]).read_text()
+        text = document_path(out, payload["doc_id"]).read_text()
         for block in payload["pages"][0]["blocks"]:
             piece = text[block["char_start"] : block["char_end"]]
             if piece.startswith("WORD"):

@@ -69,14 +69,14 @@ chapter 18 inside it, four chapters whose heading was not recognized (16, 20, 22
 headings out of section order on 13 pages, and 18 turned pages (PDF 126-143, tables printed
 sideways). The one gap stays `missing`: the contents lists chapter 18 in it. It finds no
 skipped numbers and no dark or partial page; every render is 1241 x 1755 px. After the
-structure rebuild of 2026-12-04 ([record 0060](../../records/0060-scanned-book-recovery-book-chapter-heading-recovery.md))
+structure rebuild of 2026-12-04 ([record 0060](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0060-scanned-book-recovery-book-chapter-heading-recovery.md))
 the same vault reports no chapter heading not recognized and no heading out of section order;
 the duplicates, the gap with chapter 18, and the turned pages are unchanged. A detector change or
 a book with dark or cropped pages would change these counts. On 2026-12-05 a package of the
 2026-12-01 run of the same scan, its structure rebuilt with the current code, carried the same
 56 duplicates in two runs, the gap with chapter 18, and the 18 turned pages in its
 scan-condition record, row for row with its vault's summary
-([record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)).
+([record 0061](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0061-kn-event-horizon-integration-book-package-scan-defects.md)).
 
 ## Outside the vault
 
@@ -92,7 +92,7 @@ Designed so that the vault and a consumer cannot disagree: both read one record 
 function, and `test_the_record_is_what_the_vault_tells_its_reader` pins the vault's callouts
 and Pages rows against it on a planted book whose scan repeats five pages and lacks three
 printed pages with a chapter inside them
-([record 0061](../../records/0061-kn-event-horizon-integration-book-package-scan-defects.md)).
+([record 0061](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0061-kn-event-horizon-integration-book-package-scan-defects.md)).
 
 ## Designed, not yet detected
 

@@ -115,7 +115,36 @@ the capability ID as `<group>` and the plan task ID as `<task-id>`. For ad hoc w
 
 Copy the [record template](../impl/records/template.md), add the new file to the index in
 sequence order, and advance the next unused sequence in the same change. Keep each assigned
-number for the life of its record. The index (`README.md`) and `template.md` are unnumbered.
+number for the life of its record, and never reuse the number of an archived one. The index
+(`README.md`), `archive.md`, and `template.md` are unnumbered.
+
+## Archiving obsolete records
+
+Records carry context into later work, so a finished task keeps its record. When the index gets
+hard to scan, or at a stage audit, review the older records and archive the obsolete ones. Judge
+each by its content. Its age and the release it shipped in do not decide.
+
+Keep a record while any of these holds:
+
+- it belongs to recent work that the next tasks are likely to build on;
+- it has an open gate, or an open task or pending consumer step uses it;
+- a [closed-research](#closed-research) section links it as evidence;
+- it holds a property-to-test map, a decision with its rejected alternatives, or a measurement
+  that future work needs and current docs do not state.
+
+Archive it when later work replaced what it describes, or current docs already state what still
+holds. If one fact is all that keeps a record, move that fact to its current-state page first.
+
+To archive:
+
+1. Propose the list with a reason for each older record that stays, and get the owner's approval.
+2. Pick a pushed release tag that contains the final text of each record. A record changed since
+   the latest tag waits for the next one. Check with
+   `git diff --exit-code <tag> -- docs/impl/records/<record-file>`.
+3. Add a row to the [archive](../impl/records/archive.md) that links the original at that tag,
+   remove the file and its index row, and point remaining links at the same tagged URL.
+4. Run `make lint-md`. It lists relative links that still name a removed file. It does not check
+   tagged URLs, so confirm each with `git cat-file -e <tag>:<path>`.
 
 ## Completion transition
 

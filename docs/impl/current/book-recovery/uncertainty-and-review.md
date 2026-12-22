@@ -201,7 +201,7 @@ engine, then variant. For a whole block it is the strongest other reading whose 
 ## The review queue
 
 `book-ocr review-queue` reads a finished resolve and writes the queue, manifest, and crops. `review/queue.json`
-(`book-ocr.review-queue` 1.0.0) is the workbench ledger. `metadata/quality_manifest.json`
+(`book-ocr.review-queue` 2.0.0) is the workbench ledger. `metadata/quality_manifest.json`
 (`book-ocr.quality-manifest` 1.0.0) lists the OCR uncertainty spans, one page per configured page,
 and its `counts` equal the rows. Each page also carries `coverage`: `read`, `blank`, `omission`,
 or `failed`. Each crop is `review/<block-id>-s<start>-<end>.png`: the block region padded by 16
@@ -236,7 +236,7 @@ Read-only rows stay visible when there is no ledger block to anchor a correction
 
 The endpoint tests compare the queue and decision bytes for all four actions with a direct
 library call. Three sampled crops and PDF pages from the scanned aerospace handbook matched the
-run's stored crops and original PDF page renders. [Worksheet verification](../../records/0035-scanned-book-recovery-book-review-queue-worksheet.md)
+run's stored crops and original PDF page renders. [Worksheet verification](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0035-scanned-book-recovery-book-review-queue-worksheet.md)
 
 ### Reviewer edits
 
@@ -299,11 +299,11 @@ The check remains opt-in. On the handbook's release run it raised 4,012 flags; a
 of 33 read against the scan confirmed 9, every one a mapping defect (a locator into a page the
 scan holds but the mapper cannot link, or a locator under the wrong heading) and none a
 misreading. The dominant reason, an index term absent from its page, confirmed 1 in 18
-([record 0063](../../records/0063-pdf-source-ontology-book-ontology-vault-review.md)).
+([record 0063](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0063-pdf-source-ontology-book-ontology-vault-review.md)).
 Set `recognition_cross_check: true` in the recovery profile to start a run's
 first queue with the check enabled. A queue build remembers its selection for subsequent builds.
 `--no-cross-check` switches it off and keeps the verdict journal for later use. The
-[task record](../../records/0045-pdf-source-ontology-book-ontology-recognition-cross-check.md)
+[task record](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0045-pdf-source-ontology-book-ontology-recognition-cross-check.md)
 reports the planted checks and the reviewed handbook sample.
 
 ## Silent misreadings
@@ -364,8 +364,8 @@ that has no page manifest keeps a missing or drifted queue as a warning.
 ## Contracts
 
 The resolution families, each at `1.0.0` with no older form, live in
-`src/book_ocr/contracts/resolve.py`. The queue and the manifest live in
-`src/book_ocr/contracts/review.py`, also at `1.0.0`.
+`src/book_ocr/contracts/resolve.py`. The queue, at `2.0.0`, and the manifest, at `1.0.0`, live in
+`src/book_ocr/contracts/review.py`.
 
 | Family | File |
 | --- | --- |
@@ -409,8 +409,7 @@ What would overturn the handbook reading: a second engine that disagrees on a di
 decimal, or a symbol would leave that span unresolved and out of the adopted text. A ledger
 rebuild that changes a block's region or its raw readings would orphan an overlay entry rather
 than move it. A render whose long side is under 1000 pixels is the ledger page's caveat, not a
-property of this rule. The task record is
-[0010](../../records/0009-scanned-book-recovery-book-reading-resolution-and-correction-overlay.md).
+property of this rule.
 
 **Review queue.** On 2026-11-23, on the RTX PRO 3000 Blackwell laptop (12 GB). RapidOCR 3.10.0
 (PP-OCRv6 small) on its CPU route; this pass loaded no GPU model. The source is the same
@@ -435,8 +434,7 @@ the same low band. This engine never named a block `formula`, so the relation's 
 What would overturn the queue reading: a RapidOCR build whose scores sit on another scale, or a
 second engine that disagrees on a digit, a sign, a decimal, or a symbol. That disagreement is an
 unresolved span, which the cut does not create. A layout stage that names formula and table blocks
-would change the marker kind of those lines. The task record is
-[0011](../../records/0010-scanned-book-recovery-book-uncertainty-markers-and-review-queue.md).
+would change the marker kind of those lines.
 
 **Page coverage.** On 2026-11-26, on host 15301-L-C-3078. This pass loaded no model. It accounted
 a 25-page RapidOCR 3.10.0 slice of the aerospace engineering handbook scan, the same engine the
@@ -450,8 +448,7 @@ stayed covered. `book-ocr review-queue` wrote those four bands as `unreadable` r
 
 What would overturn it: a column with ink and no recognition box marked `read`, or a column whose
 boxes already cover at least half its ink marked `omission`. The planted gate is
-`tests/recovery/test_region_accounting.py`. The task record is
-[0022](../../records/0021-scanned-book-recovery-book-missing-region-accounting.md).
+`tests/recovery/test_region_accounting.py`.
 
 **Technical content.** On 2026-11-27, on host vola-ASUS-V16-V3607VH1 (ASUS V16), CPU only, no
 model. A planted four-page scan is read by two scripted engines on the `formula` and `table`
@@ -480,9 +477,7 @@ and corpus passes.
 
 What would overturn it: an adopted character that a second reading contradicts on a digit, a
 sign, a decimal, or a symbol; a grid or math printed for a block with an open span; a figure
-number read across an open span; a vault marker without its queue entry, or the reverse. The
-task record is
-[0027](../../records/0026-scanned-book-recovery-book-technical-content-audit.md).
+number read across an open span; a vault marker without its queue entry, or the reverse.
 
 ## Agent corrections outside the queue
 

@@ -9,14 +9,21 @@ Nothing here copies the sentence the number was read in.
 
 from typing import Literal, Self
 
-from kn_ontology.contracts.structure import ReferenceTarget as ReferenceTarget
+from kn_ontology.contracts.structure import ReferenceTarget as DocumentSpan
 from pydantic import Field, model_validator
 
 from book_ocr.contracts.base import ArtifactContract, StrictRow
+from book_ocr.contracts.keys import DOCUMENT_KEY_PATTERN
 
 REFERENCES_SCHEMA_ID: Literal["book-ocr.references"] = "book-ocr.references"
-REFERENCES_SCHEMA_VERSION: Literal["1.1.0"] = "1.1.0"
+REFERENCES_SCHEMA_VERSION: Literal["2.0.0"] = "2.0.0"
 REFERENCES_KIND: Literal["book-references"] = "book-references"
+
+
+class ReferenceTarget(DocumentSpan):
+    """The block a resolved citation names, as offsets in the document its `book` key names."""
+
+    doc_id: str = Field(pattern=DOCUMENT_KEY_PATTERN)
 
 
 class PrintedCitation(StrictRow):
@@ -110,9 +117,9 @@ class BookReferences(ArtifactContract):
     """`<document>.md.references.json`: the printed references of one projected document."""
 
     schema_id: Literal["book-ocr.references"] = REFERENCES_SCHEMA_ID
-    schema_version: Literal["1.1.0"] = REFERENCES_SCHEMA_VERSION
+    schema_version: Literal["2.0.0"] = REFERENCES_SCHEMA_VERSION
     kind: Literal["book-references"] = REFERENCES_KIND
-    doc_id: str = Field(min_length=1)
+    doc_id: str = Field(pattern=DOCUMENT_KEY_PATTERN)
     grammar: str = Field(min_length=1)
     hierarchy: list[HierarchyPlace] = Field(default_factory=list)
     citations: list[PrintedCitation] = Field(default_factory=list)

@@ -6,6 +6,7 @@ from pathlib import Path
 from book_ocr.contracts.identity import ContentAnchors, DocumentIdentity
 from book_ocr.recovery.identity.constants import ANCHORS_FILENAME, IDENTITY_FILENAME
 from book_ocr.recovery.pipeline.constants import METADATA_DIRNAME
+from book_ocr.support.fsutil import write_record
 
 
 def identity_path(run_dir: Path) -> Path:
@@ -40,10 +41,4 @@ def write_identity(run_dir: Path, identity: DocumentIdentity, anchors: ContentAn
 
 
 def _write(path: Path, payload: dict[str, object]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
-    if path.is_file() and path.read_text(encoding="utf-8") == text:
-        return
-    partial = path.with_suffix(path.suffix + ".partial")
-    partial.write_text(text, encoding="utf-8")
-    partial.replace(path)
+    write_record(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n", path)

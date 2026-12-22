@@ -6,10 +6,13 @@ from kn_ontology.contracts.evidence import EvidenceCore
 from kn_ontology.contracts.evidence import EvidenceSpan as LocatedSpan
 from pydantic import Field
 
+from book_ocr.contracts.keys import DOCUMENT_KEY_PATTERN
+
 
 class EvidenceSpan(EvidenceCore):
     """One printed span: offsets in a projected document, its block, page, and vault anchor."""
 
+    doc_id: str = Field(pattern=DOCUMENT_KEY_PATTERN)
     pdf_page: int = Field(ge=1)
     block_id: str = Field(min_length=1)
     vault_file: str = Field(min_length=1)

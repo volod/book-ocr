@@ -108,7 +108,7 @@ def load_citations(path: Path) -> list[PageSubmission]:
         record = PdfCitations.model_validate(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, json.JSONDecodeError, ValidationError, ValueError) as exc:
         raise ValueError(f"{path} is not a pdf citations sidecar: {exc}") from exc
-    markdown_path = path.parent / record.doc_id
+    markdown_path = path.parent / record.document_name
     if not markdown_path.is_file():
         raise ValueError(f"{path} cites {record.doc_id}, which is not beside the sidecar")
     markdown = markdown_path.read_text(encoding="utf-8")

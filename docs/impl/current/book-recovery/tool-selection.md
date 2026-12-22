@@ -451,8 +451,7 @@ reading of that page is still the 2026-11-25 MinerU2.5-Pro lane.
 
 A blind worksheet over this MinerU reading and the RapidOCR lane is prepared for all 25 pilot
 pages. All 25 are pending. None is accepted. Compare was not run. No config was written under
-`samples/`. Correction was not adopted. Future research was not edited. The record is
-[0020](../../records/0019-scanned-book-recovery-book-pilot-pipeline-comparison.md).
+`samples/`. Correction was not adopted. Future research was not edited.
 
 **What would overturn it.** An accepts file on which some lane's page-bootstrap interval sits
 above zero without a higher dangerous-substitution rate. A cold MinerU start whose mean page is
@@ -549,9 +548,6 @@ has an empty gap before a short right-hand mark. A footnote with no rule is miss
 rule that is not a footnote can be counted. Changing a threshold reclassifies, because the cuts
 are in the cache key.
 
-The task record is
-[0009](../../records/0008-scanned-book-recovery-book-pilot-page-selection.md).
-
 ## Pilot reference review
 
 The [pilot worksheet](../../../guide/usage.md#review-the-frozen-pilot) uses the
@@ -629,7 +625,7 @@ The strict verifier passed with 1,344 field verdicts across all 25 pages, includ
 corrections and 5 unsure readings. The checks rebuilt three upside-down pages, removed
 facing-page fragments, restored table spans and equation labels, and corrected 10 folios.
 All 63 retained formulas parse. The reviewer has to measure the accuracy of the confirmed
-fields while reading and accepting the draft. [Record 0041](../../records/0041-scanned-book-recovery-book-pilot-agent-block-check.md)
+fields while reading and accepting the draft. [Record 0041](https://github.com/volod/book-ocr/blob/v2.0.0/docs/impl/records/0041-scanned-book-recovery-book-pilot-agent-block-check.md)
 
 **Independent re-check and diagnostic comparison.** On 2026-12-01 Claude Opus 5.5, a model
 family other than the one that made the block check, drew 30 confirmed fields with

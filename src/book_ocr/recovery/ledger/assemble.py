@@ -29,6 +29,7 @@ from book_ocr.recovery.ledger.repeat import collapse_repeated
 from book_ocr.recovery.pipeline.constants import BLOCK_LEDGER_SCHEMA_ID, CONTRACT_VERSION
 from book_ocr.recovery.recognition.engines.protocol import EngineRead, Proposed
 from book_ocr.recovery.recognition.hybrid import AUDIT_VARIANTS, HYBRID_STAGE
+from book_ocr.support.fsutil import unix_lines
 
 # Cross-engine: intersection over the smaller box. Half the smaller region inside the other
 # is the same block (a line inside a layout region). Same engine and variant: intersection over
@@ -281,7 +282,7 @@ def _readings(group: Sequence[_Tagged]) -> list[RawReading]:
                 engine=engine,
                 model=model,
                 variant=variant,
-                text="\n".join(texts),
+                text=unix_lines("\n".join(texts)),
                 confidence=None if not scores else sum(scores) / len(scores),
                 formula=_first_formula(parts),
                 table=_first_table(parts),
